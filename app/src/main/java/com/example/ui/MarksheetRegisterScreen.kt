@@ -95,6 +95,8 @@ import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
 import java.io.File
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -506,11 +508,7 @@ fun MarksheetRegisterScreen(
                                     },
                                     label = {
                                         Text(
-                                            text = p10Label(
-                                                isHindi,
-                                                "छात्र: ${studentLabelFilter ?: studentIdFilter} • हटाएं",
-                                                "Student: ${studentLabelFilter ?: studentIdFilter} • Clear"
-                                            ),
+                                            text = suiteUiFmt(isHindi, "छात्र: {0} • हटाएं", "Student: {0} • Clear", studentLabelFilter ?: studentIdFilter),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -534,7 +532,7 @@ fun MarksheetRegisterScreen(
                                 verticalArrangement = Arrangement.spacedBy(spacing.xs)
                             ) {
                                 GlassChip(
-                                    label = p10Label(isHindi, "सत्र $session", "Session $session"),
+                                    label = suiteUiFmt(isHindi, "सत्र {0}", "Session {0}", session),
                                     selected = !allSessions,
                                     onClick = { allSessions = false },
                                     modifier = Modifier.testTag("marksheet_filter_session_current")
@@ -578,8 +576,8 @@ fun MarksheetRegisterScreen(
                                         label = when (rt) {
                                             ReportType.UT1 -> "UT-1"
                                             ReportType.UT2 -> "UT-2"
-                                            ReportType.HALF_YEARLY -> if (isHindi) "अर्धवार्षिक" else "Half-Yearly"
-                                            ReportType.ANNUAL -> if (isHindi) "वार्षिक" else "Annual"
+                                            ReportType.HALF_YEARLY -> suiteUiStr(isHindi, "अर्धवार्षिक", "Half-Yearly")
+                                            ReportType.ANNUAL -> suiteUiStr(isHindi, "वार्षिक", "Annual")
                                         },
                                         selected = selectedExamScope == rt.name,
                                         onClick = {
@@ -624,7 +622,7 @@ fun MarksheetRegisterScreen(
                                             label = if (showAllClassChips) {
                                                 p10Label(isHindi, "कम कक्षाएँ", "Less")
                                             } else {
-                                                p10Label(isHindi, "अन्य (+${availableClasses.size - 6})", "+${availableClasses.size - 6}")
+                                                suiteUiFmt(isHindi, "अन्य (+{0})", "+{0}", availableClasses.size - 6)
                                             },
                                             selected = showAllClassChips,
                                             onClick = { showAllClassChips = !showAllClassChips },
@@ -642,11 +640,7 @@ fun MarksheetRegisterScreen(
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Text(
-                                    text = p10Label(
-                                        isHindi,
-                                        "${filteredRecords.size} मार्कशीट मिलीं",
-                                        "${filteredRecords.size} marksheet(s) found"
-                                    ),
+                                    text = suiteUiFmt(isHindi, "{0} मार्कशीट मिलीं", "{0} marksheet(s) found", filteredRecords.size),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.primaryAccent,
@@ -784,11 +778,7 @@ fun MarksheetRegisterScreen(
             onConfirm = {
                 val trimmed = cancelReasonInput.trim()
                 if (trimmed.isEmpty()) {
-                    cancelValidationError = if (isHindi) {
-                        "कृपया रद्द करने का कारण लिखें।"
-                    } else {
-                        "Please enter a reason for cancellation."
-                    }
+                    cancelValidationError = suiteUiStr(isHindi, "कृपया रद्द करने का कारण लिखें।", "Please enter a reason for cancellation.")
                 } else {
                     if (onCancelMarksheet != null) {
                         onCancelMarksheet(target, trimmed)
@@ -1073,20 +1063,20 @@ private fun MarksheetRegisterCard(
             ) {
                 if (record.studentAdmNo.isNotBlank()) {
                     Text(
-                        text = p10Label(isHindi, "प्रवेश #: ${record.studentAdmNo}", "Adm: ${record.studentAdmNo}"),
+                        text = suiteUiFmt(isHindi, "प्रवेश #: {0}", "Adm: {0}", record.studentAdmNo),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
                 }
                 if (record.fatherName.isNotBlank()) {
                     Text(
-                        text = p10Label(isHindi, "पिता: ${record.fatherName}", "Father: ${record.fatherName}"),
+                        text = suiteUiFmt(isHindi, "पिता: {0}", "Father: {0}", record.fatherName),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
                 }
                 Text(
-                    text = p10Label(isHindi, "सत्र: ${record.session}", "Session: ${record.session}"),
+                    text = suiteUiFmt(isHindi, "सत्र: {0}", "Session: {0}", record.session),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )
@@ -1101,33 +1091,21 @@ private fun MarksheetRegisterCard(
             )
 
             Text(
-                text = p10Label(
-                    isHindi,
-                    "जारी: $issuedDateLabel • जारीकर्ता: $issuedByLabel • रीप्रिंट: ${record.reprintCount}",
-                    "Issued: $issuedDateLabel • By: $issuedByLabel • Reprints: ${record.reprintCount}"
-                ),
+                text = suiteUiFmt(isHindi, "जारी: {0} • जारीकर्ता: {1} • रीप्रिंट: {2}", "Issued: {0} • By: {1} • Reprints: {2}", issuedDateLabel, issuedByLabel, record.reprintCount),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary
             )
 
             if (record.replacesSerial.isNotBlank()) {
                 Text(
-                    text = p10Label(
-                        isHindi,
-                        "पिछली मार्कशीट से बदली गई: ${record.replacesSerial}",
-                        "Replaces previous serial: ${record.replacesSerial}"
-                    ),
+                    text = suiteUiFmt(isHindi, "पिछली मार्कशीट से बदली गई: {0}", "Replaces previous serial: {0}", record.replacesSerial),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.secondaryAccent
                 )
             }
             if (record.replacedBySerial.isNotBlank()) {
                 Text(
-                    text = p10Label(
-                        isHindi,
-                        "नई मार्कशीट द्वारा प्रतिस्थापित: ${record.replacedBySerial}",
-                        "Replaced by new serial: ${record.replacedBySerial}"
-                    ),
+                    text = suiteUiFmt(isHindi, "नई मार्कशीट द्वारा प्रतिस्थापित: {0}", "Replaced by new serial: {0}", record.replacedBySerial),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.primaryAccent,
                     fontWeight = FontWeight.SemiBold
@@ -1142,11 +1120,7 @@ private fun MarksheetRegisterCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "रद्द कारण: ${record.cancelReason}",
-                            "Cancel Reason: ${record.cancelReason}"
-                        ),
+                        text = suiteUiFmt(isHindi, "रद्द कारण: {0}", "Cancel Reason: {0}", record.cancelReason),
                         style = DesignTokens.Type.scaledTextStyle(
                             MaterialTheme.typography.labelSmall,
                             isHindi = isHindi

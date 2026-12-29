@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.theme.LocalMotionConfig
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * Root-mounted overlay host rendering top banners (success/error/info) and bottom undo bar
@@ -253,7 +254,7 @@ private fun TopFeedbackBanner(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = if (isHindi) "बंद करें" else "Dismiss",
+                        contentDescription = suiteUiStr(isHindi, "बंद करें", "Dismiss"),
                         tint = palette.content,
                         modifier = Modifier.size(18.dp)
                     )
@@ -266,7 +267,7 @@ private fun TopFeedbackBanner(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextActionButton(
-                        text = message.actionLabel ?: if (isHindi) "पुनः प्रयास" else "Retry",
+                        text = message.actionLabel ?: suiteUiStr(isHindi, "पुनः प्रयास", "Retry"),
                         onClick = {
                             val action = message.onAction
                             onDismiss()
@@ -321,7 +322,7 @@ private fun BottomUndoBar(
                     .padding(end = DesignTokens.Spacing.sm)
             )
             TextActionButton(
-                text = message.actionLabel ?: if (isHindi) "वापस लें" else "Undo",
+                text = message.actionLabel ?: suiteUiStr(isHindi, "वापस लें", "Undo"),
                 onClick = {
                     val action = message.onAction
                     onDismiss()

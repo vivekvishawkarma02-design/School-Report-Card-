@@ -48,6 +48,8 @@ import com.example.ui.designsystem.GlassSheet
 import com.example.ui.designsystem.GlassTextField
 import java.util.Calendar
 import java.util.Locale
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -101,7 +103,7 @@ fun AiCallingStudioSheet(
 
     GlassSheet(
         onDismissRequest = onDismiss,
-        title = if (isHindi) "AI फ़ीस कॉलिंग व सब्सक्रिप्शन टियर" else "AI Fee Calling & Subscription Tiers"
+        title = suiteUiStr(isHindi, "AI फ़ीस कॉलिंग व सब्सक्रिप्शन टियर", "AI Fee Calling & Subscription Tiers")
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -110,7 +112,7 @@ fun AiCallingStudioSheet(
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = if (isHindi) "सक्रिय सब्सक्रिप्शन स्लैब" else "Active AI Calling Plan",
+                        text = suiteUiStr(isHindi, "सक्रिय सब्सक्रिप्शन स्लैब", "Active AI Calling Plan"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -121,11 +123,7 @@ fun AiCallingStudioSheet(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (isHindi) {
-                            "बेस प्लान: ₹2,000/माह (10–20 कॉल/दिन) · प्रत्येक अतिरिक्त स्लैब (+10 कॉल/दिन): +₹1,000/माह"
-                        } else {
-                            "Base: ₹2,000/mo (10–20 calls/day) · Each extra slab (+10 calls/day): +₹1,000/mo"
-                        },
+                        text = suiteUiStr(isHindi, "बेस प्लान: ₹2,000/माह (10–20 कॉल/दिन) · प्रत्येक अतिरिक्त स्लैब (+10 कॉल/दिन): +₹1,000/माह", "Base: ₹2,000/mo (10–20 calls/day) · Each extra slab (+10 calls/day): +₹1,000/mo"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -137,7 +135,7 @@ fun AiCallingStudioSheet(
                             }
                         }) { Icon(Icons.Default.Remove, contentDescription = "Decrease slab") }
                         Text(
-                            text = if (isHindi) "अतिरिक्त स्लैब: $extraSlabs" else "Extra Slabs: $extraSlabs",
+                            text = suiteUiFmt(isHindi, "अतिरिक्त स्लैब: {0}", "Extra Slabs: {0}", extraSlabs),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -154,14 +152,14 @@ fun AiCallingStudioSheet(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        text = if (isHindi) "आज का कोटा: $usedToday / ${quote.maxDailyCalls} (शेष: $remaining)" else "Today's quota: $usedToday / ${quote.maxDailyCalls} (remaining: $remaining)",
+                        text = suiteUiFmt(isHindi, "आज का कोटा: {0} / {1} (शेष: {2})", "Today's quota: {0} / {1} (remaining: {2})", usedToday, quote.maxDailyCalls, remaining),
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
             }
 
             Text(
-                text = if (isHindi) "वॉइस AI प्रदाता व वास्तविक लागत कैलकुलेटर" else "Voice AI Provider & Unit Economics",
+                text = suiteUiStr(isHindi, "वॉइस AI प्रदाता व वास्तविक लागत कैलकुलेटर", "Voice AI Provider & Unit Economics"),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold
             )
@@ -186,7 +184,7 @@ fun AiCallingStudioSheet(
             GlassTextField(
                 value = avgMinutesText,
                 onValueChange = { avgMinutesText = it.take(4) },
-                label = if (isHindi) "औसत कॉल अवधि (मिनट — 1 से 2 मिनट सुझाव)" else "Avg Call Duration (minutes — 1–2 min recommended)",
+                label = suiteUiStr(isHindi, "औसत कॉल अवधि (मिनट — 1 से 2 मिनट सुझाव)", "Avg Call Duration (minutes — 1–2 min recommended)"),
                 singleLine = true
             )
             Surface(
@@ -219,17 +217,13 @@ fun AiCallingStudioSheet(
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Checkbox(checked = dltConsentChecked, onCheckedChange = { dltConsentChecked = it })
                 Text(
-                    text = if (isHindi) {
-                        "मैं पुष्टि करता हूँ कि अभिभावक सहमति व TRAI DLT नियम पूरे हैं।"
-                    } else {
-                        "I confirm parent opt-in consent & TRAI DLT compliance before dialing."
-                    },
+                    text = suiteUiStr(isHindi, "मैं पुष्टि करता हूँ कि अभिभावक सहमति व TRAI DLT नियम पूरे हैं।", "I confirm parent opt-in consent & TRAI DLT compliance before dialing."),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
             if (dueQueue.isNotEmpty()) {
                 Text(
-                    text = if (isHindi) "असली बकाया फ़ीस छात्र (${dueQueue.size})" else "Real Fee-Due Queue (${dueQueue.size})",
+                    text = suiteUiFmt(isHindi, "असली बकाया फ़ीस छात्र ({0})", "Real Fee-Due Queue ({0})", dueQueue.size),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -249,7 +243,7 @@ fun AiCallingStudioSheet(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                GlassTextField(value = sampleStudent, onValueChange = { sampleStudent = it }, label = if (isHindi) "छात्र नाम" else "Student", modifier = Modifier.weight(1f))
+                GlassTextField(value = sampleStudent, onValueChange = { sampleStudent = it }, label = suiteUiStr(isHindi, "छात्र नाम", "Student"), modifier = Modifier.weight(1f))
                 GlassTextField(value = sampleDueInr, onValueChange = { sampleDueInr = it.filter(Char::isDigit).take(6) }, label = "₹ Due", modifier = Modifier.weight(0.6f))
             }
             Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
@@ -260,7 +254,7 @@ fun AiCallingStudioSheet(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 GlassButton(
-                    text = if (isHindi) "प्रदाता सहेजें" else "Save Provider",
+                    text = suiteUiStr(isHindi, "प्रदाता सहेजें", "Save Provider"),
                     variant = GlassButtonVariant.Secondary,
                     onClick = {
                         prefs.setCallingApiKey(apiKeyDraft)
@@ -271,16 +265,16 @@ fun AiCallingStudioSheet(
                     }
                 )
                 GlassButton(
-                    text = if (isHindi) "टेस्ट कॉल क्यू करें" else "Queue Reminder Call",
+                    text = suiteUiStr(isHindi, "टेस्ट कॉल क्यू करें", "Queue Reminder Call"),
                     leadingIcon = Icons.Default.Call,
                     enabled = dltConsentChecked && remaining > 0,
                     onClick = {
                         prefs.incrementCallsToday(todayIso)
                         usedToday = prefs.getCallsUsedToday(todayIso)
                         notice = if (prefs.getCallingApiKey().isBlank()) {
-                            if (isHindi) "सिमुलेशन दर्ज (असली कॉल के लिए BYOP API key जोड़ें)।" else "Dry-run queued (add BYOP key for live carrier calls)."
+                            suiteUiStr(isHindi, "सिमुलेशन दर्ज (असली कॉल के लिए BYOP API key जोड़ें)।", "Dry-run queued (add BYOP key for live carrier calls).")
                         } else {
-                            if (isHindi) "रिमाइंडर कॉल कोटा में दर्ज हुई।" else "Reminder call logged against today's quota."
+                            suiteUiStr(isHindi, "रिमाइंडर कॉल कोटा में दर्ज हुई।", "Reminder call logged against today's quota.")
                         }
                         onTriggerEffect(FeedbackEffectsCatalog.find("AI_CALLING", "SENT"))
                     },

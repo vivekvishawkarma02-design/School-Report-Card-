@@ -81,6 +81,7 @@ import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import java.util.Calendar
 import java.util.Locale
+import com.example.domain.i18n.suiteUiFmt
 
 // =============================================================================
 // 1. WORKLOAD REPORT SCREEN (A4 PDF + CSV + MULTI-SCHOOL)
@@ -154,11 +155,7 @@ fun WorkloadReportScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = p10Label(isHindi, "शिक्षक कार्यभार रिपोर्ट", "Teacher Workload Report"),
-                subtitle = p10Label(
-                    isHindi,
-                    "सत्र ${uiState.filter.session} • ${rows.size} शिक्षक • पीरियड, खाली व प्रतिस्थापन",
-                    "Session ${uiState.filter.session} • ${rows.size} teacher(s) • Periods, Free & Subs"
-                ),
+                subtitle = suiteUiFmt(isHindi, "सत्र {0} • {1} शिक्षक • पीरियड, खाली व प्रतिस्थापन", "Session {0} • {1} teacher(s) • Periods, Free & Subs", uiState.filter.session, rows.size),
                 onNavigationClick = onBack,
                 backTestTag = "workload_back_button",
                 applyStatusBarInsets = false
@@ -452,7 +449,7 @@ private fun WorkloadTeacherCard(
                 }
             }
             StatusChip(
-                label = p10Label(isHindi, "कुल: $totalLoad", "Total: $totalLoad"),
+                label = suiteUiFmt(isHindi, "कुल: {0}", "Total: {0}", totalLoad),
                 tone = StatusTone.INFO,
                 isHindi = isHindi
             )
@@ -502,7 +499,7 @@ private fun WorkloadTeacherCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = p10Label(isHindi, "बहु-विद्यालय: $perSchoolSummary", "Multi-school: $perSchoolSummary"),
+                    text = suiteUiFmt(isHindi, "बहु-विद्यालय: {0}", "Multi-school: {0}", perSchoolSummary),
                     style = MaterialTheme.typography.labelSmall,
                     color = infoPalette.content,
                     modifier = Modifier.padding(horizontal = spacing.sm, vertical = 6.dp)
@@ -775,12 +772,12 @@ fun TeacherAttendanceScreen(
                                 if (tight) {
                                     Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                                            AttendanceBadgeChip(p10Label(isHindi, "उपस्थित: $presentCount", "Present: $presentCount"), successPalette.container, successPalette.content, Modifier.weight(1f))
-                                            AttendanceBadgeChip(p10Label(isHindi, "आधा दिन: $halfDayCount", "Half: $halfDayCount"), warningPalette.container, warningPalette.content, Modifier.weight(1f))
+                                            AttendanceBadgeChip(suiteUiFmt(isHindi, "उपस्थित: {0}", "Present: {0}", presentCount), successPalette.container, successPalette.content, Modifier.weight(1f))
+                                            AttendanceBadgeChip(suiteUiFmt(isHindi, "आधा दिन: {0}", "Half: {0}", halfDayCount), warningPalette.container, warningPalette.content, Modifier.weight(1f))
                                         }
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                                            AttendanceBadgeChip(p10Label(isHindi, "अवकाश: $leaveCount", "Leave: $leaveCount"), infoPalette.container, infoPalette.content, Modifier.weight(1f))
-                                            AttendanceBadgeChip(p10Label(isHindi, "अनुपस्थित: $absentCount", "Absent: $absentCount"), errorPalette.container, errorPalette.content, Modifier.weight(1f))
+                                            AttendanceBadgeChip(suiteUiFmt(isHindi, "अवकाश: {0}", "Leave: {0}", leaveCount), infoPalette.container, infoPalette.content, Modifier.weight(1f))
+                                            AttendanceBadgeChip(suiteUiFmt(isHindi, "अनुपस्थित: {0}", "Absent: {0}", absentCount), errorPalette.container, errorPalette.content, Modifier.weight(1f))
                                         }
                                     }
                                 } else {
@@ -788,10 +785,10 @@ fun TeacherAttendanceScreen(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                                     ) {
-                                        AttendanceBadgeChip(p10Label(isHindi, "उपस्थित: $presentCount", "Present: $presentCount"), successPalette.container, successPalette.content, Modifier.weight(1f))
-                                        AttendanceBadgeChip(p10Label(isHindi, "आधा: $halfDayCount", "Half: $halfDayCount"), warningPalette.container, warningPalette.content, Modifier.weight(1f))
-                                        AttendanceBadgeChip(p10Label(isHindi, "अवकाश: $leaveCount", "Leave: $leaveCount"), infoPalette.container, infoPalette.content, Modifier.weight(1f))
-                                        AttendanceBadgeChip(p10Label(isHindi, "अनुपस्थित: $absentCount", "Absent: $absentCount"), errorPalette.container, errorPalette.content, Modifier.weight(1f))
+                                        AttendanceBadgeChip(suiteUiFmt(isHindi, "उपस्थित: {0}", "Present: {0}", presentCount), successPalette.container, successPalette.content, Modifier.weight(1f))
+                                        AttendanceBadgeChip(suiteUiFmt(isHindi, "आधा: {0}", "Half: {0}", halfDayCount), warningPalette.container, warningPalette.content, Modifier.weight(1f))
+                                        AttendanceBadgeChip(suiteUiFmt(isHindi, "अवकाश: {0}", "Leave: {0}", leaveCount), infoPalette.container, infoPalette.content, Modifier.weight(1f))
+                                        AttendanceBadgeChip(suiteUiFmt(isHindi, "अनुपस्थित: {0}", "Absent: {0}", absentCount), errorPalette.container, errorPalette.content, Modifier.weight(1f))
                                     }
                                 }
                             }
@@ -914,7 +911,7 @@ fun TeacherAttendanceScreen(
                                 DesignEmptyState(
                                     icon = AppIcons.Teacher,
                                     title = p10Label(isHindi, "कोई मासिक सारांश नहीं", "No Monthly Summary"),
-                                    message = p10Label(isHindi, "$monthLabel के लिए कोई सक्रिय शिक्षक नहीं मिला।", "No active teachers found for $monthLabel."),
+                                    message = suiteUiFmt(isHindi, "{0} के लिए कोई सक्रिय शिक्षक नहीं मिला।", "No active teachers found for {0}.", monthLabel),
                                     isHindi = isHindi
                                 )
                             }
@@ -1056,11 +1053,7 @@ internal fun DailyTeacherAttendanceCard(
                 )
                 if (row.isAutoFromApprovedLeave && row.approvedLeave != null) {
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "स्वीकृत अवकाश से स्वतः (${row.approvedLeave.reasonType.label})",
-                            "Auto from approved leave (${row.approvedLeave.reasonType.label})"
-                        ),
+                        text = suiteUiFmt(isHindi, "स्वीकृत अवकाश से स्वतः ({0})", "Auto from approved leave ({0})", row.approvedLeave.reasonType.label),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.secondaryAccent,
                         fontWeight = FontWeight.SemiBold
@@ -1105,7 +1098,7 @@ internal fun DailyTeacherAttendanceCard(
                 )
             } else {
                 SecondaryButton(
-                    text = p10Label(isHindi, "${row.date} के प्रतिस्थापन खोलें", "Open Substitutions for ${row.date}"),
+                    text = suiteUiFmt(isHindi, "{0} के प्रतिस्थापन खोलें", "Open Substitutions for {0}", row.date),
                     onClick = onOpenExistingSubs,
                     leadingIcon = Icons.Filled.SwapHoriz,
                     isHindi = isHindi,

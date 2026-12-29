@@ -75,6 +75,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 // =============================================================================
 // 1. STUDENT PROFILE OVERVIEW: "PARENT APP" LINKING CARD
@@ -164,8 +166,7 @@ fun StudentProfileParentAppCard(
         onCopyCode = { token ->
             copyTextToClipboard(context, label = "Parent link code", text = token)
             feedback.showSuccess(
-                if (isHindi) "पूरा लिंक कोड कॉपी हो गया।"
-                else "Full link code copied."
+                suiteUiStr(isHindi, "पूरा लिंक कोड कॉपी हो गया।", "Full link code copied.")
             )
         },
         onShareCodeWhatsApp = { rec ->
@@ -198,7 +199,7 @@ fun StudentProfileParentAppCard(
             } else {
                 copyTextToClipboard(context, label = "Parent link message", text = shareText)
                 feedback.showSuccess(
-                    if (isHindi) "संदेश कॉपी हो गया।" else "Invite message copied."
+                    suiteUiStr(isHindi, "संदेश कॉपी हो गया।", "Invite message copied.")
                 )
             }
         },
@@ -269,28 +270,20 @@ fun StudentProfileParentAppCardContent(
     if (targetUid != null) {
         GlassDialog(
             onDismissRequest = { pendingRemoveGuardianUid = null },
-            title = if (isHindi) "अभिभावक एक्सेस हटाएं?" else "Remove guardian access?",
-            subtitle = if (isHindi) {
-                "$studentName के लिए इस अभिभावक का Parent ऐप एक्सेस तुरंत बंद हो जाएगा।"
-            } else {
-                "This guardian will immediately lose Parent app access for $studentName."
-            },
-            confirmLabel = if (isHindi) "हाँ, हटाएं" else "Remove",
+            title = suiteUiStr(isHindi, "अभिभावक एक्सेस हटाएं?", "Remove guardian access?"),
+            subtitle = suiteUiFmt(isHindi, "{0} के लिए इस अभिभावक का Parent ऐप एक्सेस तुरंत बंद हो जाएगा।", "This guardian will immediately lose Parent app access for {0}.", studentName),
+            confirmLabel = suiteUiStr(isHindi, "हाँ, हटाएं", "Remove"),
             onConfirm = {
                 onRemoveGuardian(targetUid)
                 pendingRemoveGuardianUid = null
             },
-            dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+            dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
             isDestructiveConfirm = true,
             confirmTestTag = "parent_remove_guardian_confirm_btn",
             dismissTestTag = "parent_remove_guardian_cancel_btn"
         ) {
             Text(
-                text = if (isHindi) {
-                    "अभिभावक आईडी: ${maskUid(targetUid)} (फिर जोड़ने के लिए नया लिंक कोड बनाना होगा।)"
-                } else {
-                    "Guardian ID: ${maskUid(targetUid)} (A new link code will be needed to re-link.)"
-                },
+                text = suiteUiFmt(isHindi, "अभिभावक आईडी: {0} (फिर जोड़ने के लिए नया लिंक कोड बनाना होगा।)", "Guardian ID: {0} (A new link code will be needed to re-link.)", maskUid(targetUid)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -301,18 +294,14 @@ fun StudentProfileParentAppCardContent(
     if (targetCode != null) {
         GlassDialog(
             onDismissRequest = { pendingRevokeCode = null },
-            title = if (isHindi) "लिंक कोड रद्द करें?" else "Revoke link code?",
-            subtitle = if (isHindi) {
-                "कोड ${targetCode.code} तुरंत निष्क्रिय हो जाएगा और किसी नए फ़ोन पर काम नहीं करेगा।"
-            } else {
-                "Code ${targetCode.code} will stop working immediately for new parent links."
-            },
-            confirmLabel = if (isHindi) "कोड रद्द करें" else "Revoke code",
+            title = suiteUiStr(isHindi, "लिंक कोड रद्द करें?", "Revoke link code?"),
+            subtitle = suiteUiFmt(isHindi, "कोड {0} तुरंत निष्क्रिय हो जाएगा और किसी नए फ़ोन पर काम नहीं करेगा।", "Code {0} will stop working immediately for new parent links.", targetCode.code),
+            confirmLabel = suiteUiStr(isHindi, "कोड रद्द करें", "Revoke code"),
             onConfirm = {
                 onRevokeCode(targetCode)
                 pendingRevokeCode = null
             },
-            dismissLabel = if (isHindi) "वापस" else "Back",
+            dismissLabel = suiteUiStr(isHindi, "वापस", "Back"),
             isDestructiveConfirm = true,
             confirmTestTag = "parent_revoke_code_confirm_btn",
             dismissTestTag = "parent_revoke_code_cancel_btn"
@@ -343,7 +332,7 @@ fun StudentProfileParentAppCardContent(
                     )
                     Column {
                         Text(
-                            text = if (isHindi) "अभिभावक ऐप" else "Parent app",
+                            text = suiteUiStr(isHindi, "अभिभावक ऐप", "Parent app"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
@@ -360,7 +349,7 @@ fun StudentProfileParentAppCardContent(
                     }
                 }
                 GlassButton(
-                    text = if (isHindi) "ताज़ा करें" else "Refresh",
+                    text = suiteUiStr(isHindi, "ताज़ा करें", "Refresh"),
                     onClick = onRefresh,
                     leadingIcon = Icons.Default.Refresh,
                     variant = GlassButtonVariant.Text,
@@ -383,7 +372,7 @@ fun StudentProfileParentAppCardContent(
             if (isLoading) {
                 val bootstrapStep = linkState.bootstrapStep
                 val loadingText = bootstrapStep?.label(isHindi)
-                    ?: if (isHindi) "अभिभावक स्थिति लोड हो रही है…" else "Checking Parent app status…"
+                    ?: suiteUiStr(isHindi, "अभिभावक स्थिति लोड हो रही है…", "Checking Parent app status…")
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -425,7 +414,7 @@ fun StudentProfileParentAppCardContent(
                     ) {
                         if (lastError.recoveryAction == ParentLinkRecoveryAction.CREATE_SUMMARY_NOW && canWriteSummary) {
                             GlassButton(
-                                text = if (isHindi) "अभी सारांश बनाएँ" else "Create summary now",
+                                text = suiteUiStr(isHindi, "अभी सारांश बनाएँ", "Create summary now"),
                                 onClick = onCreateSummaryNow,
                                 leadingIcon = Icons.Default.CloudSync,
                                 variant = GlassButtonVariant.Primary,
@@ -437,7 +426,7 @@ fun StudentProfileParentAppCardContent(
                         }
                         if (isOwnerOrAdmin && onOpenSelfTest != null) {
                             GlassButton(
-                                text = if (isHindi) "अभिभावक-लिंक जाँच चलाएँ" else "Run Parent link check",
+                                text = suiteUiStr(isHindi, "अभिभावक-लिंक जाँच चलाएँ", "Run Parent link check"),
                                 onClick = onOpenSelfTest,
                                 leadingIcon = Icons.Default.FactCheck,
                                 variant = GlassButtonVariant.Secondary,
@@ -457,34 +446,22 @@ fun StudentProfileParentAppCardContent(
             ) {
                 val primaryStateLabel = when (cardState) {
                     ParentLinkCardState.NO_SUMMARY_YET ->
-                        if (isHindi) "अभी सारांश नहीं बना" else "No summary yet"
+                        suiteUiStr(isHindi, "अभी सारांश नहीं बना", "No summary yet")
                     ParentLinkCardState.SUMMARY_READY_NOT_LINKED ->
-                        if (isHindi) "सारांश तैयार • जुड़ा नहीं है" else "Summary ready, not linked"
+                        suiteUiStr(isHindi, "सारांश तैयार • जुड़ा नहीं है", "Summary ready, not linked")
                     ParentLinkCardState.GUARDIANS_LINKED ->
-                        if (isHindi) {
-                            "${linkState.linkedCount}/${ChildSummaryContract.MAX_GUARDIANS_PER_CHILD} अभिभावक जुड़े"
-                        } else {
-                            "${linkState.linkedCount}/${ChildSummaryContract.MAX_GUARDIANS_PER_CHILD} guardian(s) linked"
-                        }
+                        suiteUiFmt(isHindi, "{0}/{1} अभिभावक जुड़े", "{0}/{1} guardian(s) linked", linkState.linkedCount, ChildSummaryContract.MAX_GUARDIANS_PER_CHILD)
                     ParentLinkCardState.CODE_ACTIVE -> {
                         val firstCode = linkState.activeCodes.firstOrNull()
                         val expiryText = firstCode?.let { formatEpochDateLabel(it.expiresAtMs, isHindi) }.orEmpty()
-                        if (isHindi) {
-                            "कोड सक्रिय (समाप्ति: $expiryText)"
-                        } else {
-                            "Code active (expires $expiryText)"
-                        }
+                        suiteUiFmt(isHindi, "कोड सक्रिय (समाप्ति: {0})", "Code active (expires {0})", expiryText)
                     }
                     ParentLinkCardState.LEFT_READ_ONLY -> {
                         if (linkState.readOnlyUntilMs > 0L) {
                             val untilText = formatEpochDateLabel(linkState.readOnlyUntilMs, isHindi)
-                            if (isHindi) {
-                                "विद्यालय छोड़ा (रीड-ओनली: $untilText तक)"
-                            } else {
-                                "Left (read-only until $untilText)"
-                            }
+                            suiteUiFmt(isHindi, "विद्यालय छोड़ा (रीड-ओनली: {0} तक)", "Left (read-only until {0})", untilText)
                         } else {
-                            if (isHindi) "छोड़ चुके • 30 दिन रीड-ओनली" else "Left • 30-day read-only"
+                            suiteUiStr(isHindi, "छोड़ चुके • 30 दिन रीड-ओनली", "Left • 30-day read-only")
                         }
                     }
                 }
@@ -500,11 +477,7 @@ fun StudentProfileParentAppCardContent(
                 // If both a code is active AND guardians are linked, also show the linked guardian count badge
                 if (cardState == ParentLinkCardState.CODE_ACTIVE && linkState.linkedCount > 0) {
                     GlassChip(
-                        label = if (isHindi) {
-                            "${linkState.linkedCount}/${ChildSummaryContract.MAX_GUARDIANS_PER_CHILD} अभिभावक जुड़े"
-                        } else {
-                            "${linkState.linkedCount}/${ChildSummaryContract.MAX_GUARDIANS_PER_CHILD} guardian(s) linked"
-                        },
+                        label = suiteUiFmt(isHindi, "{0}/{1} अभिभावक जुड़े", "{0}/{1} guardian(s) linked", linkState.linkedCount, ChildSummaryContract.MAX_GUARDIANS_PER_CHILD),
                         selected = true,
                         onClick = {},
                         modifier = Modifier.testTag("parent_app_linked_count_chip")
@@ -526,11 +499,7 @@ fun StudentProfileParentAppCardContent(
             }
 
             Text(
-                text = if (isHindi) {
-                    "अभिभावक ऐप में केवल उपस्थिति, फीस सारांश, परिणाम, सूचना और डायरी दिखती है। कोई फ़ोन नंबर, आधार या आंतरिक टिप्पणी साझा नहीं होती।"
-                } else {
-                    "Parent app receives only attendance, fees summary, results, notices, and diary. No phone numbers, Aadhaar, or internal remarks are shared."
-                },
+                text = suiteUiStr(isHindi, "अभिभावक ऐप में केवल उपस्थिति, फीस सारांश, परिणाम, सूचना और डायरी दिखती है। कोई फ़ोन नंबर, आधार या आंतरिक टिप्पणी साझा नहीं होती।", "Parent app receives only attendance, fees summary, results, notices, and diary. No phone numbers, Aadhaar, or internal remarks are shared."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -539,7 +508,7 @@ fun StudentProfileParentAppCardContent(
             if (linkState.activeCodes.isNotEmpty()) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Text(
-                    text = if (isHindi) "सक्रिय लिंक कोड" else "Active link codes",
+                    text = suiteUiStr(isHindi, "सक्रिय लिंक कोड", "Active link codes"),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -600,7 +569,7 @@ fun StudentProfileParentAppCardContent(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 GlassButton(
-                                    text = if (isHindi) "पूरा कोड कॉपी करें" else "Copy full code",
+                                    text = suiteUiStr(isHindi, "पूरा कोड कॉपी करें", "Copy full code"),
                                     onClick = { onCopyCode(fullToken) },
                                     leadingIcon = Icons.Default.ContentCopy,
                                     variant = GlassButtonVariant.Secondary,
@@ -609,7 +578,7 @@ fun StudentProfileParentAppCardContent(
                                         .testTag("parent_copy_code_btn_${rec.code}")
                                 )
                                 GlassButton(
-                                    text = if (isHindi) "WhatsApp भेजें" else "Share on WhatsApp",
+                                    text = suiteUiStr(isHindi, "WhatsApp भेजें", "Share on WhatsApp"),
                                     onClick = { onShareCodeWhatsApp(rec) },
                                     leadingIcon = Icons.Default.Share,
                                     variant = GlassButtonVariant.Primary,
@@ -619,7 +588,7 @@ fun StudentProfileParentAppCardContent(
                                 )
                                 if (canGenerateCode) {
                                     GlassButton(
-                                        text = if (isHindi) "रद्द करें" else "Revoke",
+                                        text = suiteUiStr(isHindi, "रद्द करें", "Revoke"),
                                         onClick = { pendingRevokeCode = rec },
                                         leadingIcon = Icons.Default.Block,
                                         variant = GlassButtonVariant.Secondary,
@@ -643,7 +612,7 @@ fun StudentProfileParentAppCardContent(
                 ) {
                     if (canGenerateCode) {
                         GlassButton(
-                            text = if (isHindi) "नया लिंक कोड बनाएं" else "Create link code",
+                            text = suiteUiStr(isHindi, "नया लिंक कोड बनाएं", "Create link code"),
                             onClick = onCreateLinkCode,
                             leadingIcon = Icons.Default.Key,
                             variant = GlassButtonVariant.Primary,
@@ -655,7 +624,7 @@ fun StudentProfileParentAppCardContent(
                     }
                     if (cardState == ParentLinkCardState.NO_SUMMARY_YET && canWriteSummary) {
                         GlassButton(
-                            text = if (isHindi) "अभी सारांश बनाएँ" else "Create summary now",
+                            text = suiteUiStr(isHindi, "अभी सारांश बनाएँ", "Create summary now"),
                             onClick = onCreateSummaryNow,
                             leadingIcon = Icons.Default.CloudSync,
                             variant = GlassButtonVariant.Secondary,
@@ -668,11 +637,7 @@ fun StudentProfileParentAppCardContent(
                 }
                 if (limitReached && canGenerateCode) {
                     Text(
-                        text = if (isHindi) {
-                            "अधिकतम ${ChildSummaryContract.MAX_GUARDIANS_PER_CHILD} अभिभावक पहले से जुड़े हैं। नया जोड़ने से पहले किसी एक को हटाएं।"
-                        } else {
-                            "Maximum ${ChildSummaryContract.MAX_GUARDIANS_PER_CHILD} guardians are already linked. Remove one before creating a new code."
-                        },
+                        text = suiteUiFmt(isHindi, "अधिकतम {0} अभिभावक पहले से जुड़े हैं। नया जोड़ने से पहले किसी एक को हटाएं।", "Maximum {0} guardians are already linked. Remove one before creating a new code.", ChildSummaryContract.MAX_GUARDIANS_PER_CHILD),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -683,7 +648,7 @@ fun StudentProfileParentAppCardContent(
             if (linkState.guardianUids.isNotEmpty()) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Text(
-                    text = if (isHindi) "जुड़े हुए अभिभावक खाते" else "Linked guardian accounts",
+                    text = suiteUiStr(isHindi, "जुड़े हुए अभिभावक खाते", "Linked guardian accounts"),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -699,7 +664,7 @@ fun StudentProfileParentAppCardContent(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (isHindi) "अभिभावक #${idx + 1}" else "Guardian #${idx + 1}",
+                                text = suiteUiFmt(isHindi, "अभिभावक #{0}", "Guardian #{0}", idx + 1),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -712,7 +677,7 @@ fun StudentProfileParentAppCardContent(
                         }
                         if (canRemoveGuardian) {
                             GlassButton(
-                                text = if (isHindi) "हटाएं" else "Remove",
+                                text = suiteUiStr(isHindi, "हटाएं", "Remove"),
                                 onClick = { pendingRemoveGuardianUid = uid },
                                 leadingIcon = Icons.Default.PersonRemove,
                                 variant = GlassButtonVariant.Secondary,
@@ -766,12 +731,8 @@ fun SettingsParentDataSyncCardContent(
     onOpenParentLinkCheck: (() -> Unit)? = null
 ) {
     SectionHeader(
-        title = if (isHindi) "अभिभावक ऐप डेटा ब्रिज" else "Parent App Data Bridge",
-        subtitle = if (isHindi) {
-            "केवल स्वामी/प्रबंधक के लिए: सभी सक्रिय छात्रों का अभिभावक सारांश सुरक्षित रूप से सिंक करें।"
-        } else {
-            "Owner / Admin tool: safely publish parent summaries for all active students."
-        }
+        title = suiteUiStr(isHindi, "अभिभावक ऐप डेटा ब्रिज", "Parent App Data Bridge"),
+        subtitle = suiteUiStr(isHindi, "केवल स्वामी/प्रबंधक के लिए: सभी सक्रिय छात्रों का अभिभावक सारांश सुरक्षित रूप से सिंक करें।", "Owner / Admin tool: safely publish parent summaries for all active students.")
     )
 
     GlassCard(
@@ -791,7 +752,7 @@ fun SettingsParentDataSyncCardContent(
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = if (isHindi) "अभिभावक डेटा सिंक करें" else "Sync parent data",
+                    text = suiteUiStr(isHindi, "अभिभावक डेटा सिंक करें", "Sync parent data"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -799,22 +760,14 @@ fun SettingsParentDataSyncCardContent(
             }
 
             Text(
-                text = if (isHindi) {
-                    "यह टूल केवल बदले हुए छात्रों के सारांश लिखता है (अपरिवर्तित छात्र स्किप होते हैं) और आप कभी भी रोककर वहीं से जारी रख सकते हैं।"
-                } else {
-                    "Publishes only changed child summaries in safe batches (unchanged records are skipped). You can cancel and resume anytime."
-                },
+                text = suiteUiStr(isHindi, "यह टूल केवल बदले हुए छात्रों के सारांश लिखता है (अपरिवर्तित छात्र स्किप होते हैं) और आप कभी भी रोककर वहीं से जारी रख सकते हैं।", "Publishes only changed child summaries in safe batches (unchanged records are skipped). You can cancel and resume anytime."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             if (syncProgress.isRunning) {
                 LogoLoadingCard(
-                    message = if (isHindi) {
-                        "अभिभावक डेटा सिंक हो रहा है…"
-                    } else {
-                        "Syncing parent data…"
-                    },
+                    message = suiteUiStr(isHindi, "अभिभावक डेटा सिंक हो रहा है…", "Syncing parent data…"),
                     isHindi = isHindi,
                     progress = if (syncProgress.total > 0) syncProgress.fraction else null,
                     progressLabel = if (syncProgress.total > 0) {
@@ -822,7 +775,7 @@ fun SettingsParentDataSyncCardContent(
                     } else {
                         null
                     },
-                    cancelLabel = if (isHindi) "रोकें" else "Cancel",
+                    cancelLabel = suiteUiStr(isHindi, "रोकें", "Cancel"),
                     onCancel = onCancelSync,
                     modifier = Modifier.testTag("settings_parent_sync_progress_card")
                 )
@@ -840,21 +793,9 @@ fun SettingsParentDataSyncCardContent(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             val summaryText = when {
-                                syncProgress.isCancelled -> if (isHindi) {
-                                    "सिंक रुका (${syncProgress.processed}/${syncProgress.total}): ${syncProgress.written} अपडेट, ${syncProgress.skippedUnchanged} अपरिवर्तित।"
-                                } else {
-                                    "Sync paused (${syncProgress.processed}/${syncProgress.total}): ${syncProgress.written} written, ${syncProgress.skippedUnchanged} unchanged."
-                                }
-                                syncProgress.failed > 0 -> if (isHindi) {
-                                    "सिंक पूरा: ${syncProgress.written} अपडेट, ${syncProgress.skippedUnchanged} अपरिवर्तित, ${syncProgress.failed} लंबित।"
-                                } else {
-                                    "Sync finished: ${syncProgress.written} written, ${syncProgress.skippedUnchanged} unchanged, ${syncProgress.failed} failed."
-                                }
-                                else -> if (isHindi) {
-                                    "अंतिम सिंक: ${syncProgress.written} अपडेट, ${syncProgress.skippedUnchanged} अपरिवर्तित।"
-                                } else {
-                                    "Last sync: ${syncProgress.written} written, ${syncProgress.skippedUnchanged} unchanged."
-                                }
+                                syncProgress.isCancelled -> suiteUiFmt(isHindi, "सिंक रुका ({0}/{1}): {2} अपडेट, {3} अपरिवर्तित।", "Sync paused ({0}/{1}): {2} written, {3} unchanged.", syncProgress.processed, syncProgress.total, syncProgress.written, syncProgress.skippedUnchanged)
+                                syncProgress.failed > 0 -> suiteUiFmt(isHindi, "सिंक पूरा: {0} अपडेट, {1} अपरिवर्तित, {2} लंबित।", "Sync finished: {0} written, {1} unchanged, {2} failed.", syncProgress.written, syncProgress.skippedUnchanged, syncProgress.failed)
+                                else -> suiteUiFmt(isHindi, "अंतिम सिंक: {0} अपडेट, {1} अपरिवर्तित।", "Last sync: {0} written, {1} unchanged.", syncProgress.written, syncProgress.skippedUnchanged)
                             }
                             Text(
                                 text = summaryText,
@@ -873,11 +814,7 @@ fun SettingsParentDataSyncCardContent(
                 ) {
                     if (syncProgress.canResume) {
                         GlassButton(
-                            text = if (isHindi) {
-                                "जारी रखें (${syncProgress.processed}/${syncProgress.total})"
-                            } else {
-                                "Resume (${syncProgress.processed}/${syncProgress.total})"
-                            },
+                            text = suiteUiFmt(isHindi, "जारी रखें ({0}/{1})", "Resume ({0}/{1})", syncProgress.processed, syncProgress.total),
                             onClick = { onStartSync(true) },
                             leadingIcon = Icons.Default.PlayArrow,
                             variant = GlassButtonVariant.Primary,
@@ -888,9 +825,9 @@ fun SettingsParentDataSyncCardContent(
                     }
                     GlassButton(
                         text = if (syncProgress.canResume) {
-                            if (isHindi) "नए सिरे से सिंक करें" else "Restart sync"
+                            suiteUiStr(isHindi, "नए सिरे से सिंक करें", "Restart sync")
                         } else {
-                            if (isHindi) "अभिभावक डेटा सिंक करें" else "Sync parent data"
+                            suiteUiStr(isHindi, "अभिभावक डेटा सिंक करें", "Sync parent data")
                         },
                         onClick = { onStartSync(false) },
                         leadingIcon = Icons.Default.CloudSync,
@@ -901,7 +838,7 @@ fun SettingsParentDataSyncCardContent(
                     )
                     if (onOpenParentLinkCheck != null) {
                         GlassButton(
-                            text = if (isHindi) "अभिभावक-लिंक जाँच" else "Parent link check",
+                            text = suiteUiStr(isHindi, "अभिभावक-लिंक जाँच", "Parent link check"),
                             onClick = onOpenParentLinkCheck,
                             leadingIcon = Icons.Default.FactCheck,
                             variant = GlassButtonVariant.Secondary,

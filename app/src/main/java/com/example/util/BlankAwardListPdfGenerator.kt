@@ -13,6 +13,8 @@ import com.example.domain.ClassBroadsheetEngine
 import com.example.domain.ResultAnalysisExamFilter
 import java.io.File
 import java.io.FileOutputStream
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 data class BlankAwardListSubjectSpec(
     val subjectName: String,
@@ -161,16 +163,8 @@ object BlankAwardListPdfGenerator {
         val hi = request.isHindi
         val examLabel = if (hi) request.examFilter.labelHi else request.examFilter.labelEn
         val classSec = "${request.className}-${request.section}"
-        val titleText = if (hi) {
-            "खाली अवॉर्ड-लिस्ट — $examLabel, $classSec, ${request.session}"
-        } else {
-            "Blank Award List — $examLabel, $classSec, ${request.session}"
-        }
-        val subtitleText = if (hi) {
-            "विषय: ${spec.subjectSpec.subjectName}  |  अधिकतम अंक: ${spec.subjectSpec.maxMarks}  |  दिनांक: _______________"
-        } else {
-            "Subject: ${spec.subjectSpec.subjectName}  |  Max Marks: ${spec.subjectSpec.maxMarks}  |  Date: _______________"
-        }
+        val titleText = suiteUiFmt(hi, "खाली अवॉर्ड-लिस्ट — {0}, {1}, {2}", "Blank Award List — {0}, {1}, {2}", examLabel, classSec, request.session)
+        val subtitleText = suiteUiFmt(hi, "विषय: {0}  |  अधिकतम अंक: {1}  |  दिनांक: _______________", "Subject: {0}  |  Max Marks: {1}  |  Date: _______________", spec.subjectSpec.subjectName, spec.subjectSpec.maxMarks)
 
         val yStart = ResultPrintSharedHeader.drawSchoolHeader(
             canvas = canvas,
@@ -217,7 +211,7 @@ object BlankAwardListPdfGenerator {
 
         if (spec.studentSlice.isEmpty()) {
             canvas.drawText(
-                if (hi) "इस कक्षा-सेक्शन में कोई छात्र नहीं है।" else "No students in this class-section.",
+                suiteUiStr(hi, "इस कक्षा-सेक्शन में कोई छात्र नहीं है।", "No students in this class-section."),
                 MARGIN + 6f,
                 y + 18f,
                 cellPaint
@@ -273,14 +267,14 @@ object BlankAwardListPdfGenerator {
         )
         canvas.drawLine(MARGIN, sigLineY, MARGIN + 175f, sigLineY, sigLinePaint)
         canvas.drawText(
-            if (hi) "विषय शिक्षक / निरीक्षक के हस्ताक्षर" else "Teacher / Invigilator Signature",
+            suiteUiStr(hi, "विषय शिक्षक / निरीक्षक के हस्ताक्षर", "Teacher / Invigilator Signature"),
             MARGIN,
             sigLineY + 11f,
             sigLabelPaint
         )
         canvas.drawLine(MARGIN + CONTENT_WIDTH - 175f, sigLineY, MARGIN + CONTENT_WIDTH, sigLineY, sigLinePaint)
         canvas.drawText(
-            if (hi) "परीक्षा प्रभारी के हस्ताक्षर" else "Exam In-charge Signature",
+            suiteUiStr(hi, "परीक्षा प्रभारी के हस्ताक्षर", "Exam In-charge Signature"),
             MARGIN + CONTENT_WIDTH - 175f,
             sigLineY + 11f,
             sigLabelPaint

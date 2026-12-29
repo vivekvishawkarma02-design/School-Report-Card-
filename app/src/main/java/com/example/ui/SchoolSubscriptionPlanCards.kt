@@ -53,6 +53,8 @@ import com.example.ui.design.StatusTone
 import com.example.ui.design.formatIndianRupees
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 internal fun NonOwnerSubscriptionStatusCard(
@@ -135,8 +137,7 @@ internal fun OwnerSubscriptionStatusCard(
         append(planStatus.state.badgeLabel(isHindi))
         if (planStatus.state == SchoolPlanState.TRIAL_7D && planStatus.trialDaysRemaining > 0) {
             append(
-                if (isHindi) " (${planStatus.trialDaysRemaining} दिन शेष)"
-                else " (${planStatus.trialDaysRemaining}d left)"
+                suiteUiFmt(isHindi, " ({0} दिन शेष)", " ({0}d left)", planStatus.trialDaysRemaining)
             )
         }
     }
@@ -254,11 +255,7 @@ internal fun OwnerSubscriptionStatusCard(
                     modifier = Modifier.testTag("owner_subscription_status_badge")
                 )
                 Text(
-                    text = p10Label(
-                        isHindi,
-                        "सक्रिय बच्चे: ${planStatus.activeChildCount} / $capLabel",
-                        "Active children: ${planStatus.activeChildCount} / $capLabel"
-                    ),
+                    text = suiteUiFmt(isHindi, "सक्रिय बच्चे: {0} / {1}", "Active children: {0} / {1}", planStatus.activeChildCount, capLabel),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Medium,
                     color = colors.textSecondary,
@@ -275,11 +272,7 @@ internal fun OwnerSubscriptionStatusCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = p10Label(
-                        isHindi,
-                        "इस संगठन के स्कूल (${orgSchools.size}):",
-                        "Schools in this organisation (${orgSchools.size}):"
-                    ),
+                    text = suiteUiFmt(isHindi, "इस संगठन के स्कूल ({0}):", "Schools in this organisation ({0}):", orgSchools.size),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textSecondary
@@ -304,11 +297,7 @@ internal fun OwnerSubscriptionStatusCard(
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            text = p10Label(
-                                isHindi,
-                                "${schoolItem.activeChildCount} सक्रिय",
-                                "${schoolItem.activeChildCount} active"
-                            ),
+                            text = suiteUiFmt(isHindi, "{0} सक्रिय", "{0} active", schoolItem.activeChildCount),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.textSecondary
@@ -392,8 +381,8 @@ internal fun SetCPlanTierCard(
     val periodSuffix = when {
         tier.isFreeTier -> ""
         liveOffer != null -> " " + SubscriptionPricingEngine.formatBillingPeriodLabel(liveOffer.billingPeriodIso, isHindi)
-        selectedCycle == BillingCycleOption.YEARLY -> if (isHindi) " / वर्ष" else " / year"
-        else -> if (isHindi) " / माह" else " / month"
+        selectedCycle == BillingCycleOption.YEARLY -> suiteUiStr(isHindi, " / वर्ष", " / year")
+        else -> suiteUiStr(isHindi, " / माह", " / month")
     }
 
     val isSameExactPlan = switchEvaluation.kind == PlanSwitchKind.SAME_PLAN
@@ -505,11 +494,7 @@ internal fun SetCPlanTierCard(
                     color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "2 महीने मुफ़्त • सालाना $savingsDisplay बचत",
-                            "2 months free • Save $savingsDisplay/yr"
-                        ),
+                        text = suiteUiFmt(isHindi, "2 महीने मुफ़्त • सालाना {0} बचत", "2 months free • Save {0}/yr", savingsDisplay),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -522,11 +507,7 @@ internal fun SetCPlanTierCard(
 
             if (isBlockedDowngrade) {
                 Text(
-                    text = p10Label(
-                        isHindi,
-                        "$activeChildCount सक्रिय बच्चों के लिए क्षमता पर्याप्त नहीं है (सीमा ${tier.maxActiveChildren})।",
-                        "Not enough capacity for $activeChildCount active children (limit ${tier.maxActiveChildren})."
-                    ),
+                    text = suiteUiFmt(isHindi, "{0} सक्रिय बच्चों के लिए क्षमता पर्याप्त नहीं है (सीमा {1})।", "Not enough capacity for {0} active children (limit {1}).", activeChildCount, tier.maxActiveChildren),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.negativeAmount,
                     modifier = Modifier.testTag("set_c_plan_blocked_note_${tier.id}")
@@ -677,11 +658,7 @@ internal fun AdFreeActiveUntilCard(
             )
             Text(
                 text = if (dateText.isNotBlank()) {
-                    p10Label(
-                        isHindi,
-                        "$dateText तक विज्ञापन-रहित सक्रिय",
-                        "Ad-free active until $dateText"
-                    )
+                    suiteUiFmt(isHindi, "{0} तक विज्ञापन-रहित सक्रिय", "Ad-free active until {0}", dateText)
                 } else {
                     p10Label(
                         isHindi,

@@ -90,6 +90,7 @@ import com.example.ui.design.staggerEnterOnce
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.AppIcons
 import com.example.ui.designsystem.GlassChip
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -378,11 +379,7 @@ fun DailyAttendanceTab(
                                 )
                                 val n = uiState.attendanceConflictNotices.last()
                                 Text(
-                                    text = p10Label(
-                                        isHindi,
-                                        "${n.sectionLabel} (${formatIstDateDdMmmYyyy(n.date)}) ${n.winningEditorName} द्वारा अपडेट किया गया।",
-                                        "${n.sectionLabel} (${formatIstDateDdMmmYyyy(n.date)}) was updated by ${n.winningEditorName}. Showing latest saved attendance."
-                                    ),
+                                    text = suiteUiFmt(isHindi, "{0} ({1}) {2} द्वारा अपडेट किया गया।", "{0} ({1}) was updated by {2}. Showing latest saved attendance.", n.sectionLabel, formatIstDateDdMmmYyyy(n.date), n.winningEditorName),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = warningPalette.content
                                 )
@@ -553,7 +550,7 @@ fun DailyAttendanceTab(
                             if (hasLocalChanges) {
                                 p10Label(isHindi, "बिना सहेजे बदलाव", "Unsaved changes")
                             } else {
-                                p10Label(isHindi, "$savedBy द्वारा सहेजा गया", "Saved by $savedBy")
+                                suiteUiFmt(isHindi, "{0} द्वारा सहेजा गया", "Saved by {0}", savedBy)
                             }
                         } else {
                             p10Label(isHindi, "अभी तक सहेजा नहीं", "Not saved yet")
@@ -579,7 +576,7 @@ fun DailyAttendanceTab(
 
                         if (sectionEditLogs.isNotEmpty()) {
                             SecondaryButton(
-                                text = p10Label(isHindi, "लॉग (${sectionEditLogs.size})", "Log (${sectionEditLogs.size})"),
+                                text = suiteUiFmt(isHindi, "लॉग ({0})", "Log ({0})", sectionEditLogs.size),
                                 onClick = { showEditHistoryDialog = true },
                                 leadingIcon = Icons.Filled.History,
                                 isHindi = isHindi
@@ -728,11 +725,7 @@ fun DailyAttendanceTab(
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
                         PrimaryButton(
-                            text = p10Label(
-                                isHindi,
-                                "गाइडेड व्हाट्सएप कतार (${absentStudents.size} अनुपस्थित)",
-                                "Guided WhatsApp Queue (${absentStudents.size} Absent)"
-                            ),
+                            text = suiteUiFmt(isHindi, "गाइडेड व्हाट्सएप कतार ({0} अनुपस्थित)", "Guided WhatsApp Queue ({0} Absent)", absentStudents.size),
                             onClick = {
                                 val items = absentStudents.map { st ->
                                     val stuDocId = uiState.studentDocIdFor(st.id).ifBlank { "att_${st.id}" }
@@ -762,11 +755,7 @@ fun DailyAttendanceTab(
                                 .testTag("attendance_guided_absent_queue_btn")
                         )
                         SecondaryButton(
-                            text = p10Label(
-                                isHindi,
-                                "सभी अनुपस्थित (${absentStudents.size}) साझा करें",
-                                "Share All Absent (${absentStudents.size}) via WhatsApp / SMS"
-                            ),
+                            text = suiteUiFmt(isHindi, "सभी अनुपस्थित ({0}) साझा करें", "Share All Absent ({0}) via WhatsApp / SMS", absentStudents.size),
                             onClick = {
                                 val msg = StudentAttendanceEngine.buildBatchAbsentMessage(
                                     schoolName = selectedSchoolName,
@@ -813,11 +802,7 @@ fun DailyAttendanceTab(
                     )
                     if (leftSectionStudents.isNotEmpty()) {
                         GlassChip(
-                            label = if (isHindi) {
-                                "छोड़े / TC जारी (${leftSectionStudents.size})"
-                            } else {
-                                "Left / TC issued (${leftSectionStudents.size})"
-                            },
+                            label = suiteUiFmt(isHindi, "छोड़े / TC जारी ({0})", "Left / TC issued ({0})", leftSectionStudents.size),
                             selected = showLeftStudents,
                             onClick = { showLeftStudents = !showLeftStudents },
                             modifier = Modifier.testTag("attendance_toggle_left_students_chip")
@@ -841,17 +826,9 @@ fun DailyAttendanceTab(
                             p10Label(isHindi, "कोई परिणाम नहीं मिला", "No Matches Found")
                         },
                         message = if (sectionStudents.isEmpty()) {
-                            p10Label(
-                                isHindi,
-                                "सत्र ${uiState.filter.session} के लिए कक्षा $effectiveClass-$effectiveSection में कोई सक्रिय छात्र नहीं मिला।",
-                                "No active students found in Class $effectiveClass-$effectiveSection for session ${uiState.filter.session}."
-                            )
+                            suiteUiFmt(isHindi, "सत्र {2} के लिए कक्षा {0}-{1} में कोई सक्रिय छात्र नहीं मिला।", "No active students found in Class {0}-{1} for session {2}.", effectiveClass, effectiveSection, uiState.filter.session)
                         } else {
-                            p10Label(
-                                isHindi,
-                                "\"$searchQuery\" से कोई छात्र मेल नहीं खाता।",
-                                "No students match \"$searchQuery\"."
-                            )
+                            suiteUiFmt(isHindi, "\"{0}\" से कोई छात्र मेल नहीं खाता।", "No students match \"{0}\".", searchQuery)
                         },
                         isHindi = isHindi
                     )
@@ -866,11 +843,7 @@ fun DailyAttendanceTab(
                         schoolDocId = selectedSchoolDocId
                     )
                     val photoConsentWithdrawn = uiState.isStudentPhotoConsentWithdrawn(docId, selectedSchoolDocId)
-                    val blockedLeftMsg = if (isHindi) {
-                        "${student.name} विद्यालय छोड़ चुके हैं / TC जारी हो चुकी है — उपस्थिति केवल देखने योग्य है।"
-                    } else {
-                        "${student.name} has left / TC issued — attendance is read-only."
-                    }
+                    val blockedLeftMsg = suiteUiFmt(isHindi, "{0} विद्यालय छोड़ चुके हैं / TC जारी हो चुकी है — उपस्थिति केवल देखने योग्य है।", "{0} has left / TC issued — attendance is read-only.", student.name)
                     StudentAttendanceRowCard(
                         student = student,
                         studentDocId = docId,
@@ -959,11 +932,7 @@ fun DailyAttendanceTab(
                 ) {
                     hasLocalChanges = false
                     appFeedback?.showSuccess(
-                        if (isHindi) {
-                            "कक्षा $effectiveClass-$effectiveSection की उपस्थिति सहेजी गई।"
-                        } else {
-                            "Attendance saved for Class $effectiveClass-$effectiveSection."
-                        }
+                        suiteUiFmt(isHindi, "कक्षा {0}-{1} की उपस्थिति सहेजी गई।", "Attendance saved for Class {0}-{1}.", effectiveClass, effectiveSection)
                     )
                 }
             }

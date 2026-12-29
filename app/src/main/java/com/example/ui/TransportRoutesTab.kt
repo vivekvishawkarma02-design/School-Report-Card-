@@ -77,6 +77,7 @@ import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -166,11 +167,7 @@ internal fun TransportRoutesTab(
                                 color = colors.primaryAccent
                             )
                             StatusChip(
-                                label = p10Label(
-                                    isHindi,
-                                    "सक्रिय ${fleetHealth.activeRoutes}/${fleetHealth.totalRoutes} • उपयोग ${fleetHealth.occupancyPercent}%",
-                                    "Active ${fleetHealth.activeRoutes}/${fleetHealth.totalRoutes} • ${fleetHealth.occupancyPercent}% Fill"
-                                ),
+                                label = suiteUiFmt(isHindi, "सक्रिय {0}/{1} • उपयोग {2}%", "Active {0}/{1} • {2}% Fill", fleetHealth.activeRoutes, fleetHealth.totalRoutes, fleetHealth.occupancyPercent),
                                 tone = if (fleetHealth.overCapacityCount > 0) StatusTone.WARNING else StatusTone.SUCCESS,
                                 isHindi = isHindi
                             )
@@ -214,11 +211,7 @@ internal fun TransportRoutesTab(
                             verticalArrangement = Arrangement.spacedBy(spacing.sm)
                         ) {
                             Text(
-                                text = p10Label(
-                                    isHindi,
-                                    "${schoolSummary.unassignedTransportStudents.size} छात्र ट्रांसपोर्ट पर हैं पर किसी रूट से नहीं जुड़े हैं।",
-                                    "${schoolSummary.unassignedTransportStudents.size} transport student(s) have no route linked yet."
-                                ),
+                                text = suiteUiFmt(isHindi, "{0} छात्र ट्रांसपोर्ट पर हैं पर किसी रूट से नहीं जुड़े हैं।", "{0} transport student(s) have no route linked yet.", schoolSummary.unassignedTransportStudents.size),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.warningMoneyDue
@@ -514,7 +507,7 @@ private fun TransportRouteCard(
 
         if (summary.isOverCapacity) {
             Text(
-                text = p10Label(isHindi, "सीट क्षमता से अधिक छात्र हैं", "Over capacity (${summary.seatsUsed}/${route.seatCapacity})"),
+                text = suiteUiFmt(isHindi, "सीट क्षमता से अधिक छात्र हैं", "Over capacity ({0}/{1})", summary.seatsUsed, route.seatCapacity),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.negativeAmount,
                 fontWeight = FontWeight.Bold
@@ -522,11 +515,7 @@ private fun TransportRouteCard(
         }
         if (summary.seatsUsed > BusSummaryContract.MAX_CHILD_KEYS_PER_BUS) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "इस रूट पर ${summary.seatsUsed} सक्रिय छात्र हैं। ड्राइवर बोर्डिंग सूची ${BusSummaryContract.MAX_CHILD_KEYS_PER_BUS} छात्रों तक सीमित रहेगी; कृपया छात्रों को दो बस रूट में बाँटें।",
-                    "${summary.seatsUsed} active riders on this route. Driver boarding allow-list caps at ${BusSummaryContract.MAX_CHILD_KEYS_PER_BUS} students; split riders across buses."
-                ),
+                text = suiteUiFmt(isHindi, "इस रूट पर {0} सक्रिय छात्र हैं। ड्राइवर बोर्डिंग सूची {1} छात्रों तक सीमित रहेगी; कृपया छात्रों को दो बस रूट में बाँटें।", "{0} active riders on this route. Driver boarding allow-list caps at {1} students; split riders across buses.", summary.seatsUsed, BusSummaryContract.MAX_CHILD_KEYS_PER_BUS),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.negativeAmount,
                 fontWeight = FontWeight.SemiBold,
@@ -562,8 +551,8 @@ private fun TransportRouteCard(
 
         if (route.stops.isNotEmpty()) {
             GlassButton(
-                text = if (showStopsTable) p10Label(isHindi, "स्टॉप तालिका छुपाएँ (${route.stops.size})", "Hide Stop Table (${route.stops.size})")
-                else p10Label(isHindi, "स्टॉप व शुल्क तालिका देखें (${route.stops.size})", "View Stop Fee Table (${route.stops.size})"),
+                text = if (showStopsTable) suiteUiFmt(isHindi, "स्टॉप तालिका छुपाएँ ({0})", "Hide Stop Table ({0})", route.stops.size)
+                else suiteUiFmt(isHindi, "स्टॉप व शुल्क तालिका देखें ({0})", "View Stop Fee Table ({0})", route.stops.size),
                 onClick = { showStopsTable = !showStopsTable },
                 variant = GlassButtonVariant.Text
             )
@@ -622,7 +611,7 @@ private fun TransportRouteCard(
                 modifier = Modifier.testTag("transport_print_driver_pdf_${route.id}")
             )
             GlassButton(
-                text = p10Label(isHindi, "छात्र (${summary.seatsUsed})", "Students (${summary.seatsUsed})"),
+                text = suiteUiFmt(isHindi, "छात्र ({0})", "Students ({0})", summary.seatsUsed),
                 onClick = onAssignStudents,
                 variant = GlassButtonVariant.Secondary,
                 leadingIcon = Icons.Default.People
@@ -705,11 +694,7 @@ internal fun BlockedOrConfirmDeleteRouteDialog(
     ) {
         if (checkResult.canDeleteDirectly) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "'${route.routeName}' पर कोई छात्र नहीं है। क्या आप इसे स्थायी रूप से हटाना चाहते हैं?",
-                    "'${route.routeName}' has 0 assigned students. Delete this route permanently?"
-                ),
+                text = suiteUiFmt(isHindi, "'{0}' पर कोई छात्र नहीं है। क्या आप इसे स्थायी रूप से हटाना चाहते हैं?", "'{0}' has 0 assigned students. Delete this route permanently?", route.routeName),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textPrimary
             )
@@ -726,11 +711,7 @@ internal fun BlockedOrConfirmDeleteRouteDialog(
                 ) {
                     Icon(Icons.Default.WarningAmber, contentDescription = null, tint = colors.negativeAmount)
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "इस रूट पर ${checkResult.assignedCount} छात्र हैं। पहले सभी छात्रों को दूसरे रूट पर भेजें या रूट को बंद करें।",
-                            "${checkResult.assignedCount} student(s) are on '${route.routeName}'. Move all students to another route or deactivate the route instead."
-                        ),
+                        text = suiteUiFmt(isHindi, "इस रूट पर {0} छात्र हैं। पहले सभी छात्रों को दूसरे रूट पर भेजें या रूट को बंद करें।", "{0} student(s) are on '{1}'. Move all students to another route or deactivate the route instead.", checkResult.assignedCount, route.routeName),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.negativeAmount,
                         fontWeight = FontWeight.SemiBold
@@ -740,7 +721,7 @@ internal fun BlockedOrConfirmDeleteRouteDialog(
 
             if (alternativeRoutes.isNotEmpty()) {
                 Text(
-                    text = p10Label(isHindi, "सभी छात्रों को इस रूट पर भेजें:", "Move all ${checkResult.assignedCount} students to:"),
+                    text = suiteUiFmt(isHindi, "सभी छात्रों को इस रूट पर भेजें:", "Move all {0} students to:", checkResult.assignedCount),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary
@@ -769,7 +750,7 @@ internal fun BlockedOrConfirmDeleteRouteDialog(
                     )
                 }
                 GlassButton(
-                    text = p10Label(isHindi, "सभी ${checkResult.assignedCount} छात्र भेजें", "Move All ${checkResult.assignedCount} Students"),
+                    text = suiteUiFmt(isHindi, "सभी {0} छात्र भेजें", "Move All {0} Students", checkResult.assignedCount),
                     onClick = {
                         val tgt = alternativeRoutes.firstOrNull { it.id == selectedTargetId }
                         if (tgt == null) {
@@ -830,8 +811,8 @@ internal fun ApplyRouteFeePreviewDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "नया रूट शुल्क लागू करें: ${route.routeName}", "Apply Fees: ${route.routeName}"),
-        confirmLabel = p10Label(isHindi, "लागू करें ($changedCount)", "Apply ($changedCount)"),
+        title = suiteUiFmt(isHindi, "नया रूट शुल्क लागू करें: {0}", "Apply Fees: {0}", route.routeName),
+        confirmLabel = suiteUiFmt(isHindi, "लागू करें ({0})", "Apply ({0})", changedCount),
         onConfirm = {
             if (changedCount > 0) {
                 onConfirmApply(previewRows, effectiveFromMonth) { errMsg = it }
@@ -848,11 +829,7 @@ internal fun ApplyRouteFeePreviewDialog(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = p10Label(
-                        isHindi,
-                        "$excludedOverridden ओवरराइड किए गए छात्र बाहर रखे गए हैं (उनका शुल्क नहीं बदलेगा)।",
-                        "$excludedOverridden overridden student(s) excluded automatically."
-                    ),
+                    text = suiteUiFmt(isHindi, "{0} ओवरराइड किए गए छात्र बाहर रखे गए हैं (उनका शुल्क नहीं बदलेगा)।", "{0} overridden student(s) excluded automatically.", excludedOverridden),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.warningMoneyDue,
                     modifier = Modifier.padding(spacing.sm)
@@ -946,18 +923,14 @@ internal fun LegacyTransportMigrationDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "पुराने छात्रों का शुरुआती महीना सेट करें", "Migrate Start Month (${items.size})"),
-        confirmLabel = p10Label(isHindi, "पुष्टि करें (${items.size})", "Migrate (${items.size})"),
+        title = suiteUiFmt(isHindi, "पुराने छात्रों का शुरुआती महीना सेट करें", "Migrate Start Month ({0})", items.size),
+        confirmLabel = suiteUiFmt(isHindi, "पुष्टि करें ({0})", "Migrate ({0})", items.size),
         onConfirm = { onConfirmMigrate { errMsg = it } },
         dismissLabel = p10Label(isHindi, "बाद में", "Later"),
         confirmTestTag = "confirm_legacy_migration_button"
     ) {
         Text(
-            text = p10Label(
-                isHindi,
-                "इन छात्रों के ट्रांसपोर्ट खाते में शुरुआती महीना खाली है। सभी को सत्र के पहले ट्रांसपोर्ट महीने ($firstMonth) पर सेट करने से कोई पुरानी रसीद या बकाया नहीं बदलेगा।",
-                "These students have no start month saved. Setting $firstMonth keeps all existing paid cells and dues identical."
-            ),
+            text = suiteUiFmt(isHindi, "इन छात्रों के ट्रांसपोर्ट खाते में शुरुआती महीना खाली है। सभी को सत्र के पहले ट्रांसपोर्ट महीने ({0}) पर सेट करने से कोई पुरानी रसीद या बकाया नहीं बदलेगा।", "These students have no start month saved. Setting {0} keeps all existing paid cells and dues identical.", firstMonth),
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary
         )

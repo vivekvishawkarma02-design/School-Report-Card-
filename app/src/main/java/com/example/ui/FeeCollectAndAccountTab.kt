@@ -67,6 +67,7 @@ import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 fun FeeCollectAndAccountTab(
@@ -609,11 +610,7 @@ internal fun FeeCollectAndAccountContent(
                         )
                         if (leftStudentCount > 0) {
                             GlassChip(
-                                label = if (uiState.phase10HindiLabels) {
-                                    "छोड़े या स्थानांतरित ($leftStudentCount)"
-                                } else {
-                                    "Left / TC issued ($leftStudentCount)"
-                                },
+                                label = suiteUiFmt(uiState.phase10HindiLabels, "छोड़े या स्थानांतरित ({0})", "Left / TC issued ({0})", leftStudentCount),
                                 selected = showLeftStudents,
                                 onClick = { showLeftStudents = !showLeftStudents },
                                 modifier = Modifier.testTag("fee_toggle_left_students_chip")
@@ -669,11 +666,7 @@ internal fun FeeCollectAndAccountContent(
                         }
                         if (totalMatchingPickerCount > filteredPickerStudents.size) {
                             Text(
-                                text = p10Label(
-                                    uiState.phase10HindiLabels,
-                                    "पहले ${filteredPickerStudents.size}/${totalMatchingPickerCount} छात्र दिख रहे हैं — नाम या प्रवेश संख्या से खोजें।",
-                                    "Showing first ${filteredPickerStudents.size} of $totalMatchingPickerCount students — search by name or adm no. to narrow down."
-                                ),
+                                text = suiteUiFmt(uiState.phase10HindiLabels, "पहले {0}/{1} छात्र दिख रहे हैं — नाम या प्रवेश संख्या से खोजें।", "Showing first {0} of {1} students — search by name or adm no. to narrow down.", filteredPickerStudents.size, totalMatchingPickerCount),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = AppTheme.colors.textSecondary
                             )
@@ -950,18 +943,10 @@ internal fun FeeCollectAndAccountContent(
             StickyGlassActionBar(
                 summaryText = if (isDraftValid) {
                     if (concAmt > 0) {
-                        p10Label(
-                            uiState.phase10HindiLabels,
-                            "शुद्ध देय (छूट ${formatIndianRupees(concAmt)})",
-                            "Net Payable (Conc. ${formatIndianRupees(concAmt)})"
-                        )
+                        suiteUiFmt(uiState.phase10HindiLabels, "शुद्ध देय (छूट {0})", "Net Payable (Conc. {0})", formatIndianRupees(concAmt))
                     } else {
                         val itemCount = draftResult?.draftLines?.size ?: 0
-                        p10Label(
-                            uiState.phase10HindiLabels,
-                            "शुद्ध देय ($itemCount मद)",
-                            "Net Payable ($itemCount items)"
-                        )
+                        suiteUiFmt(uiState.phase10HindiLabels, "शुद्ध देय ({0} मद)", "Net Payable ({0} items)", itemCount)
                     }
                 } else {
                     p10Label(
@@ -973,11 +958,7 @@ internal fun FeeCollectAndAccountContent(
                 summaryValue = formatIndianRupees(netPayable)
             ) {
                 GlassButton(
-                    text = p10Label(
-                        uiState.phase10HindiLabels,
-                        "सहेजें व रसीद जारी करें (${formatIndianRupees(paidAmt)})",
-                        "Save & Issue Receipt (${formatIndianRupees(paidAmt)})"
-                    ),
+                    text = suiteUiFmt(uiState.phase10HindiLabels, "सहेजें व रसीद जारी करें ({0})", "Save & Issue Receipt ({0})", formatIndianRupees(paidAmt)),
                     leadingIcon = Icons.Default.ReceiptLong,
                     enabled = isDraftValid && stockGatePassed && approvalOk,
                     onClick = {

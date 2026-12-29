@@ -81,6 +81,7 @@ import com.example.ui.design.rememberAnimatedCountUp
 import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.StudentNameWithStatus
+import com.example.domain.i18n.suiteUiFmt
 
 internal fun statusIconFor(status: StudentAttendanceStatus): ImageVector = when (status) {
     StudentAttendanceStatus.PRESENT -> Icons.Filled.CheckCircle
@@ -325,7 +326,7 @@ internal fun StudentAttendanceRowCard(
                     nameMaxLines = 2
                 )
                 val subText = buildString {
-                    append(if (isHindi) "रोल ${student.rollNo} • प्रवेश ${student.admNo}" else "Roll ${student.rollNo} • Adm ${student.admNo}")
+                    append(suiteUiFmt(isHindi, "रोल {0} • प्रवेश {1}", "Roll {0} • Adm {1}", student.rollNo, student.admNo))
                     if (entry.reason.isNotBlank()) append(" • ${entry.reason}")
                 }
                 Text(
@@ -347,7 +348,7 @@ internal fun StudentAttendanceRowCard(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Person,
-                    contentDescription = p10Label(isHindi, "${student.name} का प्रोफ़ाइल खोलें", "Open profile for ${student.name}"),
+                    contentDescription = suiteUiFmt(isHindi, "{0} का प्रोफ़ाइल खोलें", "Open profile for {0}", student.name),
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
@@ -360,7 +361,7 @@ internal fun StudentAttendanceRowCard(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Share,
-                        contentDescription = p10Label(isHindi, "${student.name} अनुपस्थिति संदेश भेजें", "Share absent message for ${student.name}"),
+                        contentDescription = suiteUiFmt(isHindi, "{0} अनुपस्थिति संदेश भेजें", "Share absent message for {0}", student.name),
                         tint = semanticColorsFor(StatusTone.ERROR).content
                     )
                 }
@@ -589,7 +590,7 @@ internal fun AttendanceStudentChooserSheet(
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = p10Label(isHindi, "भार ${st.weight}", "Weight ${st.weight}"),
+                        text = suiteUiFmt(isHindi, "भार {0}", "Weight {0}", st.weight),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -627,11 +628,7 @@ internal fun AttendanceExceptionDialog(
         isHindi = isHindi
     ) {
         Text(
-            text = p10Label(
-                isHindi,
-                "$schoolName के लिए ${formatIstDateDdMmmYyyy(selectedDateIso)} को कार्य दिवस के रूप में चिह्नित करें।",
-                "Mark ${formatIstDateDdMmmYyyy(selectedDateIso)} as a working day for $schoolName so teachers can take attendance."
-            ),
+            text = suiteUiFmt(isHindi, "{1} के लिए {0} को कार्य दिवस के रूप में चिह्नित करें।", "Mark {0} as a working day for {1} so teachers can take attendance.", formatIstDateDdMmmYyyy(selectedDateIso), schoolName),
             style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodyMedium, isHindi = isHindi),
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -660,11 +657,7 @@ internal fun AttendanceEditHistoryDialog(
 ) {
     AppDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(
-            isHindi,
-            "संपादन लॉग • $className-$section (${formatIstDateDdMmmYyyy(selectedDateIso)})",
-            "Edit Log • $className-$section (${formatIstDateDdMmmYyyy(selectedDateIso)})"
-        ),
+        title = suiteUiFmt(isHindi, "संपादन लॉग • {0}-{1} ({2})", "Edit Log • {0}-{1} ({2})", className, section, formatIstDateDdMmmYyyy(selectedDateIso)),
         confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
         onConfirm = onDismiss,
         isHindi = isHindi,
@@ -714,11 +707,7 @@ internal fun AttendanceAdminSectionsDialog(
 ) {
     AppDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(
-            isHindi,
-            "अनुभाग स्थिति • ${formatIstDateDdMmmYyyy(selectedDateIso)}",
-            "Section Status • ${formatIstDateDdMmmYyyy(selectedDateIso)}"
-        ),
+        title = suiteUiFmt(isHindi, "अनुभाग स्थिति • {0}", "Section Status • {0}", formatIstDateDdMmmYyyy(selectedDateIso)),
         confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
         onConfirm = onDismiss,
         isHindi = isHindi,
@@ -726,7 +715,7 @@ internal fun AttendanceAdminSectionsDialog(
             if (sectionStatuses.isEmpty()) {
                 item(key = "attendance_sections_empty") {
                     Text(
-                        text = p10Label(isHindi, "$schoolName में कोई अनुभाग नहीं मिला।", "No sections found in $schoolName."),
+                        text = suiteUiFmt(isHindi, "{0} में कोई अनुभाग नहीं मिला।", "No sections found in {0}.", schoolName),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -748,11 +737,7 @@ internal fun AttendanceAdminSectionsDialog(
                                 )
                                 Text(
                                     text = if (sec.taken) {
-                                        p10Label(
-                                            isHindi,
-                                            "उपस्थित ${sec.presentEquivalent}/${sec.totalStudents} (${sec.presentPercent}%)",
-                                            "Present ${sec.presentEquivalent}/${sec.totalStudents} (${sec.presentPercent}%)"
-                                        )
+                                        suiteUiFmt(isHindi, "उपस्थित {0}/{1} ({2}%)", "Present {0}/{1} ({2}%)", sec.presentEquivalent, sec.totalStudents, sec.presentPercent)
                                     } else {
                                         p10Label(isHindi, "अभी तक दर्ज नहीं", "Not taken yet")
                                     },

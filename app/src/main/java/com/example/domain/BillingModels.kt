@@ -7,6 +7,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Currency
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * Single Source of Truth for Google Play Billing Set C product & base plan constants.
@@ -360,11 +361,11 @@ object SubscriptionPricingEngine {
     }
 
     fun formatBillingPeriodLabel(isoPeriod: String, isHindi: Boolean): String = when (isoPeriod.trim().uppercase(Locale.US)) {
-        "P1M" -> if (isHindi) "प्रति माह" else "per month"
-        "P1Y" -> if (isHindi) "प्रति वर्ष" else "per year"
-        "P3M" -> if (isHindi) "प्रति 3 माह" else "per 3 months"
-        "P6M" -> if (isHindi) "प्रति 6 माह" else "per 6 months"
-        "P1W" -> if (isHindi) "प्रति सप्ताह" else "per week"
+        "P1M" -> suiteUiStr(isHindi, "प्रति माह", "per month")
+        "P1Y" -> suiteUiStr(isHindi, "प्रति वर्ष", "per year")
+        "P3M" -> suiteUiStr(isHindi, "प्रति 3 माह", "per 3 months")
+        "P6M" -> suiteUiStr(isHindi, "प्रति 6 माह", "per 6 months")
+        "P1W" -> suiteUiStr(isHindi, "प्रति सप्ताह", "per week")
         else -> if (isHindi) "नवीकरणीय अवधि" else isoPeriod.ifBlank { "recurring" }
     }
 

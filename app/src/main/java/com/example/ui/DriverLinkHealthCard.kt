@@ -58,6 +58,7 @@ import com.example.ui.theme.AppTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Sibling diagnostics card ("ड्राइवर-लिंक जाँच / Driver link check") rendered inside
@@ -210,48 +211,28 @@ fun DriverLinkHealthCard(
                         )
                     }
                     DriverMetaBadge(
-                        text = p10Label(
-                            isHindi,
-                            "अंतिम प्रकाशन: $lastPublishedLabel",
-                            "Last published: $lastPublishedLabel"
-                        ),
+                        text = suiteUiFmt(isHindi, "अंतिम प्रकाशन: {0}", "Last published: {0}", lastPublishedLabel),
                         highlight = false,
                         modifier = Modifier.testTag("driver_link_health_published")
                     )
                     DriverMetaBadge(
-                        text = p10Label(
-                            isHindi,
-                            "दस्तावेज़ आकार: $docSizeKbText",
-                            "Doc size: $docSizeKbText"
-                        ),
+                        text = suiteUiFmt(isHindi, "दस्तावेज़ आकार: {0}", "Doc size: {0}", docSizeKbText),
                         highlight = true,
                         modifier = Modifier.testTag("driver_link_health_size")
                     )
                     DriverMetaBadge(
-                        text = p10Label(
-                            isHindi,
-                            "छोटा किया गया: $truncatedLabel",
-                            "Truncated: $truncatedLabel"
-                        ),
+                        text = suiteUiFmt(isHindi, "छोटा किया गया: {0}", "Truncated: {0}", truncatedLabel),
                         highlight = false,
                         modifier = Modifier.testTag("driver_link_health_truncated")
                     )
                     DriverMetaBadge(
-                        text = p10Label(
-                            isHindi,
-                            "जुड़े ड्राइवर: $linkedDriverCount/${BusSummaryContract.MAX_DRIVERS_PER_BUS}",
-                            "Linked drivers: $linkedDriverCount/${BusSummaryContract.MAX_DRIVERS_PER_BUS}"
-                        ),
+                        text = suiteUiFmt(isHindi, "जुड़े ड्राइवर: {0}/{1}", "Linked drivers: {0}/{1}", linkedDriverCount, BusSummaryContract.MAX_DRIVERS_PER_BUS),
                         highlight = linkedDriverCount > 0,
                         modifier = Modifier.testTag("driver_link_health_driver_count")
                     )
                     if (estimatedSnapshot != null) {
                         DriverMetaBadge(
-                            text = p10Label(
-                                isHindi,
-                                "बोर्डिंग छात्र कुंजियाँ: ${estimatedSnapshot.childKeys.size}/${BusSummaryContract.MAX_CHILD_KEYS_PER_BUS}",
-                                "Boarding keys: ${estimatedSnapshot.childKeys.size}/${BusSummaryContract.MAX_CHILD_KEYS_PER_BUS}"
-                            ),
+                            text = suiteUiFmt(isHindi, "बोर्डिंग छात्र कुंजियाँ: {0}/{1}", "Boarding keys: {0}/{1}", estimatedSnapshot.childKeys.size, BusSummaryContract.MAX_CHILD_KEYS_PER_BUS),
                             highlight = estimatedSnapshot.childKeysTruncated,
                             modifier = Modifier.testTag("driver_link_health_childkeys")
                         )
@@ -261,11 +242,7 @@ fun DriverLinkHealthCard(
                 if (estimatedSnapshot?.childKeysTruncated == true) {
                     StatusMessageBox(
                         tone = StatusMessageTone.WARNING,
-                        message = p10Label(
-                            isHindi,
-                            "इस बस पर ${BusSummaryContract.MAX_CHILD_KEYS_PER_BUS} से अधिक सक्रिय छात्र हैं, इसलिए बोर्डिंग अनुमति सूची ${BusSummaryContract.MAX_CHILD_KEYS_PER_BUS} पर सीमित है।",
-                            "Boarding allow-list truncated at ${BusSummaryContract.MAX_CHILD_KEYS_PER_BUS} childKeys on this bus."
-                        ),
+                        message = suiteUiFmt(isHindi, "इस बस पर {0} से अधिक सक्रिय छात्र हैं, इसलिए बोर्डिंग अनुमति सूची {0} पर सीमित है।", "Boarding allow-list truncated at {0} childKeys on this bus.", BusSummaryContract.MAX_CHILD_KEYS_PER_BUS),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("driver_link_health_over_120_warning")
@@ -392,11 +369,7 @@ internal fun EndStuckTripConfirmDialog(
         confirmTestTag = "end_stuck_trip_confirm_button"
     ) {
         Text(
-            text = p10Label(
-                isHindi,
-                "'$busName'$tripLabel की लाइव लोकेशन तुरंत हटा दी जाएगी और ऑडिट लॉग दर्ज होगा। क्या आप आगे बढ़ना चाहते हैं?",
-                "This deletes the live bus location doc for '$busName'$tripLabel immediately and records an audit log entry. Continue?"
-            ),
+            text = suiteUiFmt(isHindi, "'{0}'{1} की लाइव लोकेशन तुरंत हटा दी जाएगी और ऑडिट लॉग दर्ज होगा। क्या आप आगे बढ़ना चाहते हैं?", "This deletes the live bus location doc for '{0}'{1} immediately and records an audit log entry. Continue?", busName, tripLabel),
             style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodyMedium, isHindi),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.testTag("end_stuck_trip_confirm_body")
@@ -437,18 +410,14 @@ internal fun LiveBusAndViewersSection(
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
             ) {
                 DriverMetaBadge(
-                    text = p10Label(
-                        isHindi,
-                        "लाइव दर्शक: ${viewerDiagnostics.guardianCount}/${BusViewerContract.MAX_GUARDIAN_UIDS}",
-                        "Live viewers: ${viewerDiagnostics.guardianCount}/${BusViewerContract.MAX_GUARDIAN_UIDS}"
-                    ),
+                    text = suiteUiFmt(isHindi, "लाइव दर्शक: {0}/{1}", "Live viewers: {0}/{1}", viewerDiagnostics.guardianCount, BusViewerContract.MAX_GUARDIAN_UIDS),
                     highlight = viewerDiagnostics.guardianCount > 0,
                     modifier = Modifier.testTag("bus_viewers_count_badge")
                 )
                 if (viewerDiagnostics.lastDocumentBytes > 0) {
                     val kbStr = String.format(Locale.US, "%.1f KB", viewerDiagnostics.lastDocumentBytes / 1024.0)
                     DriverMetaBadge(
-                        text = p10Label(isHindi, "दर्शक आकार: $kbStr", "Viewers size: $kbStr"),
+                        text = suiteUiFmt(isHindi, "दर्शक आकार: {0}", "Viewers size: {0}", kbStr),
                         highlight = false,
                         modifier = Modifier.testTag("bus_viewers_size_badge")
                     )
@@ -496,11 +465,7 @@ internal fun LiveBusAndViewersSection(
             if (liveSnapshot == null) {
                 StatusMessageBox(
                     tone = StatusMessageTone.INFO,
-                    message = p10Label(
-                        isHindi,
-                        "'$busName' के लिए कोई लाइव ट्रिप दस्तावेज़ नहीं मिला।",
-                        "No live trip document found for '$busName'."
-                    ),
+                    message = suiteUiFmt(isHindi, "'{0}' के लिए कोई लाइव ट्रिप दस्तावेज़ नहीं मिला।", "No live trip document found for '{0}'.", busName),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("live_bus_empty_box")
@@ -518,11 +483,7 @@ internal fun LiveBusAndViewersSection(
                     verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                 ) {
                     DriverMetaBadge(
-                        text = p10Label(
-                            isHindi,
-                            "स्थिति: ${liveSnapshot.status} • $ageText",
-                            "Status: ${liveSnapshot.status} • $ageText"
-                        ),
+                        text = suiteUiFmt(isHindi, "स्थिति: {0} • {1}", "Status: {0} • {1}", liveSnapshot.status, ageText),
                         highlight = liveSnapshot.isRunning,
                         modifier = Modifier.testTag("live_bus_status_badge")
                     )
@@ -547,7 +508,7 @@ internal fun LiveBusAndViewersSection(
                         )
                     }
                     DriverMetaBadge(
-                        text = p10Label(isHindi, "शिफ़्ट: ${liveSnapshot.shift}", "Shift: ${liveSnapshot.shift}"),
+                        text = suiteUiFmt(isHindi, "शिफ़्ट: {0}", "Shift: {0}", liveSnapshot.shift),
                         highlight = false
                     )
                     if (stale) {

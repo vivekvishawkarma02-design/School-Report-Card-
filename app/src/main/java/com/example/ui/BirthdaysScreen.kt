@@ -79,6 +79,7 @@ import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 // =============================================================================
 // BIRTHDAYS & WISHES SCREEN
@@ -206,7 +207,7 @@ fun BirthdaysScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = p10Label(hi, "जन्मदिन व शुभकामनाएँ", "Birthdays & Wishes"),
-                subtitle = p10Label(hi, "आज: ${summary.todayItems.size} • अगले 7 दिन: ${summary.upcoming7DaysItems.size}", "Today: ${summary.todayItems.size} • Next 7 Days: ${summary.upcoming7DaysItems.size}"),
+                subtitle = suiteUiFmt(hi, "आज: {0} • अगले 7 दिन: {1}", "Today: {0} • Next 7 Days: {1}", summary.todayItems.size, summary.upcoming7DaysItems.size),
                 onNavigationClick = onBack,
                 backTestTag = "birthdays_back_btn"
             )
@@ -315,11 +316,7 @@ fun BirthdaysScreen(
                                     extraContent = if (summary.todayItems.isNotEmpty()) {
                                         {
                                             PrimaryButton(
-                                                text = p10Label(
-                                                    hi,
-                                                    "आज के जन्मदिन कतार (${summary.todayItems.size})",
-                                                    "Guided Birthday Queue (${summary.todayItems.size})"
-                                                ),
+                                                text = suiteUiFmt(hi, "आज के जन्मदिन कतार ({0})", "Guided Birthday Queue ({0})", summary.todayItems.size),
                                                 onClick = {
                                                     val items = summary.todayItems.map { bItem ->
                                                         val docId = if (bItem.personType == BirthdayPersonType.STUDENT) {
@@ -500,11 +497,7 @@ fun BirthdaysScreen(
                                 item(key = "sent_birthday_wishes_log") {
                                     InfoCard(modifier = Modifier.fillMaxWidth()) {
                                         AdaptiveTitleText(
-                                            text = p10Label(
-                                                hi,
-                                                "भेजी गई जन्मदिन शुभकामनाएँ (${schoolWishes.size})",
-                                                "Sent Birthday Wishes (${schoolWishes.size})"
-                                            ),
+                                            text = suiteUiFmt(hi, "भेजी गई जन्मदिन शुभकामनाएँ ({0})", "Sent Birthday Wishes ({0})", schoolWishes.size),
                                             style = MaterialTheme.typography.titleSmall,
                                             color = colors.textPrimary
                                         )
@@ -679,7 +672,7 @@ private fun BirthdayPersonCard(
                             p10Label(hi, "आज!", "TODAY!")
                         } else {
                             val dateLabel = com.example.ui.design.formatIstDateLocalized(item.celebrationDateIso, hi)
-                            p10Label(hi, "${item.daysUntil} दिन बाद ($dateLabel)", "In ${item.daysUntil}d ($dateLabel)")
+                            suiteUiFmt(hi, "{0} दिन बाद ({1})", "In {0}d ({1})", item.daysUntil, dateLabel)
                         },
                         tone = if (isToday) StatusTone.INFO else StatusTone.NEUTRAL,
                         isHindi = hi
@@ -693,7 +686,7 @@ private fun BirthdayPersonCard(
                         if (item.guardianName.isNotBlank()) append(" • ${p10Label(hi, "अभि.", "C/o")} ${item.guardianName}")
                         append(" • ${p10Label(hi, "जन्मतिथि", "DOB")}: ${com.example.ui.design.formatIstDateLocalized(item.dobIso, hi)}")
                         val age = item.turningAge ?: 0
-                        if (age > 0) append(" (${p10Label(hi, "$age वर्ष", "$age yrs")})")
+                        if (age > 0) append(" (${suiteUiFmt(hi, "{0} वर्ष", "{0} yrs", age)})")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
@@ -733,11 +726,7 @@ private fun BirthdayPersonCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = p10Label(
-                        hi,
-                        "✓ ${wishRec.wishedByName} द्वारा शुभकामना भेजी गई (${wishRec.channel})",
-                        "✓ Wished by ${wishRec.wishedByName} (${wishRec.channel})"
-                    ),
+                    text = suiteUiFmt(hi, "✓ {0} द्वारा शुभकामना भेजी गई ({1})", "✓ Wished by {0} ({1})", wishRec.wishedByName, wishRec.channel),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.positiveAmount,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -1016,11 +1005,7 @@ private fun BirthdaySettingsAndExclusionsSection(
         }
         InfoCard(modifier = Modifier.fillMaxWidth()) {
             AdaptiveTitleText(
-                text = p10Label(
-                    hi,
-                    "जन्मदिन सूची से हटाए गए छात्र (${excludedEntries.size})",
-                    "Excluded Students (${excludedEntries.size})"
-                ),
+                text = suiteUiFmt(hi, "जन्मदिन सूची से हटाए गए छात्र ({0})", "Excluded Students ({0})", excludedEntries.size),
                 style = MaterialTheme.typography.titleSmall,
                 color = colors.textPrimary
             )

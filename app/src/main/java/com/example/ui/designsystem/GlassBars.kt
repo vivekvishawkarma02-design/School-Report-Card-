@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -96,7 +97,12 @@ import com.example.ui.design.LocalHapticsEnabled
 import com.example.ui.feedback.LocalFeedbackController
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.LocalMotionConfig
+import com.example.ui.theme.ThemeNavStyle
+import com.example.ui.theme.architectureCardDecoration
+import com.example.ui.theme.architectureTopBarDecoration
 import com.example.ui.theme.calmPressFeedback
+import com.example.ui.theme.navBarShapeForArchitecture
+import com.example.ui.theme.navIndicatorShapeForArchitecture
 
 /**
  * Semantics key exposing whether [GlassBottomBar] is currently rendered in floating pill mode.
@@ -277,6 +283,9 @@ fun GlassTopBar(
 ) {
     val spacing = AppTheme.spacing
     val colors = AppTheme.colors
+    val arch = AppTheme.architecture
+    val palette = AppTheme.palette
+    val glass = AppTheme.glass
     val fontScale = LocalDensity.current.fontScale
     val shouldApplyTopInsets = (applyStatusBarInsets || LocalEnforceStatusBarTopInsetsInGlassTopBar.current) &&
         !LocalStatusBarTopInsetConsumed.current
@@ -285,13 +294,20 @@ fun GlassTopBar(
     } else {
         Modifier
     }
+    val topBarTint = if (arch.supportsLiquidGlass && glass.glassEnabled) {
+        colors.glassTintElevated.copy(alpha = 0.88f)
+    } else {
+        palette.navBg
+    }
 
     GlassSurface(
         shape = RectangleShape,
         intensity = GlassIntensity.Prominent,
-        tintOverride = androidx.compose.ui.graphics.Color.Transparent,
+        tintOverride = topBarTint,
         borderOverride = BorderStroke(0.dp, androidx.compose.ui.graphics.Color.Transparent),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .architectureTopBarDecoration(arch, palette)
     ) {
         BoxWithConstraints(
             modifier = Modifier
@@ -466,6 +482,8 @@ fun GlassBottomBar(
     val spacing = AppTheme.spacing
     val colors = AppTheme.colors
     val radii = AppTheme.radii
+    val arch = AppTheme.architecture
+    val palette = AppTheme.palette
     val motion = LocalMotionConfig.current
     val glassCapability = GlassCapability.current()
     val layoutDirection = LocalLayoutDirection.current
@@ -490,14 +508,10 @@ fun GlassBottomBar(
     val bottomMargin = if (floating) GlassBottomBarDefaults.FloatingBottomMargin else 0.dp
     val topMargin = if (floating) GlassBottomBarDefaults.FloatingTopMargin else 0.dp
 
-    val barShape = if (floating) {
-        RoundedCornerShape(GlassBottomBarDefaults.FloatingCornerRadius)
-    } else {
-        RoundedCornerShape(topStart = radii.lg, topEnd = radii.lg)
-    }
+    val barShape = navBarShapeForArchitecture(arch, floating)
 
     val useSolidFallback = !glassCapability.liquidGlassEnabled || glassCapability.isLowRamDevice
-    val pillElevation = if (floating) GlassBottomBarDefaults.FloatingShadowElevation else 0.dp
+    val pillElevation = if (floating && arch.offsetShadowDp == 0f) GlassBottomBarDefaults.FloatingShadowElevation else 0.dp
 
     var measuredContainerWidthPx by remember { mutableIntStateOf(0) }
     val containerWidthDp = if (measuredContainerWidthPx > 0) {
@@ -512,14 +526,16 @@ fun GlassBottomBar(
     }
 
     val resolvedPillOpacity = if (useSolidFallback) 1.0f else GlassBottomBarDefaults.TranslucentPillAlpha
-    val resolvedPillTint = if (useSolidFallback) {
-        colors.solidSurface
+    val resolvedPillTint = if (useSolidFallback || !arch.supportsLiquidGlass) {
+        palette.navBg
     } else {
-        colors.solidSurface.copy(alpha = resolvedPillOpacity)
+        palette.navBg.copy(alpha = resolvedPillOpacity)
     }
-    val pillBorderColor = MaterialTheme.colorScheme.outline.copy(
-        alpha = if (useSolidFallback) 0.28f else 0.22f
-    )
+    val pillBorderColor = if (useSolidFallback || !arch.supportsLiquidGlass) {
+        palette.border
+    } else {
+        palette.border.copy(alpha = 0.35f)
+    }
     val transitionMs = if (motion.reduceMotion) 0 else GlassBottomBarDefaults.SLIDING_PILL_DURATION_MS
 
     Box(
@@ -546,10 +562,11 @@ fun GlassBottomBar(
             shape = barShape,
             intensity = GlassIntensity.Prominent,
             tintOverride = resolvedPillTint,
-            borderOverride = BorderStroke(width = 1.dp, color = pillBorderColor),
+            borderOverride = BorderStroke(width = arch.borderWidthDp.dp, color = pillBorderColor),
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = AdaptiveLayoutRules.TABLET_BOTTOM_BAR_MAX_WIDTH)
+                .then(if (floating) Modifier.architectureCardDecoration(arch, palette) else Modifier)
                 .then(
                     if (pillElevation > 0.dp) {
                         Modifier.shadow(elevation = pillElevation, shape = barShape, clip = false)
@@ -606,7 +623,27 @@ fun GlassBottomBar(
                     )
                 }
 
-                val indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                val indicatorColor = palette.navIndicator
+                val indicatorShape = navIndicatorShapeForArchitecture(arch)
+                val isBottomUnderlineIndicator = arch.navStyle == ThemeNavStyle.LEDGER_DOCK ||
+                    arch.navStyle == ThemeNavStyle.FOLIO_TABS_BAR
+                val isTopNotchIndicator = arch.navStyle == ThemeNavStyle.SWISS_RULE_BAR ||
+                    arch.navStyle == ThemeNavStyle.HORIZON_NOTCH_BAR
+                val indicatorHeightDp = when {
+                    isBottomUnderlineIndicator || isTopNotchIndicator -> 3.dp
+                    arch.navStyle == ThemeNavStyle.COMIC_POP_DOCK -> 34.dp
+                    else -> 32.dp
+                }
+                val indicatorOffsetYDp = when {
+                    isTopNotchIndicator -> 2.dp
+                    isBottomUnderlineIndicator -> 48.dp
+                    else -> 6.dp
+                }
+                val indicatorBorderMod = when (arch.navStyle) {
+                    ThemeNavStyle.COMIC_POP_DOCK -> Modifier.border(2.dp, palette.border, indicatorShape)
+                    ThemeNavStyle.CYBER_HUD_BAR -> Modifier.border(1.25.dp, palette.accentStripe, indicatorShape)
+                    else -> Modifier
+                }
                 val maxBarHeight = if (allowTwoLineLabels) {
                     Dp.Unspecified
                 } else {
@@ -627,13 +664,14 @@ fun GlassBottomBar(
                             .absoluteOffset {
                                 IntOffset(
                                     x = animatedIndicatorXState.value.roundToPx(),
-                                    y = 6.dp.roundToPx()
+                                    y = indicatorOffsetYDp.roundToPx()
                                 )
                             }
                             .width(indicatorWidth)
-                            .height(32.dp)
-                            .clip(CircleShape)
-                            .background(indicatorColor)
+                            .height(indicatorHeightDp)
+                            .clip(indicatorShape)
+                            .background(if (isBottomUnderlineIndicator || isTopNotchIndicator) palette.primary else indicatorColor)
+                            .then(indicatorBorderMod)
                             .testTag("glass_bottom_bar_indicator")
                     )
 

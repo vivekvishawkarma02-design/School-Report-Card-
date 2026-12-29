@@ -40,6 +40,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.theme.AppTheme
 import java.util.Locale
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -173,11 +174,7 @@ internal fun SelfTestStepRowCard(
                         color = MaterialTheme.colorScheme.error
                     )
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "ऑपरेशन व पथ: ${stepResult.firestoreOp} ${stepResult.maskedPath}",
-                            "Operation & Path: ${stepResult.firestoreOp} ${stepResult.maskedPath}"
-                        ),
+                        text = suiteUiFmt(isHindi, "ऑपरेशन व पथ: {0} {1}", "Operation & Path: {0} {1}", stepResult.firestoreOp, stepResult.maskedPath),
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                         color = MaterialTheme.colorScheme.onErrorContainer
                     )
@@ -191,7 +188,7 @@ internal fun SelfTestStepRowCard(
                     val hintText = stepResult.hint(isHindi)
                     if (hintText.isNotBlank()) {
                         Text(
-                            text = p10Label(isHindi, "सुझाव: $hintText", "Hint: $hintText"),
+                            text = suiteUiFmt(isHindi, "सुझाव: {0}", "Hint: {0}", hintText),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -295,11 +292,7 @@ internal fun ParentSummaryHealthCard(
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = p10Label(
-                        isHindi,
-                        "सारांश स्वास्थ्य • $studentName ($maskedChildKey)",
-                        "Summary Health • $studentName ($maskedChildKey)"
-                    ),
+                    text = suiteUiFmt(isHindi, "सारांश स्वास्थ्य • {0} ({1})", "Summary Health • {0} ({1})", studentName, maskedChildKey),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -312,45 +305,25 @@ internal fun ParentSummaryHealthCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 DiagnosticMetaPill(
-                    text = p10Label(
-                        isHindi,
-                        "अंतिम प्रकाशन: $lastPublishedLabel",
-                        "Last published: $lastPublishedLabel"
-                    ),
+                    text = suiteUiFmt(isHindi, "अंतिम प्रकाशन: {0}", "Last published: {0}", lastPublishedLabel),
                     modifier = Modifier.testTag("parent_link_summary_health_published")
                 )
                 DiagnosticMetaPill(
-                    text = p10Label(
-                        isHindi,
-                        "दस्तावेज़ आकार: $docSizeKbText",
-                        "Doc size: $docSizeKbText"
-                    ),
+                    text = suiteUiFmt(isHindi, "दस्तावेज़ आकार: {0}", "Doc size: {0}", docSizeKbText),
                     highlight = true,
                     modifier = Modifier.testTag("parent_link_summary_health_size")
                 )
                 DiagnosticMetaPill(
-                    text = p10Label(
-                        isHindi,
-                        "संक्षिप्त किया गया: $truncatedLabel",
-                        "Truncated: $truncatedLabel"
-                    ),
+                    text = suiteUiFmt(isHindi, "संक्षिप्त किया गया: {0}", "Truncated: {0}", truncatedLabel),
                     modifier = Modifier.testTag("parent_link_summary_health_truncated")
                 )
                 DiagnosticMetaPill(
-                    text = p10Label(
-                        isHindi,
-                        "पाठ्यक्रम ब्लॉक: $curriculumPresenceLabel",
-                        "Curriculum block: $curriculumPresenceLabel"
-                    ),
+                    text = suiteUiFmt(isHindi, "पाठ्यक्रम ब्लॉक: {0}", "Curriculum block: {0}", curriculumPresenceLabel),
                     highlight = hasCurriculumBlock,
                     modifier = Modifier.testTag("parent_link_summary_health_curriculum")
                 )
                 DiagnosticMetaPill(
-                    text = p10Label(
-                        isHindi,
-                        "पुस्तकालय ब्लॉक: $libraryPresenceLabel",
-                        "Library block: $libraryPresenceLabel"
-                    ),
+                    text = suiteUiFmt(isHindi, "पुस्तकालय ब्लॉक: {0}", "Library block: {0}", libraryPresenceLabel),
                     highlight = hasLibraryBlock,
                     modifier = Modifier.testTag("parent_link_summary_health_library")
                 )
@@ -520,11 +493,7 @@ internal fun AppCheckReadinessStatusCard(
                 }
             }
             Text(
-                text = p10Label(
-                    isHindi,
-                    "Remote Config (app_check_enabled): ${appCheckState.remoteFlagEnabled} • प्रदाता: ${appCheckState.providerLabel} (${appCheckState.buildModeLabel})",
-                    "Remote Config (app_check_enabled): ${appCheckState.remoteFlagEnabled} • Provider: ${appCheckState.providerLabel} (${appCheckState.buildModeLabel})"
-                ),
+                text = suiteUiFmt(isHindi, "Remote Config (app_check_enabled): {0} • प्रदाता: {1} ({2})", "Remote Config (app_check_enabled): {0} • Provider: {1} ({2})", appCheckState.remoteFlagEnabled, appCheckState.providerLabel, appCheckState.buildModeLabel),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface
             )

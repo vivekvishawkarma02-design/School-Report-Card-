@@ -86,6 +86,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
+import com.example.domain.i18n.suiteUiFmt
 
 private val MONTH_LABELS = listOf(
     "January", "February", "March", "April", "May", "June",
@@ -241,11 +242,7 @@ fun SchoolCalendarTab(
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "$schoolName की पीरियड संरचना से डिफ़ॉल्ट; सत्र $session के लिए बदलें।",
-                            "Defaulted from $schoolName's period structure; toggle to override for session $session."
-                        ),
+                        text = suiteUiFmt(isHindi, "{0} की पीरियड संरचना से डिफ़ॉल्ट; सत्र {1} के लिए बदलें।", "Defaulted from {0}'s period structure; toggle to override for session {1}.", schoolName, session),
                         style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -279,17 +276,13 @@ fun SchoolCalendarTab(
             // 2. Term-I and Term-II Date Ranges
             item {
                 CollapsibleGlassSection(
-                    title = p10Label(isHindi, "सत्र तिथियाँ (सत्र $session)", "Term Dates (Session $session)"),
+                    title = suiteUiFmt(isHindi, "सत्र तिथियाँ (सत्र {0})", "Term Dates (Session {0})", session),
                     subtitle = "${p10Label(isHindi, "सत्र-I", "Term-I")} ${t1Stats.workingDays}d • ${p10Label(isHindi, "सत्र-II", "Term-II")} ${t2Stats.workingDays}d",
                     leadingIcon = Icons.Filled.CalendarMonth,
                     initiallyExpanded = true
                 ) {
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "सत्र-I और सत्र-II की तिथियाँ ओवरलैप नहीं कर सकतीं और सत्र $session में रहनी चाहिए।",
-                            "Term-I and Term-II dates cannot overlap and must stay inside session $session."
-                        ),
+                        text = suiteUiFmt(isHindi, "सत्र-I और सत्र-II की तिथियाँ ओवरलैप नहीं कर सकतीं और सत्र {0} में रहनी चाहिए।", "Term-I and Term-II dates cannot overlap and must stay inside session {0}.", session),
                         style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -485,7 +478,7 @@ fun SchoolCalendarTab(
                     if (workingDayExceptions.isNotEmpty()) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         Text(
-                            text = p10Label(isHindi, "स्वामी कार्य-दिवस अपवाद (${workingDayExceptions.size})", "Owner Working-Day Exceptions (${workingDayExceptions.size})"),
+                            text = suiteUiFmt(isHindi, "स्वामी कार्य-दिवस अपवाद ({0})", "Owner Working-Day Exceptions ({0})", workingDayExceptions.size),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -577,7 +570,7 @@ fun SchoolCalendarTab(
 
         if (canEditCal) {
             FloatingActionBar(
-                primaryLabel = p10Label(isHindi, "कैलेंडर सहेजें ($schoolName)", "Save Calendar ($schoolName)"),
+                primaryLabel = suiteUiFmt(isHindi, "कैलेंडर सहेजें ({0})", "Save Calendar ({0})", schoolName),
                 onPrimaryClick = { viewModel.saveSchoolCalendar(draftConfig) },
                 primaryEnabled = termValidationError == null,
                 primaryIcon = Icons.Filled.Save,
@@ -626,8 +619,8 @@ fun SchoolCalendarTab(
             StatusChip(
                 label = when (dayStatus) {
                     is DayCalendarStatus.Working -> when {
-                        dayStatus.isHalfWorkingDay -> p10Label(isHindi, "आधा कार्य दिवस: ${dayStatus.halfDayName}", "Half Working Day: ${dayStatus.halfDayName}")
-                        dayStatus.isExceptionOverride -> p10Label(isHindi, "कार्य दिवस अपवाद: ${dayStatus.exceptionNote}", "Working Exception: ${dayStatus.exceptionNote}")
+                        dayStatus.isHalfWorkingDay -> suiteUiFmt(isHindi, "आधा कार्य दिवस: {0}", "Half Working Day: {0}", dayStatus.halfDayName)
+                        dayStatus.isExceptionOverride -> suiteUiFmt(isHindi, "कार्य दिवस अपवाद: {0}", "Working Exception: {0}", dayStatus.exceptionNote)
                         else -> p10Label(isHindi, "कार्य दिवस", "Working Day")
                     }
                     is DayCalendarStatus.NonWorking -> dayStatus.reasonTitle
@@ -641,7 +634,7 @@ fun SchoolCalendarTab(
             if (takenSections.isNotEmpty()) {
                 InfoCard {
                     Text(
-                        text = p10Label(isHindi, "दर्ज अनुभाग (${takenSections.size})", "Recorded Sections (${takenSections.size})"),
+                        text = suiteUiFmt(isHindi, "दर्ज अनुभाग ({0})", "Recorded Sections ({0})", takenSections.size),
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -735,11 +728,7 @@ private fun MonthlyCalendarGridCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = p10Label(
-                        isHindi,
-                        "कार्य: ${stats.workingDays} • आधे: ${stats.halfWorkingDays} • अवकाश: ${stats.holidayDays}",
-                        "Working: ${stats.workingDays} • Half: ${stats.halfWorkingDays} • Holidays: ${stats.holidayDays}"
-                    ),
+                    text = suiteUiFmt(isHindi, "कार्य: {0} • आधे: {1} • अवकाश: {2}", "Working: {0} • Half: {1} • Holidays: {2}", stats.workingDays, stats.halfWorkingDays, stats.holidayDays),
                     style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

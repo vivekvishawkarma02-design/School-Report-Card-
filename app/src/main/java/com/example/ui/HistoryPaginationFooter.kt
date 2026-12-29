@@ -17,6 +17,7 @@ import com.example.ui.design.DesignTokens
 import com.example.ui.design.SecondaryButton
 import com.example.ui.feedback.LocalFeedbackController
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Quiet pagination footer rendered below bounded D3-A history/log lists.
@@ -54,11 +55,7 @@ fun HistoryPaginationFooter(
         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
     ) {
         Text(
-            text = p10Label(
-                isHindi,
-                "सबसे नई $shownCount प्रविष्टियाँ दिखाई जा रही हैं",
-                "Showing the latest $shownCount entries"
-            ),
+            text = suiteUiFmt(isHindi, "सबसे नई {0} प्रविष्टियाँ दिखाई जा रही हैं", "Showing the latest {0} entries", shownCount),
             style = DesignTokens.Type.scaledTextStyle(
                 MaterialTheme.typography.bodySmall,
                 isHindi = isHindi

@@ -49,6 +49,7 @@ import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
 import java.util.UUID
+import com.example.domain.i18n.suiteUiFmt
 
 // =============================================================================
 // CHAPTER PROGRESS DIALOG (Teacher & Manager)
@@ -119,11 +120,7 @@ fun CurriculumChapterProgressDialog(
                     placeholder = CurriculumDateMath.todayIstIso(),
                     isError = !dateValid,
                     supportingText = if (!dateValid) {
-                        p10Label(
-                            isHindi,
-                            "सत्र ${plan.session} के भीतर मान्य तिथि दर्ज करें",
-                            "Enter a valid date within session ${plan.session}"
-                        )
+                        suiteUiFmt(isHindi, "सत्र {0} के भीतर मान्य तिथि दर्ज करें", "Enter a valid date within session {0}", plan.session)
                     } else null
                 )
             }
@@ -131,11 +128,7 @@ fun CurriculumChapterProgressDialog(
             GlassTextField(
                 value = teacherNote,
                 onValueChange = { teacherNote = it.take(CurriculumLimits.MAX_TEACHER_NOTE_LENGTH) },
-                label = p10Label(
-                    isHindi,
-                    "शिक्षक नोट (${teacherNote.length}/${CurriculumLimits.MAX_TEACHER_NOTE_LENGTH})",
-                    "Teacher Note (${teacherNote.length}/${CurriculumLimits.MAX_TEACHER_NOTE_LENGTH})"
-                ),
+                label = suiteUiFmt(isHindi, "शिक्षक नोट ({0}/{1})", "Teacher Note ({0}/{1})", teacherNote.length, CurriculumLimits.MAX_TEACHER_NOTE_LENGTH),
                 singleLine = false,
                 maxLines = 3
             )
@@ -528,11 +521,7 @@ fun CurriculumCsvImportDialog(
     GlassDialog(
         onDismissRequest = onDismiss,
         title = p10Label(isHindi, "CSV से पाठ्यक्रम इम्पोर्ट", "Import Curriculum CSV"),
-        subtitle = p10Label(
-            isHindi,
-            "सत्र $session • दोबारा इम्पोर्ट करने पर शिक्षक की प्रगति सुरक्षित रहती है।",
-            "Session $session • Re-importing preserves existing teacher progress."
-        ),
+        subtitle = suiteUiFmt(isHindi, "सत्र {0} • दोबारा इम्पोर्ट करने पर शिक्षक की प्रगति सुरक्षित रहती है।", "Session {0} • Re-importing preserves existing teacher progress.", session),
         confirmLabel = if (importBusy) {
             p10Label(isHindi, "इम्पोर्ट हो रहा है…", "Importing…")
         } else {
@@ -593,17 +582,9 @@ fun CurriculumCsvImportDialog(
             preview?.let { res ->
                 StatusMessageBox(
                     tone = if (res.errors.isEmpty()) StatusMessageTone.SUCCESS else StatusMessageTone.WARNING,
-                    title = p10Label(
-                        isHindi,
-                        "मान्य: ${res.plans.size} योजनाएँ (${res.validChapterCount} अध्याय) • त्रुटियाँ: ${res.errors.size}",
-                        "Valid: ${res.plans.size} plan(s) (${res.validChapterCount} chapters) • Errors: ${res.errors.size}"
-                    ),
+                    title = suiteUiFmt(isHindi, "मान्य: {0} योजनाएँ ({1} अध्याय) • त्रुटियाँ: {2}", "Valid: {0} plan(s) ({1} chapters) • Errors: {2}", res.plans.size, res.validChapterCount, res.errors.size),
                     message = if (res.preservedProgressCount > 0) {
-                        p10Label(
-                            isHindi,
-                            "${res.preservedProgressCount} मौजूदा अध्यायों की प्रगति सुरक्षित रखी जाएगी।",
-                            "Progress preserved on ${res.preservedProgressCount} existing chapter(s)."
-                        )
+                        suiteUiFmt(isHindi, "{0} मौजूदा अध्यायों की प्रगति सुरक्षित रखी जाएगी।", "Progress preserved on {0} existing chapter(s).", res.preservedProgressCount)
                     } else null
                 )
                 if (res.errors.isNotEmpty()) {

@@ -59,6 +59,7 @@ import com.example.ui.theme.AppTheme
 import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * Remembers a [NativeAdPool] scoped to the hosting browse-only list screen, triggers loading
@@ -167,8 +168,8 @@ internal fun NativeAdCardTemplate(
 ) {
     val colors = AppTheme.colors
     val colorScheme = MaterialTheme.colorScheme
-    val adBadgeText = if (isHindi) "विज्ञापन" else "Ad"
-    val sponsoredLabel = if (isHindi) "प्रायोजित" else "Sponsored"
+    val adBadgeText = suiteUiStr(isHindi, "विज्ञापन", "Ad")
+    val sponsoredLabel = suiteUiStr(isHindi, "प्रायोजित", "Sponsored")
     val iconBitmap = remember(assets.iconDrawable) {
         drawableToImageBitmapOrNull(assets.iconDrawable)
     }
@@ -342,11 +343,7 @@ fun DebugAdsDiagnosticsSection(
         HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.65f))
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-            text = if (isHindi) {
-                "विज्ञापन डायग्नोस्टिक्स (केवल डीबग)"
-            } else {
-                "Ad Diagnostics (Debug Only)"
-            },
+            text = suiteUiStr(isHindi, "विज्ञापन डायग्नोस्टिक्स (केवल डीबग)", "Ad Diagnostics (Debug Only)"),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             color = colors.textPrimary

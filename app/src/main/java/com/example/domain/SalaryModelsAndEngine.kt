@@ -2,6 +2,8 @@ package com.example.domain
 
 import kotlin.math.min
 import kotlin.math.roundToInt
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Staff Salary Setup, Monthly Salary Sheet (linked to Teacher Attendance),
@@ -131,17 +133,12 @@ data class SalaryRuleConfig(
 ) {
     fun ruleSummaryText(isHindi: Boolean): String {
         val basisText = if (fixedPerAbsentDayDeductionRs > 0) {
-            if (isHindi) "प्रति अनुपस्थित दिन ₹$fixedPerAbsentDayDeductionRs कटौती"
-            else "Fixed ₹$fixedPerAbsentDayDeductionRs per unpaid absent day"
+            suiteUiFmt(isHindi, "प्रति अनुपस्थित दिन ₹{0} कटौती", "Fixed ₹{0} per unpaid absent day", fixedPerAbsentDayDeductionRs)
         } else {
             if (isHindi) "प्रति दिन दर: ${perDayBasis.hindiLabel}"
             else "Per-day deduction: ${perDayBasis.englishLabel}"
         }
-        val freeLeaveText = if (isHindi) {
-            "मुफ्त छुट्टी: $freeLeavesPerMonth/माह"
-        } else {
-            "Free leaves: $freeLeavesPerMonth/month"
-        }
+        val freeLeaveText = suiteUiFmt(isHindi, "मुफ्त छुट्टी: {0}/माह", "Free leaves: {0}/month", freeLeavesPerMonth)
         val halfDayText = if (isHindi) {
             "हाफ-डे = $halfDayAbsenceWeight दिन" +
                 if (halfDayConsumesFreeLeave) " (मुफ्त छुट्टी में समायोज्य)" else ""
@@ -150,11 +147,9 @@ data class SalaryRuleConfig(
                 if (halfDayConsumesFreeLeave) " (uses free leave first)" else ""
         }
         val lateText = if (lateDaysPerHalfDayPenalty > 0) {
-            if (isHindi) "हर $lateDaysPerHalfDayPenalty देरी (Late) = 0.5 दिन कटौती"
-            else "Every $lateDaysPerHalfDayPenalty late days = 0.5 day deduction"
+            suiteUiFmt(isHindi, "हर {0} देरी (Late) = 0.5 दिन कटौती", "Every {0} late days = 0.5 day deduction", lateDaysPerHalfDayPenalty)
         } else {
-            if (isHindi) "देरी (Late) पर कोई कटौती नहीं"
-            else "No late-day deduction"
+            suiteUiStr(isHindi, "देरी (Late) पर कोई कटौती नहीं", "No late-day deduction")
         }
         return "$freeLeaveText • $basisText • $halfDayText • $lateText"
     }

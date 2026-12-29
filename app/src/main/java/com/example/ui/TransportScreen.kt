@@ -65,6 +65,7 @@ import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.theme.AppTheme
 import com.example.util.ImageUtils
+import com.example.domain.i18n.suiteUiFmt
 
 internal fun currentSessionMonthCode(todayIso: String = LeaveSubDateUtils.todayIso()): String {
     val mm = todayIso.drop(5).take(2)
@@ -351,11 +352,7 @@ fun TransportScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = p10Label(
-                                isHindi,
-                                "${migrationItems.size} पुराने छात्रों का शुरुआती महीना सेट करें",
-                                "${migrationItems.size} legacy student(s) need start month"
-                            ),
+                            text = suiteUiFmt(isHindi, "{0} पुराने छात्रों का शुरुआती महीना सेट करें", "{0} legacy student(s) need start month", migrationItems.size),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.warningMoneyDue,
@@ -633,7 +630,7 @@ internal fun TransportSummaryBar(
                 modifier = Modifier.weight(1f)
             )
             SummaryKpiCell(
-                label = p10Label(isHindi, "इस माह बकाया ($monthCode)", "Dues ($monthCode)"),
+                label = suiteUiFmt(isHindi, "इस माह बकाया ({0})", "Dues ({0})", monthCode),
                 value = formatIndianRupees(duesThisMonthRs.toLong()),
                 valueColor = if (duesThisMonthRs > 0) colors.negativeAmount else colors.positiveAmount,
                 modifier = Modifier.weight(1f)

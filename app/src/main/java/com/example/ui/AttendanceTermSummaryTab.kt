@@ -53,6 +53,7 @@ import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
 import java.util.Locale
+import com.example.domain.i18n.suiteUiFmt
 
 // =============================================================================
 // TAB 3: TERM SUMMARY & REPORT CARD AUTO-FILL / RECALCULATE
@@ -148,11 +149,7 @@ fun TermAttendanceSummaryTab(
                 StatusMessageBox(
                     tone = if (autoFillOn) StatusMessageTone.SUCCESS else StatusMessageTone.WARNING,
                     message = if (autoFillOn) {
-                        p10Label(
-                            isHindi,
-                            "${schoolRec?.name ?: uiState.activeSchool.name} के लिए रिपोर्ट कार्ड ऑटो-भरण चालू है। दैनिक योग (P=1, Lt=1, H=0.5, A/L=0) अपने आप भरते हैं।",
-                            "Report Card Auto-Fill is ON for ${schoolRec?.name ?: uiState.activeSchool.name}. Daily totals (P=1, Lt=1, H=0.5, A/L=0) fill report cards automatically while manually typed values stay protected."
-                        )
+                        suiteUiFmt(isHindi, "{0} के लिए रिपोर्ट कार्ड ऑटो-भरण चालू है। दैनिक योग (P=1, Lt=1, H=0.5, A/L=0) अपने आप भरते हैं।", "Report Card Auto-Fill is ON for {0}. Daily totals (P=1, Lt=1, H=0.5, A/L=0) fill report cards automatically while manually typed values stay protected.", schoolRec?.name ?: uiState.activeSchool.name)
                     } else {
                         p10Label(
                             isHindi,
@@ -168,7 +165,7 @@ fun TermAttendanceSummaryTab(
 
                 if (canRecalc && students.isNotEmpty()) {
                     PrimaryButton(
-                        text = p10Label(isHindi, "अनुभाग सत्र-$selectedTerm की पुनः गणना करें", "Recalculate Section Term-$selectedTerm"),
+                        text = suiteUiFmt(isHindi, "अनुभाग सत्र-{0} की पुनः गणना करें", "Recalculate Section Term-{0}", selectedTerm),
                         onClick = { confirmSectionRecalc = true },
                         leadingIcon = Icons.Filled.Refresh,
                         isHindi = isHindi,
@@ -185,11 +182,7 @@ fun TermAttendanceSummaryTab(
                 EmptyState(
                     icon = AppIcons.Attendance,
                     title = p10Label(isHindi, "कोई छात्र नहीं मिला", "No Students Found"),
-                    message = p10Label(
-                        isHindi,
-                        "सत्र ${uiState.filter.session} के लिए कक्षा $selectedClassName-$normSec में कोई छात्र नहीं है।",
-                        "No students in Class $selectedClassName-$normSec for session ${uiState.filter.session}."
-                    ),
+                    message = suiteUiFmt(isHindi, "सत्र {2} के लिए कक्षा {0}-{1} में कोई छात्र नहीं है।", "No students in Class {0}-{1} for session {2}.", selectedClassName, normSec, uiState.filter.session),
                     isHindi = isHindi
                 )
             }
@@ -316,19 +309,11 @@ fun TermAttendanceSummaryTab(
 
     if (confirmSectionRecalc) {
         val manualNote = if (manualCountInSection > 0) {
-            p10Label(
-                isHindi,
-                "इससे कक्षा $selectedClassName-$normSec के $manualCountInSection छात्र(ों) के मैन्युअल मान बदल जाएँगे।",
-                "This will overwrite manually typed attendance values for $manualCountInSection student(s) in Class $selectedClassName-$normSec."
-            )
+            suiteUiFmt(isHindi, "इससे कक्षा {1}-{2} के {0} छात्र(ों) के मैन्युअल मान बदल जाएँगे।", "This will overwrite manually typed attendance values for {0} student(s) in Class {1}-{2}.", manualCountInSection, selectedClassName, normSec)
         } else null
         ConfirmDialog(
-            title = p10Label(isHindi, "सत्र-$selectedTerm उपस्थिति पुनः गणना करें?", "Recalculate Term-$selectedTerm Attendance?"),
-            message = p10Label(
-                isHindi,
-                "दैनिक उपस्थिति शीट से सभी ${students.size} छात्र(ों) की सत्र-$selectedTerm रिपोर्ट कार्ड उपस्थिति अपडेट करें?",
-                "Update Term-$selectedTerm report card attendance for all ${students.size} student(s) from daily attendance sheets?"
-            ),
+            title = suiteUiFmt(isHindi, "सत्र-{0} उपस्थिति पुनः गणना करें?", "Recalculate Term-{0} Attendance?", selectedTerm),
+            message = suiteUiFmt(isHindi, "दैनिक उपस्थिति शीट से सभी {1} छात्र(ों) की सत्र-{0} रिपोर्ट कार्ड उपस्थिति अपडेट करें?", "Update Term-{0} report card attendance for all {1} student(s) from daily attendance sheets?", selectedTerm, students.size),
             consequenceNote = manualNote,
             confirmLabel = p10Label(isHindi, "सभी पुनः गणना करें", "Recalculate All"),
             destructive = manualCountInSection > 0,
@@ -349,11 +334,7 @@ fun TermAttendanceSummaryTab(
     confirmStudentRecalc?.let { st ->
         ConfirmDialog(
             title = p10Label(isHindi, "मैन्युअल उपस्थिति बदलें?", "Overwrite Manual Attendance?"),
-            message = p10Label(
-                isHindi,
-                "${st.name} के लिए सत्र-$selectedTerm उपस्थिति मैन्युअल रूप से दर्ज की गई है।",
-                "${st.name} has a manually entered Term-$selectedTerm attendance value."
-            ),
+            message = suiteUiFmt(isHindi, "{0} के लिए सत्र-{1} उपस्थिति मैन्युअल रूप से दर्ज की गई है।", "{0} has a manually entered Term-{1} attendance value.", st.name, selectedTerm),
             consequenceNote = p10Label(
                 isHindi,
                 "यह दैनिक उपस्थिति योग से पुराने मैन्युअल मान को बदल देगा।",

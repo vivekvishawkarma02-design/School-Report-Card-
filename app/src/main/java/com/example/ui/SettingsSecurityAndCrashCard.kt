@@ -49,6 +49,7 @@ import com.example.util.AppLockController
 import com.example.util.AppLockGraceDelay
 import com.example.util.CrashReporter
 import com.example.util.DeviceCredentialCapability
+import com.example.domain.i18n.suiteUiStr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -84,7 +85,7 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
                     tint = colors.primaryAccent
                 )
                 AdaptiveTitleText(
-                    text = if (isHindi) "सुरक्षा और क्रैश रिपोर्ट" else "Security & Crash Diagnostics",
+                    text = suiteUiStr(isHindi, "सुरक्षा और क्रैश रिपोर्ट", "Security & Crash Diagnostics"),
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.primaryAccent,
                     fontWeight = FontWeight.Bold,
@@ -93,12 +94,8 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
             }
 
             // 1. Optional App Lock Switch
-            val appLockLabel = if (isHindi) "ऐप लॉक" else "App lock"
-            val appLockHelper = if (isHindi) {
-                "फ़िंगरप्रिंट, फेस या फ़ोन स्क्रीन लॉक से ऐप सुरक्षित करें (केवल इस फ़ोन पर, कोई कस्टम पिन सेव नहीं होता)।"
-            } else {
-                "Protect this app with your fingerprint, face, or phone screen lock (device-local only; no custom PIN is stored)."
-            }
+            val appLockLabel = suiteUiStr(isHindi, "ऐप लॉक", "App lock")
+            val appLockHelper = suiteUiStr(isHindi, "फ़िंगरप्रिंट, फेस या फ़ोन स्क्रीन लॉक से ऐप सुरक्षित करें (केवल इस फ़ोन पर, कोई कस्टम पिन सेव नहीं होता)।", "Protect this app with your fingerprint, face, or phone screen lock (device-local only; no custom PIN is stored).")
             val appLockSemanticsDesc = if (isHindi) {
                 "ऐप लॉक स्विच, वर्तमान स्थिति: ${if (appLockState.isEnabled) "चालू" else "बंद"}"
             } else {
@@ -177,11 +174,7 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
                 com.example.ui.designsystem.StatusMessageBox(
                     tone = com.example.ui.designsystem.StatusMessageTone.WARNING,
                     icon = Icons.Default.WarningAmber,
-                    message = if (isHindi) {
-                        "इस फ़ोन में स्क्रीन लॉक सेट नहीं है। ऐप लॉक चालू करने के लिए पहले Android Settings → Security में फ़िंगरप्रिंट, पिन या पैटर्न सेट करें।"
-                    } else {
-                        "No screen lock is set on this phone. Please set a phone PIN, pattern, or fingerprint in Android Settings → Security first."
-                    },
+                    message = suiteUiStr(isHindi, "इस फ़ोन में स्क्रीन लॉक सेट नहीं है। ऐप लॉक चालू करने के लिए पहले Android Settings → Security में फ़िंगरप्रिंट, पिन या पैटर्न सेट करें।", "No screen lock is set on this phone. Please set a phone PIN, pattern, or fingerprint in Android Settings → Security first."),
                     cornerRadius = AppTheme.radii.sm,
                     contentPadding = 10.dp,
                     modifier = Modifier.testTag("settings_app_lock_no_screen_lock_banner")
@@ -196,11 +189,7 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
                     .testTag("settings_app_lock_grace_section")
             ) {
                 Text(
-                    text = if (isHindi) {
-                        "बैकग्राउंड में जाने के बाद कब लॉक हो:"
-                    } else {
-                        "Lock after leaving app (Grace delay):"
-                    },
+                    text = suiteUiStr(isHindi, "बैकग्राउंड में जाने के बाद कब लॉक हो:", "Lock after leaving app (Grace delay):"),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary
@@ -234,12 +223,8 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
             HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.65f))
 
             // 2. Privacy-Safe Crashlytics Toggle
-            val crashTitle = if (isHindi) "क्रैश रिपोर्ट भेजें" else "Share crash reports"
-            val crashHelper = if (isHindi) {
-                "त्रुटियाँ सुधारने के लिए क्रैश ट्रेस, डिवाइस जानकारी और इंस्टॉलेशन आईडी भेजी जाती है (कोई स्कूल या व्यक्तिगत डेटा नहीं)।"
-            } else {
-                "Sends crash traces, device info, and an installation ID to fix bugs (no school or personal data)."
-            }
+            val crashTitle = suiteUiStr(isHindi, "क्रैश रिपोर्ट भेजें", "Share crash reports")
+            val crashHelper = suiteUiStr(isHindi, "त्रुटियाँ सुधारने के लिए क्रैश ट्रेस, डिवाइस जानकारी और इंस्टॉलेशन आईडी भेजी जाती है (कोई स्कूल या व्यक्तिगत डेटा नहीं)।", "Sends crash traces, device info, and an installation ID to fix bugs (no school or personal data).")
             val crashSemanticsDesc = if (isHindi) {
                 "क्रैश रिपोर्ट भेजें स्विच, वर्तमान स्थिति: ${if (crashReportingEnabled) "चालू" else "बंद"}"
             } else {
@@ -309,16 +294,8 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
             HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.65f))
 
             // 3. Optional Screenshot & Recents Protection Toggle (Default OFF)
-            val screenshotTitle = if (isHindi) {
-                "स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग रोकें"
-            } else {
-                "Block screenshots & screen recording"
-            }
-            val screenshotHelper = if (isHindi) {
-                "वैकल्पिक सुरक्षा (डिफ़ॉल्ट बंद): चालू रखने पर ऐप में स्क्रीनशॉट और रीसेंट ऐप्स प्रीव्यू छिपे रहते हैं।"
-            } else {
-                "Optional extra privacy (default OFF): prevents screenshots, screen recording, and recent-apps thumbnail preview."
-            }
+            val screenshotTitle = suiteUiStr(isHindi, "स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग रोकें", "Block screenshots & screen recording")
+            val screenshotHelper = suiteUiStr(isHindi, "वैकल्पिक सुरक्षा (डिफ़ॉल्ट बंद): चालू रखने पर ऐप में स्क्रीनशॉट और रीसेंट ऐप्स प्रीव्यू छिपे रहते हैं।", "Optional extra privacy (default OFF): prevents screenshots, screen recording, and recent-apps thumbnail preview.")
             val screenshotSemanticsDesc = if (isHindi) {
                 "स्क्रीनशॉट सुरक्षा स्विच, वर्तमान स्थिति: ${if (effectiveScreenshotProtection) "चालू" else "बंद"}"
             } else {

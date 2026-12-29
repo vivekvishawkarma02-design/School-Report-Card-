@@ -69,6 +69,8 @@ import com.example.ui.designsystem.SectionHeader
 import com.example.ui.theme.AbsentAmber
 import com.example.ui.theme.calmEnterOnce
 import kotlinx.coroutines.flow.MutableStateFlow
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 fun SettingsGroupDetailScreen(
@@ -142,7 +144,7 @@ fun SettingsGroupDetailScreen(
                 subtitle = if (hi) group.descriptionHi else group.descriptionEn,
                 navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
                 onNavigationClick = onBack,
-                navigationContentDescription = if (hi) "वापस" else "Back",
+                navigationContentDescription = suiteUiStr(hi, "वापस", "Back"),
                 applyStatusBarInsets = false,
                 actions = {
                     val badge = group.statusBadge(uiState)
@@ -236,11 +238,7 @@ internal fun SettingsViewOnlyBanner(isHindi: Boolean) {
     com.example.ui.designsystem.StatusMessageBox(
         tone = com.example.ui.designsystem.StatusMessageTone.WARNING,
         icon = Icons.Default.Lock,
-        message = if (isHindi) {
-            "केवल देखने की अनुमति: आप इन सेटिंग्स को देख सकते हैं। बदलाव करने के लिए स्कूल स्वामी अनुमति आवश्यक है।"
-        } else {
-            "View-only access: You can inspect these settings, but only the Owner or authorized staff with Edit access can modify them."
-        },
+        message = suiteUiStr(isHindi, "केवल देखने की अनुमति: आप इन सेटिंग्स को देख सकते हैं। बदलाव करने के लिए स्कूल स्वामी अनुमति आवश्यक है।", "View-only access: You can inspect these settings, but only the Owner or authorized staff with Edit access can modify them."),
         modifier = Modifier.testTag("settings_view_only_banner")
     )
 }
@@ -259,7 +257,7 @@ internal fun ScatteredConfigLinkList(
                 headline = if (hi) entry.titleHi else entry.titleEn,
                 supportingText = if (hi) entry.helperHi else entry.helperEn,
                 overlineText = if (!canEditEntry) {
-                    if (hi) "केवल देखें" else "View only"
+                    suiteUiStr(hi, "केवल देखें", "View only")
                 } else null,
                 onClick = { onExecuteAction(entry.action) },
                 leadingContent = {
@@ -272,9 +270,9 @@ internal fun ScatteredConfigLinkList(
                 trailingContent = {
                     GlassChip(
                         label = if (canEditEntry) {
-                            if (hi) "खोलें" else "Open"
+                            suiteUiStr(hi, "खोलें", "Open")
                         } else {
-                            if (hi) "देखें" else "View"
+                            suiteUiStr(hi, "देखें", "View")
                         },
                         selected = canEditEntry,
                         onClick = { onExecuteAction(entry.action) }
@@ -306,12 +304,8 @@ internal fun SettingsSchoolProfileGroupContent(
     }
 
     SectionHeader(
-        title = if (hi) "स्कूल, लोगो, पता व संपर्क विवरण" else "Schools, Logos, Address & Contact Info",
-        subtitle = if (hi) {
-            "रिपोर्ट कार्ड, शुल्क रसीद और प्रमाणपत्रों पर छपने वाला स्कूल विवरण।"
-        } else {
-            "School details printed on report cards, fee receipts, and certificates."
-        }
+        title = suiteUiStr(hi, "स्कूल, लोगो, पता व संपर्क विवरण", "Schools, Logos, Address & Contact Info"),
+        subtitle = suiteUiStr(hi, "रिपोर्ट कार्ड, शुल्क रसीद और प्रमाणपत्रों पर छपने वाला स्कूल विवरण।", "School details printed on report cards, fee receipts, and certificates.")
     )
 
     GlassCard(
@@ -328,7 +322,7 @@ internal fun SettingsSchoolProfileGroupContent(
                 SchoolLogoAvatar(school = activeSchool, size = 50.dp)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (hi) "स्कूल, लोगो व शाखाएँ" else "Schools, Logos & Classes",
+                        text = suiteUiStr(hi, "स्कूल, लोगो व शाखाएँ", "Schools, Logos & Classes"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -343,11 +337,7 @@ internal fun SettingsSchoolProfileGroupContent(
                 }
             }
             Text(
-                text = if (hi) {
-                    "प्रत्येक स्कूल शाखा के लिए अपना नाम, पता, मोबाइल, ईमेल, लोगो (<200 KB) और कस्टम कक्षाएँ जोड़ें या बदलें।"
-                } else {
-                    "Add any number of schools with their own name, address, mobile, email, logo (<200 KB), and custom classes (such as 9th or 10th)."
-                },
+                text = suiteUiStr(hi, "प्रत्येक स्कूल शाखा के लिए अपना नाम, पता, मोबाइल, ईमेल, लोगो (<200 KB) और कस्टम कक्षाएँ जोड़ें या बदलें।", "Add any number of schools with their own name, address, mobile, email, logo (<200 KB), and custom classes (such as 9th or 10th)."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -385,7 +375,7 @@ internal fun SettingsSchoolProfileGroupContent(
 
             if (canEditSettings) {
                 GlassButton(
-                    text = if (hi) "स्कूल, लोगो व कक्षाएँ प्रबंधित करें" else "Manage Schools & Classes",
+                    text = suiteUiStr(hi, "स्कूल, लोगो व कक्षाएँ प्रबंधित करें", "Manage Schools & Classes"),
                     onClick = onManageSchools,
                     variant = GlassButtonVariant.Primary,
                     leadingIcon = Icons.Default.Apartment,
@@ -411,17 +401,13 @@ internal fun SettingsSchoolProfileGroupContent(
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
-                        text = if (hi) "हस्ताक्षर और स्कूल मुहर" else "Signatures & Seal",
+                        text = suiteUiStr(hi, "हस्ताक्षर और स्कूल मुहर", "Signatures & Seal"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = if (hi) {
-                            "${activeSchool.name} • $activeSchoolSignaturesCount सक्रिय हस्ताक्षर/मुहर"
-                        } else {
-                            "${activeSchool.name} • $activeSchoolSignaturesCount active signature(s)/seal"
-                        },
+                        text = suiteUiFmt(hi, "{0} • {1} सक्रिय हस्ताक्षर/मुहर", "{0} • {1} active signature(s)/seal", activeSchool.name, activeSchoolSignaturesCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -433,16 +419,12 @@ internal fun SettingsSchoolProfileGroupContent(
                 )
             }
             Text(
-                text = if (hi) {
-                    "प्रधानाचार्य, निदेशक, परीक्षा प्रभारी, शुल्क लिपिक, कक्षा शिक्षक के हस्ताक्षर और स्कूल की गोल मुहर एक बार अपलोड करें (या उंगली से बनाएं) और शुल्क रसीद, रिपोर्ट कार्ड, टीसी/प्रमाणपत्र, प्रवेश पत्र, आईडी कार्ड, वेतन पर्ची व प्रवेश फॉर्म पर स्वतः छापें।"
-                } else {
-                    "Upload Principal, Director/Owner, Exam In-Charge, Fee Clerk, Class Teacher signatures and the round School Seal once (with auto background removal or finger draw) and print them automatically on Fee Receipts, Report Cards, Certificates (including TC), Admit Cards, ID Cards, Salary Slips, and Admission Forms."
-                },
+                text = suiteUiStr(hi, "प्रधानाचार्य, निदेशक, परीक्षा प्रभारी, शुल्क लिपिक, कक्षा शिक्षक के हस्ताक्षर और स्कूल की गोल मुहर एक बार अपलोड करें (या उंगली से बनाएं) और शुल्क रसीद, रिपोर्ट कार्ड, टीसी/प्रमाणपत्र, प्रवेश पत्र, आईडी कार्ड, वेतन पर्ची व प्रवेश फॉर्म पर स्वतः छापें।", "Upload Principal, Director/Owner, Exam In-Charge, Fee Clerk, Class Teacher signatures and the round School Seal once (with auto background removal or finger draw) and print them automatically on Fee Receipts, Report Cards, Certificates (including TC), Admit Cards, ID Cards, Salary Slips, and Admission Forms."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             GlassButton(
-                text = if (hi) "हस्ताक्षर और स्कूल मुहर" else "Signatures & Seal",
+                text = suiteUiStr(hi, "हस्ताक्षर और स्कूल मुहर", "Signatures & Seal"),
                 onClick = onOpenSignaturesAndSeal,
                 variant = GlassButtonVariant.Primary,
                 leadingIcon = Icons.Default.Edit,
@@ -482,12 +464,8 @@ internal fun SettingsAcademicYearGroupContent(
     var showAddSessionDialog by remember { mutableStateOf(false) }
 
     SectionHeader(
-        title = if (hi) "सक्रिय शैक्षणिक सत्र" else "Active Academic Session",
-        subtitle = if (hi) {
-            "सक्रिय सत्र बदलने पर छात्र रजिस्टर, शुल्क, उपस्थिति और अंक उसी सत्र के दिखेंगे।"
-        } else {
-            "Switching the active session updates student lists, fees, attendance, and marks across the app."
-        }
+        title = suiteUiStr(hi, "सक्रिय शैक्षणिक सत्र", "Active Academic Session"),
+        subtitle = suiteUiStr(hi, "सक्रिय सत्र बदलने पर छात्र रजिस्टर, शुल्क, उपस्थिति और अंक उसी सत्र के दिखेंगे।", "Switching the active session updates student lists, fees, attendance, and marks across the app.")
     )
 
     GlassCard(
@@ -503,17 +481,13 @@ internal fun SettingsAcademicYearGroupContent(
                 val titleCol: @Composable (Modifier) -> Unit = { mod ->
                     Column(modifier = mod) {
                         AdaptiveTitleText(
-                            text = if (hi) "शैक्षणिक सत्र" else "Academic Sessions",
+                            text = suiteUiStr(hi, "शैक्षणिक सत्र", "Academic Sessions"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = if (hi) {
-                                "वर्तमान सत्र चुनें (${uiState.filter.session}) या नया सत्र जोड़ें।"
-                            } else {
-                                "Select the active session (currently ${uiState.filter.session}) or add a new academic year."
-                            },
+                            text = suiteUiFmt(hi, "वर्तमान सत्र चुनें ({0}) या नया सत्र जोड़ें।", "Select the active session (currently {0}) or add a new academic year.", uiState.filter.session),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -527,7 +501,7 @@ internal fun SettingsAcademicYearGroupContent(
                         titleCol(Modifier.fillMaxWidth())
                         if (canEditSettings) {
                             GlassButton(
-                                text = if (hi) "नया सत्र" else "New Session",
+                                text = suiteUiStr(hi, "नया सत्र", "New Session"),
                                 onClick = { showAddSessionDialog = true },
                                 variant = GlassButtonVariant.Secondary,
                                 leadingIcon = Icons.Default.Add,
@@ -543,7 +517,7 @@ internal fun SettingsAcademicYearGroupContent(
                     ) {
                         titleCol(Modifier.weight(1f))
                         GlassButton(
-                            text = if (hi) "नया सत्र" else "New Session",
+                            text = suiteUiStr(hi, "नया सत्र", "New Session"),
                             onClick = { showAddSessionDialog = true },
                             variant = GlassButtonVariant.Text,
                             leadingIcon = Icons.Default.Add,
@@ -554,7 +528,7 @@ internal fun SettingsAcademicYearGroupContent(
             }
 
             CompactDropdownSelector(
-                label = if (hi) "सक्रिय सत्र" else "Active Session",
+                label = suiteUiStr(hi, "सक्रिय सत्र", "Active Session"),
                 selectedValue = uiState.filter.session,
                 options = settings.sessionsList(),
                 onSelect = { sess ->
@@ -596,12 +570,8 @@ internal fun SettingsAcademicYearGroupContent(
     }
     if (linkedEntries.isNotEmpty()) {
         SectionHeader(
-            title = if (hi) "कैलेंडर, कार्य दिवस व नया सत्र प्रमोशन" else "Calendar, Term Working Days & Promotion Wizard",
-            subtitle = if (hi) {
-                "संबंधित मॉड्यूल की सेटिंग्स सीधे खोलने के लिए किसी कार्ड पर टैप करें।"
-            } else {
-                "Tap any entry below to open the corresponding academic year setup screen."
-            }
+            title = suiteUiStr(hi, "कैलेंडर, कार्य दिवस व नया सत्र प्रमोशन", "Calendar, Term Working Days & Promotion Wizard"),
+            subtitle = suiteUiStr(hi, "संबंधित मॉड्यूल की सेटिंग्स सीधे खोलने के लिए किसी कार्ड पर टैप करें।", "Tap any entry below to open the corresponding academic year setup screen.")
         )
         ScatteredConfigLinkList(
             entries = linkedEntries,
@@ -665,12 +635,8 @@ internal fun SettingsClassesSubjectsGroupContent(
     }
     if (linkedEntries.isNotEmpty()) {
         SectionHeader(
-            title = if (hi) "कक्षा क्रम, विषय नियम, असाइनमेंट व पीरियड समय" else "Class Order, Subject Rules, Assignments & Periods",
-            subtitle = if (hi) {
-                "समय-सारिणी और प्रमोशन के लिए कक्षा व विषय नियम सीधे खोलें।"
-            } else {
-                "Open class promotion order, weekly subject rules, teacher assignments, and bell timings."
-            }
+            title = suiteUiStr(hi, "कक्षा क्रम, विषय नियम, असाइनमेंट व पीरियड समय", "Class Order, Subject Rules, Assignments & Periods"),
+            subtitle = suiteUiStr(hi, "समय-सारिणी और प्रमोशन के लिए कक्षा व विषय नियम सीधे खोलें।", "Open class promotion order, weekly subject rules, teacher assignments, and bell timings.")
         )
         ScatteredConfigLinkList(
             entries = linkedEntries,
@@ -680,12 +646,8 @@ internal fun SettingsClassesSubjectsGroupContent(
     }
 
     SectionHeader(
-        title = if (hi) "कक्षा समूह के अनुसार विषय" else "Subjects by Class Group",
-        subtitle = if (hi) {
-            "अंक प्रविष्टि और रिपोर्ट कार्ड के लिए प्रत्येक कक्षा समूह के विषय प्रबंधित करें।"
-        } else {
-            "Configure the subjects shown in Marks Entry and printed on Report Cards for each class group."
-        }
+        title = suiteUiStr(hi, "कक्षा समूह के अनुसार विषय", "Subjects by Class Group"),
+        subtitle = suiteUiStr(hi, "अंक प्रविष्टि और रिपोर्ट कार्ड के लिए प्रत्येक कक्षा समूह के विषय प्रबंधित करें।", "Configure the subjects shown in Marks Entry and printed on Report Cards for each class group.")
     )
 
     GlassCard(
@@ -707,11 +669,7 @@ internal fun SettingsClassesSubjectsGroupContent(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = if (hi) {
-                                "समूह जोड़ें या विषयों के नाम व क्रम बदलें"
-                            } else {
-                                "Add groups or edit, rename & reorder subjects"
-                            },
+                            text = suiteUiStr(hi, "समूह जोड़ें या विषयों के नाम व क्रम बदलें", "Add groups or edit, rename & reorder subjects"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -777,7 +735,7 @@ internal fun SettingsClassesSubjectsGroupContent(
 
             if (groupSubjects.isEmpty()) {
                 Text(
-                    text = if (hi) "इस समूह में अभी कोई विषय नहीं है।" else "No subjects configured in this group yet.",
+                    text = suiteUiStr(hi, "इस समूह में अभी कोई विषय नहीं है।", "No subjects configured in this group yet."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

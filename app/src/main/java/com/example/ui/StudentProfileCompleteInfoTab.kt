@@ -90,6 +90,7 @@ import com.example.util.BiometricAuthResult
 import com.example.util.BiometricLockAuthenticator
 import kotlinx.coroutines.launch
 import java.util.Locale
+import com.example.domain.i18n.suiteUiStr
 
 private object DisabledTextToolbar : TextToolbar {
     override val status: TextToolbarStatus = TextToolbarStatus.Hidden
@@ -329,7 +330,7 @@ internal fun StudentProfileCompleteInfoTab(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (isHindi) "UDISE+ पूर्णता स्थिति" else "UDISE+ Info Completeness",
+                    text = suiteUiStr(isHindi, "UDISE+ पूर्णता स्थिति", "UDISE+ Info Completeness"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary
@@ -367,7 +368,7 @@ internal fun StudentProfileCompleteInfoTab(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = if (isHindi) "UDISE+ के सभी अनिवार्य फ़ील्ड पूरे हैं।" else "All mandatory UDISE+ fields are complete.",
+                        text = suiteUiStr(isHindi, "UDISE+ के सभी अनिवार्य फ़ील्ड पूरे हैं।", "All mandatory UDISE+ fields are complete."),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.positiveAmount,
                         fontWeight = FontWeight.SemiBold
@@ -376,7 +377,7 @@ internal fun StudentProfileCompleteInfoTab(
             } else {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = if (isHindi) "अपूर्ण फ़ील्ड (खोलने के लिए टैप करें):" else "Missing UDISE+ fields (tap to open section):",
+                    text = suiteUiStr(isHindi, "अपूर्ण फ़ील्ड (खोलने के लिए टैप करें):", "Missing UDISE+ fields (tap to open section):"),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary
                 )
@@ -420,50 +421,50 @@ internal fun StudentProfileCompleteInfoTab(
                 .testTag("complete_info_core_reused_card")
         ) {
             SectionHeader(
-                title = if (isHindi) "मुख्य छात्र रिकॉर्ड (रजिस्टर से साझा)" else "Core Register Record (Reused)",
-                subtitle = if (isHindi) "नाम, जन्म तिथि, मोबाइल व पता रजिस्टर से सिंक रहते हैं" else "Synced with Student Register; edit from Register dialog"
+                title = suiteUiStr(isHindi, "मुख्य छात्र रिकॉर्ड (रजिस्टर से साझा)", "Core Register Record (Reused)"),
+                subtitle = suiteUiStr(isHindi, "नाम, जन्म तिथि, मोबाइल व पता रजिस्टर से सिंक रहते हैं", "Synced with Student Register; edit from Register dialog")
             )
             Spacer(modifier = Modifier.height(6.dp))
             ProfileKeyValueRow(
-                label = if (isHindi) "प्रवेश संख्या" else "Admission No.",
+                label = suiteUiStr(isHindi, "प्रवेश संख्या", "Admission No."),
                 value = student.admNo.ifBlank { "—" },
                 highlightWarning = student.admNo.isBlank()
             )
             ProfileKeyValueRow(
-                label = if (isHindi) "जन्म तिथि" else "Date of Birth",
+                label = suiteUiStr(isHindi, "जन्म तिथि", "Date of Birth"),
                 value = AppDateFormatter.formatDisplayDate(student.dob, isHindi).ifBlank { "—" },
                 highlightWarning = student.dob.isBlank()
             )
             ProfileKeyValueRow(
-                label = if (isHindi) "प्रवेश तिथि" else "Admission Date",
+                label = suiteUiStr(isHindi, "प्रवेश तिथि", "Admission Date"),
                 value = AppDateFormatter.formatDisplayDate(student.admissionDate, isHindi).ifBlank { "—" },
                 highlightWarning = student.admissionDate.isBlank()
             )
             ProfileKeyValueRow(
-                label = if (isHindi) "पिता / माता" else "Father / Mother",
+                label = suiteUiStr(isHindi, "पिता / माता", "Father / Mother"),
                 value = listOf(student.fatherName, student.motherName).filter { it.isNotBlank() }.joinToString(" / ").ifBlank { "—" },
                 highlightWarning = student.fatherName.isBlank() && student.motherName.isBlank()
             )
             ProfileKeyValueRow(
-                label = if (isHindi) "मोबाइल" else "Guardian Mobile",
+                label = suiteUiStr(isHindi, "मोबाइल", "Guardian Mobile"),
                 value = student.mobile.ifBlank { "—" },
                 highlightWarning = student.mobile.isBlank()
             )
             ProfileKeyValueRow(
-                label = if (isHindi) "पता" else "Address",
+                label = suiteUiStr(isHindi, "पता", "Address"),
                 value = student.address.ifBlank { "—" },
                 highlightWarning = student.address.isBlank() && permanentAddress.isBlank()
             )
             if (student.previousSchool.isNotBlank()) {
                 ProfileKeyValueRow(
-                    label = if (isHindi) "पिछला स्कूल" else "Previous School",
+                    label = suiteUiStr(isHindi, "पिछला स्कूल", "Previous School"),
                     value = student.previousSchool
                 )
             }
             if (uiState.canEditStudentRegister) {
                 Spacer(modifier = Modifier.height(8.dp))
                 GlassButton(
-                    text = if (isHindi) "मुख्य विवरण संपादित करें" else "Edit Core Details",
+                    text = suiteUiStr(isHindi, "मुख्य विवरण संपादित करें", "Edit Core Details"),
                     leadingIcon = Icons.Default.Edit,
                     variant = GlassButtonVariant.Secondary,
                     onClick = onEditStudent,
@@ -485,16 +486,12 @@ internal fun StudentProfileCompleteInfoTab(
             StatusMessageBox(
                 tone = StatusMessageTone.INFO,
                 icon = Icons.Default.Lock,
-                message = if (isHindi) {
-                    "गोपनीयता सुरक्षा: पूरा 12 अंकों का आधार कभी सेव नहीं होता — केवल अंतिम 4 अंक या 'फ़ाइल पर' विकल्प रखा जाता है।"
-                } else {
-                    "Privacy guard: Full 12-digit Aadhaar is never stored — only trailing 4 digits and 'On File' flag are saved."
-                }
+                message = suiteUiStr(isHindi, "गोपनीयता सुरक्षा: पूरा 12 अंकों का आधार कभी सेव नहीं होता — केवल अंतिम 4 अंक या 'फ़ाइल पर' विकल्प रखा जाता है।", "Privacy guard: Full 12-digit Aadhaar is never stored — only trailing 4 digits and 'On File' flag are saved.")
             )
             GlassTextField(
                 value = pen,
                 onValueChange = { pen = it.filter { ch -> ch.isDigit() }.take(11) },
-                label = if (isHindi) "PEN (11 अंक - UDISE+)" else "PEN (11-digit Permanent Education No.)",
+                label = suiteUiStr(isHindi, "PEN (11 अंक - UDISE+)", "PEN (11-digit Permanent Education No.)"),
                 readOnly = !canEdit,
                 isError = validationByField.containsKey("pen"),
                 supportingText = validationByField["pen"]?.let { if (isHindi) it.messageHi else it.messageEn },
@@ -504,7 +501,7 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = apaarId,
                 onValueChange = { apaarId = it.filter { ch -> ch.isDigit() }.take(12) },
-                label = if (isHindi) "APAAR / ABC आईडी (12 अंक)" else "APAAR / ABC ID (12 digits)",
+                label = suiteUiStr(isHindi, "APAAR / ABC आईडी (12 अंक)", "APAAR / ABC ID (12 digits)"),
                 readOnly = !canEdit,
                 isError = validationByField.containsKey("apaarId"),
                 supportingText = validationByField["apaarId"]?.let { if (isHindi) it.messageHi else it.messageEn },
@@ -525,13 +522,13 @@ internal fun StudentProfileCompleteInfoTab(
                             aadhaarLast4 = StudentInfoValidator.sanitizeAadhaarLast4(raw)
                         }
                     },
-                    label = if (isHindi) "आधार के अंतिम 4 अंक" else "Aadhaar Last 4 Digits Only",
+                    label = suiteUiStr(isHindi, "आधार के अंतिम 4 अंक", "Aadhaar Last 4 Digits Only"),
                     readOnly = !isAadhaarRevealed || !canEdit,
                     isError = validationByField.containsKey("aadhaarLast4"),
                     supportingText = validationByField["aadhaarLast4"]?.let {
                         if (isHindi) it.messageHi else it.messageEn
                     } ?: if (!isAadhaarRevealed) {
-                        if (isHindi) "देखने या बदलने के लिए आँख आइकन दबाएँ" else "Tap eye icon to reveal or edit last 4 digits"
+                        suiteUiStr(isHindi, "देखने या बदलने के लिए आँख आइकन दबाएँ", "Tap eye icon to reveal or edit last 4 digits")
                     } else null,
                     trailingIcon = {
                         IconButton(
@@ -543,9 +540,9 @@ internal fun StudentProfileCompleteInfoTab(
                             Icon(
                                 imageVector = if (isAadhaarRevealed) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                                 contentDescription = if (isAadhaarRevealed) {
-                                    if (isHindi) "आधार छिपाएँ" else "Hide Aadhaar"
+                                    suiteUiStr(isHindi, "आधार छिपाएँ", "Hide Aadhaar")
                                 } else {
-                                    if (isHindi) "आधार दिखाएँ" else "Reveal Aadhaar"
+                                    suiteUiStr(isHindi, "आधार दिखाएँ", "Reveal Aadhaar")
                                 }
                             )
                         }
@@ -556,7 +553,7 @@ internal fun StudentProfileCompleteInfoTab(
             }
 
             BooleanSettingRow(
-                label = if (isHindi) "आधार दस्तावेज़ स्कूल फ़ाइल पर उपलब्ध" else "Aadhaar copy on school file",
+                label = suiteUiStr(isHindi, "आधार दस्तावेज़ स्कूल फ़ाइल पर उपलब्ध", "Aadhaar copy on school file"),
                 checked = aadhaarOnFile,
                 enabled = canEdit,
                 onCheckedChange = { aadhaarOnFile = it },
@@ -566,12 +563,12 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = birthRegNo,
                 onValueChange = { birthRegNo = it.take(64) },
-                label = if (isHindi) "जन्म पंजीकरण संख्या" else "Birth Registration No.",
+                label = suiteUiStr(isHindi, "जन्म पंजीकरण संख्या", "Birth Registration No."),
                 readOnly = !canEdit
             )
 
             Text(
-                text = if (isHindi) "लिंग *" else "Gender *",
+                text = suiteUiStr(isHindi, "लिंग *", "Gender *"),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textSecondary
@@ -592,7 +589,7 @@ internal fun StudentProfileCompleteInfoTab(
             }
 
             Text(
-                text = if (isHindi) "रक्त समूह" else "Blood Group",
+                text = suiteUiStr(isHindi, "रक्त समूह", "Blood Group"),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textSecondary
@@ -614,20 +611,20 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = nationality,
                 onValueChange = { nationality = it.take(60) },
-                label = if (isHindi) "राष्ट्रीयता" else "Nationality",
+                label = suiteUiStr(isHindi, "राष्ट्रीयता", "Nationality"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = motherTongue,
                 onValueChange = { motherTongue = it.take(60) },
-                label = if (isHindi) "मातृभाषा (जैसे हिंदी, अंग्रेज़ी) *" else "Mother Tongue (e.g. Hindi) *",
+                label = suiteUiStr(isHindi, "मातृभाषा (जैसे हिंदी, अंग्रेज़ी) *", "Mother Tongue (e.g. Hindi) *"),
                 readOnly = !canEdit,
                 modifier = Modifier.testTag("complete_info_mother_tongue_input")
             )
 
             if (canEdit) {
                 GroupSaveButton(
-                    label = if (isHindi) "पहचान विवरण सहेजें" else "Save Identity & Govt IDs",
+                    label = suiteUiStr(isHindi, "पहचान विवरण सहेजें", "Save Identity & Govt IDs"),
                     testTag = "complete_info_save_identity_btn",
                     onClick = {
                         isAadhaarRevealed = false
@@ -651,7 +648,7 @@ internal fun StudentProfileCompleteInfoTab(
             headerTestTag = "complete_info_group_category"
         ) {
             Text(
-                text = if (isHindi) "सामाजिक वर्ग *" else "Social Category *",
+                text = suiteUiStr(isHindi, "सामाजिक वर्ग *", "Social Category *"),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textSecondary
@@ -672,7 +669,7 @@ internal fun StudentProfileCompleteInfoTab(
             }
 
             Text(
-                text = if (isHindi) "अल्पसंख्यक समूह" else "Minority Group",
+                text = suiteUiStr(isHindi, "अल्पसंख्यक समूह", "Minority Group"),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textSecondary
@@ -694,12 +691,12 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = religion,
                 onValueChange = { religion = it.take(60) },
-                label = if (isHindi) "धर्म" else "Religion",
+                label = suiteUiStr(isHindi, "धर्म", "Religion"),
                 readOnly = !canEdit
             )
 
             BooleanSettingRow(
-                label = if (isHindi) "BPL कार्ड धारक" else "BPL Card Holder",
+                label = suiteUiStr(isHindi, "BPL कार्ड धारक", "BPL Card Holder"),
                 checked = bplCard,
                 enabled = canEdit,
                 onCheckedChange = { bplCard = it }
@@ -708,18 +705,18 @@ internal fun StudentProfileCompleteInfoTab(
                 GlassTextField(
                     value = bplNumber,
                     onValueChange = { bplNumber = it.take(64) },
-                    label = if (isHindi) "BPL कार्ड संख्या" else "BPL Card No.",
+                    label = suiteUiStr(isHindi, "BPL कार्ड संख्या", "BPL Card No."),
                     readOnly = !canEdit
                 )
             }
             BooleanSettingRow(
-                label = if (isHindi) "EWS / वंचित वर्ग पात्र (RTE 25%)" else "EWS / Disadvantaged Eligible",
+                label = suiteUiStr(isHindi, "EWS / वंचित वर्ग पात्र (RTE 25%)", "EWS / Disadvantaged Eligible"),
                 checked = ewsEligible,
                 enabled = canEdit,
                 onCheckedChange = { ewsEligible = it }
             )
             BooleanSettingRow(
-                label = if (isHindi) "विशेष आवश्यकता वाले बच्चे (CWSN)" else "Child With Special Needs (CWSN)",
+                label = suiteUiStr(isHindi, "विशेष आवश्यकता वाले बच्चे (CWSN)", "Child With Special Needs (CWSN)"),
                 checked = cwsn,
                 enabled = canEdit,
                 onCheckedChange = { cwsn = it }
@@ -728,24 +725,24 @@ internal fun StudentProfileCompleteInfoTab(
                 GlassTextField(
                     value = disabilityType,
                     onValueChange = { disabilityType = it.take(80) },
-                    label = if (isHindi) "दिव्यांगता का प्रकार" else "Disability Type",
+                    label = suiteUiStr(isHindi, "दिव्यांगता का प्रकार", "Disability Type"),
                     readOnly = !canEdit
                 )
             }
             BooleanSettingRow(
-                label = if (isHindi) "निःशुल्क पाठ्यपुस्तक सुविधा" else "Free Textbook Facility",
+                label = suiteUiStr(isHindi, "निःशुल्क पाठ्यपुस्तक सुविधा", "Free Textbook Facility"),
                 checked = freeTextbook,
                 enabled = canEdit,
                 onCheckedChange = { freeTextbook = it }
             )
             BooleanSettingRow(
-                label = if (isHindi) "निःशुल्क गणवेश सुविधा" else "Free Uniform Facility",
+                label = suiteUiStr(isHindi, "निःशुल्क गणवेश सुविधा", "Free Uniform Facility"),
                 checked = freeUniform,
                 enabled = canEdit,
                 onCheckedChange = { freeUniform = it }
             )
             BooleanSettingRow(
-                label = if (isHindi) "निःशुल्क परिवहन / एस्कॉर्ट सुविधा" else "Free Transport Facility",
+                label = suiteUiStr(isHindi, "निःशुल्क परिवहन / एस्कॉर्ट सुविधा", "Free Transport Facility"),
                 checked = freeTransportFacility,
                 enabled = canEdit,
                 onCheckedChange = { freeTransportFacility = it }
@@ -753,13 +750,13 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = scholarshipType,
                 onValueChange = { scholarshipType = it.take(80) },
-                label = if (isHindi) "छात्रवृत्ति विवरण (यदि लागू हो)" else "Scholarship Type / Scheme",
+                label = suiteUiStr(isHindi, "छात्रवृत्ति विवरण (यदि लागू हो)", "Scholarship Type / Scheme"),
                 readOnly = !canEdit
             )
 
             if (canEdit) {
                 GroupSaveButton(
-                    label = if (isHindi) "श्रेणी और सुविधाएँ सहेजें" else "Save Category & Facilities",
+                    label = suiteUiStr(isHindi, "श्रेणी और सुविधाएँ सहेजें", "Save Category & Facilities"),
                     testTag = "complete_info_save_category_btn",
                     onClick = {
                         viewModel?.saveStudentInfoGroup(
@@ -784,19 +781,19 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = guardianName,
                 onValueChange = { guardianName = it.take(120) },
-                label = if (isHindi) "कानूनी अभिभावक (यदि माता-पिता से अलग)" else "Legal Guardian (if other than parents)",
+                label = suiteUiStr(isHindi, "कानूनी अभिभावक (यदि माता-पिता से अलग)", "Legal Guardian (if other than parents)"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = guardianRelation,
                 onValueChange = { guardianRelation = it.take(60) },
-                label = if (isHindi) "अभिभावक से संबंध" else "Guardian Relation",
+                label = suiteUiStr(isHindi, "अभिभावक से संबंध", "Guardian Relation"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = parentEmail,
                 onValueChange = { parentEmail = it.take(120) },
-                label = if (isHindi) "अभिभावक ईमेल" else "Parent Email",
+                label = suiteUiStr(isHindi, "अभिभावक ईमेल", "Parent Email"),
                 readOnly = !canEdit,
                 isError = validationByField.containsKey("parentEmail"),
                 supportingText = validationByField["parentEmail"]?.let { if (isHindi) it.messageHi else it.messageEn },
@@ -805,31 +802,31 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = fatherQualification,
                 onValueChange = { fatherQualification = it.take(80) },
-                label = if (isHindi) "पिता की शैक्षणिक योग्यता" else "Father Qualification",
+                label = suiteUiStr(isHindi, "पिता की शैक्षणिक योग्यता", "Father Qualification"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = fatherOccupation,
                 onValueChange = { fatherOccupation = it.take(80) },
-                label = if (isHindi) "पिता का व्यवसाय" else "Father Occupation",
+                label = suiteUiStr(isHindi, "पिता का व्यवसाय", "Father Occupation"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = motherQualification,
                 onValueChange = { motherQualification = it.take(80) },
-                label = if (isHindi) "माता की शैक्षणिक योग्यता" else "Mother Qualification",
+                label = suiteUiStr(isHindi, "माता की शैक्षणिक योग्यता", "Mother Qualification"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = motherOccupation,
                 onValueChange = { motherOccupation = it.take(80) },
-                label = if (isHindi) "माता का व्यवसाय" else "Mother Occupation",
+                label = suiteUiStr(isHindi, "माता का व्यवसाय", "Mother Occupation"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = annualIncomeText,
                 onValueChange = { annualIncomeText = it.filter { ch -> ch.isDigit() }.take(10) },
-                label = if (isHindi) "वार्षिक पारिवारिक आय (₹)" else "Annual Family Income (Rs.)",
+                label = suiteUiStr(isHindi, "वार्षिक पारिवारिक आय (₹)", "Annual Family Income (Rs.)"),
                 readOnly = !canEdit,
                 isError = validationByField.containsKey("annualFamilyIncome"),
                 supportingText = validationByField["annualFamilyIncome"]?.let { if (isHindi) it.messageHi else it.messageEn },
@@ -838,26 +835,26 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = bankAccountHolder,
                 onValueChange = { bankAccountHolder = it.take(120) },
-                label = if (isHindi) "बैंक खाता धारक का नाम" else "Bank Account Holder Name",
+                label = suiteUiStr(isHindi, "बैंक खाता धारक का नाम", "Bank Account Holder Name"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = bankName,
                 onValueChange = { bankName = it.take(100) },
-                label = if (isHindi) "बैंक का नाम" else "Bank Name",
+                label = suiteUiStr(isHindi, "बैंक का नाम", "Bank Name"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = bankAccountNumber,
                 onValueChange = { bankAccountNumber = it.filter { ch -> ch.isDigit() }.take(30) },
-                label = if (isHindi) "बैंक खाता संख्या" else "Bank Account Number",
+                label = suiteUiStr(isHindi, "बैंक खाता संख्या", "Bank Account Number"),
                 readOnly = !canEdit,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
             )
             GlassTextField(
                 value = bankIfsc,
                 onValueChange = { bankIfsc = it.uppercase(Locale.US).take(11) },
-                label = if (isHindi) "IFSC कोड (जैसे SBIN0001234)" else "Bank IFSC Code (e.g. SBIN0001234)",
+                label = suiteUiStr(isHindi, "IFSC कोड (जैसे SBIN0001234)", "Bank IFSC Code (e.g. SBIN0001234)"),
                 readOnly = !canEdit,
                 isError = validationByField.containsKey("bankIfsc"),
                 supportingText = validationByField["bankIfsc"]?.let { if (isHindi) it.messageHi else it.messageEn },
@@ -866,7 +863,7 @@ internal fun StudentProfileCompleteInfoTab(
 
             if (canEdit) {
                 GroupSaveButton(
-                    label = if (isHindi) "परिवार व बैंक विवरण सहेजें" else "Save Family & Bank Details",
+                    label = suiteUiStr(isHindi, "परिवार व बैंक विवरण सहेजें", "Save Family & Bank Details"),
                     testTag = "complete_info_save_family_btn",
                     onClick = {
                         viewModel?.saveStudentInfoGroup(
@@ -891,38 +888,38 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = villageOrWard,
                 onValueChange = { villageOrWard = it.take(100) },
-                label = if (isHindi) "गाँव / वार्ड" else "Village / Ward",
+                label = suiteUiStr(isHindi, "गाँव / वार्ड", "Village / Ward"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = habitation,
                 onValueChange = { habitation = it.take(100) },
-                label = if (isHindi) "मोहल्ला या बस्ती" else "Habitation / Locality",
+                label = suiteUiStr(isHindi, "मोहल्ला या बस्ती", "Habitation / Locality"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = blockOrTaluka,
                 onValueChange = { blockOrTaluka = it.take(100) },
-                label = if (isHindi) "ब्लॉक / तहसील" else "Block / Taluka",
+                label = suiteUiStr(isHindi, "ब्लॉक / तहसील", "Block / Taluka"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = district,
                 onValueChange = { district = it.take(100) },
-                label = if (isHindi) "जिला *" else "District *",
+                label = suiteUiStr(isHindi, "जिला *", "District *"),
                 readOnly = !canEdit,
                 modifier = Modifier.testTag("complete_info_district_input")
             )
             GlassTextField(
                 value = stateName,
                 onValueChange = { stateName = it.take(80) },
-                label = if (isHindi) "राज्य" else "State",
+                label = suiteUiStr(isHindi, "राज्य", "State"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = pincode,
                 onValueChange = { pincode = it.filter { ch -> ch.isDigit() }.take(6) },
-                label = if (isHindi) "पिनकोड (6 अंक) *" else "Pincode (6 digits) *",
+                label = suiteUiStr(isHindi, "पिनकोड (6 अंक) *", "Pincode (6 digits) *"),
                 readOnly = !canEdit,
                 isError = validationByField.containsKey("pincode"),
                 supportingText = validationByField["pincode"]?.let { if (isHindi) it.messageHi else it.messageEn },
@@ -932,7 +929,7 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = permanentAddress,
                 onValueChange = { permanentAddress = it.take(300) },
-                label = if (isHindi) "स्थायी पता (यदि वर्तमान पते से अलग)" else "Permanent Address (if different)",
+                label = suiteUiStr(isHindi, "स्थायी पता (यदि वर्तमान पते से अलग)", "Permanent Address (if different)"),
                 readOnly = !canEdit,
                 singleLine = false,
                 maxLines = 3
@@ -940,7 +937,7 @@ internal fun StudentProfileCompleteInfoTab(
 
             if (canEdit) {
                 GroupSaveButton(
-                    label = if (isHindi) "पता और स्थान सहेजें" else "Save Address & Location",
+                    label = suiteUiStr(isHindi, "पता और स्थान सहेजें", "Save Address & Location"),
                     testTag = "complete_info_save_address_btn",
                     onClick = {
                         viewModel?.saveStudentInfoGroup(
@@ -965,25 +962,25 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = previousClass,
                 onValueChange = { previousClass = it.take(40) },
-                label = if (isHindi) "पिछली कक्षा" else "Previous Class",
+                label = suiteUiStr(isHindi, "पिछली कक्षा", "Previous Class"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = previousResult,
                 onValueChange = { previousResult = it.take(40) },
-                label = if (isHindi) "पिछला परिणाम (उत्तीर्ण / प्रोन्नत)" else "Previous Result (Pass / Promoted)",
+                label = suiteUiStr(isHindi, "पिछला परिणाम (उत्तीर्ण / प्रोन्नत)", "Previous Result (Pass / Promoted)"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = previousPercentage,
                 onValueChange = { previousPercentage = it.take(20) },
-                label = if (isHindi) "पिछला प्रतिशत (%)" else "Previous Percentage (%)",
+                label = suiteUiStr(isHindi, "पिछला प्रतिशत (%)", "Previous Percentage (%)"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = previousAttendanceText,
                 onValueChange = { previousAttendanceText = it.filter { ch -> ch.isDigit() }.take(3) },
-                label = if (isHindi) "पिछले वर्ष उपस्थिति (दिन)" else "Previous Year Attendance (Days)",
+                label = suiteUiStr(isHindi, "पिछले वर्ष उपस्थिति (दिन)", "Previous Year Attendance (Days)"),
                 readOnly = !canEdit,
                 isError = validationByField.containsKey("previousAttendanceDays"),
                 supportingText = validationByField["previousAttendanceDays"]?.let { if (isHindi) it.messageHi else it.messageEn },
@@ -992,14 +989,14 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = tcNumber,
                 onValueChange = { tcNumber = it.take(60) },
-                label = if (isHindi) "पिछला TC नंबर" else "Previous TC Number",
+                label = suiteUiStr(isHindi, "पिछला TC नंबर", "Previous TC Number"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = tcDate,
                 onValueChange = { tcDate = it.take(24) },
-                label = if (isHindi) "पिछली TC तिथि" else "Previous TC Date",
-                placeholder = if (isHindi) "उदा. 2025-04-01" else "e.g. 2025-04-01",
+                label = suiteUiStr(isHindi, "पिछली TC तिथि", "Previous TC Date"),
+                placeholder = suiteUiStr(isHindi, "उदा. 2025-04-01", "e.g. 2025-04-01"),
                 readOnly = !canEdit,
                 isError = validationByField.containsKey("tcDate"),
                 supportingText = validationByField["tcDate"]?.let { if (isHindi) it.messageHi else it.messageEn }
@@ -1007,19 +1004,19 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = mediumOfInstruction,
                 onValueChange = { mediumOfInstruction = it.take(60) },
-                label = if (isHindi) "शिक्षण माध्यम (जैसे हिंदी, अंग्रेज़ी)" else "Medium of Instruction (Hindi / English)",
+                label = suiteUiStr(isHindi, "शिक्षण माध्यम (जैसे हिंदी, अंग्रेज़ी)", "Medium of Instruction (Hindi / English)"),
                 readOnly = !canEdit
             )
             GlassTextField(
                 value = streamName,
                 onValueChange = { streamName = it.take(60) },
-                label = if (isHindi) "स्ट्रीम (कक्षा 11–12 हेतु)" else "Stream (Arts/Science/Commerce, Class 11–12)",
+                label = suiteUiStr(isHindi, "स्ट्रीम (कक्षा 11–12 हेतु)", "Stream (Arts/Science/Commerce, Class 11–12)"),
                 readOnly = !canEdit
             )
 
             if (canEdit) {
                 GroupSaveButton(
-                    label = if (isHindi) "पिछला शैक्षणिक विवरण सहेजें" else "Save Previous Academic Details",
+                    label = suiteUiStr(isHindi, "पिछला शैक्षणिक विवरण सहेजें", "Save Previous Academic Details"),
                     testTag = "complete_info_save_previous_btn",
                     onClick = {
                         viewModel?.saveStudentInfoGroup(

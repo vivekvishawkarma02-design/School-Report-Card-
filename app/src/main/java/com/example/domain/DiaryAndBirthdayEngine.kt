@@ -5,6 +5,7 @@ import java.net.URLEncoder
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
+import com.example.domain.i18n.suiteUiStr
 
 // =============================================================================
 // CLASS DIARY AND BIRTHDAYS — PURE KOTLIN DOMAIN MODELS & ENGINE
@@ -1174,13 +1175,13 @@ object DiaryAndBirthdayEngine {
             set(y, m - 1, d)
         }
         return when (cal.get(Calendar.DAY_OF_WEEK)) {
-            Calendar.MONDAY -> if (isHindi) "सोम" else "Mon"
-            Calendar.TUESDAY -> if (isHindi) "मंगल" else "Tue"
-            Calendar.WEDNESDAY -> if (isHindi) "बुध" else "Wed"
-            Calendar.THURSDAY -> if (isHindi) "गुरु" else "Thu"
-            Calendar.FRIDAY -> if (isHindi) "शुक्र" else "Fri"
-            Calendar.SATURDAY -> if (isHindi) "शनि" else "Sat"
-            Calendar.SUNDAY -> if (isHindi) "रवि" else "Sun"
+            Calendar.MONDAY -> suiteUiStr(isHindi, "सोम", "Mon")
+            Calendar.TUESDAY -> suiteUiStr(isHindi, "मंगल", "Tue")
+            Calendar.WEDNESDAY -> suiteUiStr(isHindi, "बुध", "Wed")
+            Calendar.THURSDAY -> suiteUiStr(isHindi, "गुरु", "Thu")
+            Calendar.FRIDAY -> suiteUiStr(isHindi, "शुक्र", "Fri")
+            Calendar.SATURDAY -> suiteUiStr(isHindi, "शनि", "Sat")
+            Calendar.SUNDAY -> suiteUiStr(isHindi, "रवि", "Sun")
             else -> ""
         }
     }
@@ -1486,7 +1487,7 @@ object DiaryAndBirthdayEngine {
         turningAge: Int? = null,
         isHindi: Boolean = false
     ): String {
-        val cleanName = personName.trim().ifBlank { if (isHindi) "प्रिय छात्र" else "Dear Student" }
+        val cleanName = personName.trim().ifBlank { suiteUiStr(isHindi, "प्रिय छात्र", "Dear Student") }
         val cleanSchool = schoolName.trim().ifBlank { "School" }
         val cleanClass = className.trim()
         val baseTemplate = template.trim().ifBlank {

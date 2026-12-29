@@ -48,6 +48,7 @@ import com.example.ui.designsystem.GlassListItem
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.feedback.LocalFeedbackController
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Consolidated Help & Legal screen opened from the single "सहायता" / "Help" entry on Management.
@@ -295,11 +296,7 @@ fun HelpAndLegalScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = p10Label(
-                                isHindi,
-                                "संस्करण ${BuildConfig.VERSION_NAME}",
-                                "Version ${BuildConfig.VERSION_NAME}"
-                            ),
+                            text = suiteUiFmt(isHindi, "संस्करण {0}", "Version {0}", BuildConfig.VERSION_NAME),
                             style = DesignTokens.Type.scaledTextStyle(
                                 MaterialTheme.typography.bodySmall,
                                 isHindi = isHindi

@@ -11,6 +11,8 @@ import com.example.domain.CashBookEntryRecord
 import com.example.domain.IndianAmountInWords
 import java.io.File
 import java.io.FileOutputStream
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Offline Payment Voucher PDF generator for a Cash Book expense entry (D4-A Part 3A).
@@ -80,7 +82,7 @@ object CashBookVoucherPdfGenerator {
                 canvas.drawText(PdfTypographyAndMoneyHelper.fitText(schoolSub, addrPaint, CONTENT_W - 20f), cx, MARGIN + 33f, addrPaint)
             }
             canvas.drawText(
-                if (isHindi) "भुगतान वाउचर (PAYMENT VOUCHER)" else "PAYMENT VOUCHER",
+                suiteUiStr(isHindi, "भुगतान वाउचर (PAYMENT VOUCHER)", "PAYMENT VOUCHER"),
                 cx, MARGIN + 52f, titlePaint
             )
 
@@ -88,12 +90,12 @@ object CashBookVoucherPdfGenerator {
             var y = MARGIN + 82f
             val dateDisp = PdfTypographyAndMoneyHelper.istDateFromIso(entry.dateIso).ifBlank { entry.dateIso }
             canvas.drawText(
-                (if (isHindi) "वाउचर सं.: " else "Voucher No.: ") + voucherNo,
+                (suiteUiStr(isHindi, "वाउचर सं.: ", "Voucher No.: ")) + voucherNo,
                 MARGIN + 14f, y, labelPaint
             )
             val datePaint = PdfTypographyAndMoneyHelper.paint(context, 9.2f, bold = true, color = INK_PRIMARY, align = Paint.Align.RIGHT)
             canvas.drawText(
-                (if (isHindi) "तिथि (IST): " else "Date (IST): ") + dateDisp,
+                (suiteUiStr(isHindi, "तिथि (IST): ", "Date (IST): ")) + dateDisp,
                 PAGE_W - MARGIN - 14f, y, datePaint
             )
             y += 12f
@@ -101,7 +103,7 @@ object CashBookVoucherPdfGenerator {
 
             // Payee row (note: CashBookEntryRecord has no separate payeeName field)
             y += 22f
-            canvas.drawText(if (isHindi) "भुगतान प्राप्तकर्ता (Payee):" else "Paid To (Payee):", MARGIN + 14f, y, labelPaint)
+            canvas.drawText(suiteUiStr(isHindi, "भुगतान प्राप्तकर्ता (Payee):", "Paid To (Payee):"), MARGIN + 14f, y, labelPaint)
             val payeeVal = if (entry.vehicleNumber.isNotBlank()) {
                 "${entry.category} (${entry.vehicleNumber})"
             } else {
@@ -113,14 +115,14 @@ object CashBookVoucherPdfGenerator {
 
             // Mode & Category
             y += 22f
-            canvas.drawText(if (isHindi) "भुगतान माध्यम:" else "Payment Mode:", MARGIN + 14f, y, labelPaint)
+            canvas.drawText(suiteUiStr(isHindi, "भुगतान माध्यम:", "Payment Mode:"), MARGIN + 14f, y, labelPaint)
             canvas.drawText(entry.paymentMode.label, MARGIN + 150f, y, valuePaint)
-            canvas.drawText(if (isHindi) "स्थिति:" else "Status:", MARGIN + 300f, y, labelPaint)
+            canvas.drawText(suiteUiStr(isHindi, "स्थिति:", "Status:"), MARGIN + 300f, y, labelPaint)
             canvas.drawText(entry.status.wireValue, MARGIN + 355f, y, valuePaint)
 
             // Narration (wrapped cleanly)
             y += 24f
-            canvas.drawText(if (isHindi) "विवरण (Narration):" else "Narration / Purpose:", MARGIN + 14f, y, labelPaint)
+            canvas.drawText(suiteUiStr(isHindi, "विवरण (Narration):", "Narration / Purpose:"), MARGIN + 14f, y, labelPaint)
             val narrationText = entry.note.trim().ifBlank { entry.transportCategory.trim().ifBlank { "-" } }
             val narrationLines = PdfTypographyAndMoneyHelper.wrap(narrationText, valuePaint, CONTENT_W - 170f).take(3)
             var ny = y
@@ -136,12 +138,12 @@ object CashBookVoucherPdfGenerator {
             canvas.drawRoundRect(RectF(MARGIN + 14f, boxTop, PAGE_W - MARGIN - 14f, boxBottom), 4f, 4f, tintPaint)
             canvas.drawRoundRect(RectF(MARGIN + 14f, boxTop, PAGE_W - MARGIN - 14f, boxBottom), 4f, 4f, borderPaint)
 
-            canvas.drawText(if (isHindi) "राशि (अंकों में)" else "Amount (in Figures)", MARGIN + 26f, boxTop + 20f, labelPaint)
+            canvas.drawText(suiteUiStr(isHindi, "राशि (अंकों में)", "Amount (in Figures)"), MARGIN + 26f, boxTop + 20f, labelPaint)
             canvas.drawText(PdfTypographyAndMoneyHelper.money(entry.amount.toLong()), PAGE_W - MARGIN - 26f, boxTop + 24f, amountPaint)
             canvas.drawLine(MARGIN + 22f, boxTop + 32f, PAGE_W - MARGIN - 22f, boxTop + 32f, thinPaint)
 
             val words = IndianAmountInWords.formatCurrency(entry.amount.toLong(), paise = 0, isHindi = isHindi)
-            val wordsLabel = if (isHindi) "शब्दों में: $words" else "In Words: $words"
+            val wordsLabel = suiteUiFmt(isHindi, "शब्दों में: {0}", "In Words: {0}", words)
             val wordLines = PdfTypographyAndMoneyHelper.wrap(wordsLabel, valuePaint, CONTENT_W - 52f).take(2)
             var wy = boxTop + 46f
             for (wl in wordLines) {
@@ -152,7 +154,7 @@ object CashBookVoucherPdfGenerator {
             // Approval metadata (if present)
             if (entry.approvedByAdminName.isNotBlank()) {
                 canvas.drawText(
-                    (if (isHindi) "स्वीकृत द्वारा: " else "Approved by: ") + entry.approvedByAdminName +
+                    (suiteUiStr(isHindi, "स्वीकृत द्वारा: ", "Approved by: ")) + entry.approvedByAdminName +
                         (if (entry.approvalNote.isNotBlank()) " (${entry.approvalNote})" else ""),
                     MARGIN + 14f, boxBottom + 16f, metaPaint
                 )
@@ -176,9 +178,9 @@ object CashBookVoucherPdfGenerator {
 
             // Footer
             val stampText = PdfTypographyAndMoneyHelper.istDateTime(System.currentTimeMillis())
-            val noteGap = if (isHindi) " (नोट: अलग प्राप्तकर्ता नाम फ़ील्ड उपलब्ध नहीं)" else ""
+            val noteGap = suiteUiStr(isHindi, " (नोट: अलग प्राप्तकर्ता नाम फ़ील्ड उपलब्ध नहीं)", "")
             canvas.drawText(
-                (if (isHindi) "जनरेट समय (IST): $stampText" else "Generated (IST): $stampText") + noteGap,
+                (suiteUiFmt(isHindi, "जनरेट समय (IST): {0}", "Generated (IST): {0}", stampText)) + noteGap,
                 MARGIN + 14f, PAGE_H - MARGIN - 8f, metaPaint
             )
 

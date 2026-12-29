@@ -18,7 +18,8 @@ data class AppSpacing(
     val sm: Dp = 8.dp,
     val md: Dp = 12.dp,
     val lg: Dp = 16.dp,
-    val xl: Dp = 24.dp
+    val xl: Dp = 24.dp,
+    val xxl: Dp = 28.dp
 )
 
 /**
@@ -185,33 +186,40 @@ fun darkAppSemanticColors(): AppSemanticColors = AppSemanticColors(
 )
 
 fun radiiForPattern(pattern: SuiteUiPattern): AppRadii {
-    val r = pattern.cardRadiusDp
+    val spec = architectureSpecFor(pattern)
     return AppRadii(
-        xs = (r / 3).coerceAtLeast(4).dp,
-        sm = (r / 2).coerceAtLeast(6).dp,
-        md = (r - 4).coerceAtLeast(8).dp,
-        lg = r.dp,
-        xl = (r + 6).dp,
-        pill = 999.dp
+        xs = (spec.cornerSmallDp / 2).coerceAtLeast(1).dp,
+        sm = spec.cornerSmallDp.dp,
+        md = spec.cornerMediumDp.dp,
+        lg = spec.cornerLargeDp.dp,
+        xl = (spec.cornerLargeDp + 6).coerceAtMost(32).dp,
+        pill = if (spec.cornerNavDp == 0) 4.dp else 999.dp
     )
 }
 
 fun semanticColorsForPattern(dark: Boolean, pattern: SuiteUiPattern): AppSemanticColors {
     val base = if (dark) darkAppSemanticColors() else lightAppSemanticColors()
-    if (pattern == SuiteUiPattern.AURORA_GLASS) return base
-    val surface = Color(if (dark) pattern.darkSurfaceHex else pattern.lightSurfaceHex)
-    val subtle = Color(if (dark) pattern.darkSubtleHex else pattern.lightSubtleHex)
-    val border = Color(if (dark) pattern.darkBorderHex else pattern.lightBorderHex)
-    val primary = Color(if (dark) pattern.darkPrimaryHex else pattern.lightPrimaryHex)
+    val spec = architectureSpecFor(pattern)
+    val palette = resolvedArchitecturePalette(spec, dark)
+    val glassAlphaSubtle = if (dark) 0.84f else 0.88f
+    val glassAlphaSurface = if (dark) 0.90f else 0.94f
     return base.copy(
-        primaryAccent = primary,
-        glassTintSubtle = subtle,
-        glassTint = surface,
-        glassTintElevated = surface,
-        solidSurface = surface,
-        solidSubtleSurface = subtle,
-        glassBorder = border,
-        solidBorder = border
+        primaryAccent = palette.primary,
+        secondaryAccent = palette.secondary,
+        secondaryContainer = palette.secondaryContainer,
+        onSecondaryContainer = palette.onSecondaryContainer,
+        textPrimary = palette.textPrimary,
+        textSecondary = palette.textSecondary,
+        infoContainer = palette.primaryContainer,
+        onInfoContainer = palette.onPrimaryContainer,
+        glassTintSubtle = if (spec.supportsLiquidGlass) palette.subtleSurface.copy(alpha = glassAlphaSubtle) else palette.subtleSurface,
+        glassTint = if (spec.supportsLiquidGlass) palette.surface.copy(alpha = glassAlphaSurface) else palette.surface,
+        glassTintElevated = palette.surface,
+        solidSurface = palette.surface,
+        solidSubtleSurface = palette.subtleSurface,
+        glassBorder = palette.border.copy(alpha = 0.55f),
+        glassSubtleBorder = palette.border.copy(alpha = 0.35f),
+        solidBorder = palette.border
     )
 }
 
@@ -261,4 +269,14 @@ object AppTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalMotionConfig.current
+
+    val architecture: ThemeArchitectureSpec
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalThemeArchitecture.current
+
+    val palette: ArchitecturePalette
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalArchitecturePalette.current
 }

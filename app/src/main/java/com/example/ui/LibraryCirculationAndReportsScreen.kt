@@ -71,6 +71,8 @@ import com.example.util.WhatsAppIntentLauncher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -170,7 +172,7 @@ fun LibraryCirculationTab(
                 GlassCard(modifier = Modifier.fillMaxWidth().testTag("library_issue_card")) {
                     Column(modifier = Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                         Text(
-                            text = if (isHindi) "पुस्तक जारी करें" else "Issue Book",
+                            text = suiteUiStr(isHindi, "पुस्तक जारी करें", "Issue Book"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -178,7 +180,7 @@ fun LibraryCirculationTab(
                         GlassTextField(
                             value = copyQuery,
                             onValueChange = { copyQuery = it; issueError = null },
-                            label = if (isHindi) "परिग्रहण संख्या या पुस्तक खोजें" else "Search available accession no. or book title",
+                            label = suiteUiStr(isHindi, "परिग्रहण संख्या या पुस्तक खोजें", "Search available accession no. or book title"),
                             leadingIcon = Icons.Default.Search,
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth().testTag("library_issue_copy_search")
@@ -216,9 +218,9 @@ fun LibraryCirculationTab(
                             value = borrowerQuery,
                             onValueChange = { borrowerQuery = it; issueError = null },
                             label = if (borrowerType == LibraryBorrowerType.STUDENT) {
-                                if (isHindi) "सक्रिय छात्र नाम / प्रवेश संख्या खोजें" else "Search ACTIVE student (LEFT students blocked)"
+                                suiteUiStr(isHindi, "सक्रिय छात्र नाम / प्रवेश संख्या खोजें", "Search ACTIVE student (LEFT students blocked)")
                             } else {
-                                if (isHindi) "स्टाफ नाम खोजें" else "Search active staff member"
+                                suiteUiStr(isHindi, "स्टाफ नाम खोजें", "Search active staff member")
                             },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth().testTag("library_issue_borrower_search")
@@ -252,11 +254,7 @@ fun LibraryCirculationTab(
                         val todayDisplay = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(todayIso, isHindi)
                         val dueDisplay = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(previewDueDate, isHindi)
                         Text(
-                            text = if (isHindi) {
-                                "जारी तिथि: $todayDisplay • देय वापसी तिथि: $dueDisplay (सीमा: ${LibraryPolicyEngine.maxBooksFor(borrowerType, settings)})"
-                            } else {
-                                "Issue Date: $todayDisplay • Due Date: $dueDisplay (Limit: ${LibraryPolicyEngine.maxBooksFor(borrowerType, settings)} books)"
-                            },
+                            text = suiteUiFmt(isHindi, "जारी तिथि: {0} • देय वापसी तिथि: {1} (सीमा: {2})", "Issue Date: {0} • Due Date: {1} (Limit: {2} books)", todayDisplay, dueDisplay, LibraryPolicyEngine.maxBooksFor(borrowerType, settings)),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )
@@ -264,25 +262,25 @@ fun LibraryCirculationTab(
                         issueError?.let { err ->
                             StatusMessageBox(
                                 tone = StatusMessageTone.DANGER,
-                                title = if (isHindi) "जारी नहीं हो सका" else "Cannot Issue",
+                                title = suiteUiStr(isHindi, "जारी नहीं हो सका", "Cannot Issue"),
                                 message = err
                             )
                         }
 
                         GlassButton(
-                            text = if (isHindi) "पुस्तक जारी करें" else "Issue Book Now",
+                            text = suiteUiStr(isHindi, "पुस्तक जारी करें", "Issue Book Now"),
                             leadingIcon = Icons.Default.AutoStories,
                             modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).testTag("library_issue_submit_btn"),
                             onClick = {
                                 val targetBook = books.firstOrNull { it.id == selectedBookId }
                                 if (targetBook == null || selectedAccession.isBlank()) {
-                                    issueError = if (isHindi) "कृपया एक उपलब्ध प्रति चुनें।" else "Please select an available copy."
+                                    issueError = suiteUiStr(isHindi, "कृपया एक उपलब्ध प्रति चुनें।", "Please select an available copy.")
                                     return@GlassButton
                                 }
                                 if (borrowerType == LibraryBorrowerType.STUDENT) {
                                     val stu = selectedStudent
                                     if (stu == null) {
-                                        issueError = if (isHindi) "कृपया एक सक्रिय छात्र चुनें।" else "Please select an active student."
+                                        issueError = suiteUiStr(isHindi, "कृपया एक सक्रिय छात्र चुनें।", "Please select an active student.")
                                         return@GlassButton
                                     }
                                     viewModel.issueLibraryBookToStudent(targetBook, selectedAccession, stu) { ok, err ->
@@ -296,7 +294,7 @@ fun LibraryCirculationTab(
                                 } else {
                                     val stf = selectedStaff
                                     if (stf == null) {
-                                        issueError = if (isHindi) "कृपया एक स्टाफ सदस्य चुनें।" else "Please select a staff member."
+                                        issueError = suiteUiStr(isHindi, "कृपया एक स्टाफ सदस्य चुनें।", "Please select a staff member.")
                                         return@GlassButton
                                     }
                                     viewModel.issueLibraryBookToStaff(targetBook, selectedAccession, stf) { ok, err ->
@@ -317,14 +315,14 @@ fun LibraryCirculationTab(
 
         item {
             Text(
-                text = if (isHindi) "वर्तमान में जारी पुस्तकें (${openLoans.size})" else "Currently Issued (${openLoans.size})",
+                text = suiteUiFmt(isHindi, "वर्तमान में जारी पुस्तकें ({0})", "Currently Issued ({0})", openLoans.size),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
             GlassTextField(
                 value = loanSearch,
                 onValueChange = { loanSearch = it },
-                label = if (isHindi) "जारी पुस्तक / नाम / परिग्रहण संख्या खोजें" else "Search active loans",
+                label = suiteUiStr(isHindi, "जारी पुस्तक / नाम / परिग्रहण संख्या खोजें", "Search active loans"),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(top = spacing.xs)
             )
@@ -333,8 +331,8 @@ fun LibraryCirculationTab(
         if (openLoans.isEmpty()) {
             item {
                 EmptyState(
-                    title = if (isHindi) "कोई जारी पुस्तक नहीं" else "No Active Loans",
-                    message = if (isHindi) "वर्तमान में कोई पुस्तक उधार पर नहीं है।" else "All issued copies have been returned.",
+                    title = suiteUiStr(isHindi, "कोई जारी पुस्तक नहीं", "No Active Loans"),
+                    message = suiteUiStr(isHindi, "वर्तमान में कोई पुस्तक उधार पर नहीं है।", "All issued copies have been returned."),
                     icon = Icons.Default.AutoStories
                 )
             }
@@ -359,21 +357,17 @@ fun LibraryCirculationTab(
                                 val issuedLabel = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.issueDateIso, isHindi)
                                 val dueLabel = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.dueDateIso, isHindi)
                                 Text(
-                                    text = if (isHindi) {
-                                        "जारी: $issuedLabel • देय: $dueLabel • नवीनीकरण: ${loan.renewCount}"
-                                    } else {
-                                        "Issued: $issuedLabel • Due: $dueLabel • Renewals: ${loan.renewCount}"
-                                    },
+                                    text = suiteUiFmt(isHindi, "जारी: {0} • देय: {1} • नवीनीकरण: {2}", "Issued: {0} • Due: {1} • Renewals: {2}", issuedLabel, dueLabel, loan.renewCount),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary
                                 )
                             }
                             StatusChip(
                                 text = if (overdueDays > 0) {
-                                    if (isHindi) "$overdueDays दिन अतिदेय" else "${overdueDays}d overdue"
+                                    suiteUiFmt(isHindi, "{0} दिन अतिदेय", "{0}d overdue", overdueDays)
                                 } else {
                                     val dueShort = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.dueDateIso, isHindi)
-                                    if (isHindi) "देय $dueShort" else "Due $dueShort"
+                                    suiteUiFmt(isHindi, "देय {0}", "Due {0}", dueShort)
                                 },
                                 tone = if (overdueDays > 0) StatusMessageTone.DANGER else StatusMessageTone.INFO
                             )
@@ -381,13 +375,13 @@ fun LibraryCirculationTab(
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (canManage) {
                                 GlassButton(
-                                    text = if (isHindi) "वापसी" else "Return",
+                                    text = suiteUiStr(isHindi, "वापसी", "Return"),
                                     leadingIcon = Icons.Default.AssignmentReturn,
                                     onClick = { onReturnLoan(loan) },
                                     modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("library_return_btn_${loan.id}")
                                 )
                                 GlassButton(
-                                    text = if (isHindi) "नवीनीकरण" else "Renew",
+                                    text = suiteUiStr(isHindi, "नवीनीकरण", "Renew"),
                                     leadingIcon = Icons.Default.Autorenew,
                                     variant = GlassButtonVariant.Secondary,
                                     onClick = { viewModel.renewLibraryLoan(loan) },
@@ -395,7 +389,7 @@ fun LibraryCirculationTab(
                                 )
                             }
                             GlassButton(
-                                text = if (isHindi) "उधारकर्ता इतिहास" else "Borrower",
+                                text = suiteUiStr(isHindi, "उधारकर्ता इतिहास", "Borrower"),
                                 leadingIcon = Icons.Default.History,
                                 variant = GlassButtonVariant.Text,
                                 onClick = { onOpenBorrowerHistory(loan.borrowerId, loan.borrowerName) },
@@ -465,9 +459,9 @@ fun LibraryOverdueTab(
             item {
                 StatusMessageBox(
                     tone = StatusMessageTone.INFO,
-                    title = if (isHindi) "केवल आपकी कक्षाओं के अतिदेय" else "Scoped to Your Assigned Classes",
+                    title = suiteUiStr(isHindi, "केवल आपकी कक्षाओं के अतिदेय", "Scoped to Your Assigned Classes"),
                     message = if (teacherAllowedClasses.isEmpty()) {
-                        if (isHindi) "आपको कोई कक्षा आवंटित नहीं है।" else "No classes assigned in Timetable / Workload."
+                        suiteUiStr(isHindi, "आपको कोई कक्षा आवंटित नहीं है।", "No classes assigned in Timetable / Workload.")
                     } else {
                         teacherAllowedClasses.sorted().joinToString(", ")
                     }
@@ -479,7 +473,7 @@ fun LibraryOverdueTab(
             GlassTextField(
                 value = search,
                 onValueChange = { search = it },
-                label = if (isHindi) "नाम, पुस्तक या परिग्रहण संख्या से खोजें" else "Search overdue borrower, book, or accession",
+                label = suiteUiStr(isHindi, "नाम, पुस्तक या परिग्रहण संख्या से खोजें", "Search overdue borrower, book, or accession"),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -489,18 +483,18 @@ fun LibraryOverdueTab(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 GlassChip(
                     selected = borrowerTypeFilter == null && selectedClass.isEmpty(),
-                    label = if (isHindi) "सभी" else "All",
+                    label = suiteUiStr(isHindi, "सभी", "All"),
                     onClick = { borrowerTypeFilter = null; selectedClass = "" }
                 )
                 if (teacherAllowedClasses == null) {
                     GlassChip(
                         selected = borrowerTypeFilter == LibraryBorrowerType.STUDENT,
-                        label = if (isHindi) "छात्र" else "Students",
+                        label = suiteUiStr(isHindi, "छात्र", "Students"),
                         onClick = { borrowerTypeFilter = LibraryBorrowerType.STUDENT }
                     )
                     GlassChip(
                         selected = borrowerTypeFilter == LibraryBorrowerType.STAFF,
-                        label = if (isHindi) "स्टाफ" else "Staff",
+                        label = suiteUiStr(isHindi, "स्टाफ", "Staff"),
                         onClick = { borrowerTypeFilter = LibraryBorrowerType.STAFF }
                     )
                 }
@@ -517,8 +511,8 @@ fun LibraryOverdueTab(
         if (overdueItems.isEmpty()) {
             item {
                 EmptyState(
-                    title = if (isHindi) "कोई अतिदेय पुस्तक नहीं" else "No Overdue Books",
-                    message = if (isHindi) "सभी पुस्तकें समय पर हैं।" else "Great — no overdue library books for this filter.",
+                    title = suiteUiStr(isHindi, "कोई अतिदेय पुस्तक नहीं", "No Overdue Books"),
+                    message = suiteUiStr(isHindi, "सभी पुस्तकें समय पर हैं।", "Great — no overdue library books for this filter."),
                     icon = Icons.Default.AutoStories
                 )
             }
@@ -548,13 +542,13 @@ fun LibraryOverdueTab(
                                 )
                             }
                             StatusChip(
-                                text = if (isHindi) "${item.overdueDays} दिन विलंब" else "${item.overdueDays}d late",
+                                text = suiteUiFmt(isHindi, "{0} दिन विलंब", "{0}d late", item.overdueDays),
                                 tone = StatusMessageTone.DANGER
                             )
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             GlassButton(
-                                text = if (isHindi) "रिमाइंडर शेयर करें" else "Share Reminder",
+                                text = suiteUiStr(isHindi, "रिमाइंडर शेयर करें", "Share Reminder"),
                                 leadingIcon = Icons.Default.Share,
                                 onClick = {
                                     val msg = LibraryPolicyEngine.buildOverdueReminderText(
@@ -565,20 +559,20 @@ fun LibraryOverdueTab(
                                     WhatsAppIntentLauncher.shareViaOtherApps(
                                         context = context,
                                         text = msg,
-                                        chooserTitle = if (isHindi) "पुस्तकालय रिमाइंडर भेजें" else "Send Library Reminder"
+                                        chooserTitle = suiteUiStr(isHindi, "पुस्तकालय रिमाइंडर भेजें", "Send Library Reminder")
                                     )
                                 },
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("library_share_reminder_${loan.id}")
                             )
                             if (canManage) {
                                 GlassButton(
-                                    text = if (isHindi) "वापसी" else "Return",
+                                    text = suiteUiStr(isHindi, "वापसी", "Return"),
                                     variant = GlassButtonVariant.Secondary,
                                     onClick = { onReturnLoan(loan) },
                                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                 )
                                 GlassButton(
-                                    text = if (isHindi) "नवीनीकरण" else "Renew",
+                                    text = suiteUiStr(isHindi, "नवीनीकरण", "Renew"),
                                     variant = GlassButtonVariant.Text,
                                     onClick = { onRenewLoan(loan) },
                                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
@@ -663,20 +657,20 @@ fun LibraryReportsTab(
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 GlassButton(
-                    text = if (isHindi) "A4 PDF शेयर करें" else "Share A4 PDF",
+                    text = suiteUiStr(isHindi, "A4 PDF शेयर करें", "Share A4 PDF"),
                     leadingIcon = Icons.Default.PictureAsPdf,
                     onClick = { runPdf(false) },
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("library_report_pdf_btn")
                 )
                 GlassButton(
-                    text = if (isHindi) "प्रिंट PDF" else "Print PDF",
+                    text = suiteUiStr(isHindi, "प्रिंट PDF", "Print PDF"),
                     leadingIcon = Icons.Default.Print,
                     variant = GlassButtonVariant.Secondary,
                     onClick = { runPdf(true) },
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 )
                 GlassButton(
-                    text = if (isHindi) "CSV सेव करें" else "Export CSV",
+                    text = suiteUiStr(isHindi, "CSV सेव करें", "Export CSV"),
                     leadingIcon = Icons.Default.FileDownload,
                     variant = GlassButtonVariant.Secondary,
                     onClick = {
@@ -705,7 +699,7 @@ fun LibraryReportsTab(
                                 Text(row.book.title, fontWeight = FontWeight.Bold)
                                 Text(row.book.author, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                             }
-                            StatusChip(text = if (isHindi) "${row.issueCount} निर्गम" else "${row.issueCount} issues", tone = StatusMessageTone.INFO)
+                            StatusChip(text = suiteUiFmt(isHindi, "{0} निर्गम", "{0} issues", row.issueCount), tone = StatusMessageTone.INFO)
                         }
                     }
                 }
@@ -722,7 +716,7 @@ fun LibraryReportsTab(
                                 Text(row.book.title, fontWeight = FontWeight.Bold)
                                 Text(row.book.author, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                             }
-                            StatusChip(text = if (isHindi) "${row.book.totalCopiesCount} प्रतियाँ" else "${row.book.totalCopiesCount} copies", tone = StatusMessageTone.NEUTRAL)
+                            StatusChip(text = suiteUiFmt(isHindi, "{0} प्रतियाँ", "{0} copies", row.book.totalCopiesCount), tone = StatusMessageTone.NEUTRAL)
                         }
                     }
                 }
@@ -739,7 +733,7 @@ fun LibraryReportsTab(
                                 Text("${item.loan.bookTitle} [${item.loan.accessionNumber}]", fontWeight = FontWeight.Bold)
                                 Text("${item.loan.borrowerName} • ${if (isHindi) "देय" else "Due"} ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(item.loan.dueDateIso, isHindi)}", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                             }
-                            StatusChip(text = if (isHindi) "${item.overdueDays} दिन विलंब" else "${item.overdueDays}d late", tone = StatusMessageTone.DANGER)
+                            StatusChip(text = suiteUiFmt(isHindi, "{0} दिन विलंब", "{0}d late", item.overdueDays), tone = StatusMessageTone.DANGER)
                         }
                     }
                 }

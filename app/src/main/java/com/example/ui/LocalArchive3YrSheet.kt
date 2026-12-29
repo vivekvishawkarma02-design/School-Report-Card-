@@ -48,6 +48,8 @@ import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassSheet
 import com.example.ui.designsystem.GlassTextField
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Native In-App 3-Year Local Archive Manager, Viewer & Inline Editor (ZERO browser required).
@@ -90,9 +92,9 @@ fun LocalArchive3YrSheet(
             checksumOk = verified
             purgeGate = purgeGate.copy(checksumVerified = verified)
             statusText = if (verified) {
-                if (isHindi) "बैकअप फ़ाइल लोड व SHA-256 सत्यापित (${bundle.records.size} रिकॉर्ड)।" else "Archive loaded & SHA-256 verified (${bundle.records.size} records)."
+                suiteUiFmt(isHindi, "बैकअप फ़ाइल लोड व SHA-256 सत्यापित ({0} रिकॉर्ड)।", "Archive loaded & SHA-256 verified ({0} records).", bundle.records.size)
             } else {
-                if (isHindi) "चेतावनी: फ़ाइल का checksum मेल नहीं खाया!" else "Warning: Archive checksum mismatch — file may be modified."
+                suiteUiStr(isHindi, "चेतावनी: फ़ाइल का checksum मेल नहीं खाया!", "Warning: Archive checksum mismatch — file may be modified.")
             }
             onTriggerEffect(FeedbackEffectsCatalog.find("ARCHIVE_3YR", if (verified) "IMPORTED" else "REMINDER_DUE"))
         }.onFailure { err ->
@@ -125,7 +127,7 @@ fun LocalArchive3YrSheet(
                 context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(payload) }
                 checksumOk = true
                 purgeGate = purgeGate.copy(backupExported = true, checksumVerified = true)
-                statusText = if (isHindi) "फ़ाइल सुरक्षित सहेजी गई (.srcarchive / JSON, SHA-256 सहित)।" else "Saved archive file with SHA-256 checksum!"
+                statusText = suiteUiStr(isHindi, "फ़ाइल सुरक्षित सहेजी गई (.srcarchive / JSON, SHA-256 सहित)।", "Saved archive file with SHA-256 checksum!")
                 onTriggerEffect(FeedbackEffectsCatalog.find("ARCHIVE_3YR", "BACKUP_DONE"))
             }.onFailure { err ->
                 statusText = err.message ?: "Save failed"
@@ -140,7 +142,7 @@ fun LocalArchive3YrSheet(
 
     GlassSheet(
         onDismissRequest = onDismiss,
-        title = if (isHindi) "3-वर्षीय लोकल बैकअप व एडिटर" else "3-Year Local Archive & In-App Editor"
+        title = suiteUiStr(isHindi, "3-वर्षीय लोकल बैकअप व एडिटर", "3-Year Local Archive & In-App Editor")
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -153,20 +155,12 @@ fun LocalArchive3YrSheet(
             ) {
                 Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = if (isHindi) {
-                            "3-वर्षीय क्लाउड नीति (1,095 दिन): सक्रिय ${retention.activeCloudCount} | लोकल बैकअप आवश्यक ${retention.expiredArchiveRequiredCount}"
-                        } else {
-                            "3-Year Cloud Policy (1,095 days): Active ${retention.activeCloudCount} | >3yr Archive Needed: ${retention.expiredArchiveRequiredCount}"
-                        },
+                        text = suiteUiFmt(isHindi, "3-वर्षीय क्लाउड नीति (1,095 दिन): सक्रिय {0} | लोकल बैकअप आवश्यक {1}", "3-Year Cloud Policy (1,095 days): Active {0} | >3yr Archive Needed: {1}", retention.activeCloudCount, retention.expiredArchiveRequiredCount),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (isHindi) {
-                            "ब्राउज़र की ज़रूरत नहीं — पेनड्राइव या फ़ोन की .srcarchive फ़ाइल सीधे इसी ऐप में खोलें, देखें और एडिट करें।"
-                        } else {
-                            "No browser needed — open, inspect, and edit .srcarchive / .json files from phone or USB pendrive directly in-app."
-                        },
+                        text = suiteUiStr(isHindi, "ब्राउज़र की ज़रूरत नहीं — पेनड्राइव या फ़ोन की .srcarchive फ़ाइल सीधे इसी ऐप में खोलें, देखें और एडिट करें।", "No browser needed — open, inspect, and edit .srcarchive / .json files from phone or USB pendrive directly in-app."),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -181,13 +175,13 @@ fun LocalArchive3YrSheet(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 GlassButton(
-                    text = if (isHindi) "पुरानी फ़ाइल लोड करें" else "Open Old File",
+                    text = suiteUiStr(isHindi, "पुरानी फ़ाइल लोड करें", "Open Old File"),
                     leadingIcon = Icons.Default.FolderOpen,
                     onClick = { openLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
                     modifier = Modifier.weight(1f)
                 )
                 GlassButton(
-                    text = if (isHindi) "लोकल सेव / एक्सपोर्ट" else "Export Archive",
+                    text = suiteUiStr(isHindi, "लोकल सेव / एक्सपोर्ट", "Export Archive"),
                     leadingIcon = Icons.Default.Save,
                     variant = GlassButtonVariant.Secondary,
                     onClick = {
@@ -202,17 +196,17 @@ fun LocalArchive3YrSheet(
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = if (isHindi) "रिकॉर्ड संपादित करें (${target.category})" else "Edit Archive Record (${target.category})",
+                            text = suiteUiFmt(isHindi, "रिकॉर्ड संपादित करें ({0})", "Edit Archive Record ({0})", target.category),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
-                        GlassTextField(value = editTitle, onValueChange = { editTitle = it }, label = if (isHindi) "शीर्षक / नाम" else "Title / Name")
-                        GlassTextField(value = editSubtitle, onValueChange = { editSubtitle = it }, label = if (isHindi) "विवरण" else "Subtitle")
+                        GlassTextField(value = editTitle, onValueChange = { editTitle = it }, label = suiteUiStr(isHindi, "शीर्षक / नाम", "Title / Name"))
+                        GlassTextField(value = editSubtitle, onValueChange = { editSubtitle = it }, label = suiteUiStr(isHindi, "विवरण", "Subtitle"))
                         GlassTextField(value = editAmount, onValueChange = { editAmount = it.filter(Char::isDigit).take(7) }, label = "Amount (₹)")
-                        GlassTextField(value = editNote, onValueChange = { editNote = it }, label = if (isHindi) "सुधार नोट" else "Correction Note", singleLine = false)
+                        GlassTextField(value = editNote, onValueChange = { editNote = it }, label = suiteUiStr(isHindi, "सुधार नोट", "Correction Note"), singleLine = false)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             GlassButton(
-                                text = if (isHindi) "अपडेट करें" else "Save Edit",
+                                text = suiteUiStr(isHindi, "अपडेट करें", "Save Edit"),
                                 onClick = {
                                     records = records.map {
                                         if (it.id == target.id) {
@@ -225,13 +219,13 @@ fun LocalArchive3YrSheet(
                                         } else it
                                     }
                                     editingRecord = null
-                                    statusText = if (isHindi) "संपादन सहेजा — अब Export दबाकर फ़ाइल अपडेट करें।" else "Edit applied in-memory — tap Export Archive to persist to file."
+                                    statusText = suiteUiStr(isHindi, "संपादन सहेजा — अब Export दबाकर फ़ाइल अपडेट करें।", "Edit applied in-memory — tap Export Archive to persist to file.")
                                     onTriggerEffect(FeedbackEffectsCatalog.find("ARCHIVE_3YR", "UPDATED"))
                                 },
                                 modifier = Modifier.weight(1f)
                             )
                             GlassButton(
-                                text = if (isHindi) "रद्द" else "Cancel",
+                                text = suiteUiStr(isHindi, "रद्द", "Cancel"),
                                 variant = GlassButtonVariant.Secondary,
                                 onClick = { editingRecord = null }
                             )
@@ -243,7 +237,7 @@ fun LocalArchive3YrSheet(
             GlassTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                label = if (isHindi) "रिकॉर्ड खोजें..." else "Search archive records...",
+                label = suiteUiStr(isHindi, "रिकॉर्ड खोजें...", "Search archive records..."),
                 singleLine = true
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -297,7 +291,7 @@ fun LocalArchive3YrSheet(
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = if (isHindi) "3-चरणीय ओनर पुष्टि (क्लाउड से >3yr डेटा हटाने से पहले)" else "3-Step Owner Gate Before Cloud Prune (>3 Years)",
+                        text = suiteUiStr(isHindi, "3-चरणीय ओनर पुष्टि (क्लाउड से >3yr डेटा हटाने से पहले)", "3-Step Owner Gate Before Cloud Prune (>3 Years)"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.error
@@ -318,21 +312,17 @@ fun LocalArchive3YrSheet(
                             onCheckedChange = { purgeGate = purgeGate.copy(ownerFinalConfirmed = it) }
                         )
                         Text(
-                            text = if (isHindi) {
-                                "मैं ओनर पुष्टि करता हूँ कि लोकल फ़ाइल सुरक्षित है और 3 वर्ष से पुराना डेटा क्लाउड से हटाया जा सकता है।"
-                            } else {
-                                "As Owner, I confirm my local backup is safe and >3-year cloud records may be purged to save storage."
-                            },
+                            text = suiteUiStr(isHindi, "मैं ओनर पुष्टि करता हूँ कि लोकल फ़ाइल सुरक्षित है और 3 वर्ष से पुराना डेटा क्लाउड से हटाया जा सकता है।", "As Owner, I confirm my local backup is safe and >3-year cloud records may be purged to save storage."),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     GlassButton(
-                        text = if (isHindi) "पुष्टि पूर्ण — >3yr क्लाउड क्लीनअप अनलॉक करें" else "Confirm & Unlock >3yr Cloud Prune",
+                        text = suiteUiStr(isHindi, "पुष्टि पूर्ण — >3yr क्लाउड क्लीनअप अनलॉक करें", "Confirm & Unlock >3yr Cloud Prune"),
                         leadingIcon = Icons.Default.CloudOff,
                         enabled = purgeGate.canPruneCloud,
                         onClick = {
                             onPruneConfirmed()
-                            statusText = if (isHindi) "क्लाउड क्लीनअप अनुरोध ओनर पुष्टि के साथ दर्ज हुआ।" else "Owner-confirmed >3yr cloud prune request recorded."
+                            statusText = suiteUiStr(isHindi, "क्लाउड क्लीनअप अनुरोध ओनर पुष्टि के साथ दर्ज हुआ।", "Owner-confirmed >3yr cloud prune request recorded.")
                             onTriggerEffect(FeedbackEffectsCatalog.find("ARCHIVE_3YR", "ARCHIVED"))
                         },
                         modifier = Modifier.fillMaxWidth()

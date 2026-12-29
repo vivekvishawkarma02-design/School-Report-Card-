@@ -1,20 +1,43 @@
 package com.example.ui
 
-import com.example.data.cloud.RegionalLanguageFlags
 import com.example.domain.RegionalLanguageRegistry
 import com.example.domain.RegionalStringKey
+import com.example.domain.i18n.SuiteUiCatalogRegistry
 
 /**
- * Hindi-friendly label helper.
- * When [isHindi] is true, shows crisp Hindi-first label (with familiar English term where helpful);
- * when false, shows clean English label.
+ * Runtime 13-language label helper.
+ * When active language code is default (`"en"`), honors [isHindi] so unit tests work identically;
+ * when switched in Settings to `"hi"` or any of the 11 other Indian languages, translates dynamically.
  */
-internal fun p10Label(isHindi: Boolean, hindi: String, english: String): String =
-    if (isHindi) hindi else english
+internal fun p10Label(isHindi: Boolean, hindi: String, english: String): String {
+    val active = RegionalLanguageRegistry.activeLanguageCode.value
+    return when {
+        active == RegionalLanguageRegistry.DEFAULT_CODE -> if (isHindi) hindi else english
+        active == "hi" -> hindi
+        else -> SuiteUiCatalogRegistry.translate(active, hindi, english)
+    }
+}
+
+internal fun p10Fmt(isHindi: Boolean, hindiTpl: String, englishTpl: String, vararg args: Any?): String {
+    val active = RegionalLanguageRegistry.activeLanguageCode.value
+    return when {
+        active == RegionalLanguageRegistry.DEFAULT_CODE -> {
+            var res = if (isHindi) hindiTpl else englishTpl
+            for (i in args.indices) res = res.replace("{$i}", args[i]?.toString().orEmpty())
+            res
+        }
+        active == "hi" -> {
+            var res = hindiTpl
+            for (i in args.indices) res = res.replace("{$i}", args[i]?.toString().orEmpty())
+            res
+        }
+        else -> SuiteUiCatalogRegistry.format(active, hindiTpl, englishTpl, *args)
+    }
+}
 
 /**
- * Resolves supported Indian regional language label when `regional_languages_enabled` flag is active,
- * falling back seamlessly to [p10Label] otherwise (with English as strict default).
+ * Resolves all 13 Indian regional languages consistently using [RegionalLanguageRegistry]
+ * and [SuiteUiCatalogRegistry].
  */
 internal fun regionalLabel(
     key: RegionalStringKey,
@@ -23,9 +46,6 @@ internal fun regionalLabel(
     fallbackEnglish: String,
     languageCode: String = RegionalLanguageRegistry.activeLanguageCode.value
 ): String {
-    if (!RegionalLanguageFlags.isRegionalLanguagesEnabled()) {
-        return p10Label(isHindi, fallbackHindi, fallbackEnglish)
-    }
     val code = RegionalLanguageRegistry.normalizeCode(languageCode)
     return if (code == RegionalLanguageRegistry.DEFAULT_CODE && isHindi) {
         fallbackHindi

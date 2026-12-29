@@ -7,6 +7,8 @@ import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.max
 import kotlin.math.min
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 // =============================================================================
 // TASK 1-G-A: UNIVERSAL FEE POLICY ENGINE — PURE CALCULATION & VALIDATION ENGINE
@@ -1297,7 +1299,7 @@ object FeePolicyEngine {
     // =========================================================================
 
     fun summarizeLateFineRule(spec: LateFinePolicySpec, isHindi: Boolean): String {
-        if (!spec.enabled) return if (isHindi) "बंद (OFF)" else "OFF"
+        if (!spec.enabled) return suiteUiStr(isHindi, "बंद (OFF)", "OFF")
         val rateText = if (spec.mode.isPercentage) {
             "${formatBpsPercent(spec.percentBps)}%"
         } else {
@@ -1339,28 +1341,24 @@ object FeePolicyEngine {
     }
 
     fun summarizeInstallmentRule(spec: InstallmentPolicySpec, isHindi: Boolean): String {
-        if (!spec.enabled) return if (isHindi) "बंद (OFF — मासिक ग्रिड)" else "OFF (Monthly fee grid)"
+        if (!spec.enabled) return suiteUiStr(isHindi, "बंद (OFF — मासिक ग्रिड)", "OFF (Monthly fee grid)")
         if (spec.plans.isEmpty()) {
-            return if (isHindi) "चालू — कोई किस्त योजना नहीं जोड़ी गई" else "ON — No installment plans configured yet"
+            return suiteUiStr(isHindi, "चालू — कोई किस्त योजना नहीं जोड़ी गई", "ON — No installment plans configured yet")
         }
         val summary = spec.plans.joinToString(", ") { "${it.name} (${it.parts.size})" }
-        return if (isHindi) {
-            "किस्त योजनाएं (${spec.plans.size}): $summary"
-        } else {
-            "Installments (${spec.plans.size} plan(s)): $summary"
-        }
+        return suiteUiFmt(isHindi, "किस्त योजनाएं ({0}): {1}", "Installments ({0} plan(s)): {1}", spec.plans.size, summary)
     }
 
     fun summarizeSiblingDiscountRule(spec: SiblingDiscountPolicySpec, isHindi: Boolean): String {
-        if (!spec.enabled) return if (isHindi) "बंद (OFF)" else "OFF"
+        if (!spec.enabled) return suiteUiStr(isHindi, "बंद (OFF)", "OFF")
         if (spec.tiers.isEmpty()) {
-            return if (isHindi) "चालू — कोई स्तर नहीं जोड़ा गया" else "ON — No sibling tiers configured yet"
+            return suiteUiStr(isHindi, "चालू — कोई स्तर नहीं जोड़ा गया", "ON — No sibling tiers configured yet")
         }
         val tiersText = spec.tiers.joinToString(", ") { tier ->
             val ordLabel = when (tier.siblingOrder) {
-                2 -> if (isHindi) "2nd बच्चा" else "2nd child"
-                3 -> if (isHindi) "3rd बच्चा" else "3rd child"
-                else -> if (isHindi) "${tier.siblingOrder}th+ बच्चा" else "${tier.siblingOrder}th+ child"
+                2 -> suiteUiStr(isHindi, "2nd बच्चा", "2nd child")
+                3 -> suiteUiStr(isHindi, "3rd बच्चा", "3rd child")
+                else -> suiteUiFmt(isHindi, "{0}th+ बच्चा", "{0}th+ child", tier.siblingOrder)
             }
             val valLabel = if (tier.mode == PolicyDiscountValueMode.PERCENT) {
                 "${formatBpsPercent(tier.percentBps)}%"
@@ -1369,17 +1367,13 @@ object FeePolicyEngine {
             }
             "$ordLabel: $valLabel"
         }
-        return if (isHindi) {
-            "भाई-बहन छूट: $tiersText"
-        } else {
-            "Sibling discount: $tiersText"
-        }
+        return suiteUiFmt(isHindi, "भाई-बहन छूट: {0}", "Sibling discount: {0}", tiersText)
     }
 
     fun summarizeConcessionRule(spec: ConcessionPolicySpec, isHindi: Boolean): String {
-        if (!spec.enabled) return if (isHindi) "बंद (OFF)" else "OFF"
+        if (!spec.enabled) return suiteUiStr(isHindi, "बंद (OFF)", "OFF")
         if (spec.types.isEmpty()) {
-            return if (isHindi) "चालू — कोई छात्रवृत्ति प्रकार नहीं जोड़ा गया" else "ON — No scholarship/concession types added yet"
+            return suiteUiStr(isHindi, "चालू — कोई छात्रवृत्ति प्रकार नहीं जोड़ा गया", "ON — No scholarship/concession types added yet")
         }
         val names = spec.types.joinToString(", ") { t ->
             val v = if (t.mode == PolicyDiscountValueMode.PERCENT) {
@@ -1389,31 +1383,23 @@ object FeePolicyEngine {
             }
             "${t.name} ($v)"
         }
-        return if (isHindi) {
-            "छात्रवृत्ति / छूट (${spec.types.size}, अधिकतम ${spec.maxDiscountCapPercent}%): $names"
-        } else {
-            "Scholarship / Concession (${spec.types.size}, cap ${spec.maxDiscountCapPercent}%): $names"
-        }
+        return suiteUiFmt(isHindi, "छात्रवृत्ति / छूट ({0}, अधिकतम {1}%): {2}", "Scholarship / Concession ({0}, cap {1}%): {2}", spec.types.size, spec.maxDiscountCapPercent, names)
     }
 
     fun summarizeOneTimeAdmissionRule(spec: OneTimeAdmissionFeePolicySpec, isHindi: Boolean): String {
-        if (!spec.enabled) return if (isHindi) "बंद (OFF)" else "OFF"
+        if (!spec.enabled) return suiteUiStr(isHindi, "बंद (OFF)", "OFF")
         if (spec.heads.isEmpty()) {
-            return if (isHindi) "चालू — कोई एकमुश्त मद नहीं जोड़ी गई" else "ON — No one-time fee heads added yet"
+            return suiteUiStr(isHindi, "चालू — कोई एकमुश्त मद नहीं जोड़ी गई", "ON — No one-time fee heads added yet")
         }
         val headsText = spec.heads.joinToString(", ") { h ->
             val refTag = if (h.refundable) {
-                if (isHindi) " [वापसी योग्य]" else " [Refundable]"
+                suiteUiStr(isHindi, " [वापसी योग्य]", " [Refundable]")
             } else {
                 ""
             }
             "${h.name} (₹${h.defaultAmountPaise / 100L}$refTag)"
         }
-        return if (isHindi) {
-            "एकमुश्त / प्रवेश शुल्क (${spec.heads.size}): $headsText"
-        } else {
-            "One-time / Admission fees (${spec.heads.size}): $headsText"
-        }
+        return suiteUiFmt(isHindi, "एकमुश्त / प्रवेश शुल्क ({0}): {1}", "One-time / Admission fees ({0}): {1}", spec.heads.size, headsText)
     }
 
     fun formatBpsPercent(bps: Int): String {
@@ -1423,7 +1409,7 @@ object FeePolicyEngine {
 
     fun summarizePolicy(policy: FeePolicyConfig, hindi: Boolean): String {
         if (policy.isAllOff) {
-            return if (hindi) "सभी फ़ीस नियम बंद (OFF)" else "All fee rules OFF"
+            return suiteUiStr(hindi, "सभी फ़ीस नियम बंद (OFF)", "All fee rules OFF")
         }
         val parts = listOfNotNull(
             if (policy.lateFinePolicy.enabled) summarizeLateFineRule(policy.lateFinePolicy, hindi) else null,

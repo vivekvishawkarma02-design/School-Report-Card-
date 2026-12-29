@@ -79,6 +79,8 @@ import com.example.util.ImageUtils
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Shared display date formatter keeping human dates consistent across Home, Diary,
@@ -358,7 +360,7 @@ fun UniversalSchoolHeader(
                                         Spacer(Modifier.width(2.dp))
                                         Icon(
                                             imageVector = Icons.Default.ArrowDropDown,
-                                            contentDescription = if (isHindi) "स्कूल बदलें" else "Switch school",
+                                            contentDescription = suiteUiStr(isHindi, "स्कूल बदलें", "Switch school"),
                                             tint = colors.primaryAccent,
                                             modifier = Modifier.size(20.dp)
                                         )
@@ -405,7 +407,7 @@ fun UniversalSchoolHeader(
                                                 )
                                                 classCountLookup?.let { countFn ->
                                                     Text(
-                                                        text = if (isHindi) "${countFn(school.id)} कक्षाएँ" else "${countFn(school.id)} classes",
+                                                        text = suiteUiFmt(isHindi, "{0} कक्षाएँ", "{0} classes", countFn(school.id)),
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = colors.textSecondary
                                                     )
@@ -416,7 +418,7 @@ fun UniversalSchoolHeader(
                                             {
                                                 Icon(
                                                     imageVector = Icons.Default.Check,
-                                                    contentDescription = if (isHindi) "चयनित" else "Selected",
+                                                    contentDescription = suiteUiStr(isHindi, "चयनित", "Selected"),
                                                     tint = colors.primaryAccent
                                                 )
                                             }
@@ -446,7 +448,7 @@ fun UniversalSchoolHeader(
                                         },
                                         text = {
                                             Text(
-                                                text = if (isHindi) "स्कूल व कक्षाएँ प्रबंधित करें" else "Manage Schools & Classes",
+                                                text = suiteUiStr(isHindi, "स्कूल व कक्षाएँ प्रबंधित करें", "Manage Schools & Classes"),
                                                 fontWeight = FontWeight.Bold,
                                                 color = colors.primaryAccent,
                                                 maxLines = 2,
@@ -475,7 +477,7 @@ fun UniversalSchoolHeader(
                                         },
                                         text = {
                                             Text(
-                                                text = if (isHindi) "संगठन बदलें ($orgLabel)" else "Switch organisation ($orgLabel)",
+                                                text = suiteUiFmt(isHindi, "संगठन बदलें ({0})", "Switch organisation ({0})", orgLabel),
                                                 color = colors.textPrimary,
                                                 maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis
@@ -551,7 +553,7 @@ fun UniversalSchoolHeader(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = if (isHindi) "सेटअप गाइड" else "Setup guide",
+                                    text = suiteUiStr(isHindi, "सेटअप गाइड", "Setup guide"),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -601,8 +603,8 @@ fun formatOwnerHeaderPlanChipLabel(
     planStatus: OrgPlanStatusSnapshot,
     isHindi: Boolean
 ): String = when {
-    planStatus.state == SchoolPlanState.TRIAL_7D -> if (isHindi) "ट्रायल" else "Trial"
-    planStatus.currentPlan.isFreeTier -> if (isHindi) "मुफ़्त" else "Free"
+    planStatus.state == SchoolPlanState.TRIAL_7D -> suiteUiStr(isHindi, "ट्रायल", "Trial")
+    planStatus.currentPlan.isFreeTier -> suiteUiStr(isHindi, "मुफ़्त", "Free")
     else -> planStatus.currentPlan.displayName(isHindi)
 }
 
@@ -644,7 +646,7 @@ private fun OwnerHeaderPlanChip(
     } else {
         MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
     }
-    val a11yLabel = if (isHindi) "स्कूल प्लान: $label" else "School Plan: $label"
+    val a11yLabel = suiteUiFmt(isHindi, "स्कूल प्लान: {0}", "School Plan: {0}", label)
 
     Box(
         modifier = Modifier

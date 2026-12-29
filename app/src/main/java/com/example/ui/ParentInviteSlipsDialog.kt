@@ -39,6 +39,7 @@ import com.example.util.ParentInviteSlipPdfGenerator
 import com.example.util.PdfExportHelper
 import com.example.util.PdfTypographyAndMoneyHelper
 import java.io.File
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * TASK D6-3 — Printable class/section Parent App link-code slips dialog (text-only PDF, NO QR).
@@ -327,11 +328,7 @@ fun ParentInviteSlipsDialog(
                     val progress = if (progressTotal > 0) progressDone.toFloat() / progressTotal.toFloat() else 0f
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                     Text(
-                        text = p10Label(
-                            hi,
-                            "पर्चियाँ बन रही हैं: $progressDone / $progressTotal",
-                            "Generating slips: $progressDone / $progressTotal"
-                        ),
+                        text = suiteUiFmt(hi, "पर्चियाँ बन रही हैं: {0} / {1}", "Generating slips: {0} / {1}", progressDone, progressTotal),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
@@ -351,40 +348,24 @@ fun ParentInviteSlipsDialog(
                                     verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Text(
-                                        text = p10Label(
-                                            hi,
-                                            "पूर्वावलोकन: कक्षा ${plan.classSectionLabel}",
-                                            "Preview: Class ${plan.classSectionLabel}"
-                                        ),
+                                        text = suiteUiFmt(hi, "पूर्वावलोकन: कक्षा {0}", "Preview: Class {0}", plan.classSectionLabel),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = colors.textPrimary
                                     )
                                     Text(
-                                        text = p10Label(
-                                            hi,
-                                            "अनलिंक्ड छात्र: ${plan.totalUnlinkedCount} • पहले से जुड़े: ${plan.alreadyLinkedCount}",
-                                            "Unlinked: ${plan.totalUnlinkedCount} • Already linked: ${plan.alreadyLinkedCount}"
-                                        ),
+                                        text = suiteUiFmt(hi, "अनलिंक्ड छात्र: {0} • पहले से जुड़े: {1}", "Unlinked: {0} • Already linked: {1}", plan.totalUnlinkedCount, plan.alreadyLinkedCount),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.textPrimary
                                     )
                                     Text(
-                                        text = p10Label(
-                                            hi,
-                                            "वैध कोड पुनः उपयोग: ${plan.reuseCount} • नए कोड बनेंगे: ${plan.newCodeCount}",
-                                            "Reuse valid codes: ${plan.reuseCount} • New codes to issue: ${plan.newCodeCount}"
-                                        ),
+                                        text = suiteUiFmt(hi, "वैध कोड पुनः उपयोग: {0} • नए कोड बनेंगे: {1}", "Reuse valid codes: {0} • New codes to issue: {1}", plan.reuseCount, plan.newCodeCount),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.textSecondary
                                     )
                                     if (plan.deferredOverCapCount > 0) {
                                         Text(
-                                            text = p10Label(
-                                                hi,
-                                                "एक बार में अधिकतम 200 छात्र। ${plan.deferredOverCapCount} अगले बैच में बनेंगे।",
-                                                "Max 200 students per batch. ${plan.deferredOverCapCount} deferred to next batch."
-                                            ),
+                                            text = suiteUiFmt(hi, "एक बार में अधिकतम 200 छात्र। {0} अगले बैच में बनेंगे।", "Max 200 students per batch. {0} deferred to next batch.", plan.deferredOverCapCount),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = colors.negativeAmount
                                         )
@@ -444,21 +425,13 @@ fun ParentInviteSlipsDialog(
                             verticalArrangement = Arrangement.spacedBy(spacing.xs)
                         ) {
                             Text(
-                                text = p10Label(
-                                    hi,
-                                    "PDF तैयार: ${done.slips.size} पर्चियाँ (${done.totalPageCount} पृष्ठ)",
-                                    "PDF ready: ${done.slips.size} slips (${done.totalPageCount} pages)"
-                                ),
+                                text = suiteUiFmt(hi, "PDF तैयार: {0} पर्चियाँ ({1} पृष्ठ)", "PDF ready: {0} slips ({1} pages)", done.slips.size, done.totalPageCount),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.textPrimary
                             )
                             Text(
-                                text = p10Label(
-                                    hi,
-                                    "नए कोड: ${done.summary.newlyIssuedCount} • पुनः उपयोग: ${done.summary.reusedCount} • असफल: ${done.summary.failures.size}",
-                                    "New codes: ${done.summary.newlyIssuedCount} • Reused: ${done.summary.reusedCount} • Failed: ${done.summary.failures.size}"
-                                ),
+                                text = suiteUiFmt(hi, "नए कोड: {0} • पुनः उपयोग: {1} • असफल: {2}", "New codes: {0} • Reused: {1} • Failed: {2}", done.summary.newlyIssuedCount, done.summary.reusedCount, done.summary.failures.size),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )

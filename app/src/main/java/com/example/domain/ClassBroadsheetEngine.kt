@@ -7,6 +7,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToLong
+import com.example.domain.i18n.suiteUiStr
 
 // =============================================================================
 // CLASS BROADSHEET (TABULATION REGISTER) ENGINE & CSV EXPORT (READ-ONLY)
@@ -336,11 +337,11 @@ object ClassBroadsheetEngine {
     ): String {
         val parts = mutableListOf<String>()
         if (absentSubjects.isNotEmpty()) {
-            val prefix = if (isHindi) "अनुपस्थित: " else "Absent in: "
+            val prefix = suiteUiStr(isHindi, "अनुपस्थित: ", "Absent in: ")
             parts += prefix + absentSubjects.joinToString(", ")
         }
         if (resultStatus == ResultStatus.PENDING || pendingSubjects.isNotEmpty()) {
-            parts += if (isHindi) "अंक बाकी" else "Marks pending"
+            parts += suiteUiStr(isHindi, "अंक बाकी", "Marks pending")
         }
         return parts.joinToString("; ")
     }
@@ -468,17 +469,17 @@ object ClassBroadsheetEngine {
         sb.appendLine()
 
         val headers = buildList {
-            add(if (isHindi) "रोल नं." else "Roll")
-            add(if (isHindi) "छात्र का नाम" else "Name")
+            add(suiteUiStr(isHindi, "रोल नं.", "Roll"))
+            add(suiteUiStr(isHindi, "छात्र का नाम", "Name"))
             for (col in broadsheet.columns) {
                 add("${col.subjectName} (${col.maxMarks})")
             }
-            add(if (isHindi) "कुल अंक" else "Total")
+            add(suiteUiStr(isHindi, "कुल अंक", "Total"))
             add("%")
-            add(if (isHindi) "ग्रेड" else "Grade")
-            add(if (isHindi) "रैंक" else "Rank")
-            add(if (isHindi) "परिणाम" else "Result")
-            add(if (isHindi) "टिप्पणी" else "Remarks")
+            add(suiteUiStr(isHindi, "ग्रेड", "Grade"))
+            add(suiteUiStr(isHindi, "रैंक", "Rank"))
+            add(suiteUiStr(isHindi, "परिणाम", "Result"))
+            add(suiteUiStr(isHindi, "टिप्पणी", "Remarks"))
         }
         sb.appendLine(headers.joinToString(",") { safeCsvCell(it) })
 
@@ -489,7 +490,7 @@ object ClassBroadsheetEngine {
                 for (col in broadsheet.columns) {
                     val cellText = when (val cell = row.marksBySubject[col.subjectKey] ?: MarkCell.Pending) {
                         is MarkCell.Entered -> ReportCalculations.formatNumber(cell.value)
-                        is MarkCell.Absent -> if (isHindi) "अनु." else "AB"
+                        is MarkCell.Absent -> suiteUiStr(isHindi, "अनु.", "AB")
                         is MarkCell.Exempt -> "EX"
                         is MarkCell.Pending -> "—"
                     }
@@ -513,9 +514,9 @@ object ClassBroadsheetEngine {
     }
 
     internal fun localizedResultLabel(status: ResultStatus, isHindi: Boolean): String = when (status) {
-        ResultStatus.PASS -> if (isHindi) "पास" else "PASS"
-        ResultStatus.FAIL -> if (isHindi) "फेल" else "FAIL"
-        ResultStatus.PENDING -> if (isHindi) "बाकी" else "Pending"
+        ResultStatus.PASS -> suiteUiStr(isHindi, "पास", "PASS")
+        ResultStatus.FAIL -> suiteUiStr(isHindi, "फेल", "FAIL")
+        ResultStatus.PENDING -> suiteUiStr(isHindi, "बाकी", "Pending")
     }
 
     fun buildBroadsheetCsvFileName(

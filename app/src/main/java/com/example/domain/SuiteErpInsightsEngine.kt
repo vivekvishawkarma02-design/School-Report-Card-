@@ -4,6 +4,8 @@ import com.example.data.MarkEntity
 import com.example.data.StudentEntity
 import java.security.MessageDigest
 import java.util.Locale
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 data class AttendanceRiskRow(
     val studentId: Long,
@@ -139,16 +141,12 @@ object SuiteErpInsightsEngine {
         val monthsNote = if (dueMonths.isNotEmpty()) {
             dueMonths.take(4).joinToString(", ")
         } else {
-            if (isHindi) "चालू सत्र" else "Current Session"
+            suiteUiStr(isHindi, "चालू सत्र", "Current Session")
         }
         val upiPart = upiId.trim().takeIf { it.contains("@") }?.let { vpa ->
-            if (isHindi) "\nUPI से भुगतान करें: $vpa" else "\nPay via UPI: $vpa"
+            suiteUiFmt(isHindi, "\nUPI से भुगतान करें: {0}", "\nPay via UPI: {0}", vpa)
         }.orEmpty()
-        return if (isHindi) {
-            "नमस्ते अभिभावक,\n$cleanSchool से सूचना: $studentName ($classLabel) की ₹$dueRupees फ़ीस ($monthsNote) लंबित है। कृपया शीघ्र भुगतान कर रसीद प्राप्त करें।$upiPart\nधन्यवाद।"
-        } else {
-            "Dear Parent,\nFee reminder from $cleanSchool: ₹$dueRupees is pending for $studentName ($classLabel) for $monthsNote. Please clear the dues at the school desk or online.$upiPart\nThank you."
-        }
+        return suiteUiFmt(isHindi, "नमस्ते अभिभावक,\n{0} से सूचना: {2} ({3}) की ₹{1} फ़ीस ({4}) लंबित है। कृपया शीघ्र भुगतान कर रसीद प्राप्त करें।{5}\nधन्यवाद।", "Dear Parent,\nFee reminder from {0}: ₹{1} is pending for {2} ({3}) for {4}. Please clear the dues at the school desk or online.{5}\nThank you.", cleanSchool, dueRupees, studentName, classLabel, monthsNote, upiPart)
     }
 
     fun buildAttendanceRiskAdvisory(
@@ -176,7 +174,7 @@ object SuiteErpInsightsEngine {
     ): String {
         val safeSlot = slotMinutes.coerceIn(5, 60)
         val safeCount = slotsCount.coerceIn(1, 24)
-        val cleanVenue = venueOrBatch.trim().ifBlank { if (isHindi) "मुख्य परिसर" else "Main Campus" }
+        val cleanVenue = venueOrBatch.trim().ifBlank { suiteUiStr(isHindi, "मुख्य परिसर", "Main Campus") }
         val lines = mutableListOf<String>()
         lines += if (isHindi) {
             "अभिभावक-शिक्षक बैठक (PTM) समय-सारिणी — ${schoolName.ifBlank { "कैंपस" }}"
@@ -192,11 +190,7 @@ object SuiteErpInsightsEngine {
             val toStr = String.format(Locale.US, "%02d:%02d", (toM / 60) % 24, toM % 60)
             lines += "• Slot ${i + 1}: $fromStr – $toStr"
         }
-        lines += if (isHindi) {
-            "कृपया Messenger -> Feedback & Leave में अपना पसंदीदा स्लॉट लिखकर भेजें।"
-        } else {
-            "Please reply with your preferred slot via Messenger -> Feedback & Leave."
-        }
+        lines += suiteUiStr(isHindi, "कृपया Messenger -> Feedback & Leave में अपना पसंदीदा स्लॉट लिखकर भेजें।", "Please reply with your preferred slot via Messenger -> Feedback & Leave.")
         return lines.joinToString("\n")
     }
 
@@ -281,7 +275,7 @@ object SuiteErpInsightsEngine {
             )
         }
         if (snapshot.toppers.isNotEmpty()) {
-            appendLine(if (isHindi) "शीर्ष 3 प्रदर्शन:" else "Top 3 Performers:")
+            appendLine(suiteUiStr(isHindi, "शीर्ष 3 प्रदर्शन:", "Top 3 Performers:"))
             snapshot.toppers.forEachIndexed { idx, t ->
                 appendLine("  ${idx + 1}. ${t.studentName} (${t.classLabel}) — ${String.format(Locale.US, "%.1f", t.totalScore)}")
             }

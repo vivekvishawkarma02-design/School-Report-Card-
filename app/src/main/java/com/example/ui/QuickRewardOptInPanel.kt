@@ -38,6 +38,7 @@ import com.example.ui.design.DialogSingleSurfaceKey
 import com.example.ui.design.ModalDialogBackdropLayout
 import com.example.ui.design.PrimaryButton
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Single-entry post-ad opt-in dialog ("Watch a video to go ad-free").
@@ -66,11 +67,7 @@ fun QuickRewardOptInPanel(
             ""
         } else {
             val formatted = RewardedLadderEngine.formatRemainingTime(remainingAdFreeMs, isHindi)
-            p10Label(
-                isHindi,
-                "अभी $formatted विज्ञापन-रहित",
-                "$formatted ad-free left"
-            )
+            suiteUiFmt(isHindi, "अभी {0} विज्ञापन-रहित", "{0} ad-free left", formatted)
         }
     }
 
@@ -145,11 +142,7 @@ fun QuickRewardOptInPanel(
                     }
 
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "1 वीडियो = $safeMinutes मिनट विज्ञापन-रहित। पूरा वीडियो देखने पर समय तुरंत लागू हो जाएगा।",
-                            "1 video = $safeMinutes min ad-free. Finish the short video to activate immediately."
-                        ),
+                        text = suiteUiFmt(isHindi, "1 वीडियो = {0} मिनट विज्ञापन-रहित। पूरा वीडियो देखने पर समय तुरंत लागू हो जाएगा।", "1 video = {0} min ad-free. Finish the short video to activate immediately.", safeMinutes),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textSecondary
                     )

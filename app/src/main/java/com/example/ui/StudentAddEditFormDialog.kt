@@ -74,6 +74,8 @@ import com.example.ui.design.focusFirstInvalidField
 import com.example.ui.design.semanticColorsFor
 import com.example.util.ImageUtils
 import kotlinx.coroutines.launch
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -291,11 +293,7 @@ internal fun StudentRegisterAddEditDialog(
             val targetId = existingStudent?.id ?: -999999L
             val wouldExceed = TransportEngine.willExceedCapacity(pickedRoute, allSchoolStudents, setOf(targetId))
             if (wouldExceed && !overCapacityAcknowledged) {
-                errorMsg = p10Label(
-                    isHindi,
-                    "रूट '${pickedRoute.routeName}' की सीटें भर चुकी हैं। आगे बढ़ने के लिए 'क्षमता से अधिक' चेकबॉक्स चुनें।",
-                    "Route '${pickedRoute.routeName}' seats are full. Tick 'Confirm over-capacity assignment' to proceed."
-                )
+                errorMsg = suiteUiFmt(isHindi, "रूट '{0}' की सीटें भर चुकी हैं। आगे बढ़ने के लिए 'क्षमता से अधिक' चेकबॉक्स चुनें।", "Route '{0}' seats are full. Tick 'Confirm over-capacity assignment' to proceed.", pickedRoute.routeName)
                 return
             }
         }
@@ -304,11 +302,7 @@ internal fun StudentRegisterAddEditDialog(
                 .filter { it.requiredForAdmission && it.key !in checkedAdmissionConsentKeys }
             if (missingRequired.isNotEmpty()) {
                 val names = missingRequired.joinToString(", ") { it.displayName(isHindi) }
-                errorMsg = if (isHindi) {
-                    "प्रवेश पूरा करने के लिए आवश्यक सहमति चुनें: $names"
-                } else {
-                    "Tick required consent(s) before completing admission: $names"
-                }
+                errorMsg = suiteUiFmt(isHindi, "प्रवेश पूरा करने के लिए आवश्यक सहमति चुनें: {0}", "Tick required consent(s) before completing admission: {0}", names)
                 return
             }
         }
@@ -501,11 +495,7 @@ internal fun StudentRegisterAddEditDialog(
                                 modifier = Modifier.testTag("student_add_edit_dialog_title")
                             )
                             Text(
-                                text = p10Label(
-                                    isHindi,
-                                    "सत्र ${uiState.filter.session} • * अनिवार्य फ़ील्ड",
-                                    "Session ${uiState.filter.session} • * Required fields"
-                                ),
+                                text = suiteUiFmt(isHindi, "सत्र {0} • * अनिवार्य फ़ील्ड", "Session {0} • * Required fields", uiState.filter.session),
                                 style = DesignTokens.Type.scaledTextStyle(
                                     MaterialTheme.typography.bodySmall,
                                     isHindi = isHindi
@@ -920,7 +910,7 @@ internal fun StudentRegisterAddEditDialog(
                     viewModel.saveStudent(toSave) { ok, err ->
                         if (ok) {
                             appFeedback?.showSuccess(
-                                if (isHindi) "छात्र जोड़ा गया।" else "Student added."
+                                suiteUiStr(isHindi, "छात्र जोड़ा गया।", "Student added.")
                             )
                             onDismiss()
                         } else {

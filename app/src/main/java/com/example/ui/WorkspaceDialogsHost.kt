@@ -3,6 +3,7 @@ package com.example.ui
 import androidx.compose.runtime.Composable
 import com.example.data.cloud.LocalMigrationSummary
 import com.example.data.cloud.MigrationProgress
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 internal fun WorkspaceDialogsHost(
@@ -36,8 +37,7 @@ internal fun WorkspaceDialogsHost(
             viewModel.deleteOrganisation(typedCode) {
                 navState.showDeleteOrgDialog = false
                 onSwitchOrganisation(
-                    if (uiState.phase10HindiLabels) "संस्थान '${org.name}' हमेशा के लिए डिलीट हो गया।"
-                    else "Deleted organisation '${org.name}'."
+                    suiteUiFmt(uiState.phase10HindiLabels, "संस्थान '{0}' हमेशा के लिए डिलीट हो गया।", "Deleted organisation '{0}'.", org.name)
                 )
             }
         }

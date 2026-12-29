@@ -1,6 +1,7 @@
 package com.example.domain
 
 import java.security.MessageDigest
+import com.example.domain.i18n.suiteUiStr
 
 enum class MarksheetStaleReason {
     NONE,
@@ -59,21 +60,9 @@ object MarksheetStaleRuleEngine {
     }
 
     fun outdatedBadgeText(reason: MarksheetStaleReason, isHindi: Boolean): String = when (reason) {
-        MarksheetStaleReason.RULES_CHANGED -> if (isHindi) {
-            "अद्यतन नहीं: ग्रेडिंग/उत्तीर्ण नियम बदले हैं — पुनः जारी करें"
-        } else {
-            "Outdated: Grading or pass rules changed since issue — Re-issue recommended"
-        }
-        MarksheetStaleReason.MARKS_AND_RULES_CHANGED -> if (isHindi) {
-            "अद्यतन नहीं: अंक व ग्रेडिंग नियम दोनों बदले हैं — पुनः जारी करें"
-        } else {
-            "Outdated: Marks and grading rules both changed since issue — Re-issue"
-        }
-        MarksheetStaleReason.MARKS_CHANGED -> if (isHindi) {
-            "अद्यतन नहीं: अंक बदले गए हैं — पुनः जारी करें"
-        } else {
-            "Outdated: Marks changed after issue — Re-issue recommended"
-        }
+        MarksheetStaleReason.RULES_CHANGED -> suiteUiStr(isHindi, "अद्यतन नहीं: ग्रेडिंग/उत्तीर्ण नियम बदले हैं — पुनः जारी करें", "Outdated: Grading or pass rules changed since issue — Re-issue recommended")
+        MarksheetStaleReason.MARKS_AND_RULES_CHANGED -> suiteUiStr(isHindi, "अद्यतन नहीं: अंक व ग्रेडिंग नियम दोनों बदले हैं — पुनः जारी करें", "Outdated: Marks and grading rules both changed since issue — Re-issue")
+        MarksheetStaleReason.MARKS_CHANGED -> suiteUiStr(isHindi, "अद्यतन नहीं: अंक बदले गए हैं — पुनः जारी करें", "Outdated: Marks changed after issue — Re-issue recommended")
         MarksheetStaleReason.NONE -> ""
     }
 }

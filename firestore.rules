@@ -2562,7 +2562,11 @@ service cloud.firestore {
             g5(a, 'allowParentOnlineFeeGateway', 'allowParentOfflineChess') &&
             g5(a, 'allowParentChildWiki', 'allowTransportCommunityChat') &&
             g5(a, 'allowTransportOfflineGame', 'studyToolsEnabled') &&
-            a.uiPattern in ['AURORA_GLASS', 'CLEAN_PAPER', 'ROYAL_CAMPUS'] &&
+            a.uiPattern in [
+              'AURORA_GLASS', 'CLEAN_PAPER', 'ROYAL_CAMPUS', 'CARTOON_POP',
+              'EMERALD_SCHOLAR', 'SUNSET_TERRACOTTA', 'MIDNIGHT_CYBER',
+              'PASTEL_CLOUD', 'CLASSIC_SLATE', 'WARM_PARCHMENT'
+            ] &&
             M(a.announcementBanner, 280) && b8(a.updatedByName) && n0(a);
         }
 

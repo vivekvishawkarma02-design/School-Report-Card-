@@ -97,6 +97,7 @@ import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.StudentNameWithStatus
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 private enum class MarksEntryMode(val labelEn: String, val labelHi: String) {
     CLASS_GRID("Class Grid", "कक्षा ग्रिड"),
@@ -399,11 +400,7 @@ fun MarksEntryScreen(
                                         testTag = "picker_session"
                                     )
                                     CompactDropdownSelector(
-                                        label = p10Label(
-                                            isHindi,
-                                            "मेरी कक्षाएँ (${allowedClasses.size})",
-                                            "My Classes (${allowedClasses.size})"
-                                        ),
+                                        label = suiteUiFmt(isHindi, "मेरी कक्षाएँ ({0})", "My Classes ({0})", allowedClasses.size),
                                         selectedValue = activeClassName.ifBlank { noneLabel },
                                         options = allowedClasses.ifEmpty { listOf(noneLabel) },
                                         onSelect = { picked -> if (picked != noneLabel) viewModel?.selectClass(picked) },
@@ -459,11 +456,7 @@ fun MarksEntryScreen(
                                         .testTag("marks_exam_closed_banner")
                                 ) {
                                     Text(
-                                        text = p10Label(
-                                            isHindi,
-                                            "${selectedExam.label} के लिए अंक प्रविष्टि अभी स्कूल स्वामी द्वारा बंद है (केवल देखें)।",
-                                            "${selectedExam.label} is currently closed for teacher marks entry by the school Owner (view-only)."
-                                        ),
+                                        text = suiteUiFmt(isHindi, "{0} के लिए अंक प्रविष्टि अभी स्कूल स्वामी द्वारा बंद है (केवल देखें)।", "{0} is currently closed for teacher marks entry by the school Owner (view-only).", selectedExam.label),
                                         style = DesignTokens.Type.scaledTextStyle(
                                             MaterialTheme.typography.bodySmall,
                                             isHindi = isHindi
@@ -485,11 +478,7 @@ fun MarksEntryScreen(
                                         .testTag("marks_exam_published_lock_banner")
                                 ) {
                                     Text(
-                                        text = p10Label(
-                                            isHindi,
-                                            "${selectedExam.label} (कक्षा $activeClassName-${uiState.filter.section}) प्रकाशित व लॉक है (केवल पढ़ें)। अनलॉक करने के लिए स्वामी/एडमिन द्वारा कारण सहित अनुमति आवश्यक है।",
-                                            "${selectedExam.label} (Class $activeClassName-${uiState.filter.section}) is published & locked (read-only). Owner/Admin unlock with reason is required."
-                                        ),
+                                        text = suiteUiFmt(isHindi, "{0} (कक्षा {1}-{2}) प्रकाशित व लॉक है (केवल पढ़ें)। अनलॉक करने के लिए स्वामी/एडमिन द्वारा कारण सहित अनुमति आवश्यक है।", "{0} (Class {1}-{2}) is published & locked (read-only). Owner/Admin unlock with reason is required.", selectedExam.label, activeClassName, uiState.filter.section),
                                         style = DesignTokens.Type.scaledTextStyle(
                                             MaterialTheme.typography.bodySmall,
                                             isHindi = isHindi
@@ -574,7 +563,7 @@ fun MarksEntryScreen(
                     item {
                         EmptyState(
                             icon = Icons.Default.Lock,
-                            title = p10Label(isHindi, "${uiState.activeSchool.name} में कोई विषय असाइन नहीं है", "No assigned subjects in ${uiState.activeSchool.name}"),
+                            title = suiteUiFmt(isHindi, "{0} में कोई विषय असाइन नहीं है", "No assigned subjects in {0}", uiState.activeSchool.name),
                             message = p10Label(
                                 isHindi,
                                 "आप केवल उन्हीं कक्षा-सेक्शन-विषयों के अंक दर्ज कर सकते हैं जो आपको असाइन हैं।",
@@ -588,11 +577,7 @@ fun MarksEntryScreen(
                         EmptyState(
                             icon = Icons.Default.EditNote,
                             title = p10Label(isHindi, "अंक दर्ज करने के लिए कोई छात्र नहीं", "No students to enter marks for"),
-                            message = p10Label(
-                                isHindi,
-                                "पहले कक्षा $activeClassName-${uiState.filter.section} में छात्र जोड़ें।",
-                                "Add students in Class $activeClassName-${uiState.filter.section} first."
-                            ),
+                            message = suiteUiFmt(isHindi, "पहले कक्षा {0}-{1} में छात्र जोड़ें।", "Add students in Class {0}-{1} first.", activeClassName, uiState.filter.section),
                             actionLabel = if (uiState.canView(AppModule.STUDENTS)) p10Label(isHindi, "छात्र सूची खोलें", "Go to Students") else null,
                             onActionClick = if (uiState.canView(AppModule.STUDENTS)) onNavigateToStudents else null,
                             isHindi = isHindi
@@ -603,11 +588,7 @@ fun MarksEntryScreen(
                         EmptyState(
                             icon = Icons.Default.EditNote,
                             title = p10Label(isHindi, "कोई विषय उपलब्ध नहीं", "No subjects configured"),
-                            message = p10Label(
-                                isHindi,
-                                "कक्षा $activeClassName-${uiState.filter.section} के लिए अभी कोई विषय सेट नहीं है।",
-                                "No subjects are configured for Class $activeClassName-${uiState.filter.section} yet."
-                            ),
+                            message = suiteUiFmt(isHindi, "कक्षा {0}-{1} के लिए अभी कोई विषय सेट नहीं है।", "No subjects are configured for Class {0}-{1} yet.", activeClassName, uiState.filter.section),
                             isHindi = isHindi
                         )
                     }
@@ -638,7 +619,7 @@ fun MarksEntryScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                                 StatusChip(
-                                    label = p10Label(isHindi, "अधिकतम $maxSum", "Max $maxSum"),
+                                    label = suiteUiFmt(isHindi, "अधिकतम {0}", "Max {0}", maxSum),
                                     tone = StatusTone.INFO,
                                     isHindi = isHindi
                                 )
@@ -706,7 +687,7 @@ fun MarksEntryScreen(
                                         nameStyle = MaterialTheme.typography.titleSmall
                                     )
                                     Text(
-                                        text = p10Label(isHindi, "रोल ${selectedStudent.rollNo}", "Roll ${selectedStudent.rollNo}"),
+                                        text = suiteUiFmt(isHindi, "रोल {0}", "Roll {0}", selectedStudent.rollNo),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.textSecondary
                                     )
@@ -784,7 +765,7 @@ fun MarksEntryScreen(
             val classLogs = uiState.markEditLogs.filter {
                 it.className.equals(activeClassName, ignoreCase = true) || activeClassName.isBlank()
             }
-            val classLabel = p10Label(isHindi, "कक्षा $activeClassName", "Class $activeClassName")
+            val classLabel = suiteUiFmt(isHindi, "कक्षा {0}", "Class {0}", activeClassName)
             "$classLabel — $historySuffix" to classLogs.ifEmpty { uiState.markEditLogs }
         }
         StudentMarksHistoryDialog(
@@ -902,7 +883,7 @@ private fun MarksSubjectOrStudentPicker(
 ) {
     if (entryMode == MarksEntryMode.CLASS_GRID) {
         CompactDropdownSelector(
-            label = p10Label(isHindi, "विषय (${subjects.size})", "Subject (${subjects.size})"),
+            label = suiteUiFmt(isHindi, "विषय ({0})", "Subject ({0})", subjects.size),
             selectedValue = selectedSubject.ifEmpty { "-" },
             options = subjects,
             onSelect = onSubjectSelected,
@@ -1296,9 +1277,9 @@ private fun MarkInputCell(
 
         if (!readOnly) {
             val abContentDesc = if (isAbsent) {
-                p10Label(isHindi, "$label का अनुपस्थित चिह्न हटाएँ", "Clear absent mark for $label")
+                suiteUiFmt(isHindi, "{0} का अनुपस्थित चिह्न हटाएँ", "Clear absent mark for {0}", label)
             } else {
-                p10Label(isHindi, "$label को अनुपस्थित चिह्नित करें", "Mark absent for $label")
+                suiteUiFmt(isHindi, "{0} को अनुपस्थित चिह्नित करें", "Mark absent for {0}", label)
             }
             Surface(
                 shape = RoundedCornerShape(radii.sm),

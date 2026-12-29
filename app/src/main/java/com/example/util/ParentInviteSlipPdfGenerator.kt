@@ -13,6 +13,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
 import kotlin.math.ceil
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * TASK D6-3 — Streaming A4 Portrait 4-up (2×2) PDF generator for printable Parent App link-code slips.
@@ -246,7 +248,7 @@ object ParentInviteSlipPdfGenerator {
 
         // 1. School Name & Address (from settings, never hardcoded)
         val schoolNameLines = PdfTypographyAndMoneyHelper.wrap(
-            slip.schoolName.ifBlank { if (isHindi) "विद्यालय" else "School" },
+            slip.schoolName.ifBlank { suiteUiStr(isHindi, "विद्यालय", "School") },
             paints.schoolNamePaint,
             contentWidth
         ).take(2)
@@ -264,26 +266,26 @@ object ParentInviteSlipPdfGenerator {
         y += 2f
         canvas.drawLine(x, y, x + contentWidth, y, paints.dividerPaint)
         y += 15f
-        val title = if (isHindi) "अभिभावक ऐप से जुड़ें" else "Link Parent App"
+        val title = suiteUiStr(isHindi, "अभिभावक ऐप से जुड़ें", "Link Parent App")
         canvas.drawText(title, centerX, y, paints.titlePaint)
         y += 18f
 
         // 3. Child identity (ONLY name and class-section; NO fees/marks/roll/adm/other child)
-        val nameLabel = if (isHindi) "छात्र: ${slip.childName}" else "Child: ${slip.childName}"
+        val nameLabel = suiteUiFmt(isHindi, "छात्र: {0}", "Child: {0}", slip.childName)
         val nameLines = PdfTypographyAndMoneyHelper.wrap(nameLabel, paints.childNamePaint, contentWidth).take(2)
         for (line in nameLines) {
             canvas.drawText(line, x, y, paints.childNamePaint)
             y += 15f
         }
         if (slip.classSection.isNotBlank()) {
-            val clsLabel = if (isHindi) "कक्षा: ${slip.classSection}" else "Class: ${slip.classSection}"
+            val clsLabel = suiteUiFmt(isHindi, "कक्षा: {0}", "Class: {0}", slip.classSection)
             val fitCls = PdfTypographyAndMoneyHelper.fitText(clsLabel, paints.metaPaint, contentWidth)
             canvas.drawText(fitCls, x, y, paints.metaPaint)
             y += 15f
         }
 
         // 4. School Code box
-        val schoolCodeLabel = if (isHindi) "स्कूल कोड" else "School Code"
+        val schoolCodeLabel = suiteUiStr(isHindi, "स्कूल कोड", "School Code")
         val schoolCodePaint = if (slip.schoolCodeDisplay.length > 20) paints.longCodeValuePaint else paints.codeValuePaint
         val schoolBoxHeight = if (slip.schoolCodeDisplay.length > 20) 50f else 42f
         codeBoxRectF.set(x, y, x + contentWidth, y + schoolBoxHeight)
@@ -303,7 +305,7 @@ object ParentInviteSlipPdfGenerator {
         y += schoolBoxHeight + 10f
 
         // 5. Child Link Code box (XXXX XXXX)
-        val childCodeLabel = if (isHindi) "बच्चे का लिंक कोड" else "Child Link Code"
+        val childCodeLabel = suiteUiStr(isHindi, "बच्चे का लिंक कोड", "Child Link Code")
         val childBoxHeight = 46f
         codeBoxRectF.set(x, y, x + contentWidth, y + childBoxHeight)
         canvas.drawRoundRect(codeBoxRectF, 5f, 5f, paints.codeBoxFillPaint)
@@ -318,11 +320,7 @@ object ParentInviteSlipPdfGenerator {
         y += childBoxHeight + 14f
 
         // 6. Expiry & Usage limit
-        val validLine = if (isHindi) {
-            "वैध: ${slip.expiryDateIst} तक"
-        } else {
-            "Valid until: ${slip.expiryDateIst}"
-        }
+        val validLine = suiteUiFmt(isHindi, "वैध: {0} तक", "Valid until: {0}", slip.expiryDateIst)
         canvas.drawText(
             PdfTypographyAndMoneyHelper.fitText(validLine, paints.validityPaint, contentWidth),
             centerX,
@@ -331,11 +329,7 @@ object ParentInviteSlipPdfGenerator {
         )
         y += 13f
 
-        val usesLine = if (isHindi) {
-            "अधिकतम ${slip.usesLeft} बार उपयोग"
-        } else {
-            "Up to ${slip.usesLeft} uses remaining"
-        }
+        val usesLine = suiteUiFmt(isHindi, "अधिकतम {0} बार उपयोग", "Up to {0} uses remaining", slip.usesLeft)
         canvas.drawText(
             PdfTypographyAndMoneyHelper.fitText(usesLine, paints.metaSmallPaint, contentWidth),
             centerX,
@@ -348,7 +342,7 @@ object ParentInviteSlipPdfGenerator {
         y += 14f
 
         // 7. Three simple steps (no QR)
-        val stepsTitle = if (isHindi) "कैसे जोड़ें:" else "How to link:"
+        val stepsTitle = suiteUiStr(isHindi, "कैसे जोड़ें:", "How to link:")
         canvas.drawText(stepsTitle, x, y, paints.stepsTitlePaint)
         y += 13f
 
@@ -389,18 +383,14 @@ object ParentInviteSlipPdfGenerator {
         val maxWidth = PAGE_WIDTH_PT - 80f
         var y = 52f
 
-        val heading = if (isHindi) {
-            "अभिभावक लिंक पर्चियाँ — सारांश"
-        } else {
-            "Parent Link Slips — Summary"
-        }
+        val heading = suiteUiStr(isHindi, "अभिभावक लिंक पर्चियाँ — सारांश", "Parent Link Slips — Summary")
         canvas.drawText(heading, left, y, paints.summaryHeadingPaint)
         y += 18f
 
         val dateStr = PdfTypographyAndMoneyHelper.istDateTime(generatedAtMs)
         val sub = buildString {
             if (classSectionLabel.isNotBlank()) {
-                append(if (isHindi) "कक्षा: $classSectionLabel • " else "Class: $classSectionLabel • ")
+                append(suiteUiFmt(isHindi, "कक्षा: {0} • ", "Class: {0} • ", classSectionLabel))
             }
             append(dateStr)
         }
@@ -430,20 +420,12 @@ object ParentInviteSlipPdfGenerator {
                 y += 20f
             }
             if (summary.skippedUnsyncedCount > 0) {
-                val unsynced = if (isHindi) {
-                    "बिना सिंक किए छात्र (छोड़े गए): ${summary.skippedUnsyncedCount}"
-                } else {
-                    "Unsynced students (skipped): ${summary.skippedUnsyncedCount}"
-                }
+                val unsynced = suiteUiFmt(isHindi, "बिना सिंक किए छात्र (छोड़े गए): {0}", "Unsynced students (skipped): {0}", summary.skippedUnsyncedCount)
                 canvas.drawText(unsynced, left, y, paints.summaryMetaPaint)
                 y += 18f
             }
             if (summary.deferredOverCapCount > 0) {
-                val deferred = if (isHindi) {
-                    "अगले बैच के लिए शेष (सीमा 200): ${summary.deferredOverCapCount}"
-                } else {
-                    "Deferred to next batch (cap 200): ${summary.deferredOverCapCount}"
-                }
+                val deferred = suiteUiFmt(isHindi, "अगले बैच के लिए शेष (सीमा 200): {0}", "Deferred to next batch (cap 200): {0}", summary.deferredOverCapCount)
                 canvas.drawText(deferred, left, y, paints.summaryMetaPaint)
                 y += 18f
             }
@@ -451,7 +433,7 @@ object ParentInviteSlipPdfGenerator {
         }
 
         if (failureSlice.isNotEmpty()) {
-            val failTitle = if (isHindi) "असफल छात्र:" else "Failed Students:"
+            val failTitle = suiteUiStr(isHindi, "असफल छात्र:", "Failed Students:")
             canvas.drawText(failTitle, left, y, paints.summaryWarnTitlePaint)
             y += 18f
             for (failure in failureSlice) {

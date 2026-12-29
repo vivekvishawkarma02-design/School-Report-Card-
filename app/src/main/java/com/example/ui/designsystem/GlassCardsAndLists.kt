@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.CalmFlatPressIndication
 import com.example.ui.theme.calmPressFeedback
+import com.example.ui.theme.cardShapeForArchitecture
+import com.example.ui.theme.shapeForArchitecture
 
 /**
  * Primary liquid-glass card container.
@@ -49,7 +51,7 @@ fun GlassCard(
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     intensity: GlassIntensity = GlassIntensity.Regular,
-    shape: Shape = RoundedCornerShape(AppTheme.radii.lg),
+    shape: Shape = cardShapeForArchitecture(AppTheme.architecture),
     contentPadding: PaddingValues = PaddingValues(AppTheme.spacing.lg),
     tintOverride: Color? = null,
     borderOverride: BorderStroke? = null,
@@ -113,9 +115,10 @@ fun GlassListItem(
     val spacing = AppTheme.spacing
     val colors = AppTheme.colors
     val radii = AppTheme.radii
+    val arch = AppTheme.architecture
     val interactionSource = remember { MutableInteractionSource() }
 
-    val itemShape = RoundedCornerShape(radii.md)
+    val itemShape = shapeForArchitecture(arch, arch.cornerMediumDp)
     val clickModifier = if (onClick != null) {
         Modifier
             .clip(itemShape)

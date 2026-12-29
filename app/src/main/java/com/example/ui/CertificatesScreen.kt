@@ -82,6 +82,7 @@ import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.designsystem.StudentNameWithStatus
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -293,7 +294,7 @@ fun CertificatesScreen(
                     selectedTabIndex = selectedTab.coerceIn(0, 1),
                     tabs = listOf(
                         p10Label(isHindi, "प्रमाण पत्र बनाएँ", "Prepare Certificate") to "cert_tab_prepare",
-                        p10Label(isHindi, "रजिस्टर (${registerList.size})", "Register (${registerList.size})") to "cert_tab_register"
+                        suiteUiFmt(isHindi, "रजिस्टर ({0})", "Register ({0})", registerList.size) to "cert_tab_register"
                     ),
                     onSelectTab = { selectedTab = it }
                 )
@@ -348,11 +349,7 @@ fun CertificatesScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     AdaptiveTitleText(
-                                        text = p10Label(
-                                            isHindi,
-                                            "पुनः जारी: ${activeReissueCert.certificateNumber}",
-                                            "Re-issuing cancelled cert: ${activeReissueCert.certificateNumber}"
-                                        ),
+                                        text = suiteUiFmt(isHindi, "पुनः जारी: {0}", "Re-issuing cancelled cert: {0}", activeReissueCert.certificateNumber),
                                         style = MaterialTheme.typography.titleSmall,
                                         color = warnPalette.content
                                     )
@@ -604,21 +601,13 @@ fun CertificatesScreen(
                                                 text = if (computedDues.isCleared) {
                                                     p10Label(isHindi, "शुल्क बकाया जाँच: सभी शुल्क जमा (₹0)", "Fee Dues Check: All school dues cleared (₹0)")
                                                 } else {
-                                                    p10Label(
-                                                        isHindi,
-                                                        "शुल्क बकाया जाँच: ${formatIndianRupees(computedDues.totalRemainingDueRs)} बकाया है",
-                                                        "Fee Dues Check: ${formatIndianRupees(computedDues.totalRemainingDueRs)} pending"
-                                                    )
+                                                    suiteUiFmt(isHindi, "शुल्क बकाया जाँच: {0} बकाया है", "Fee Dues Check: {0} pending", formatIndianRupees(computedDues.totalRemainingDueRs))
                                                 },
                                                 style = MaterialTheme.typography.labelLarge,
                                                 fontWeight = FontWeight.Bold
                                             )
                                             Text(
-                                                text = p10Label(
-                                                    isHindi,
-                                                    "TC पर दर्ज स्थिति: \"${StudentLeavingEngine.resolveTcDuesWording(computedDues, feeDuesStatus)}\"",
-                                                    "TC wording (auto-computed): \"${StudentLeavingEngine.resolveTcDuesWording(computedDues, feeDuesStatus)}\""
-                                                ),
+                                                text = suiteUiFmt(isHindi, "TC पर दर्ज स्थिति: \"{0}\"", "TC wording (auto-computed): \"{0}\"", StudentLeavingEngine.resolveTcDuesWording(computedDues, feeDuesStatus)),
                                                 style = MaterialTheme.typography.bodySmall
                                             )
                                         }
@@ -627,11 +616,7 @@ fun CertificatesScreen(
                                         com.example.ui.designsystem.StatusMessageBox(
                                             tone = com.example.ui.designsystem.StatusMessageTone.INFO,
                                             icon = Icons.Default.AccountBalanceWallet,
-                                            title = p10Label(
-                                                isHindi,
-                                                "वापसी देय: ${formatIndianRupees(computedDues.refundableCautionDueRs)}",
-                                                "Refund due: ${formatIndianRupees(computedDues.refundableCautionDueRs)}"
-                                            ),
+                                            title = suiteUiFmt(isHindi, "वापसी देय: {0}", "Refund due: {0}", formatIndianRupees(computedDues.refundableCautionDueRs)),
                                             message = p10Label(
                                                 isHindi,
                                                 "जमा की गई वापसी योग्य जमानत — विद्यालय छोड़ते समय अलग से लौटाएं।",

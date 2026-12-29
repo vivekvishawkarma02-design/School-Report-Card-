@@ -101,10 +101,15 @@ import com.example.ui.designsystem.SectionHeader
 import com.example.ui.designsystem.UniversalSchoolHeader
 import com.example.ui.theme.AnimatedSummaryNumber
 import com.example.ui.theme.AppTheme
+import com.example.ui.theme.ThemeDashboardLayout
+import com.example.ui.theme.architectureCardDecoration
 import com.example.ui.theme.calmEnterOnce
+import com.example.ui.theme.shapeForArchitecture
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import java.util.Locale
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 internal fun formatHomeHumanDate(dateIso: String): String =
     AppDateFormatter.formatDisplayDate(dateIso)
@@ -272,8 +277,8 @@ fun HomeStudentSearchCard(
         GlassTextField(
             value = rawQuery,
             onValueChange = { rawQuery = it },
-            label = if (isHindi) "छात्र खोजें (नाम, प्रवेश क्र., फ़ोन)" else "Search student (name, adm no, phone)",
-            placeholder = if (isHindi) "नाम / प्रवेश क्र. / मोबाइल..." else "Type name, adm no or phone…",
+            label = suiteUiStr(isHindi, "छात्र खोजें (नाम, प्रवेश क्र., फ़ोन)", "Search student (name, adm no, phone)"),
+            placeholder = suiteUiStr(isHindi, "नाम / प्रवेश क्र. / मोबाइल...", "Type name, adm no or phone…"),
             leadingIcon = Icons.Default.Search,
             trailingIcon = if (rawQuery.isNotEmpty()) {
                 {
@@ -285,8 +290,7 @@ fun HomeStudentSearchCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Clear,
-                            contentDescription = if (isHindi) "साफ़ करें" else "Clear search"
-                        )
+                            contentDescription = suiteUiStr(isHindi, "साफ़ करें", "Clear search"))
                     }
                 }
             } else null,
@@ -302,7 +306,7 @@ fun HomeStudentSearchCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 GlassButton(
-                    text = if (isHindi) "वन-टैप छात्र डेस्क व रसीद सत्यापन" else "1-Tap Student Desk & Verify",
+                    text = suiteUiStr(isHindi, "वन-टैप छात्र डेस्क व रसीद सत्यापन", "1-Tap Student Desk & Verify"),
                     leadingIcon = Icons.Default.VerifiedUser,
                     variant = GlassButtonVariant.Secondary,
                     onClick = { onOpenQuickDesk(searchResults.firstOrNull()?.student) },
@@ -329,13 +333,13 @@ fun HomeStudentSearchCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = if (isHindi) "हाल की खोज" else "Recent searches",
+                            text = suiteUiStr(isHindi, "हाल की खोज", "Recent searches"),
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.textSecondary
                         )
                     }
                     Text(
-                        text = if (isHindi) "हटाएँ" else "Clear",
+                        text = suiteUiStr(isHindi, "हटाएँ", "Clear"),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
@@ -364,7 +368,7 @@ fun HomeStudentSearchCard(
         } else if (debouncedQuery.isNotBlank()) {
             if (searchResults.isEmpty()) {
                 Text(
-                    text = if (isHindi) "कोई छात्र नहीं मिला" else "No matching student found",
+                    text = suiteUiStr(isHindi, "कोई छात्र नहीं मिला", "No matching student found"),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                     modifier = Modifier
@@ -427,7 +431,7 @@ private fun HomeStudentSearchResultRow(
                 )
                 val meta = buildList {
                     if (item.resolvedClassSection.isNotBlank()) add(item.resolvedClassSection)
-                    if (item.admNo.isNotBlank()) add(if (isHindi) "प्रवेश ${item.admNo}" else "Adm ${item.admNo}")
+                    if (item.admNo.isNotBlank()) add(suiteUiFmt(isHindi, "प्रवेश {0}", "Adm {0}", item.admNo))
                     if (item.mobile.isNotBlank()) add(item.mobile)
                 }.joinToString(" • ")
                 Text(
@@ -440,7 +444,7 @@ private fun HomeStudentSearchResultRow(
             }
             if (showQuickCollect) {
                 GlassButton(
-                    text = if (isHindi) "फीस" else "Collect",
+                    text = suiteUiStr(isHindi, "फीस", "Collect"),
                     onClick = onCollectFee,
                     variant = GlassButtonVariant.Primary,
                     modifier = Modifier.testTag("fee_clerk_collect_btn_${item.student.id}")
@@ -448,7 +452,7 @@ private fun HomeStudentSearchResultRow(
             } else {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = if (isHindi) "प्रोफ़ाइल खोलें" else "Open profile",
+                    contentDescription = suiteUiStr(isHindi, "प्रोफ़ाइल खोलें", "Open profile"),
                     tint = colors.textSecondary,
                     modifier = Modifier.size(20.dp)
                 )
@@ -482,9 +486,8 @@ fun OwnerTodayKpiGrid(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         SectionHeader(
-            title = if (isHindi) "आज का सारांश" else "Today",
-            subtitle = if (isHindi) "डिटेल देखने के लिए कार्ड पर टैप करें" else "Tap any card to open filtered view"
-        )
+            title = suiteUiStr(isHindi, "आज का सारांश", "Today"),
+            subtitle = suiteUiStr(isHindi, "डिटेल देखने के लिए कार्ड पर टैप करें", "Tap any card to open filtered view"))
 
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val useSingleColumn = maxWidth < 290.dp ||
@@ -496,7 +499,7 @@ fun OwnerTodayKpiGrid(
             val cards: List<@Composable (Modifier) -> Unit> = listOf(
                 { mod ->
                     HomeKpiCard(
-                        title = if (isHindi) "आज की हाज़िरी" else "Today's attendance",
+                        title = suiteUiStr(isHindi, "आज की हाज़िरी", "Today's attendance"),
                         icon = Icons.Default.HowToReg,
                         accent = MaterialTheme.colorScheme.primary,
                         isLoading = isLoading,
@@ -505,18 +508,10 @@ fun OwnerTodayKpiGrid(
                         numberFormatter = { "$it%" },
                         fallbackValueText = if (kpi.totalSectionsToday == 0) "—" else "0%",
                         subtitle = when {
-                            !kpi.canViewAttendance -> if (isHindi) "अनुमति नहीं" else "No access"
-                            kpi.totalSectionsToday == 0 -> if (isHindi) "कोई कक्षा नहीं" else "No classes"
-                            kpi.unmarkedClassesCount > 0 -> if (isHindi) {
-                                "${kpi.unmarkedClassesCount} कक्षा बाकी"
-                            } else {
-                                "${kpi.unmarkedClassesCount} not marked"
-                            }
-                            else -> if (isHindi) {
-                                "सभी ${kpi.totalSectionsToday} दर्ज"
-                            } else {
-                                "All ${kpi.totalSectionsToday} marked"
-                            }
+                            !kpi.canViewAttendance -> suiteUiStr(isHindi, "अनुमति नहीं", "No access")
+                            kpi.totalSectionsToday == 0 -> suiteUiStr(isHindi, "कोई कक्षा नहीं", "No classes")
+                            kpi.unmarkedClassesCount > 0 -> suiteUiFmt(isHindi, "{0} कक्षा बाकी", "{0} not marked", kpi.unmarkedClassesCount)
+                            else -> suiteUiFmt(isHindi, "सभी {0} दर्ज", "All {0} marked", kpi.totalSectionsToday)
                         },
                         onClick = if (kpi.canViewAttendance) onOpenAttendanceToday else null,
                         cardTag = "home_kpi_attendance",
@@ -526,7 +521,7 @@ fun OwnerTodayKpiGrid(
                 },
                 { mod ->
                     HomeKpiCard(
-                        title = if (isHindi) "आज फीस वसूली" else "Fees collected today",
+                        title = suiteUiStr(isHindi, "आज फीस वसूली", "Fees collected today"),
                         icon = Icons.Default.Payments,
                         accent = colors.positiveAmount,
                         isLoading = isLoading,
@@ -535,12 +530,8 @@ fun OwnerTodayKpiGrid(
                         numberFormatter = { formatHomeRupees(it) },
                         fallbackValueText = formatHomeRupees(0),
                         subtitle = if (!kpi.canViewFees) {
-                            if (isHindi) "अनुमति नहीं" else "No access"
-                        } else if (isHindi) {
-                            "${kpi.feesCollectedReceiptCount} रसीद"
-                        } else {
-                            "${kpi.feesCollectedReceiptCount} receipt(s)"
-                        },
+                            suiteUiStr(isHindi, "अनुमति नहीं", "No access")
+                        } else suiteUiFmt(isHindi, "{0} रसीद", "{0} receipt(s)", kpi.feesCollectedReceiptCount),
                         onClick = if (kpi.canViewFees) onOpenTodayCollection else null,
                         cardTag = "home_kpi_fees_today",
                         skeletonTag = "home_kpi_skeleton_fees_today",
@@ -549,7 +540,7 @@ fun OwnerTodayKpiGrid(
                 },
                 { mod ->
                     HomeKpiCard(
-                        title = if (isHindi) "कुल बकाया फीस" else "Total dues",
+                        title = suiteUiStr(isHindi, "कुल बकाया फीस", "Total dues"),
                         icon = Icons.Default.CurrencyRupee,
                         accent = if (kpi.totalDuesRs > 0) colors.warningMoneyDue else colors.positiveAmount,
                         isLoading = isLoading,
@@ -558,12 +549,8 @@ fun OwnerTodayKpiGrid(
                         numberFormatter = { formatHomeRupees(it) },
                         fallbackValueText = formatHomeRupees(0),
                         subtitle = if (!kpi.canViewFees) {
-                            if (isHindi) "अनुमति नहीं" else "No access"
-                        } else if (isHindi) {
-                            "${kpi.studentsWithDuesCount} छात्र"
-                        } else {
-                            "${kpi.studentsWithDuesCount} student(s)"
-                        },
+                            suiteUiStr(isHindi, "अनुमति नहीं", "No access")
+                        } else suiteUiFmt(isHindi, "{0} छात्र", "{0} student(s)", kpi.studentsWithDuesCount),
                         onClick = if (kpi.canViewFees) onOpenDuesList else null,
                         cardTag = "home_kpi_total_dues",
                         skeletonTag = "home_kpi_skeleton_total_dues",
@@ -572,7 +559,7 @@ fun OwnerTodayKpiGrid(
                 },
                 { mod ->
                     HomeKpiCard(
-                        title = if (isHindi) "रोकड़ बही शेष" else "Cash book balance",
+                        title = suiteUiStr(isHindi, "रोकड़ बही शेष", "Cash book balance"),
                         icon = Icons.Default.AccountBalance,
                         accent = MaterialTheme.colorScheme.secondary,
                         isLoading = isLoading,
@@ -581,12 +568,8 @@ fun OwnerTodayKpiGrid(
                         numberFormatter = { formatHomeRupees(it) },
                         fallbackValueText = formatHomeRupees(0),
                         subtitle = if (!kpi.canViewCashBook) {
-                            if (isHindi) "अनुमति नहीं" else "No access"
-                        } else if (isHindi) {
-                            "आज खर्च: ${formatHomeRupees(kpi.todayExpensesRs)}"
-                        } else {
-                            "Today out: ${formatHomeRupees(kpi.todayExpensesRs)}"
-                        },
+                            suiteUiStr(isHindi, "अनुमति नहीं", "No access")
+                        } else suiteUiFmt(isHindi, "आज खर्च: {0}", "Today out: {0}", formatHomeRupees(kpi.todayExpensesRs)),
                         onClick = if (kpi.canViewCashBook) onOpenCashBookToday else null,
                         cardTag = "home_kpi_cash_balance",
                         skeletonTag = "home_kpi_skeleton_cash_balance",
@@ -595,29 +578,48 @@ fun OwnerTodayKpiGrid(
                 }
             )
 
-            if (useSingleColumn) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val archLayout = AppTheme.architecture.dashboardLayout
+            val useListLedgerLayout = useSingleColumn ||
+                archLayout == ThemeDashboardLayout.LEDGER_REGISTER ||
+                archLayout == ThemeDashboardLayout.SWISS_INDEX_COLUMNS
+            val useBentoAsymmetric = !useListLedgerLayout && !useFourColumns &&
+                (archLayout == ThemeDashboardLayout.BENTO_ASYMMETRIC ||
+                    archLayout == ThemeDashboardLayout.EXPRESSIVE_HERO)
+            if (useListLedgerLayout) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.sm)) {
                     cards.forEach { card -> card(Modifier.fillMaxWidth()) }
                 }
             } else if (useFourColumns) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.md)
                 ) {
                     cards.forEach { card -> card(Modifier.weight(1f)) }
                 }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            } else if (useBentoAsymmetric) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.md)) {
+                    cards[0](Modifier.fillMaxWidth())
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.md)
+                    ) {
+                        cards[1](Modifier.weight(1f))
+                        cards[2](Modifier.weight(1f))
+                    }
+                    cards[3](Modifier.fillMaxWidth())
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.md)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.md)
                     ) {
                         cards[0](Modifier.weight(1f))
                         cards[1](Modifier.weight(1f))
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.md)
                     ) {
                         cards[2](Modifier.weight(1f))
                         cards[3](Modifier.weight(1f))
@@ -645,6 +647,7 @@ private fun HomeKpiCard(
     modifier: Modifier = Modifier
 ) {
     val colors = AppTheme.colors
+    val arch = AppTheme.architecture
     val badgeContainer = when (accent) {
         colors.positiveAmount -> colors.positiveAmountContainer
         colors.warningMoneyDue -> colors.warningMoneyDueContainer
@@ -656,7 +659,7 @@ private fun HomeKpiCard(
         modifier = modifier.testTag(cardTag),
         onClick = if (isLoading) null else onClick,
         intensity = GlassIntensity.Regular,
-        contentPadding = PaddingValues(14.dp)
+        contentPadding = PaddingValues(AppTheme.spacing.lg)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -664,7 +667,7 @@ private fun HomeKpiCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                shape = RoundedCornerShape(AppTheme.radii.sm),
+                shape = shapeForArchitecture(arch, arch.cornerSmallDp),
                 color = badgeContainer,
                 modifier = Modifier.size(34.dp)
             ) {
@@ -780,7 +783,7 @@ fun HomeShortcutsGridCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if (isHindi) "त्वरित कार्य" else "Shortcuts",
+                text = suiteUiStr(isHindi, "त्वरित कार्य", "Shortcuts"),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = colors.textPrimary,
@@ -790,8 +793,8 @@ fun HomeShortcutsGridCard(
             )
             if (canEditShortcuts) {
                 AdaptiveLabel(
-                    fullText = if (isHindi) "बदलें" else "Edit",
-                    shortText = if (isHindi) "बदलें" else "Edit",
+                    fullText = suiteUiStr(isHindi, "बदलें", "Edit"),
+                    shortText = suiteUiStr(isHindi, "बदलें", "Edit"),
                     icon = Icons.Default.Edit,
                     contentColor = MaterialTheme.colorScheme.primary,
                     onClick = onEditClick,
@@ -804,7 +807,7 @@ fun HomeShortcutsGridCard(
 
         if (shortcuts.isEmpty()) {
             Text(
-                text = if (isHindi) "कोई शॉर्टकट पिन नहीं है — जोड़ने के लिए 'बदलें' दबाएँ" else "No shortcuts pinned — tap Edit to pin up to 8",
+                text = suiteUiStr(isHindi, "कोई शॉर्टकट पिन नहीं है — जोड़ने के लिए 'बदलें' दबाएँ", "No shortcuts pinned — tap Edit to pin up to 8"),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
@@ -815,9 +818,15 @@ fun HomeShortcutsGridCard(
                     .testTag("phase13_quick_actions_bar")
             ) {
                 val containerWidth = maxWidth
+                val dashLayout = AppTheme.architecture.dashboardLayout
                 val columns = when {
                     containerWidth >= 540.dp && density.fontScale <= 1.25f -> 4
                     containerWidth < 260.dp || (density.fontScale >= 1.75f && containerWidth < 380.dp) -> 1
+                    dashLayout == ThemeDashboardLayout.LEDGER_REGISTER ||
+                        dashLayout == ThemeDashboardLayout.SWISS_INDEX_COLUMNS -> 1
+                    dashLayout == ThemeDashboardLayout.BENTO_ASYMMETRIC &&
+                        containerWidth >= 340.dp &&
+                        density.fontScale <= 1.25f -> 3
                     else -> 2
                 }
                 val rows = shortcuts.chunked(columns)
@@ -859,53 +868,98 @@ private fun HomeShortcutTile(
     modifier: Modifier = Modifier
 ) {
     val colors = AppTheme.colors
+    val arch = AppTheme.architecture
+    val palette = AppTheme.palette
     val label = when {
         isHindi && compactLabel -> shortcut.shortTitleHi
         isHindi -> shortcut.titleHi
         compactLabel -> shortcut.shortTitleEn
         else -> shortcut.titleEn
     }
-    val tileShape = RoundedCornerShape(DesignTokens.Radius.button)
+    val tileShape = shapeForArchitecture(arch, arch.cornerButtonDp)
+    val badgeShape = shapeForArchitecture(arch, arch.cornerSmallDp)
+    val isListMode = arch.dashboardLayout == ThemeDashboardLayout.LEDGER_REGISTER ||
+        arch.dashboardLayout == ThemeDashboardLayout.SWISS_INDEX_COLUMNS
     Surface(
         shape = tileShape,
-        color = colors.glassTintSubtle,
-        border = BorderStroke(1.dp, colors.glassSubtleBorder),
+        color = palette.subtleSurface,
+        border = BorderStroke(arch.borderWidthDp.dp, palette.border.copy(alpha = 0.72f)),
         modifier = modifier
-            .heightIn(min = 72.dp)
+            .heightIn(min = if (isListMode) 56.dp else 72.dp)
+            .architectureCardDecoration(arch, palette)
             .clip(tileShape)
             .clickable(onClick = onClick)
             .testTag(shortcut.testTag)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(34.dp)
+        if (isListMode) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = iconForHomeShortcut(shortcut),
-                        contentDescription = label,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(18.dp)
-                    )
+                Surface(
+                    shape = badgeShape,
+                    color = palette.primaryContainer,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = iconForHomeShortcut(shortcut),
+                            contentDescription = label,
+                            tint = palette.onPrimaryContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = palette.textPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = palette.textSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
             }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.textPrimary,
-                textAlign = TextAlign.Center,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+            ) {
+                Surface(
+                    shape = badgeShape,
+                    color = palette.primaryContainer,
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = iconForHomeShortcut(shortcut),
+                            contentDescription = label,
+                            tint = palette.onPrimaryContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textPrimary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -929,21 +983,17 @@ fun EditHomeShortcutsDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (isHindi) "शॉर्टकट बदलें" else "Edit shortcuts",
-        subtitle = if (isHindi) {
-            "${pinned.size}/${HomeShortcutId.MAX_PINNED_SHORTCUTS} पिन किए गए"
-        } else {
-            "${pinned.size}/${HomeShortcutId.MAX_PINNED_SHORTCUTS} pinned — reorder or toggle"
-        },
-        confirmLabel = if (isHindi) "सहेजें" else "Save",
+        title = suiteUiStr(isHindi, "शॉर्टकट बदलें", "Edit shortcuts"),
+        subtitle = suiteUiFmt(isHindi, "{0}/{1} पिन किए गए", "{0}/{1} pinned — reorder or toggle", pinned.size, HomeShortcutId.MAX_PINNED_SHORTCUTS),
+        confirmLabel = suiteUiStr(isHindi, "सहेजें", "Save"),
         onConfirm = { onSave(pinned.toList()) },
-        dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+        dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
         confirmTestTag = "home_shortcut_save_button",
         dismissTestTag = "home_shortcut_cancel_button",
         modifier = Modifier.testTag("home_edit_shortcuts_dialog")
     ) {
         GlassButton(
-            text = if (isHindi) "डिफ़ॉल्ट रीसेट करें" else "Reset to defaults",
+            text = suiteUiStr(isHindi, "डिफ़ॉल्ट रीसेट करें", "Reset to defaults"),
             onClick = {
                 onResetToDefaults()
                 onDismiss()
@@ -956,7 +1006,7 @@ fun EditHomeShortcutsDialog(
 
         if (pinned.isNotEmpty()) {
             Text(
-                text = if (isHindi) "पिन किए गए (क्रम बदलें)" else "Pinned (tap arrows to reorder)",
+                text = suiteUiStr(isHindi, "पिन किए गए (क्रम बदलें)", "Pinned (tap arrows to reorder)"),
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.textSecondary,
                 modifier = Modifier.padding(top = 6.dp)
@@ -1004,8 +1054,7 @@ fun EditHomeShortcutsDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.ArrowUpward,
-                            contentDescription = if (isHindi) "ऊपर" else "Move up"
-                        )
+                            contentDescription = suiteUiStr(isHindi, "ऊपर", "Move up"))
                     }
                     IconButton(
                         enabled = index < pinned.lastIndex,
@@ -1021,8 +1070,7 @@ fun EditHomeShortcutsDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.ArrowDownward,
-                            contentDescription = if (isHindi) "नीचे" else "Move down"
-                        )
+                            contentDescription = suiteUiStr(isHindi, "नीचे", "Move down"))
                     }
                 }
             }
@@ -1031,7 +1079,7 @@ fun EditHomeShortcutsDialog(
         if (unpinned.isNotEmpty()) {
             HorizontalDivider(color = colors.glassSubtleBorder)
             Text(
-                text = if (isHindi) "अन्य उपलब्ध शॉर्टकट" else "More available shortcuts",
+                text = suiteUiStr(isHindi, "अन्य उपलब्ध शॉर्टकट", "More available shortcuts"),
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.textSecondary,
                 modifier = Modifier.padding(top = 4.dp)

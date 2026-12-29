@@ -63,6 +63,7 @@ import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 // ============================================================================
 // STUDENT DOCUMENT TRACKER (M10) UI COMPONENTS
@@ -154,43 +155,27 @@ fun StudentDocumentsProfileTab(
                         verticalArrangement = Arrangement.spacedBy(spacing.xs)
                     ) {
                         StatusChip(
-                            text = p10Label(
-                                isHindi,
-                                "प्राप्त: ${summary.requiredReceivedCount}/${summary.requiredTotal}",
-                                "Received: ${summary.requiredReceivedCount}/${summary.requiredTotal}"
-                            ),
+                            text = suiteUiFmt(isHindi, "प्राप्त: {0}/{1}", "Received: {0}/{1}", summary.requiredReceivedCount, summary.requiredTotal),
                             tone = if (summary.isComplete) StatusMessageTone.SUCCESS else StatusMessageTone.INFO,
                             leadingIcon = Icons.Default.CheckCircle
                         )
                         if (summary.pendingRequiredNames.isNotEmpty()) {
                             StatusChip(
-                                text = p10Label(
-                                    isHindi,
-                                    "लंबित: ${summary.pendingRequiredNames.size}",
-                                    "Pending: ${summary.pendingRequiredNames.size}"
-                                ),
+                                text = suiteUiFmt(isHindi, "लंबित: {0}", "Pending: {0}", summary.pendingRequiredNames.size),
                                 tone = StatusMessageTone.WARNING,
                                 leadingIcon = Icons.Default.WarningAmber
                             )
                         }
                         if (summary.expiredNames.isNotEmpty()) {
                             StatusChip(
-                                text = p10Label(
-                                    isHindi,
-                                    "समाप्त: ${summary.expiredNames.size}",
-                                    "Expired: ${summary.expiredNames.size}"
-                                ),
+                                text = suiteUiFmt(isHindi, "समाप्त: {0}", "Expired: {0}", summary.expiredNames.size),
                                 tone = StatusMessageTone.DANGER,
                                 leadingIcon = Icons.Default.WarningAmber
                             )
                         }
                         if (summary.originalHeldNames.isNotEmpty()) {
                             StatusChip(
-                                text = p10Label(
-                                    isHindi,
-                                    "मूल प्रति पास: ${summary.originalHeldNames.size}",
-                                    "Originals Held: ${summary.originalHeldNames.size}"
-                                ),
+                                text = suiteUiFmt(isHindi, "मूल प्रति पास: {0}", "Originals Held: {0}", summary.originalHeldNames.size),
                                 tone = StatusMessageTone.INFO,
                                 leadingIcon = Icons.Default.FolderOpen
                             )
@@ -200,11 +185,7 @@ fun StudentDocumentsProfileTab(
                     if (summary.hasPendingRequired && onSendWhatsAppReminder != null) {
                         val pendingAll = (summary.pendingRequiredNames + summary.expiredNames).distinct()
                         GlassButton(
-                            text = p10Label(
-                                isHindi,
-                                "WhatsApp अनुस्मारक भेजें (${pendingAll.size} लंबित)",
-                                "Send WhatsApp Reminder (${pendingAll.size} pending)"
-                            ),
+                            text = suiteUiFmt(isHindi, "WhatsApp अनुस्मारक भेजें ({0} लंबित)", "Send WhatsApp Reminder ({0} pending)", pendingAll.size),
                             leadingIcon = Icons.Default.Send,
                             variant = GlassButtonVariant.Secondary,
                             onClick = {
@@ -783,7 +764,7 @@ fun StudentDocumentQuickStartDialog(
             "अपनी शाला में जोड़ने के लिए दस्तावेज़ चुनें (बाद में बदला जा सकता है)",
             "Choose document types to add to your school (editable anytime)"
         ),
-        confirmLabel = p10Label(isHindi, "चयनित जोड़ें (${selected.size})", "Add Selected (${selected.size})"),
+        confirmLabel = suiteUiFmt(isHindi, "चयनित जोड़ें ({0})", "Add Selected ({0})", selected.size),
         confirmTestTag = "doc_quick_start_apply_btn",
         onConfirm = { if (selected.isNotEmpty()) onApply(selected) },
         dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
@@ -841,12 +822,8 @@ fun StudentDocumentBulkUpdateDialog(
         onDismissRequest = onDismiss,
         icon = Icons.Default.CheckCircle,
         title = p10Label(isHindi, "सामूहिक दस्तावेज़ अपडेट", "Bulk Mark Documents"),
-        subtitle = p10Label(
-            isHindi,
-            "$studentCount चयनित/फ़िल्टर किए गए सक्रिय छात्रों पर लागू होगा",
-            "Applies to $studentCount currently filtered active students"
-        ),
-        confirmLabel = p10Label(isHindi, "अपडेट करें", "Apply to $studentCount"),
+        subtitle = suiteUiFmt(isHindi, "{0} चयनित/फ़िल्टर किए गए सक्रिय छात्रों पर लागू होगा", "Applies to {0} currently filtered active students", studentCount),
+        confirmLabel = suiteUiFmt(isHindi, "अपडेट करें", "Apply to {0}", studentCount),
         confirmTestTag = "doc_bulk_apply_btn",
         onConfirm = {
             if (selectedTypeId.isBlank()) {

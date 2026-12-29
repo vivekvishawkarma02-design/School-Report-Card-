@@ -67,6 +67,8 @@ import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 data class MemberAccessDialogResult(
     val role: OrgRole,
@@ -385,7 +387,7 @@ fun MemberAccessAndApprovalDialog(
         }
 
         Text(
-            text = if (isHindi) "रोल चुनें" else "Choose Role",
+            text = suiteUiStr(isHindi, "रोल चुनें", "Choose Role"),
             style = MaterialTheme.typography.labelLarge,
             color = colors.primaryAccent
         )
@@ -417,11 +419,7 @@ fun MemberAccessAndApprovalDialog(
         }
         Text(
             text = if (selectedSavedRoleId.isNotBlank()) {
-                if (isHindi) {
-                    "सेव्ड रोल '${customRoleName}' उपयोग में है। आप नीचे किसी भी मॉड्यूल को बदल सकते हैं।"
-                } else {
-                    "Using saved role '${customRoleName}'. You can adjust any module below."
-                }
+                suiteUiFmt(isHindi, "सेव्ड रोल '{0}' उपयोग में है। आप नीचे किसी भी मॉड्यूल को बदल सकते हैं।", "Using saved role '{0}'. You can adjust any module below.", customRoleName)
             } else {
                 selectedPreset.localizedSubtitle(isHindi)
             },
@@ -436,21 +434,13 @@ fun MemberAccessAndApprovalDialog(
                 modifier = Modifier.testTag("driver_helper_app_hint")
             ) { palette ->
                 Text(
-                    text = if (isHindi) {
-                        "ड्राइवर/हेल्पर केवल School Transport ऐप का उपयोग कर सकते हैं।"
-                    } else {
-                        "Driver/Helper can only use the School Transport app."
-                    },
+                    text = suiteUiStr(isHindi, "ड्राइवर/हेल्पर केवल School Transport ऐप का उपयोग कर सकते हैं।", "Driver/Helper can only use the School Transport app."),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.titleColor
                 )
                 Text(
-                    text = if (isHindi) {
-                        "इस रोल में मुख्य स्कूल ऐप के सभी 23 मॉड्यूल बंद रहते हैं। स्वीकृति के बाद Transport टैब से बस लिंक कोड दें।"
-                    } else {
-                        "All 23 school modules stay NONE. After approving, share a bus link code from the Transport tab."
-                    },
+                    text = suiteUiStr(isHindi, "इस रोल में मुख्य स्कूल ऐप के सभी 23 मॉड्यूल बंद रहते हैं। स्वीकृति के बाद Transport टैब से बस लिंक कोड दें।", "All 23 school modules stay NONE. After approving, share a bus link code from the Transport tab."),
                     style = MaterialTheme.typography.labelSmall,
                     color = palette.contentColor
                 )

@@ -80,6 +80,8 @@ import com.example.ui.designsystem.statusMessagePalette
 import com.example.ui.design.formatIstDateTime
 import com.example.ui.theme.AppTheme
 import com.example.util.formatTechnicalLineLabel
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 fun SyncStatusChip(
@@ -266,7 +268,7 @@ fun SyncStatusDetailDialog(
         if (syncUiState.lastSyncedAtMs > 0L) {
             com.example.ui.design.formatIstDateTime(syncUiState.lastSyncedAtMs, isHindi)
         } else {
-            if (isHindi) "सर्वर पुष्टि की प्रतीक्षा है" else "Waiting for server confirmation"
+            suiteUiStr(isHindi, "सर्वर पुष्टि की प्रतीक्षा है", "Waiting for server confirmation")
         }
     }
 
@@ -280,19 +282,19 @@ fun SyncStatusDetailDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (isHindi) "ऑफ़लाइन और क्लाउड सिंक" else "Offline & Cloud Sync",
+        title = suiteUiStr(isHindi, "ऑफ़लाइन और क्लाउड सिंक", "Offline & Cloud Sync"),
         icon = statusIcon,
         confirmLabel = if (needsRetry) {
-            if (isHindi) "फिर से सिंक करें" else "Retry Sync"
+            suiteUiStr(isHindi, "फिर से सिंक करें", "Retry Sync")
         } else {
-            if (isHindi) "बंद करें" else "Close"
+            suiteUiStr(isHindi, "बंद करें", "Close")
         },
         onConfirm = {
             if (needsRetry) onRetrySync()
             onDismiss()
         },
         dismissLabel = if (syncUiState.status == SyncStatus.ERROR) {
-            if (isHindi) "त्रुटि हटाएं" else "Dismiss Error"
+            suiteUiStr(isHindi, "त्रुटि हटाएं", "Dismiss Error")
         } else null,
         onDismiss = if (syncUiState.status == SyncStatus.ERROR) {
             {
@@ -305,26 +307,10 @@ fun SyncStatusDetailDialog(
         val colors = AppTheme.colors
         Text(
             text = when (syncUiState.status) {
-                SyncStatus.ONLINE -> if (isHindi) {
-                    "क्लाउड से जुड़ा हुआ है और सारा डेटा अपडेट है।"
-                } else {
-                    "Connected and up to date with Google Cloud Firestore."
-                }
-                SyncStatus.OFFLINE -> if (isHindi) {
-                    "आप ऑफ़लाइन हैं। सभी बदलाव फ़ोन पर सुरक्षित हैं और इंटरनेट आने पर अपने आप क्लाउड पर अपलोड हो जाएंगे।"
-                } else {
-                    "You are offline. All marks, student edits, attendance, and co-scholastic changes save immediately on this phone and upload automatically in order when internet returns."
-                }
-                SyncStatus.SYNCING -> if (isHindi) {
-                    "${syncUiState.pendingCount} लंबित बदलाव क्लाउड पर अपलोड हो रहे हैं…"
-                } else {
-                    "Uploading ${syncUiState.pendingCount} pending change(s) to the cloud in order…"
-                }
-                SyncStatus.ERROR -> if (isHindi) {
-                    "क्लाउड पर बदलाव अपलोड करते समय सिंक त्रुटि हुई।"
-                } else {
-                    "A sync error occurred while uploading changes to the cloud."
-                }
+                SyncStatus.ONLINE -> suiteUiStr(isHindi, "क्लाउड से जुड़ा हुआ है और सारा डेटा अपडेट है।", "Connected and up to date with Google Cloud Firestore.")
+                SyncStatus.OFFLINE -> suiteUiStr(isHindi, "आप ऑफ़लाइन हैं। सभी बदलाव फ़ोन पर सुरक्षित हैं और इंटरनेट आने पर अपने आप क्लाउड पर अपलोड हो जाएंगे।", "You are offline. All marks, student edits, attendance, and co-scholastic changes save immediately on this phone and upload automatically in order when internet returns.")
+                SyncStatus.SYNCING -> suiteUiFmt(isHindi, "{0} लंबित बदलाव क्लाउड पर अपलोड हो रहे हैं…", "Uploading {0} pending change(s) to the cloud in order…", syncUiState.pendingCount)
+                SyncStatus.ERROR -> suiteUiStr(isHindi, "क्लाउड पर बदलाव अपलोड करते समय सिंक त्रुटि हुई।", "A sync error occurred while uploading changes to the cloud.")
             },
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textPrimary
@@ -362,22 +348,18 @@ fun SyncStatusDetailDialog(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = if (isHindi) "लंबित अपलोड: ${syncUiState.pendingCount}" else "Pending uploads: ${syncUiState.pendingCount}",
+                    text = suiteUiFmt(isHindi, "लंबित अपलोड: {0}", "Pending uploads: {0}", syncUiState.pendingCount),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary
                 )
                 Text(
-                    text = if (isHindi) "अंतिम क्लाउड सिंक: $lastSyncedLabel" else "Last cloud sync: $lastSyncedLabel",
+                    text = suiteUiFmt(isHindi, "अंतिम क्लाउड सिंक: {0}", "Last cloud sync: {0}", lastSyncedLabel),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary
                 )
                 Text(
-                    text = if (isHindi) {
-                        "ऑफ़लाइन डिस्क कैश: ${OfflineSyncEngine.FIRESTORE_CACHE_SIZE_MB} MB (क्लाउड मुख्य स्रोत)"
-                    } else {
-                        "Offline disk cache: ${OfflineSyncEngine.FIRESTORE_CACHE_SIZE_MB} MB (Firestore single source of truth)"
-                    },
+                    text = suiteUiFmt(isHindi, "ऑफ़लाइन डिस्क कैश: {0} MB (क्लाउड मुख्य स्रोत)", "Offline disk cache: {0} MB (Firestore single source of truth)", OfflineSyncEngine.FIRESTORE_CACHE_SIZE_MB),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary
                 )
@@ -640,33 +622,25 @@ fun DeleteOrganisationDialog(
 
     GlassDialog(
         onDismissRequest = { if (!deleteState.isDeleting) onDismiss() },
-        title = if (isHindi) "पूरा संस्थान हमेशा के लिए डिलीट करें?" else "Delete Whole Organisation Forever?",
+        title = suiteUiStr(isHindi, "पूरा संस्थान हमेशा के लिए डिलीट करें?", "Delete Whole Organisation Forever?"),
         icon = Icons.Default.WarningAmber,
         confirmLabel = if (deleteState.isDeleting) {
-            if (isHindi) "डिलीट हो रहा है…" else "Deleting…"
+            suiteUiStr(isHindi, "डिलीट हो रहा है…", "Deleting…")
         } else {
-            if (isHindi) "संस्थान हमेशा के लिए डिलीट करें" else "Delete Organisation Forever"
+            suiteUiStr(isHindi, "संस्थान हमेशा के लिए डिलीट करें", "Delete Organisation Forever")
         },
         onConfirm = { onConfirmDelete(typedCode) },
         confirmEnabled = bothConditionsMet && !deleteState.isDeleting,
         isDestructiveConfirm = true,
         confirmTestTag = "confirm_delete_org_button",
-        dismissLabel = if (deleteState.isDeleting) null else (if (isHindi) "रद्द करें" else "Cancel"),
+        dismissLabel = if (deleteState.isDeleting) null else (suiteUiStr(isHindi, "रद्द करें", "Cancel")),
         onDismiss = if (deleteState.isDeleting) null else onDismiss
     ) {
         // Red destructive warning card detailing everything permanently erased
         StatusMessageBox(
             tone = StatusMessageTone.DANGER,
-            title = if (isHindi) {
-                "चेतावनी: यह कार्रवाई वापस नहीं ली जा सकती!"
-            } else {
-                "Warning: This action cannot be undone!"
-            },
-            message = if (isHindi) {
-                "'$orgName' को डिलीट करने से इसके सभी स्कूल, छात्र, अंक, रिपोर्ट कार्ड, उपस्थिति, फ़ीस रसीदें, कैश बुक, सैलरी, प्रमाण-पत्र, हस्ताक्षर व स्कूल मुहर, रजिस्टर, स्टाफ़ सदस्य और '@$displayOrgCode' कोड हमेशा के लिए मिट जाएंगे।"
-            } else {
-                "Deleting '$orgName' will permanently erase all its schools, students, marks, report cards, attendance, fee receipts, cash book, salary records, certificates, signatures & school seal, registers, staff memberships, and release '@$displayOrgCode' forever."
-            },
+            title = suiteUiStr(isHindi, "चेतावनी: यह कार्रवाई वापस नहीं ली जा सकती!", "Warning: This action cannot be undone!"),
+            message = suiteUiFmt(isHindi, "'{0}' को डिलीट करने से इसके सभी स्कूल, छात्र, अंक, रिपोर्ट कार्ड, उपस्थिति, फ़ीस रसीदें, कैश बुक, सैलरी, प्रमाण-पत्र, हस्ताक्षर व स्कूल मुहर, रजिस्टर, स्टाफ़ सदस्य और '@{1}' कोड हमेशा के लिए मिट जाएंगे।", "Deleting '{0}' will permanently erase all its schools, students, marks, report cards, attendance, fee receipts, cash book, salary records, certificates, signatures & school seal, registers, staff memberships, and release '@{1}' forever.", orgName, displayOrgCode),
             modifier = Modifier.testTag("delete_org_warning_card")
         )
 
@@ -674,11 +648,7 @@ fun DeleteOrganisationDialog(
         if (!isOwner) {
             StatusMessageBox(
                 tone = StatusMessageTone.DANGER,
-                message = if (isHindi) {
-                    "केवल संस्थान स्वामी ही पूरा संस्थान हटा सकता है।"
-                } else {
-                    "Only the Organisation Owner can delete the whole organisation."
-                }
+                message = suiteUiStr(isHindi, "केवल संस्थान स्वामी ही पूरा संस्थान हटा सकता है।", "Only the Organisation Owner can delete the whole organisation.")
             )
         }
 
@@ -700,11 +670,7 @@ fun DeleteOrganisationDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = if (isHindi) {
-                            "चरण ${deleteState.stepIndex} / ${deleteState.totalSteps} — कृपया ऐप बंद न करें"
-                        } else {
-                            "Step ${deleteState.stepIndex} of ${deleteState.totalSteps} — Please keep the app open"
-                        },
+                        text = suiteUiFmt(isHindi, "चरण {0} / {1} — कृपया ऐप बंद न करें", "Step {0} of {1} — Please keep the app open", deleteState.stepIndex, deleteState.totalSteps),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = dangerPalette.titleColor
@@ -740,11 +706,7 @@ fun DeleteOrganisationDialog(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = if (isHindi) {
-                            "डिलीट बटन चालू करने के लिए दोनों शर्तें पूरी करें:"
-                        } else {
-                            "Complete both checks to enable permanent delete:"
-                        },
+                        text = suiteUiStr(isHindi, "डिलीट बटन चालू करने के लिए दोनों शर्तें पूरी करें:", "Complete both checks to enable permanent delete:"),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary
@@ -768,9 +730,9 @@ fun DeleteOrganisationDialog(
                             )
                             Text(
                                 text = if (backupExported) {
-                                    if (isHindi) "1. JSON बैकअप सेव हो गया है" else "1. Backup saved (JSON exported)"
+                                    suiteUiStr(isHindi, "1. JSON बैकअप सेव हो गया है", "1. Backup saved (JSON exported)")
                                 } else {
-                                    if (isHindi) "1. पहले JSON बैकअप सेव करें (ज़रूरी)" else "1. Save a JSON backup first (Required)"
+                                    suiteUiStr(isHindi, "1. पहले JSON बैकअप सेव करें (ज़रूरी)", "1. Save a JSON backup first (Required)")
                                 },
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
@@ -779,9 +741,9 @@ fun DeleteOrganisationDialog(
                         }
                         GlassButton(
                             text = if (backupExported) {
-                                if (isHindi) "बैकअप दोबारा सेव करें" else "Export Backup Again"
+                                suiteUiStr(isHindi, "बैकअप दोबारा सेव करें", "Export Backup Again")
                             } else {
-                                if (isHindi) "JSON बैकअप सेव करें" else "Export Backup JSON"
+                                suiteUiStr(isHindi, "JSON बैकअप सेव करें", "Export Backup JSON")
                             },
                             onClick = { exportLauncher.launch(suggestedBackupFileName) },
                             variant = GlassButtonVariant.Secondary,
@@ -810,9 +772,9 @@ fun DeleteOrganisationDialog(
                             )
                             Text(
                                 text = if (codeMatches) {
-                                    if (isHindi) "2. संस्थान कोड '$displayOrgCode' सही टाइप किया गया" else "2. Code '$displayOrgCode' typed correctly"
+                                    suiteUiFmt(isHindi, "2. संस्थान कोड '{0}' सही टाइप किया गया", "2. Code '{0}' typed correctly", displayOrgCode)
                                 } else {
-                                    if (isHindi) "2. पुष्टि के लिए संस्थान कोड '$displayOrgCode' टाइप करें" else "2. Type organisation code '$displayOrgCode' to confirm"
+                                    suiteUiFmt(isHindi, "2. पुष्टि के लिए संस्थान कोड '{0}' टाइप करें", "2. Type organisation code '{0}' to confirm", displayOrgCode)
                                 },
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
@@ -822,7 +784,7 @@ fun DeleteOrganisationDialog(
                         GlassTextField(
                             value = typedCode,
                             onValueChange = { typedCode = it },
-                            label = if (isHindi) "संस्थान कोड ($displayOrgCode)" else "Organisation code ($displayOrgCode)",
+                            label = suiteUiFmt(isHindi, "संस्थान कोड ({0})", "Organisation code ({0})", displayOrgCode),
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -855,7 +817,7 @@ fun DeleteOrganisationDialog(
                 }
                 if (bothConditionsMet) {
                     GlassButton(
-                        text = if (isHindi) "पुनः प्रयास करें" else "Retry Delete",
+                        text = suiteUiStr(isHindi, "पुनः प्रयास करें", "Retry Delete"),
                         onClick = { (onRetryDelete ?: onConfirmDelete)(typedCode) },
                         variant = GlassButtonVariant.Secondary,
                         leadingIcon = Icons.Default.Refresh,
@@ -908,33 +870,21 @@ fun DeleteAccountDialog(
 
     val showDeleteAction = !isSoleOwner || deleteWholeOrgConfirmed
     val confirmLabelText = if (!showDeleteAction) {
-        if (isHindi) "बंद करें" else "Close"
+        suiteUiStr(isHindi, "बंद करें", "Close")
     } else if (isDeleting) {
-        if (isHindi) "डिलीट हो रहा है…" else "Deleting…"
+        suiteUiStr(isHindi, "डिलीट हो रहा है…", "Deleting…")
     } else {
         when {
-            isSoleOwner && reauthMethod == AuthMethod.GOOGLE -> if (isHindi) {
-                "Google सत्यापित करें व संस्थान + खाता डिलीट करें"
-            } else {
-                "Verify Google & Delete Org + Account"
-            }
-            isSoleOwner -> if (isHindi) {
-                "सत्यापित करें व संस्थान + खाता डिलीट करें"
-            } else {
-                "Verify & Delete Org + Account"
-            }
-            reauthMethod == AuthMethod.GOOGLE -> if (isHindi) {
-                "Google से सत्यापित करें व डिलीट करें"
-            } else {
-                "Verify with Google & Delete"
-            }
-            else -> if (isHindi) "सत्यापित करें व खाता डिलीट करें" else "Verify & Delete Account"
+            isSoleOwner && reauthMethod == AuthMethod.GOOGLE -> suiteUiStr(isHindi, "Google सत्यापित करें व संस्थान + खाता डिलीट करें", "Verify Google & Delete Org + Account")
+            isSoleOwner -> suiteUiStr(isHindi, "सत्यापित करें व संस्थान + खाता डिलीट करें", "Verify & Delete Org + Account")
+            reauthMethod == AuthMethod.GOOGLE -> suiteUiStr(isHindi, "Google से सत्यापित करें व डिलीट करें", "Verify with Google & Delete")
+            else -> suiteUiStr(isHindi, "सत्यापित करें व खाता डिलीट करें", "Verify & Delete Account")
         }
     }
 
     GlassDialog(
         onDismissRequest = { if (!isDeleting) onDismiss() },
-        title = if (isHindi) "मेरा खाता डिलीट करें" else "Delete My Account",
+        title = suiteUiStr(isHindi, "मेरा खाता डिलीट करें", "Delete My Account"),
         icon = Icons.Default.WarningAmber,
         confirmLabel = confirmLabelText,
         onConfirm = {
@@ -949,16 +899,12 @@ fun DeleteAccountDialog(
         confirmEnabled = if (showDeleteAction) canSubmitDeletion else !isDeleting,
         isDestructiveConfirm = showDeleteAction,
         confirmTestTag = if (showDeleteAction) "confirm_delete_account_button" else "close_delete_account_button",
-        dismissLabel = if (showDeleteAction && !isDeleting) (if (isHindi) "रद्द करें" else "Cancel") else null,
+        dismissLabel = if (showDeleteAction && !isDeleting) (suiteUiStr(isHindi, "रद्द करें", "Cancel")) else null,
         onDismiss = if (showDeleteAction && !isDeleting) onDismiss else null
     ) {
         StatusMessageBox(
             tone = StatusMessageTone.DANGER,
-            title = if (isHindi) {
-                "क्या तुरंत डिलीट हो जाएगा:"
-            } else {
-                "What WILL be deleted immediately:"
-            },
+            title = suiteUiStr(isHindi, "क्या तुरंत डिलीट हो जाएगा:", "What WILL be deleted immediately:"),
             message = if (isHindi) {
                 "• आपका Firebase लॉगिन (${userEmail.ifBlank { "वर्तमान उपयोगकर्ता" }}) और प्रोफ़ाइल\n• सभी संस्थान सदस्यताएँ, भूमिका अनुमतियाँ, शिक्षक स्कोप और लंबित अनुरोध\n• इस फ़ोन में सहेजा गया ऑफ़लाइन कैश और प्राथमिकताएँ"
             } else {
@@ -970,16 +916,8 @@ fun DeleteAccountDialog(
         if (!isSoleOwner) {
             StatusMessageBox(
                 tone = StatusMessageTone.INFO,
-                title = if (isHindi) {
-                    "क्या डिलीट नहीं होगा (जब तक स्वामी संस्थान डिलीट न करे):"
-                } else {
-                    "What will NOT be deleted (unless an Owner deletes the organisation):"
-                },
-                message = if (isHindi) {
-                    "• आपके द्वारा बनाए गए स्कूल रिकॉर्ड (अंक, उपस्थिति, फ़ीस रसीदें, प्रमाण-पत्र, कैश बुक और ऑडिट लॉग) संस्थान में सुरक्षित रहेंगे।\n• उन पुराने रिकॉर्ड में आपका नाम \"${AuthorDisplayHelper.DELETED_USER_LABEL}\" दिखेगा।"
-                } else {
-                    "• School records you created (student marks, attendance sheets, fee receipts, certificates, cash book entries & audit logs) remain in the organisation so school work is not broken.\n• Your author name on those historical entries will display as \"${AuthorDisplayHelper.DELETED_USER_LABEL}\"."
-                },
+                title = suiteUiStr(isHindi, "क्या डिलीट नहीं होगा (जब तक स्वामी संस्थान डिलीट न करे):", "What will NOT be deleted (unless an Owner deletes the organisation):"),
+                message = suiteUiFmt(isHindi, "• आपके द्वारा बनाए गए स्कूल रिकॉर्ड (अंक, उपस्थिति, फ़ीस रसीदें, प्रमाण-पत्र, कैश बुक और ऑडिट लॉग) संस्थान में सुरक्षित रहेंगे।\n• उन पुराने रिकॉर्ड में आपका नाम \"{0}\" दिखेगा।", "• School records you created (student marks, attendance sheets, fee receipts, certificates, cash book entries & audit logs) remain in the organisation so school work is not broken.\n• Your author name on those historical entries will display as \"{0}\".", AuthorDisplayHelper.DELETED_USER_LABEL),
                 modifier = Modifier.testTag("delete_account_will_not_delete_box")
             )
         } else {
@@ -993,21 +931,13 @@ fun DeleteAccountDialog(
                 modifier = Modifier.testTag("delete_account_owner_warning_box")
             ) { warningPalette ->
                 Text(
-                    text = if (isHindi) {
-                        "अपना खाता डिलीट करने से पहले एक विकल्प चुनें:"
-                    } else {
-                        "Choose one option before deleting your account:"
-                    },
+                    text = suiteUiStr(isHindi, "अपना खाता डिलीट करने से पहले एक विकल्प चुनें:", "Choose one option before deleting your account:"),
                     style = MaterialTheme.typography.bodySmall,
                     color = warningPalette.contentColor
                 )
                 if (onTransferOwnershipClick != null) {
                     GlassButton(
-                        text = if (isHindi) {
-                            "1. पहले स्वामित्व ट्रांसफ़र करें (अनुशंसित)"
-                        } else {
-                            "1. Transfer Ownership First (Recommended)"
-                        },
+                        text = suiteUiStr(isHindi, "1. पहले स्वामित्व ट्रांसफ़र करें (अनुशंसित)", "1. Transfer Ownership First (Recommended)"),
                         onClick = {
                             onTransferOwnershipClick()
                             onDismiss()
@@ -1020,11 +950,7 @@ fun DeleteAccountDialog(
                     )
                 } else {
                     Text(
-                        text = if (isHindi) {
-                            "1. स्वामित्व ट्रांसफ़र करें (अनुशंसित): संस्थान → Members → सक्रिय सदस्य चुनें → Make Owner।"
-                        } else {
-                            "1. Transfer Ownership (Recommended): Open your organisation → Members → select an active member → Make Owner."
-                        },
+                        text = suiteUiStr(isHindi, "1. स्वामित्व ट्रांसफ़र करें (अनुशंसित): संस्थान → Members → सक्रिय सदस्य चुनें → Make Owner।", "1. Transfer Ownership (Recommended): Open your organisation → Members → select an active member → Make Owner."),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = warningPalette.contentColor
@@ -1062,11 +988,7 @@ fun DeleteAccountDialog(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = if (isHindi) {
-                            "2. इसके बजाय पूरा संस्थान व सारा डेटा डिलीट करें"
-                        } else {
-                            "2. Delete the whole organisation(s) & all data instead"
-                        },
+                        text = suiteUiStr(isHindi, "2. इसके बजाय पूरा संस्थान व सारा डेटा डिलीट करें", "2. Delete the whole organisation(s) & all data instead"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = optionPalette.titleColor
@@ -1075,26 +997,14 @@ fun DeleteAccountDialog(
 
                 if (deleteWholeOrgConfirmed) {
                     Text(
-                        text = if (isHindi) {
-                            "स्थायी चेतावनी — नीचे दिया गया सब कुछ हमेशा के लिए मिट जाएगा:\n• सभी स्कूल, कक्षाएँ, शिक्षक, समय-सारणी और छात्र\n• सभी अंक, सह-शैक्षिक ग्रेड और उपस्थिति रजिस्टर\n• सभी फ़ीस संरचना, रसीदें, प्रमाण-पत्र, कैश बुक और वेतन रिकॉर्ड\n• सभी स्टाफ़ सदस्यताएँ और इनवाइट कोड (सुझाव: पहले सेटिंग्स से JSON बैकअप सेव करें)"
-                        } else {
-                            "PERMANENT WARNING — EVERYTHING BELOW WILL BE DESTROYED FOREVER:\n• All schools, classes, teachers, timetables & students\n• All marks, co-scholastic grades & attendance sheets\n• All fee structures, receipts, certificates, cash book & salary records\n• All staff memberships & invite codes (Tip: Export a JSON backup in Settings first if needed)"
-                        },
+                        text = suiteUiStr(isHindi, "स्थायी चेतावनी — नीचे दिया गया सब कुछ हमेशा के लिए मिट जाएगा:\n• सभी स्कूल, कक्षाएँ, शिक्षक, समय-सारणी और छात्र\n• सभी अंक, सह-शैक्षिक ग्रेड और उपस्थिति रजिस्टर\n• सभी फ़ीस संरचना, रसीदें, प्रमाण-पत्र, कैश बुक और वेतन रिकॉर्ड\n• सभी स्टाफ़ सदस्यताएँ और इनवाइट कोड (सुझाव: पहले सेटिंग्स से JSON बैकअप सेव करें)", "PERMANENT WARNING — EVERYTHING BELOW WILL BE DESTROYED FOREVER:\n• All schools, classes, teachers, timetables & students\n• All marks, co-scholastic grades & attendance sheets\n• All fee structures, receipts, certificates, cash book & salary records\n• All staff memberships & invite codes (Tip: Export a JSON backup in Settings first if needed)"),
                         style = MaterialTheme.typography.bodySmall,
                         color = optionPalette.contentColor
                     )
                     val expectedPrompt = if (ownedOrgs.size == 1) {
-                        if (isHindi) {
-                            "पुष्टि के लिए '${com.example.domain.OrgCodeGenerator.displayCode(ownedOrgs.first().orgCode)}' टाइप करें"
-                        } else {
-                            "Type '${com.example.domain.OrgCodeGenerator.displayCode(ownedOrgs.first().orgCode)}' to confirm"
-                        }
+                        suiteUiFmt(isHindi, "पुष्टि के लिए '{0}' टाइप करें", "Type '{0}' to confirm", com.example.domain.OrgCodeGenerator.displayCode(ownedOrgs.first().orgCode))
                     } else {
-                        if (isHindi) {
-                            "पुष्टि के लिए DELETE ALL ORGANISATIONS टाइप करें"
-                        } else {
-                            "Type DELETE ALL ORGANISATIONS to confirm"
-                        }
+                        suiteUiStr(isHindi, "पुष्टि के लिए DELETE ALL ORGANISATIONS टाइप करें", "Type DELETE ALL ORGANISATIONS to confirm")
                     }
                     GlassTextField(
                         value = typedOrgConfirmation,
@@ -1113,11 +1023,7 @@ fun DeleteAccountDialog(
         if (showDeleteAction) {
             if (reauthMethod == AuthMethod.EMAIL_PASSWORD) {
                 Text(
-                    text = if (isHindi) {
-                        "पुनः सत्यापन आवश्यक — अपना पासवर्ड दर्ज करें:"
-                    } else {
-                        "Re-authentication required — enter your password:"
-                    },
+                    text = suiteUiStr(isHindi, "पुनः सत्यापन आवश्यक — अपना पासवर्ड दर्ज करें:", "Re-authentication required — enter your password:"),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary
@@ -1125,7 +1031,7 @@ fun DeleteAccountDialog(
                 GlassTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = if (isHindi) "वर्तमान पासवर्ड" else "Current Password",
+                    label = suiteUiStr(isHindi, "वर्तमान पासवर्ड", "Current Password"),
                     singleLine = true,
                     enabled = !isDeleting,
                     trailingIcon = {
@@ -1148,11 +1054,7 @@ fun DeleteAccountDialog(
             } else {
                 StatusMessageBox(
                     tone = StatusMessageTone.INFO,
-                    message = if (isHindi) {
-                        "पुनः सत्यापन आवश्यक: नीचे दिए गए बटन पर टैप करने पर डिलीट करने से पहले आपके Google खाते से पुष्टि माँगी जाएगी।"
-                    } else {
-                        "Re-authentication required: Tapping the button below asks you to confirm with your Google account before deletion."
-                    }
+                    message = suiteUiStr(isHindi, "पुनः सत्यापन आवश्यक: नीचे दिए गए बटन पर टैप करने पर डिलीट करने से पहले आपके Google खाते से पुष्टि माँगी जाएगी।", "Re-authentication required: Tapping the button below asks you to confirm with your Google account before deletion.")
                 )
             }
         }

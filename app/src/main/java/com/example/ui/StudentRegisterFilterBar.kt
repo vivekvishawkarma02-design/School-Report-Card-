@@ -27,6 +27,7 @@ import com.example.domain.StudentRegisterStatus
 import com.example.ui.design.DesignTokens
 import com.example.ui.design.FormField
 import com.example.ui.designsystem.GlassChip
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 internal fun StudentRegisterFilterBar(
@@ -148,33 +149,33 @@ internal fun StudentRegisterFilterBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             GlassChip(
-                label = p10Label(isHindi, "सक्रिय ($activeCount)", "Active ($activeCount)"),
+                label = suiteUiFmt(isHindi, "सक्रिय ({0})", "Active ({0})", activeCount),
                 selected = statusFilter == StudentRegisterStatus.ACTIVE,
                 onClick = { onStatusFilterChange(StudentRegisterStatus.ACTIVE) },
                 modifier = Modifier.testTag("register_filter_active")
             )
             GlassChip(
-                label = p10Label(isHindi, "छोड़ा या TC जारी ($leftCount)", "Left / TC issued ($leftCount)"),
+                label = suiteUiFmt(isHindi, "छोड़ा या TC जारी ({0})", "Left / TC issued ({0})", leftCount),
                 selected = statusFilter == StudentRegisterStatus.LEFT,
                 onClick = { onStatusFilterChange(StudentRegisterStatus.LEFT) },
                 modifier = Modifier.testTag("register_filter_left")
             )
             if (isAdmin || archivedCount > 0) {
                 GlassChip(
-                    label = p10Label(isHindi, "आर्काइव ($archivedCount)", "Archived ($archivedCount)"),
+                    label = suiteUiFmt(isHindi, "आर्काइव ({0})", "Archived ({0})", archivedCount),
                     selected = statusFilter == StudentRegisterStatus.ARCHIVED,
                     onClick = { onStatusFilterChange(StudentRegisterStatus.ARCHIVED) },
                     modifier = Modifier.testTag("register_filter_archived")
                 )
             }
             GlassChip(
-                label = p10Label(isHindi, "सभी ($nonArchivedCount)", "All ($nonArchivedCount)"),
+                label = suiteUiFmt(isHindi, "सभी ({0})", "All ({0})", nonArchivedCount),
                 selected = statusFilter == null,
                 onClick = { onStatusFilterChange(null) },
                 modifier = Modifier.testTag("register_filter_all")
             )
             GlassChip(
-                label = p10Label(isHindi, "परिवहन ($transportCount)", "Transport ($transportCount)"),
+                label = suiteUiFmt(isHindi, "परिवहन ({0})", "Transport ({0})", transportCount),
                 selected = transportFilter == true,
                 leadingIcon = Icons.Filled.DirectionsBus,
                 onClick = onToggleTransportFilter,
@@ -182,11 +183,7 @@ internal fun StudentRegisterFilterBar(
             )
             GlassChip(
                 label = if (schoolInfoLoaded) {
-                    p10Label(
-                        isHindi,
-                        "UDISE+ अधूरा ($incompleteUdiseCount)",
-                        "UDISE+ incomplete ($incompleteUdiseCount)"
-                    )
+                    suiteUiFmt(isHindi, "UDISE+ अधूरा ({0})", "UDISE+ incomplete ({0})", incompleteUdiseCount)
                 } else {
                     p10Label(isHindi, "UDISE+ अधूरा", "UDISE+ incomplete")
                 },
@@ -197,11 +194,7 @@ internal fun StudentRegisterFilterBar(
             )
             GlassChip(
                 label = if (docsLoadedForSchool) {
-                    p10Label(
-                        isHindi,
-                        "लंबित दस्तावेज़ ($pendingDocumentsCount)",
-                        "Documents pending ($pendingDocumentsCount)"
-                    )
+                    suiteUiFmt(isHindi, "लंबित दस्तावेज़ ({0})", "Documents pending ({0})", pendingDocumentsCount)
                 } else {
                     p10Label(isHindi, "लंबित दस्तावेज़", "Documents pending")
                 },
@@ -231,11 +224,7 @@ internal fun StudentRegisterFilterBar(
             }
             if (siblingGroupFilter != null) {
                 GlassChip(
-                    label = p10Label(
-                        isHindi,
-                        "परिवार: $siblingGroupFilter ✕",
-                        "Family: $siblingGroupFilter ✕"
-                    ),
+                    label = suiteUiFmt(isHindi, "परिवार: {0} ✕", "Family: {0} ✕", siblingGroupFilter),
                     selected = true,
                     leadingIcon = Icons.Filled.FamilyRestroom,
                     onClick = onClearSiblingGroupFilter,
@@ -287,7 +276,7 @@ internal fun StudentRegisterFilterBar(
                 )
                 availableSectionsForClass.forEach { sec ->
                     GlassChip(
-                        label = p10Label(isHindi, "सेक्शन $sec", "Sec $sec"),
+                        label = suiteUiFmt(isHindi, "सेक्शन {0}", "Sec {0}", sec),
                         selected = selectedSectionFilter.equals(sec, ignoreCase = true),
                         onClick = {
                             onSelectSectionFilter(

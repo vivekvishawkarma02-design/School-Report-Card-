@@ -60,6 +60,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.theme.AppTheme
 import com.example.util.ImageUtils
+import com.example.domain.i18n.suiteUiFmt
 
 internal fun LazyListScope.classDiaryEntriesSection(
     entriesForClassDate: List<ClassDiaryEntryRecord>,
@@ -75,11 +76,7 @@ internal fun LazyListScope.classDiaryEntriesSection(
 ) {
     item {
         AdaptiveTitleText(
-            text = p10Label(
-                hi,
-                "$selectedDateIso की डायरी प्रविष्टियाँ (${entriesForClassDate.size})",
-                "Diary Entries for $selectedDateIso (${entriesForClassDate.size})"
-            ),
+            text = suiteUiFmt(hi, "{0} की डायरी प्रविष्टियाँ ({1})", "Diary Entries for {0} ({1})", selectedDateIso, entriesForClassDate.size),
             style = MaterialTheme.typography.titleSmall,
             color = AppTheme.colors.textPrimary
         )
@@ -130,11 +127,7 @@ internal fun LazyListScope.classDiaryEntriesSection(
                 )
                 if (entry.editHistory.isNotEmpty()) {
                     StatusChip(
-                        label = p10Label(
-                            hi,
-                            "${entry.editHistory.size} बार संशोधित",
-                            "Edited ${entry.editHistory.size}x"
-                        ),
+                        label = suiteUiFmt(hi, "{0} बार संशोधित", "Edited {0}x", entry.editHistory.size),
                         tone = StatusTone.INFO,
                         isHindi = hi
                     )
@@ -231,7 +224,7 @@ internal fun LazyListScope.classDiaryEntriesSection(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = p10Label(hi, "लेखक: $authorDisplay", "By: $authorDisplay"),
+                    text = suiteUiFmt(hi, "लेखक: {0}", "By: {0}", authorDisplay),
                     style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.labelSmall, isHindi = hi),
                     color = colors.textSecondary,
                     modifier = Modifier.weight(1f)
@@ -321,11 +314,7 @@ internal fun LazyListScope.classDiaryWeeklySection(
                 color = colors.textPrimary
             )
             PrimaryButton(
-                text = p10Label(
-                    hi,
-                    "साप्ताहिक डायरी A4 PDF (${weeklyBundle.totalEntries})",
-                    "Weekly Diary A4 PDF (${weeklyBundle.totalEntries})"
-                ),
+                text = suiteUiFmt(hi, "साप्ताहिक डायरी A4 PDF ({0})", "Weekly Diary A4 PDF ({0})", weeklyBundle.totalEntries),
                 onClick = onExportWeeklyPdf,
                 leadingIcon = Icons.Default.PictureAsPdf,
                 isHindi = hi,
@@ -431,13 +420,9 @@ internal fun LazyListScope.classDiaryNotWrittenSection(
             val displayToday = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(todayIso, hi)
             Text(
                 text = if (missingSections.isEmpty()) {
-                    p10Label(hi, "✓ आज ($displayToday) सभी कक्षाओं की डायरी लिखी जा चुकी है!", "✓ All classes have diary entries written today ($displayToday)!")
+                    suiteUiFmt(hi, "✓ आज ({0}) सभी कक्षाओं की डायरी लिखी जा चुकी है!", "✓ All classes have diary entries written today ({0})!", displayToday)
                 } else {
-                    p10Label(
-                        hi,
-                        "आज ($displayToday) ${missingSections.size} कक्षा/सेक्शन में डायरी नहीं लिखी गई है",
-                        "Diary not written today ($displayToday) in ${missingSections.size} class-section(s)"
-                    )
+                    suiteUiFmt(hi, "आज ({0}) {1} कक्षा/सेक्शन में डायरी नहीं लिखी गई है", "Diary not written today ({0}) in {1} class-section(s)", displayToday, missingSections.size)
                 },
                 style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.titleSmall, isHindi = hi),
                 fontWeight = FontWeight.Bold,
@@ -478,11 +463,7 @@ internal fun LazyListScope.classDiaryNotWrittenSection(
                     Text(
                         text = buildString {
                             append(
-                                p10Label(
-                                    hi,
-                                    "${missing.activeStudentCount} सक्रिय छात्र",
-                                    "${missing.activeStudentCount} active students"
-                                )
+                                suiteUiFmt(hi, "{0} सक्रिय छात्र", "{0} active students", missing.activeStudentCount)
                             )
                             if (ctName.isNotBlank()) {
                                 append(" • CT: $ctName")
@@ -519,11 +500,7 @@ internal fun LazyListScope.classDiaryHistorySection(
 ) {
     item {
         AdaptiveTitleText(
-            text = p10Label(
-                hi,
-                "$selectedClass-$selectedSection का डायरी संशोधन इतिहास (${historyForClass.size})",
-                "Diary Revision & Deletion History for $selectedClass-$selectedSection (${historyForClass.size})"
-            ),
+            text = suiteUiFmt(hi, "{0}-{1} का डायरी संशोधन इतिहास ({2})", "Diary Revision & Deletion History for {0}-{1} ({2})", selectedClass, selectedSection, historyForClass.size),
             style = MaterialTheme.typography.titleSmall,
             color = AppTheme.colors.textPrimary
         )
@@ -592,17 +569,13 @@ internal fun LazyListScope.classDiaryHistorySection(
             }
             if (h.previousClasswork.isNotBlank() || h.previousHomework.isNotBlank()) {
                 Text(
-                    text = p10Label(
-                        hi,
-                        "पहले: CW='${h.previousClasswork}' | HW='${h.previousHomework}'",
-                        "Previous: CW='${h.previousClasswork}' | HW='${h.previousHomework}'"
-                    ),
+                    text = suiteUiFmt(hi, "पहले: CW='{0}' | HW='{1}'", "Previous: CW='{0}' | HW='{1}'", h.previousClasswork, h.previousHomework),
                     style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                     color = colors.textSecondary
                 )
             }
             Text(
-                text = p10Label(hi, "द्वारा: $actorDisplay", "By: $actorDisplay"),
+                text = suiteUiFmt(hi, "द्वारा: {0}", "By: {0}", actorDisplay),
                 style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.labelSmall, isHindi = hi),
                 color = colors.textSecondary
             )

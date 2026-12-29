@@ -72,6 +72,7 @@ import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AppTheme
 import com.example.util.CompactQrEncoder
 import com.example.util.CompactQrMatrix
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 fun QrCodeCanvasBox(
@@ -231,11 +232,7 @@ fun SchoolUpiPaymentDialog(
                 }
                 if (amountRupees > 0) {
                     StatusChip(
-                        label = p10Label(
-                            isHindi,
-                            "भुगतान राशि: ${formatIndianRupees(amountRupees)}",
-                            "Amount: ${formatIndianRupees(amountRupees)}"
-                        ),
+                        label = suiteUiFmt(isHindi, "भुगतान राशि: {0}", "Amount: {0}", formatIndianRupees(amountRupees)),
                         tone = StatusTone.INFO,
                         isHindi = isHindi
                     )
@@ -576,11 +573,7 @@ fun StudentQuickDeskDialog(
                             ) {
                                 StatusChip(
                                     label = if (feeAccount.totalRemainingDue > 0) {
-                                        p10Label(
-                                            isHindi,
-                                            "बकाया: ${formatIndianRupees(feeAccount.totalRemainingDue)}",
-                                            "Due: ${formatIndianRupees(feeAccount.totalRemainingDue)}"
-                                        )
+                                        suiteUiFmt(isHindi, "बकाया: {0}", "Due: {0}", formatIndianRupees(feeAccount.totalRemainingDue))
                                     } else {
                                         p10Label(isHindi, "शुल्क पूर्ण", "Fees Clear")
                                     },
@@ -599,14 +592,14 @@ fun StudentQuickDeskDialog(
                                     isHindi = isHindi
                                 )
                                 StatusChip(
-                                    label = p10Label(isHindi, "पुस्तकालय: $loansCount", "Library Loans: $loansCount"),
+                                    label = suiteUiFmt(isHindi, "पुस्तकालय: {0}", "Library Loans: {0}", loansCount),
                                     tone = if (loansCount > 0) StatusTone.INFO else StatusTone.NEUTRAL,
                                     leadingIcon = Icons.Default.LocalLibrary,
                                     isHindi = isHindi
                                 )
                                 if (attendancePct != null) {
                                     StatusChip(
-                                        label = p10Label(isHindi, "उपस्थिति: $attendancePct%", "Att: $attendancePct%"),
+                                        label = suiteUiFmt(isHindi, "उपस्थिति: {0}%", "Att: {0}%", attendancePct),
                                         tone = if (attendancePct >= 75) StatusTone.SUCCESS else StatusTone.WARNING,
                                         leadingIcon = Icons.Default.EventAvailable,
                                         isHindi = isHindi
@@ -614,7 +607,7 @@ fun StudentQuickDeskDialog(
                                 }
                                 if (examAvgPct != null) {
                                     StatusChip(
-                                        label = p10Label(isHindi, "अंक औसत: $examAvgPct%", "Marks Avg: $examAvgPct%"),
+                                        label = suiteUiFmt(isHindi, "अंक औसत: {0}%", "Marks Avg: {0}%", examAvgPct),
                                         tone = if (examAvgPct >= 60) StatusTone.SUCCESS else StatusTone.INFO,
                                         leadingIcon = Icons.Default.School,
                                         isHindi = isHindi

@@ -68,6 +68,7 @@ import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.feedback.LocalFeedbackController
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Full-screen dialog host for [ParentLinkSelfTestScreen] so it can be launched from
@@ -553,11 +554,7 @@ fun ParentLinkSelfTestScreen(
                                     "सभी चरण सफल",
                                     "All Parent-linking checks passed"
                                 ),
-                                message = p10Label(
-                                    isHindi,
-                                    "childSummaries और parentLinkCodes के लिए Firestore नियम और पेलोड पूरी तरह सही काम कर रहे हैं (Reads: ${displayedReport.totalReads}, Writes: ${displayedReport.totalWrites})।",
-                                    "Firestore security rules and payloads for childSummaries and parentLinkCodes are working end to end (Reads: ${displayedReport.totalReads}, Writes: ${displayedReport.totalWrites})."
-                                ),
+                                message = suiteUiFmt(isHindi, "childSummaries और parentLinkCodes के लिए Firestore नियम और पेलोड पूरी तरह सही काम कर रहे हैं (Reads: {0}, Writes: {1})।", "Firestore security rules and payloads for childSummaries and parentLinkCodes are working end to end (Reads: {0}, Writes: {1}).", displayedReport.totalReads, displayedReport.totalWrites),
                                 icon = Icons.Default.CheckCircle,
                                 modifier = Modifier.testTag("parent_link_self_test_overall_pass_box")
                             )

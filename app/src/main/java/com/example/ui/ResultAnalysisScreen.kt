@@ -74,6 +74,7 @@ import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
 import com.example.util.ResultAnalysisPdfType
 import java.util.Locale
+import com.example.domain.i18n.suiteUiFmt
 
 private enum class ResultAnalysisTab(val en: String, val hi: String) {
     OVERVIEW("Overview", "सारांश"),
@@ -504,11 +505,7 @@ fun ResultAnalysisScreen(
                 }
 
                 if (bundle.hasIncompleteMarks && selectedTab != ResultAnalysisTab.MISSING) {
-                    val incompleteMessage = p10Label(
-                        hi,
-                        "अंक अधूरे हैं: ${bundle.missingEntries}/${bundle.totalExpectedEntries} प्रविष्टियाँ बाकी (${bundle.overview.pendingCount} छात्र बिना अंक)।",
-                        "Marks incomplete: ${bundle.missingEntries}/${bundle.totalExpectedEntries} entries missing (${bundle.overview.pendingCount} student(s) pending)."
-                    )
+                    val incompleteMessage = suiteUiFmt(hi, "अंक अधूरे हैं: {0}/{1} प्रविष्टियाँ बाकी ({2} छात्र बिना अंक)।", "Marks incomplete: {0}/{1} entries missing ({2} student(s) pending).", bundle.missingEntries, bundle.totalExpectedEntries, bundle.overview.pendingCount)
                     StatusMessageBox(
                         tone = StatusMessageTone.WARNING,
                         modifier = Modifier
@@ -799,11 +796,7 @@ fun ResultAnalysisScreen(
                 )
                 if (studentProgressReport != null) {
                     PdfChoiceButton(
-                        title = p10Label(
-                            hi,
-                            "छात्र प्रगति शीट: ${studentProgressReport.student.name}",
-                            "Student Progress Sheet: ${studentProgressReport.student.name}"
-                        ),
+                        title = suiteUiFmt(hi, "छात्र प्रगति शीट: {0}", "Student Progress Sheet: {0}", studentProgressReport.student.name),
                         onClick = {
                             showPdfMenuDialog = false
                             viewModel.generateResultAnalysisPdfAndPreview(

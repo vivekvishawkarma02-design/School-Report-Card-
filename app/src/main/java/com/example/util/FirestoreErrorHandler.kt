@@ -7,6 +7,8 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 enum class OperationType(val value: String) {
     CREATE("create"),
@@ -258,7 +260,7 @@ fun buildMembersActionErrorDialogState(
 fun formatTechnicalLineLabel(technicalLine: String, isHindi: Boolean = false): String {
     val clean = technicalLine.trim()
     if (clean.isBlank()) return ""
-    return if (isHindi) "तकनीकी: $clean" else "Technical: $clean"
+    return suiteUiFmt(isHindi, "तकनीकी: {0}", "Technical: {0}", clean)
 }
 
 fun handleFirestoreError(
@@ -334,58 +336,26 @@ fun friendlyFirestoreErrorTextOnly(
     val fsErr = causes.firstOrNull { it is FirebaseFirestoreException } as? FirebaseFirestoreException
     return when (fsErr?.code) {
         FirebaseFirestoreException.Code.PERMISSION_DENIED ->
-            if (isHindi) {
-                "इस काम की अनुमति नहीं है। आगे क्या करें: स्कूल मालिक (Owner) से इस सेक्शन का एक्सेस मांगें।"
-            } else {
-                "You do not have permission for this action. Next step: ask the school Owner to enable access for you."
-            }
+            suiteUiStr(isHindi, "इस काम की अनुमति नहीं है। आगे क्या करें: स्कूल मालिक (Owner) से इस सेक्शन का एक्सेस मांगें।", "You do not have permission for this action. Next step: ask the school Owner to enable access for you.")
         FirebaseFirestoreException.Code.UNAVAILABLE ->
-            if (isHindi) {
-                "अभी इंटरनेट बंद है। आपका डेटा फ़ोन में सुरक्षित है — इंटरनेट आते ही अपने आप सिंक हो जाएगा।"
-            } else {
-                "You are offline right now. Your change is saved on this device and will sync automatically when internet returns."
-            }
+            suiteUiStr(isHindi, "अभी इंटरनेट बंद है। आपका डेटा फ़ोन में सुरक्षित है — इंटरनेट आते ही अपने आप सिंक हो जाएगा।", "You are offline right now. Your change is saved on this device and will sync automatically when internet returns.")
         FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ->
-            if (isHindi) {
-                "नेटवर्क धीमा है। आगे क्या करें: इंटरनेट जांचें और कुछ सेकंड बाद फिर प्रयास करें।"
-            } else {
-                "The connection took too long. Next step: check your internet signal and tap Retry."
-            }
+            suiteUiStr(isHindi, "नेटवर्क धीमा है। आगे क्या करें: इंटरनेट जांचें और कुछ सेकंड बाद फिर प्रयास करें।", "The connection took too long. Next step: check your internet signal and tap Retry.")
         FirebaseFirestoreException.Code.NOT_FOUND ->
-            if (isHindi) {
-                "यह रिकॉर्ड नहीं मिला। हो सकता है किसी अन्य सदस्य ने इसे हटा दिया हो — स्क्रीन रिफ्रेश करके जांचें।"
-            } else {
-                "This record could not be found. Next step: go back and check the updated list."
-            }
+            suiteUiStr(isHindi, "यह रिकॉर्ड नहीं मिला। हो सकता है किसी अन्य सदस्य ने इसे हटा दिया हो — स्क्रीन रिफ्रेश करके जांचें।", "This record could not be found. Next step: go back and check the updated list.")
         FirebaseFirestoreException.Code.ALREADY_EXISTS ->
-            if (isHindi) {
-                "यह रिकॉर्ड पहले से मौजूद है। आगे क्या करें: सूची में खोजें और उसी रिकॉर्ड को एडिट करें।"
-            } else {
-                "This record already exists. Next step: search the list and edit the existing entry instead."
-            }
+            suiteUiStr(isHindi, "यह रिकॉर्ड पहले से मौजूद है। आगे क्या करें: सूची में खोजें और उसी रिकॉर्ड को एडिट करें।", "This record already exists. Next step: search the list and edit the existing entry instead.")
         FirebaseFirestoreException.Code.UNAUTHENTICATED ->
-            if (isHindi) {
-                "आपका लॉगिन सत्र समाप्त हो गया है। आगे क्या करें: दोबारा साइन-इन करें।"
-            } else {
-                "Your sign-in session expired. Next step: sign in again to continue."
-            }
+            suiteUiStr(isHindi, "आपका लॉगिन सत्र समाप्त हो गया है। आगे क्या करें: दोबारा साइन-इन करें।", "Your sign-in session expired. Next step: sign in again to continue.")
         FirebaseFirestoreException.Code.FAILED_PRECONDITION ->
-            if (isHindi) {
-                "डेटाबेस इंडेक्स अभी तैयार नहीं है (कोड: IDX-01)। कृपया थोड़ी देर बाद फिर प्रयास करें या ऐप अपडेट जांचें।"
-            } else {
-                "A database index is still being prepared (Ref: IDX-01). Next step: check for an app update or try again in a few minutes."
-            }
+            suiteUiStr(isHindi, "डेटाबेस इंडेक्स अभी तैयार नहीं है (कोड: IDX-01)। कृपया थोड़ी देर बाद फिर प्रयास करें या ऐप अपडेट जांचें।", "A database index is still being prepared (Ref: IDX-01). Next step: check for an app update or try again in a few minutes.")
         else -> {
             val raw = fsErr?.localizedMessage
                 ?: causes.firstOrNull { it !is FirestoreOperationException }?.localizedMessage
                 ?: exception.localizedMessage
             if (raw.isNullOrBlank()) {
                 fallback
-            } else if (isHindi) {
-                "$fallback ($raw) — कृपया जानकारी जांचकर फिर प्रयास करें।"
-            } else {
-                "$fallback ($raw). Please review the details and try again."
-            }
+            } else suiteUiFmt(isHindi, "{0} ({1}) — कृपया जानकारी जांचकर फिर प्रयास करें।", "{0} ({1}). Please review the details and try again.", fallback, raw)
         }
     }
 }

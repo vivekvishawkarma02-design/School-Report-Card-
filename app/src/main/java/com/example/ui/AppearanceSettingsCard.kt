@@ -28,6 +28,7 @@ import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.AppearanceSettings
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * Settings > Appearance card containing ONLY two switches:
@@ -60,7 +61,7 @@ fun AppearanceSettingsCard(
                 tint = colors.primaryAccent
             )
             AdaptiveTitleText(
-                text = if (isHindi) "दिखावट" else "Appearance",
+                text = suiteUiStr(isHindi, "दिखावट", "Appearance"),
                 style = MaterialTheme.typography.titleMedium,
                 color = colors.primaryAccent,
                 fontWeight = FontWeight.Bold,
@@ -69,12 +70,8 @@ fun AppearanceSettingsCard(
         }
 
         AppearanceToggleRow(
-            title = if (isHindi) "डार्क मोड" else "Dark mode",
-            helperText = if (isHindi) {
-                "कम रोशनी में आराम से पढ़ने के लिए डार्क रंग"
-            } else {
-                "Dark colours for comfortable low-light reading"
-            },
+            title = suiteUiStr(isHindi, "डार्क मोड", "Dark mode"),
+            helperText = suiteUiStr(isHindi, "कम रोशनी में आराम से पढ़ने के लिए डार्क रंग", "Dark colours for comfortable low-light reading"),
             checked = settings.darkMode,
             onCheckedChange = onDarkModeChange,
             switchTag = "appearance_dark_mode_switch"
@@ -94,7 +91,7 @@ fun AppearanceSettingsCard(
         }
 
         AppearanceToggleRow(
-            title = if (isHindi) "लिक्विड ग्लास" else "Liquid glass",
+            title = suiteUiStr(isHindi, "लिक्विड ग्लास", "Liquid glass"),
             helperText = liquidGlassHelper,
             checked = settings.liquidGlass,
             onCheckedChange = onLiquidGlassChange,

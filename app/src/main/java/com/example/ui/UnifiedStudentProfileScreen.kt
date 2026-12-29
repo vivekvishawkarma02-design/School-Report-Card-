@@ -87,6 +87,8 @@ import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.LoadingState
 import com.example.ui.theme.AppTheme
 import kotlinx.coroutines.launch
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 enum class StudentProfileTab(
     val id: String,
@@ -279,13 +281,13 @@ fun UnifiedStudentProfileScreen(
             topBar = {
                 GlassTopBar(
                     title = student?.name?.ifBlank {
-                        if (isHindi) "छात्र प्रोफाइल" else "Student Profile"
-                    } ?: if (isHindi) "छात्र प्रोफाइल" else "Student Profile",
+                        suiteUiStr(isHindi, "छात्र प्रोफाइल", "Student Profile")
+                    } ?: suiteUiStr(isHindi, "छात्र प्रोफाइल", "Student Profile"),
                     subtitle = student?.let {
                         "Class ${it.className}-${it.section.ifBlank { "A" }} • Roll ${it.rollNo} • Adm ${it.admNo.ifBlank { "—" }}"
                     },
                     navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
-                    navigationContentDescription = if (isHindi) "वापस जाएँ" else "Back",
+                    navigationContentDescription = suiteUiStr(isHindi, "वापस जाएँ", "Back"),
                     onNavigationClick = onBack,
                     actions = {
                         if (student != null && uiState.canEditStudentRegister) {
@@ -297,7 +299,7 @@ fun UnifiedStudentProfileScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Edit,
-                                    contentDescription = if (isHindi) "छात्र संपादित करें" else "Edit Student"
+                                    contentDescription = suiteUiStr(isHindi, "छात्र संपादित करें", "Edit Student")
                                 )
                             }
                         }
@@ -347,14 +349,10 @@ fun UnifiedStudentProfileScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         EmptyState(
-                            title = if (isHindi) "छात्र नहीं मिला" else "Student not found",
-                            message = if (isHindi) {
-                                "यह छात्र रिकॉर्ड उपलब्ध नहीं है या हटाया जा चुका है।"
-                            } else {
-                                "This student record could not be found in the current school/session."
-                            },
+                            title = suiteUiStr(isHindi, "छात्र नहीं मिला", "Student not found"),
+                            message = suiteUiStr(isHindi, "यह छात्र रिकॉर्ड उपलब्ध नहीं है या हटाया जा चुका है।", "This student record could not be found in the current school/session."),
                             icon = Icons.Default.Person,
-                            actionLabel = if (isHindi) "वापस जाएँ" else "Go Back",
+                            actionLabel = suiteUiStr(isHindi, "वापस जाएँ", "Go Back"),
                             onAction = onBack,
                             modifier = Modifier.testTag("student_profile_not_found_empty")
                         )
@@ -370,14 +368,10 @@ fun UnifiedStudentProfileScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         EmptyState(
-                            title = if (isHindi) "अनुमति नहीं है" else "No access to this student profile",
-                            message = if (isHindi) {
-                                "आपके पास इस छात्र की कक्षा या मॉड्यूल देखने की अनुमति नहीं है।"
-                            } else {
-                                "Your role does not have permission to view this student's profile."
-                            },
+                            title = suiteUiStr(isHindi, "अनुमति नहीं है", "No access to this student profile"),
+                            message = suiteUiStr(isHindi, "आपके पास इस छात्र की कक्षा या मॉड्यूल देखने की अनुमति नहीं है।", "Your role does not have permission to view this student's profile."),
                             icon = Icons.Default.WarningAmber,
-                            actionLabel = if (isHindi) "वापस जाएँ" else "Go Back",
+                            actionLabel = suiteUiStr(isHindi, "वापस जाएँ", "Go Back"),
                             onAction = onBack,
                             modifier = Modifier.testTag("student_profile_no_access_empty")
                         )
@@ -933,7 +927,7 @@ private fun StudentProfileAlwaysVisibleHeader(
                             tint = appColors.warningMoneyDue
                         )
                         Text(
-                            text = if (isHindi) "ऑफ़लाइन कैश्ड डेटा" else "Offline data",
+                            text = suiteUiStr(isHindi, "ऑफ़लाइन कैश्ड डेटा", "Offline data"),
                             style = MaterialTheme.typography.labelSmall,
                             color = appColors.warningMoneyDue
                         )
@@ -952,9 +946,9 @@ private fun StudentProfileAlwaysVisibleHeader(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = if (primaryGuardianName.isNotBlank()) {
-                        if (isHindi) "अभिभावक: $primaryGuardianName" else "Guardian: $primaryGuardianName"
+                        suiteUiFmt(isHindi, "अभिभावक: {0}", "Guardian: {0}", primaryGuardianName)
                     } else {
-                        if (isHindi) "अभिभावक: दर्ज नहीं" else "Guardian: Not recorded"
+                        suiteUiStr(isHindi, "अभिभावक: दर्ज नहीं", "Guardian: Not recorded")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Medium,
@@ -983,13 +977,13 @@ private fun StudentProfileAlwaysVisibleHeader(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Call,
-                            contentDescription = if (isHindi) "अभिभावक को कॉल करें" else "Call Guardian",
+                            contentDescription = suiteUiStr(isHindi, "अभिभावक को कॉल करें", "Call Guardian"),
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
                     if (whatsAppConsentWithdrawn) {
                         com.example.ui.designsystem.StatusChip(
-                            text = if (isHindi) "व्हाट्सऐप बंद" else "WhatsApp off",
+                            text = suiteUiStr(isHindi, "व्हाट्सऐप बंद", "WhatsApp off"),
                             tone = com.example.ui.designsystem.StatusMessageTone.WARNING,
                             modifier = Modifier.testTag("profile_header_whatsapp_withdrawn_chip")
                         )
@@ -1002,7 +996,7 @@ private fun StudentProfileAlwaysVisibleHeader(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.Send,
-                                contentDescription = if (isHindi) "व्हाट्सएप संदेश भेजें" else "WhatsApp Guardian",
+                                contentDescription = suiteUiStr(isHindi, "व्हाट्सएप संदेश भेजें", "WhatsApp Guardian"),
                                 tint = appColors.positiveAmount
                             )
                         }
@@ -1023,26 +1017,26 @@ private fun StudentProfileAlwaysVisibleHeader(
             )
         } else {
             val duesLabel = when {
-                !canViewFees -> if (isHindi) "बकाया: —" else "Dues: —"
+                !canViewFees -> suiteUiStr(isHindi, "बकाया: —", "Dues: —")
                 feeAccountSummary != null -> {
                     val formattedDue = formatIndianRupees(feeAccountSummary.totalRemainingDue)
-                    if (isHindi) "बकाया: $formattedDue" else "Dues: $formattedDue"
+                    suiteUiFmt(isHindi, "बकाया: {0}", "Dues: {0}", formattedDue)
                 }
-                else -> if (isHindi) "बकाया: ₹0" else "Dues: ₹0"
+                else -> suiteUiStr(isHindi, "बकाया: ₹0", "Dues: ₹0")
             }
             val hasPositiveDues = canViewFees && (feeAccountSummary?.totalRemainingDue ?: 0) > 0
 
             val attendanceLabel = when {
-                !canViewAttendance -> if (isHindi) "उपस्थिति: —" else "Att: —"
+                !canViewAttendance -> suiteUiStr(isHindi, "उपस्थिति: —", "Att: —")
                 monthMarkedDays > 0 && monthAttendancePercent != null -> {
                     val pctText = ReportCalculations.formatNumber(monthAttendancePercent)
-                    if (isHindi) "इस माह: $pctText%" else "Att: $pctText%"
+                    suiteUiFmt(isHindi, "इस माह: {0}%", "Att: {0}%", pctText)
                 }
-                else -> if (isHindi) "इस माह: 0%" else "Att: 0%"
+                else -> suiteUiStr(isHindi, "इस माह: 0%", "Att: 0%")
             }
 
             val transportLabel = when {
-                !canViewTransport -> if (isHindi) "बस: —" else "Bus: —"
+                !canViewTransport -> suiteUiStr(isHindi, "बस: —", "Bus: —")
                 student.usesTransport -> {
                     val resolvedTr = entityLookup.resolveStudentTransport(student)
                     val rName = if (resolvedTr.isRouteRemoved) {
@@ -1051,12 +1045,12 @@ private fun StudentProfileAlwaysVisibleHeader(
                         transportDisplay?.routeName?.ifBlank { student.transportRouteName }?.takeIf { it.isNotBlank() && it != "No Route" }
                     }
                     if (rName != null) {
-                        if (isHindi) "बस: हाँ ($rName)" else "Bus: Yes ($rName)"
+                        suiteUiFmt(isHindi, "बस: हाँ ({0})", "Bus: Yes ({0})", rName)
                     } else {
-                        if (isHindi) "बस: हाँ" else "Bus: Yes"
+                        suiteUiStr(isHindi, "बस: हाँ", "Bus: Yes")
                     }
                 }
-                else -> if (isHindi) "बस: नहीं" else "Bus: No"
+                else -> suiteUiStr(isHindi, "बस: नहीं", "Bus: No")
             }
 
             FlowRow(

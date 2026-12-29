@@ -106,6 +106,7 @@ import com.example.util.PdfExportHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.domain.i18n.suiteUiFmt
 
 private enum class CurriculumTab(val en: String, val hi: String, val tag: String) {
     DASHBOARD("Dashboard", "डैशबोर्ड", "curriculum_tab_dashboard"),
@@ -336,11 +337,7 @@ fun CurriculumTrackerScreen(
                 ) {
                     StatusMessageBox(
                         tone = StatusMessageTone.INFO,
-                        title = p10Label(
-                            hi,
-                            "अध्याय अपडेट हुआ: ${undoSnap.chapterTitle}",
-                            "Updated: ${undoSnap.chapterTitle}"
-                        ),
+                        title = suiteUiFmt(hi, "अध्याय अपडेट हुआ: {0}", "Updated: {0}", undoSnap.chapterTitle),
                         message = p10Label(
                             hi,
                             "स्थिति: ${undoSnap.updatedChapter.status.labelHi}",
@@ -698,11 +695,7 @@ fun CurriculumTrackerScreen(
             }
         ) {
             Text(
-                text = p10Label(
-                    hi,
-                    "Class ${plan.className} • ${plan.subjectName} (${plan.session}) के सभी ${plan.chapters.size} अध्याय हट जाएँगे।",
-                    "All ${plan.chapters.size} chapters for Class ${plan.className} • ${plan.subjectName} (${plan.session}) will be removed."
-                ),
+                text = suiteUiFmt(hi, "Class {1} • {2} ({3}) के सभी {0} अध्याय हट जाएँगे।", "All {0} chapters for Class {1} • {2} ({3}) will be removed.", plan.chapters.size, plan.className, plan.subjectName, plan.session),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textSecondary
             )
@@ -744,11 +737,7 @@ fun CurriculumTeacherContent(
             item(key = "teacher_reminders_card") {
                 StatusMessageBox(
                     tone = if (reminders.overdueChapters.isNotEmpty()) StatusMessageTone.WARNING else StatusMessageTone.INFO,
-                    title = p10Label(
-                        isHindi,
-                        "इस सप्ताह: ${reminders.thisWeekChapters.size} • शेष/विलंबित: ${reminders.overdueChapters.size}",
-                        "This week: ${reminders.thisWeekChapters.size} • Overdue: ${reminders.overdueChapters.size}"
-                    ),
+                    title = suiteUiFmt(isHindi, "इस सप्ताह: {0} • शेष/विलंबित: {1}", "This week: {0} • Overdue: {1}", reminders.thisWeekChapters.size, reminders.overdueChapters.size),
                     message = p10Label(
                         isHindi,
                         "अध्याय पर टैप करके स्थिति (जारी / पूर्ण) अपडेट करें।",
@@ -796,11 +785,7 @@ fun CurriculumTeacherContent(
                                     color = colors.textPrimary
                                 )
                                 Text(
-                                    text = p10Label(
-                                        isHindi,
-                                        "पूर्ण: ${row.completedChapters}/${row.totalChapters} (${row.completedPercent}%) • अपेक्षित: ${row.expectedPercent}%",
-                                        "Done: ${row.completedChapters}/${row.totalChapters} (${row.completedPercent}%) • Expected: ${row.expectedPercent}%"
-                                    ),
+                                    text = suiteUiFmt(isHindi, "पूर्ण: {0}/{1} ({2}%) • अपेक्षित: {3}%", "Done: {0}/{1} ({2}%) • Expected: {3}%", row.completedChapters, row.totalChapters, row.completedPercent, row.expectedPercent),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )
@@ -847,11 +832,7 @@ fun CurriculumTeacherContent(
                                         )
                                         if (ch.plannedEndDate.isNotBlank()) {
                                             Text(
-                                                text = p10Label(
-                                                    isHindi,
-                                                    "लक्ष्य तिथि: ${ch.plannedEndDate}",
-                                                    "Planned end: ${ch.plannedEndDate}"
-                                                ),
+                                                text = suiteUiFmt(isHindi, "लक्ष्य तिथि: {0}", "Planned end: {0}", ch.plannedEndDate),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = colors.textSecondary
                                             )
@@ -945,11 +926,7 @@ fun CurriculumDashboardContent(
                                     color = colors.textPrimary
                                 )
                                 Text(
-                                    text = p10Label(
-                                        isHindi,
-                                        "औसत पूर्ण: ${summary.averageCompletedPercent}% • अपेक्षित: ${summary.averageExpectedPercent}%",
-                                        "Avg Completed: ${summary.averageCompletedPercent}% • Expected: ${summary.averageExpectedPercent}%"
-                                    ),
+                                    text = suiteUiFmt(isHindi, "औसत पूर्ण: {0}% • अपेक्षित: {1}%", "Avg Completed: {0}% • Expected: {1}%", summary.averageCompletedPercent, summary.averageExpectedPercent),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )
@@ -995,11 +972,7 @@ fun CurriculumDashboardContent(
                         }
 
                         Text(
-                            text = p10Label(
-                                isHindi,
-                                "थ्रेशोल्ड: ≥${thresholds.slightlyBehindPct}% थोड़ा पीछे • ≥${thresholds.behindPct}% पीछे",
-                                "Thresholds: ≥${thresholds.slightlyBehindPct}% slightly behind • ≥${thresholds.behindPct}% behind"
-                            ),
+                            text = suiteUiFmt(isHindi, "थ्रेशोल्ड: ≥{0}% थोड़ा पीछे • ≥{1}% पीछे", "Thresholds: ≥{0}% slightly behind • ≥{1}% behind", thresholds.slightlyBehindPct, thresholds.behindPct),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textSecondary
                         )
@@ -1105,11 +1078,7 @@ fun CurriculumDashboardContent(
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                                 AdaptiveTitleText(
-                                    text = p10Label(
-                                        isHindi,
-                                        "सबसे पीछे चल रहे शीर्ष ${summary.mostBehindTop10.size} विषय",
-                                        "Most Behind Subjects (Top ${summary.mostBehindTop10.size})"
-                                    ),
+                                    text = suiteUiFmt(isHindi, "सबसे पीछे चल रहे शीर्ष {0} विषय", "Most Behind Subjects (Top {0})", summary.mostBehindTop10.size),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = colors.negativeAmount
                                 )
@@ -1135,11 +1104,7 @@ fun CurriculumDashboardContent(
                                                 " • ${row.assignedTeacherNames.joinToString(", ")}"
                                             } else ""
                                             Text(
-                                                text = p10Label(
-                                                    isHindi,
-                                                    "${row.completedPercent}% पूर्ण (अपेक्षित ${row.expectedPercent}%, -${row.lagPercentPoints}%)$teacherInfo",
-                                                    "${row.completedPercent}% done (expected ${row.expectedPercent}%, -${row.lagPercentPoints}%)$teacherInfo"
-                                                ),
+                                                text = suiteUiFmt(isHindi, "{0}% पूर्ण (अपेक्षित {1}%, -{2}%){3}", "{0}% done (expected {1}%, -{2}%){3}", row.completedPercent, row.expectedPercent, row.lagPercentPoints, teacherInfo),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = colors.textSecondary
                                             )
@@ -1156,11 +1121,7 @@ fun CurriculumDashboardContent(
                 // All Class x Subject Progress List
                 item(key = "all_plans_title") {
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "सभी कक्षा व विषय (${summary.allItems.size})",
-                            "All Class × Subject Plans (${summary.allItems.size})"
-                        ),
+                        text = suiteUiFmt(isHindi, "सभी कक्षा व विषय ({0})", "All Class × Subject Plans ({0})", summary.allItems.size),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary

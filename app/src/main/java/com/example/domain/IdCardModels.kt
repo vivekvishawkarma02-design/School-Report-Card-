@@ -3,6 +3,7 @@ package com.example.domain
 import com.example.data.SchoolEntity
 import com.example.data.StudentEntity
 import java.util.Locale
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * TASK Q1-c: Student & Staff ID Card Models, CR80 Geometry, Duplex Page Ordering,
@@ -245,11 +246,7 @@ data class IdCardPrintSettings(
         val custom = IdCardPrivacyGuard.scrubSensitiveIdPatterns(validityTextOverride).trim()
         if (custom.isNotEmpty()) return custom
         val cleanSession = session.trim().ifBlank { "2026-27" }
-        return if (isHindi) {
-            "सत्र $cleanSession • Session $cleanSession"
-        } else {
-            "Session $cleanSession"
-        }
+        return suiteUiFmt(isHindi, "सत्र {0} • Session {0}", "Session {0}", cleanSession)
     }
 
     fun resolvedBackReturnLine(): String =

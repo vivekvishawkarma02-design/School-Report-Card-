@@ -68,6 +68,8 @@ import com.example.ui.theme.AppTheme
 import com.example.util.WhatsAppIntentLauncher
 import com.example.util.WhatsAppLaunchResult
 import java.io.File
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 data class WhatsAppShareRequest(
     val schoolDocId: String = "",
@@ -125,7 +127,7 @@ class WhatsAppShareController(
 
         if (request.attachmentFile == null && validPhone == null && !request.allowDirectShareWithoutPhone) {
             val reason = (phoneRes as? PhoneValidationResult.Invalid)?.reason
-                ?: if (isHindi) "मान्य 10 अंकों का भारतीय मोबाइल नंबर नहीं मिला।" else "Valid 10-digit Indian mobile number is required."
+                ?: suiteUiStr(isHindi, "मान्य 10 अंकों का भारतीय मोबाइल नंबर नहीं मिला।", "Valid 10-digit Indian mobile number is required.")
             feedback.showError(reason)
             return
         }
@@ -184,11 +186,11 @@ class WhatsAppShareController(
             text = sanitizedText,
             file = request.attachmentFile,
             mimeType = request.attachmentMimeType,
-            chooserTitle = if (isHindi) "अन्य ऐप से साझा करें" else "Share via other apps"
+            chooserTitle = suiteUiStr(isHindi, "अन्य ऐप से साझा करें", "Share via other apps")
         )
         if (!ok) {
             feedback.showError(
-                if (isHindi) "साझा करने के लिए कोई ऐप उपलब्ध नहीं है।" else "No app available to share this content."
+                suiteUiStr(isHindi, "साझा करने के लिए कोई ऐप उपलब्ध नहीं है।", "No app available to share this content.")
             )
         }
     }
@@ -196,7 +198,7 @@ class WhatsAppShareController(
     internal fun copyFromPreview(editedText: String) {
         val sanitizedText = WhatsAppPrivacySanitizer.sanitizeOutgoingText(editedText).trim()
         WhatsAppIntentLauncher.copyToClipboard(context, "WhatsApp Message", sanitizedText)
-        feedback.showSuccess(if (isHindi) "संदेश क्लिपबोर्ड पर कॉपी हो गया" else "Message copied to clipboard")
+        feedback.showSuccess(suiteUiStr(isHindi, "संदेश क्लिपबोर्ड पर कॉपी हो गया", "Message copied to clipboard"))
     }
 
     internal fun duplicateWarningFor(request: WhatsAppShareRequest): DuplicateSendWarning? {
@@ -222,7 +224,7 @@ class WhatsAppShareController(
     internal fun copyFromNotInstalled() {
         val payload = notInstalledPayload ?: return
         WhatsAppIntentLauncher.copyToClipboard(context, "WhatsApp Message", payload.text)
-        feedback.showSuccess(if (isHindi) "संदेश कॉपी हो गया" else "Message copied to clipboard")
+        feedback.showSuccess(suiteUiStr(isHindi, "संदेश कॉपी हो गया", "Message copied to clipboard"))
         notInstalledPayload = null
     }
 
@@ -234,11 +236,11 @@ class WhatsAppShareController(
             text = payload.text,
             file = payload.file,
             mimeType = payload.mimeType,
-            chooserTitle = if (isHindi) "अन्य ऐप से भेजें" else "Share via other apps"
+            chooserTitle = suiteUiStr(isHindi, "अन्य ऐप से भेजें", "Share via other apps")
         )
         if (!ok) {
             feedback.showError(
-                if (isHindi) "कोई साझा करने वाला ऐप नहीं मिला।" else "No sharing app found on this device."
+                suiteUiStr(isHindi, "कोई साझा करने वाला ऐप नहीं मिला।", "No sharing app found on this device.")
             )
         }
     }
@@ -312,13 +314,13 @@ fun WhatsAppShareHost(
 
         GlassDialog(
             onDismissRequest = { controller.previewRequest = null },
-            title = if (isHindi) "व्हाट्सएप संदेश पूर्वावलोकन" else "WhatsApp Share Preview",
+            title = suiteUiStr(isHindi, "व्हाट्सएप संदेश पूर्वावलोकन", "WhatsApp Share Preview"),
             subtitle = if (isHindi) previewReq.messageType.labelHi else previewReq.messageType.labelEn,
             icon = Icons.AutoMirrored.Filled.Send,
-            confirmLabel = if (isHindi) "व्हाट्सएप खोलें" else "Open WhatsApp",
+            confirmLabel = suiteUiStr(isHindi, "व्हाट्सएप खोलें", "Open WhatsApp"),
             confirmEnabled = canOpenWhatsApp && (messageDraft.isNotBlank() || previewReq.attachmentFile != null),
             confirmTestTag = "whatsapp_preview_send_button",
-            dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+            dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
             onConfirm = { controller.launchFromPreview(previewReq, messageDraft) },
             onDismiss = { controller.previewRequest = null }
         ) {
@@ -345,11 +347,7 @@ fun WhatsAppShareHost(
                         shape = RoundedCornerShape(radii.sm)
                     ) {
                         Text(
-                            text = if (isHindi) {
-                                "नंबर: ${phoneCheck.e164WithPlus}"
-                            } else {
-                                "Recipient: ${phoneCheck.e164WithPlus}"
-                            },
+                            text = suiteUiFmt(isHindi, "नंबर: {0}", "Recipient: {0}", phoneCheck.e164WithPlus),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.positiveAmount,
@@ -369,7 +367,7 @@ fun WhatsAppShareHost(
                         ) {
                             Text(
                                 text = if (previewReq.allowDirectShareWithoutPhone) {
-                                    if (isHindi) "सीधा साझा मोड — व्हाट्सएप में संपर्क चुनें" else "Direct share mode — choose chat inside WhatsApp"
+                                    suiteUiStr(isHindi, "सीधा साझा मोड — व्हाट्सएप में संपर्क चुनें", "Direct share mode — choose chat inside WhatsApp")
                                 } else {
                                     phoneCheck.reason
                                 },
@@ -418,11 +416,7 @@ fun WhatsAppShareHost(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = if (isHindi) {
-                            "सुरक्षा चेतावनी: आधार/पैन जैसी पहचान संख्या भेजते समय स्वतः हटा दी जाएगी।"
-                        } else {
-                            "Privacy guard: Aadhaar/PAN/document IDs will be redacted automatically before sending."
-                        },
+                        text = suiteUiStr(isHindi, "सुरक्षा चेतावनी: आधार/पैन जैसी पहचान संख्या भेजते समय स्वतः हटा दी जाएगी।", "Privacy guard: Aadhaar/PAN/document IDs will be redacted automatically before sending."),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.negativeAmount,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -463,7 +457,7 @@ fun WhatsAppShareHost(
             GlassTextField(
                 value = messageDraft,
                 onValueChange = { messageDraft = it },
-                label = if (isHindi) "संदेश (संपादित करें)" else "Message (edit before sending)",
+                label = suiteUiStr(isHindi, "संदेश (संपादित करें)", "Message (edit before sending)"),
                 singleLine = false,
                 maxLines = 6,
                 modifier = Modifier
@@ -476,7 +470,7 @@ fun WhatsAppShareHost(
                 verticalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
                 GlassButton(
-                    text = if (isHindi) "कॉपी करें" else "Copy Text",
+                    text = suiteUiStr(isHindi, "कॉपी करें", "Copy Text"),
                     onClick = { controller.copyFromPreview(messageDraft) },
                     variant = GlassButtonVariant.Secondary,
                     leadingIcon = Icons.Default.ContentCopy,
@@ -485,7 +479,7 @@ fun WhatsAppShareHost(
                         .testTag("whatsapp_preview_copy_button")
                 )
                 GlassButton(
-                    text = if (isHindi) "अन्य ऐप से भेजें" else "Other Apps",
+                    text = suiteUiStr(isHindi, "अन्य ऐप से भेजें", "Other Apps"),
                     onClick = { controller.shareViaOtherAppsFromPreview(previewReq, messageDraft) },
                     variant = GlassButtonVariant.Secondary,
                     leadingIcon = Icons.Default.Share,
@@ -501,21 +495,17 @@ fun WhatsAppShareHost(
     if (notInstalled != null) {
         GlassDialog(
             onDismissRequest = { controller.notInstalledPayload = null },
-            title = if (isHindi) "व्हाट्सएप इंस्टॉल नहीं है" else "WhatsApp not installed",
-            subtitle = if (isHindi) {
-                "इस डिवाइस पर WhatsApp या WhatsApp Business नहीं मिला।"
-            } else {
-                "Neither WhatsApp nor WhatsApp Business was found on this device."
-            },
+            title = suiteUiStr(isHindi, "व्हाट्सएप इंस्टॉल नहीं है", "WhatsApp not installed"),
+            subtitle = suiteUiStr(isHindi, "इस डिवाइस पर WhatsApp या WhatsApp Business नहीं मिला।", "Neither WhatsApp nor WhatsApp Business was found on this device."),
             icon = Icons.Default.Warning,
-            confirmLabel = if (isHindi) "अन्य ऐप से साझा करें" else "Share via other apps",
+            confirmLabel = suiteUiStr(isHindi, "अन्य ऐप से साझा करें", "Share via other apps"),
             confirmTestTag = "whatsapp_not_installed_share_other_btn",
-            dismissLabel = if (isHindi) "बंद करें" else "Close",
+            dismissLabel = suiteUiStr(isHindi, "बंद करें", "Close"),
             onConfirm = { controller.shareOtherFromNotInstalled() },
             onDismiss = { controller.notInstalledPayload = null }
         ) {
             GlassButton(
-                text = if (isHindi) "संदेश कॉपी करें" else "Copy text",
+                text = suiteUiStr(isHindi, "संदेश कॉपी करें", "Copy text"),
                 onClick = { controller.copyFromNotInstalled() },
                 variant = GlassButtonVariant.Secondary,
                 leadingIcon = Icons.Default.ContentCopy,
@@ -537,11 +527,11 @@ fun WhatsAppShareHost(
         }
         GlassDialog(
             onDismissRequest = { controller.dismissSentConfirm() },
-            title = if (isHindi) "क्या संदेश भेजा गया?" else "Sent?",
+            title = suiteUiStr(isHindi, "क्या संदेश भेजा गया?", "Sent?"),
             icon = Icons.Default.CheckCircle,
-            confirmLabel = if (isHindi) "हाँ, भेजा दर्ज करें" else "Yes, Mark Sent",
+            confirmLabel = suiteUiStr(isHindi, "हाँ, भेजा दर्ज करें", "Yes, Mark Sent"),
             confirmTestTag = req.sentConfirmTestTag,
-            dismissLabel = if (isHindi) "अभी नहीं" else "Not Yet",
+            dismissLabel = suiteUiStr(isHindi, "अभी नहीं", "Not Yet"),
             onConfirm = { controller.confirmSent() },
             onDismiss = { controller.dismissSentConfirm() }
         ) {
@@ -580,10 +570,10 @@ fun WhatsAppBulkQueueDialog(
     if (fallbackText != null) {
         GlassDialog(
             onDismissRequest = { showNotInstalledFallback = null },
-            title = if (isHindi) "व्हाट्सएप इंस्टॉल नहीं है" else "WhatsApp not installed",
-            confirmLabel = if (isHindi) "अन्य ऐप से भेजें" else "Share via other apps",
+            title = suiteUiStr(isHindi, "व्हाट्सएप इंस्टॉल नहीं है", "WhatsApp not installed"),
+            confirmLabel = suiteUiStr(isHindi, "अन्य ऐप से भेजें", "Share via other apps"),
             confirmTestTag = "whatsapp_queue_not_installed_share_btn",
-            dismissLabel = if (isHindi) "बंद करें" else "Close",
+            dismissLabel = suiteUiStr(isHindi, "बंद करें", "Close"),
             onConfirm = {
                 WhatsAppIntentLauncher.shareViaOtherApps(context, fallbackText)
                 showNotInstalledFallback = null
@@ -591,10 +581,10 @@ fun WhatsAppBulkQueueDialog(
             onDismiss = { showNotInstalledFallback = null }
         ) {
             GlassButton(
-                text = if (isHindi) "संदेश कॉपी करें" else "Copy text",
+                text = suiteUiStr(isHindi, "संदेश कॉपी करें", "Copy text"),
                 onClick = {
                     WhatsAppIntentLauncher.copyToClipboard(context, "WhatsApp Queue", fallbackText)
-                    feedback.showSuccess(if (isHindi) "संदेश कॉपी हो गया" else "Message copied")
+                    feedback.showSuccess(suiteUiStr(isHindi, "संदेश कॉपी हो गया", "Message copied"))
                     showNotInstalledFallback = null
                 },
                 variant = GlassButtonVariant.Secondary,
@@ -611,17 +601,13 @@ fun WhatsAppBulkQueueDialog(
             onDismissRequest = onDismiss,
             title = if (isHindi) "${queueState.titleHi} — पूर्ण" else "${queueState.titleEn} — Complete",
             icon = Icons.Default.CheckCircle,
-            confirmLabel = if (isHindi) "पूर्ण" else "Done",
+            confirmLabel = suiteUiStr(isHindi, "पूर्ण", "Done"),
             confirmTestTag = "whatsapp_queue_done_btn",
             dismissLabel = null,
             onConfirm = onDismiss
         ) {
             Text(
-                text = if (isHindi) {
-                    "कुल: ${queueState.totalCount} • भेजे गए: ${queueState.sentIds.size} • छोड़े गए: ${queueState.skippedIds.size}"
-                } else {
-                    "Total: ${queueState.totalCount} • Sent: ${queueState.sentIds.size} • Skipped: ${queueState.skippedIds.size}"
-                },
+                text = suiteUiFmt(isHindi, "कुल: {0} • भेजे गए: {1} • छोड़े गए: {2}", "Total: {0} • Sent: {1} • Skipped: {2}", queueState.totalCount, queueState.sentIds.size, queueState.skippedIds.size),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -648,12 +634,12 @@ fun WhatsAppBulkQueueDialog(
             onDismissRequest = {
                 onUpdateState(WhatsAppBulkQueueEngine.cancelSentPromptStayOnCurrent(queueState))
             },
-            title = if (isHindi) "क्या संदेश भेजा गया?" else "Sent?",
+            title = suiteUiStr(isHindi, "क्या संदेश भेजा गया?", "Sent?"),
             subtitle = queueState.progressLabel(isHindi),
             icon = Icons.Default.CheckCircle,
-            confirmLabel = if (isHindi) "हाँ, भेजा (अगला)" else "Yes, Mark Sent & Next",
+            confirmLabel = suiteUiStr(isHindi, "हाँ, भेजा (अगला)", "Yes, Mark Sent & Next"),
             confirmTestTag = "whatsapp_queue_confirm_sent_btn",
-            dismissLabel = if (isHindi) "अभी नहीं" else "Not Yet",
+            dismissLabel = suiteUiStr(isHindi, "अभी नहीं", "Not Yet"),
             onConfirm = {
                 onMarkItemSent(currentItem, editedMessage)
                 onUpdateState(WhatsAppBulkQueueEngine.markCurrentSentAndAdvance(queueState))
@@ -663,11 +649,7 @@ fun WhatsAppBulkQueueDialog(
             }
         ) {
             Text(
-                text = if (isHindi) {
-                    "${currentItem.studentName} (${currentItem.guardianName}) को भेजा गया दर्ज कर अगले पर जाएं?"
-                } else {
-                    "Mark sent for ${currentItem.studentName} (${currentItem.guardianName}) and move to next?"
-                },
+                text = suiteUiFmt(isHindi, "{0} ({1}) को भेजा गया दर्ज कर अगले पर जाएं?", "Mark sent for {0} ({1}) and move to next?", currentItem.studentName, currentItem.guardianName),
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -679,10 +661,10 @@ fun WhatsAppBulkQueueDialog(
         title = if (isHindi) queueState.titleHi else queueState.titleEn,
         subtitle = queueState.progressLabel(isHindi),
         icon = Icons.AutoMirrored.Filled.Send,
-        confirmLabel = if (isHindi) "WhatsApp पर भेजें" else "Send",
+        confirmLabel = suiteUiStr(isHindi, "WhatsApp पर भेजें", "Send"),
         confirmEnabled = validPhone != null && editedMessage.isNotBlank(),
         confirmTestTag = "whatsapp_queue_send_btn",
-        dismissLabel = if (isHindi) "रोकें" else "Pause",
+        dismissLabel = suiteUiStr(isHindi, "रोकें", "Pause"),
         onConfirm = {
             val phone = validPhone ?: return@GlassDialog
             when (WhatsAppIntentLauncher.openWhatsAppChat(context, phone.waMeDigits, editedMessage)) {
@@ -705,11 +687,7 @@ fun WhatsAppBulkQueueDialog(
                 .testTag("whatsapp_queue_progress")
         )
         Text(
-            text = if (isHindi) {
-                "भेजे गए: ${queueState.sentIds.size} • छोड़े गए: ${queueState.skippedIds.size} • शेष: ${queueState.remainingCount}"
-            } else {
-                "Sent: ${queueState.sentIds.size} • Skipped: ${queueState.skippedIds.size} • Remaining: ${queueState.remainingCount}"
-            },
+            text = suiteUiFmt(isHindi, "भेजे गए: {0} • छोड़े गए: {1} • शेष: {2}", "Sent: {0} • Skipped: {1} • Remaining: {2}", queueState.sentIds.size, queueState.skippedIds.size, queueState.remainingCount),
             style = MaterialTheme.typography.labelSmall,
             color = colors.textSecondary
         )
@@ -758,7 +736,7 @@ fun WhatsAppBulkQueueDialog(
         GlassTextField(
             value = editedMessage,
             onValueChange = { editedMessage = it },
-            label = if (isHindi) "संदेश" else "Message",
+            label = suiteUiStr(isHindi, "संदेश", "Message"),
             singleLine = false,
             maxLines = 5,
             modifier = Modifier.fillMaxWidth()
@@ -769,7 +747,7 @@ fun WhatsAppBulkQueueDialog(
             verticalArrangement = Arrangement.spacedBy(spacing.xs)
         ) {
             GlassButton(
-                text = if (isHindi) "भेजा?" else "Mark Sent?",
+                text = suiteUiStr(isHindi, "भेजा?", "Mark Sent?"),
                 onClick = { onUpdateState(WhatsAppBulkQueueEngine.markLaunched(queueState)) },
                 variant = GlassButtonVariant.Secondary,
                 leadingIcon = Icons.Default.CheckCircle,
@@ -778,7 +756,7 @@ fun WhatsAppBulkQueueDialog(
                     .testTag("whatsapp_queue_mark_sent_btn")
             )
             GlassButton(
-                text = if (isHindi) "छोड़ें" else "Skip",
+                text = suiteUiStr(isHindi, "छोड़ें", "Skip"),
                 onClick = { onUpdateState(WhatsAppBulkQueueEngine.skipCurrentAndAdvance(queueState)) },
                 variant = GlassButtonVariant.Secondary,
                 leadingIcon = Icons.Default.SkipNext,
@@ -787,7 +765,7 @@ fun WhatsAppBulkQueueDialog(
                     .testTag("whatsapp_queue_skip_btn")
             )
             GlassButton(
-                text = if (isHindi) "अगला" else "Next",
+                text = suiteUiStr(isHindi, "अगला", "Next"),
                 onClick = { onUpdateState(WhatsAppBulkQueueEngine.advanceNextWithoutMarking(queueState)) },
                 variant = GlassButtonVariant.Secondary,
                 leadingIcon = Icons.Default.SkipNext,
@@ -796,7 +774,7 @@ fun WhatsAppBulkQueueDialog(
                     .testTag("whatsapp_queue_next_btn")
             )
             GlassButton(
-                text = if (isHindi) "रोकें" else "Pause",
+                text = suiteUiStr(isHindi, "रोकें", "Pause"),
                 onClick = { onUpdateState(WhatsAppBulkQueueEngine.pauseQueue(queueState)) },
                 variant = GlassButtonVariant.Text,
                 leadingIcon = Icons.Default.Pause,
@@ -842,20 +820,20 @@ fun SchoolWhatsAppTemplatesDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (isHindi) "व्हाट्सएप संदेश टेम्पलेट (10)" else "School WhatsApp Templates (10)",
+        title = suiteUiStr(isHindi, "व्हाट्सएप संदेश टेम्पलेट (10)", "School WhatsApp Templates (10)"),
         subtitle = if (!isOwner) {
-            if (isHindi) "केवल स्कूल स्वामी संपादित कर सकते हैं" else "Owner-only editing (View only)"
+            suiteUiStr(isHindi, "केवल स्कूल स्वामी संपादित कर सकते हैं", "Owner-only editing (View only)")
         } else {
-            if (isHindi) "सभी 10 स्कूल मॉड्यूल संदेश टेम्पलेट बदलें" else "Customize bilingual templates across all school modules"
+            suiteUiStr(isHindi, "सभी 10 स्कूल मॉड्यूल संदेश टेम्पलेट बदलें", "Customize bilingual templates across all school modules")
         },
         confirmLabel = if (isOwner) {
-            if (isHindi) "टेम्पलेट सहेजें" else "Save Templates"
+            suiteUiStr(isHindi, "टेम्पलेट सहेजें", "Save Templates")
         } else {
-            if (isHindi) "बंद करें" else "Close"
+            suiteUiStr(isHindi, "बंद करें", "Close")
         },
         confirmEnabled = true,
         confirmTestTag = "owner_templates_save_button",
-        dismissLabel = if (isOwner) (if (isHindi) "रद्द करें" else "Cancel") else null,
+        dismissLabel = if (isOwner) (suiteUiStr(isHindi, "रद्द करें", "Cancel")) else null,
         onConfirm = {
             if (!isOwner) {
                 onDismiss()
@@ -886,11 +864,7 @@ fun SchoolWhatsAppTemplatesDialog(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = if (isHindi) {
-                        "टेम्पलेट केवल स्कूल स्वामी ही संपादित कर सकते हैं।"
-                    } else {
-                        "Only the School Owner can edit school WhatsApp templates."
-                    },
+                    text = suiteUiStr(isHindi, "टेम्पलेट केवल स्कूल स्वामी ही संपादित कर सकते हैं।", "Only the School Owner can edit school WhatsApp templates."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.padding(10.dp)
@@ -956,7 +930,7 @@ fun SchoolWhatsAppTemplatesDialog(
             }
             Spacer(modifier = Modifier.size(2.dp))
             GlassButton(
-                text = if (isHindi) "डिफ़ॉल्ट हिंदी/अंग्रेज़ी पुनर्स्थापित करें" else "Reset Selected to Default",
+                text = suiteUiStr(isHindi, "डिफ़ॉल्ट हिंदी/अंग्रेज़ी पुनर्स्थापित करें", "Reset Selected to Default"),
                 onClick = {
                     val def = selectedType.defaultTemplate(isHindi)
                     draftMap = draftMap + (selectedType to def)

@@ -24,6 +24,8 @@ import com.example.util.friendlyFirestoreErrorMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 // -------------------------------------------------------------------------
 // PHASE 2: MEMBERS, JOIN REQUESTS, INVITE CODES, TEACHER PROFILE & ORG LIFECYCLE
@@ -766,7 +768,7 @@ fun SchoolViewModel.deleteOrganisation(typedCode: String, onDeleted: () -> Unit)
     val isHindi = state.phase10HindiLabels
     val org = state.activeOrg
     if (org == null) {
-        val msg = if (isHindi) "सक्रिय संस्थान नहीं मिला।" else "Active organisation not found."
+        val msg = suiteUiStr(isHindi, "सक्रिय संस्थान नहीं मिला।", "Active organisation not found.")
         _deleteOrgState.value = DeleteOrgUiState(errorMessage = msg)
         emitMessage(msg)
         return
@@ -803,15 +805,14 @@ fun SchoolViewModel.deleteOrganisation(typedCode: String, onDeleted: () -> Unit)
             .onSuccess {
                 _deleteOrgState.value = DeleteOrgUiState()
                 emitMessage(
-                    if (isHindi) "संस्थान '${org.name}' हमेशा के लिए डिलीट हो गया।"
-                    else "Deleted organisation '${org.name}'"
+                    suiteUiFmt(isHindi, "संस्थान '{0}' हमेशा के लिए डिलीट हो गया।", "Deleted organisation '{0}'", org.name)
                 )
                 onDeleted()
             }
             .onFailure { err ->
                 val details = buildSyncErrorDetails(
                     exception = err,
-                    fallback = if (isHindi) "संस्थान डिलीट नहीं हो सका।" else "Could not delete organisation.",
+                    fallback = suiteUiStr(isHindi, "संस्थान डिलीट नहीं हो सका।", "Could not delete organisation."),
                     isHindi = isHindi
                 )
                 _deleteOrgState.value = DeleteOrgUiState(
@@ -822,7 +823,7 @@ fun SchoolViewModel.deleteOrganisation(typedCode: String, onDeleted: () -> Unit)
                 emitMessage(
                     friendlyFirestoreErrorMessage(
                         err,
-                        if (isHindi) "संस्थान डिलीट नहीं हो सका।" else "Could not delete organisation.",
+                        suiteUiStr(isHindi, "संस्थान डिलीट नहीं हो सका।", "Could not delete organisation."),
                         isHindi = isHindi
                     )
                 )
@@ -899,7 +900,7 @@ fun SchoolViewModel.createOrgAliasCode(
     val isHindi = state.phase10HindiLabels
     val org = state.activeOrg
     if (org == null) {
-        val err = IllegalStateException(if (isHindi) "सक्रिय संस्थान नहीं मिला।" else "Active organisation not found.")
+        val err = IllegalStateException(suiteUiStr(isHindi, "सक्रिय संस्थान नहीं मिला।", "Active organisation not found."))
         onDone(Result.failure(err))
         return
     }
@@ -907,14 +908,12 @@ fun SchoolViewModel.createOrgAliasCode(
         val result = orgRepo.createOrgAliasCode(org)
         result.onSuccess { displayAlias ->
             emitMessage(
-                if (isHindi) "नया छोटा स्कूल कोड तैयार: $displayAlias"
-                else "Short school code created: $displayAlias"
+                suiteUiFmt(isHindi, "नया छोटा स्कूल कोड तैयार: {0}", "Short school code created: {0}", displayAlias)
             )
         }.onFailure { err ->
             val msg = friendlyFirestoreErrorMessage(
                 err,
-                if (isHindi) "छोटा स्कूल कोड नहीं बन सका। कृपया पुनः प्रयास करें।"
-                else "Could not create a short school code. Please try again."
+                suiteUiStr(isHindi, "छोटा स्कूल कोड नहीं बन सका। कृपया पुनः प्रयास करें।", "Could not create a short school code. Please try again.")
             )
             emitMessage(msg)
         }

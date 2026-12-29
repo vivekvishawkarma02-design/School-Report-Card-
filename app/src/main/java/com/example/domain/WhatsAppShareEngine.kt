@@ -3,6 +3,8 @@ package com.example.domain
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Canonical unified WhatsApp share engine for Task Q1-a:
@@ -356,8 +358,8 @@ object WhatsAppTemplateRenderer {
         values: WhatsAppTemplateValues,
         isHindi: Boolean = false
     ): String {
-        val resolvedStudent = values.student.trim().ifBlank { if (isHindi) "छात्र" else "Student" }
-        val resolvedGuardian = values.guardian.trim().ifBlank { if (isHindi) "अभिभावक" else "Guardian" }
+        val resolvedStudent = values.student.trim().ifBlank { suiteUiStr(isHindi, "छात्र", "Student") }
+        val resolvedGuardian = values.guardian.trim().ifBlank { suiteUiStr(isHindi, "अभिभावक", "Guardian") }
         val resolvedClass = values.classSection.trim().ifBlank { "—" }
         val resolvedSchool = values.school.trim().ifBlank { "School" }
         val resolvedDate = values.date.trim().ifBlank { LeaveSubDateUtils.todayIso() }
@@ -377,7 +379,7 @@ object WhatsAppTemplateRenderer {
             .replace("{roll}", values.rollNo.trim(), ignoreCase = true)
             .replace("{amount}", values.amount.trim().ifBlank { "0" }, ignoreCase = true)
             .replace("{date}", resolvedDate, ignoreCase = true)
-            .replace("{months}", values.months.trim().ifBlank { if (isHindi) "वर्तमान सत्र" else "Current Session" }, ignoreCase = true)
+            .replace("{months}", values.months.trim().ifBlank { suiteUiStr(isHindi, "वर्तमान सत्र", "Current Session") }, ignoreCase = true)
             .replace("{school}", resolvedSchool, ignoreCase = true)
             .replace("{schoolName}", resolvedSchool, ignoreCase = true)
             .replace("{exam}", values.exam.trim(), ignoreCase = true)
@@ -500,7 +502,7 @@ data class WhatsAppBulkQueueState(
     fun progressLabel(isHindi: Boolean): String {
         if (items.isEmpty()) return "0 / 0"
         val displayIdx = (currentIndex + 1).coerceAtMost(items.size)
-        return if (isHindi) "$displayIdx / ${items.size} ($displayIdx में से)" else "$displayIdx of ${items.size}"
+        return suiteUiFmt(isHindi, "{0} / {1} ({0} में से)", "{0} of {1}", displayIdx, items.size)
     }
 }
 

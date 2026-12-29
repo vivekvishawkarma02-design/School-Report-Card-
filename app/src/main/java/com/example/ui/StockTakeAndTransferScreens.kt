@@ -38,6 +38,7 @@ import com.example.ui.designsystem.StatusChip
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 fun StockTakeDialog(
@@ -100,7 +101,7 @@ fun StockTakeDialog(
     GlassDialog(
         onDismissRequest = onDismiss,
         title = p10Label(isHindi, "भौतिक स्टॉक मिलान", "Physical Stock-Take"),
-        confirmLabel = p10Label(isHindi, "अंतर सहेजें ($changedCount)", "Post Variances ($changedCount)"),
+        confirmLabel = suiteUiFmt(isHindi, "अंतर सहेजें ({0})", "Post Variances ({0})", changedCount),
         confirmEnabled = changedCount > 0,
         onConfirm = { onSubmit(draftRows, reason) },
         dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
@@ -162,7 +163,7 @@ fun StockTakeDialog(
                                 color = AppTheme.colors.textPrimary
                             )
                             Text(
-                                text = p10Label(isHindi, "सिस्टम: ${row.systemQty}", "System: ${row.systemQty}"),
+                                text = suiteUiFmt(isHindi, "सिस्टम: {0}", "System: {0}", row.systemQty),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = AppTheme.colors.textSecondary
                             )

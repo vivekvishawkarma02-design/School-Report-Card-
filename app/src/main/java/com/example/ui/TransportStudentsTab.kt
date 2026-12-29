@@ -74,6 +74,7 @@ import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 private enum class TransportStudentsFilterMode(val labelEn: String, val labelHi: String) {
     ALL_TRANSPORT("On Transport", "ट्रांसपोर्ट छात्र"),
@@ -258,7 +259,7 @@ internal fun TransportStudentsTab(
                                 onClick = { routeFilterId = null }
                             )
                             GlassChip(
-                                label = p10Label(isHindi, "बिना रूट (${schoolSummary.unassignedTransportStudents.size})", "No Route (${schoolSummary.unassignedTransportStudents.size})"),
+                                label = suiteUiFmt(isHindi, "बिना रूट ({0})", "No Route ({0})", schoolSummary.unassignedTransportStudents.size),
                                 selected = routeFilterId == "__NO_ROUTE__",
                                 onClick = { routeFilterId = if (routeFilterId == "__NO_ROUTE__") null else "__NO_ROUTE__" }
                             )
@@ -323,11 +324,7 @@ internal fun TransportStudentsTab(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = p10Label(
-                                    isHindi,
-                                    "सूची में छात्र: ${filteredList.size} • चयनित: ${selectedStudents.size}",
-                                    "Showing ${filteredList.size} student(s) • Selected: ${selectedStudents.size}"
-                                ),
+                                text = suiteUiFmt(isHindi, "सूची में छात्र: {0} • चयनित: {1}", "Showing {0} student(s) • Selected: {1}", filteredList.size, selectedStudents.size),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.textPrimary,
@@ -340,7 +337,7 @@ internal fun TransportStudentsTab(
                                 verticalArrangement = Arrangement.spacedBy(spacing.xs)
                             ) {
                                 GlassButton(
-                                    text = p10Label(isHindi, "सभी चुनें (${filteredList.size})", "Select All (${filteredList.size})"),
+                                    text = suiteUiFmt(isHindi, "सभी चुनें ({0})", "Select All ({0})", filteredList.size),
                                     onClick = {
                                         val allFilteredIds = filteredList.map { it.first.id }
                                         selectedIds.clear()
@@ -547,7 +544,7 @@ internal fun TransportStudentsTab(
                                     )
                                     if (student.transportFeeOverridden && display.route != null) {
                                         GlassButton(
-                                            text = p10Label(isHindi, "रूट दर ${formatIndianRupees(display.computedRouteOrStopFeeRs)} रीसेट", "Reset to ${formatIndianRupees(display.computedRouteOrStopFeeRs)}"),
+                                            text = suiteUiFmt(isHindi, "रूट दर {0} रीसेट", "Reset to {0}", formatIndianRupees(display.computedRouteOrStopFeeRs)),
                                             onClick = { viewModel.resetStudentTransportFeeToRoute(student) },
                                             variant = GlassButtonVariant.Secondary,
                                             leadingIcon = Icons.Default.RestartAlt,
@@ -580,7 +577,7 @@ internal fun TransportStudentsTab(
                     verticalArrangement = Arrangement.spacedBy(spacing.xs)
                 ) {
                     GlassButton(
-                        text = p10Label(isHindi, "रूट/स्टॉप बदलें (${selectedStudents.size})", "Assign / Move (${selectedStudents.size})"),
+                        text = suiteUiFmt(isHindi, "रूट/स्टॉप बदलें ({0})", "Assign / Move ({0})", selectedStudents.size),
                         onClick = {
                             bulkAssignTargetRouteDefault = allRoutesForSchool.firstOrNull { it.active }
                             showBulkAssignDialog = true
@@ -676,7 +673,7 @@ internal fun TransportStudentsTab(
     if (showBulkRemoveConfirm && selectedStudents.isNotEmpty()) {
         GlassDialog(
             onDismissRequest = { showBulkRemoveConfirm = false },
-            title = p10Label(isHindi, "चयनित छात्रों से ट्रांसपोर्ट हटाएँ?", "Remove Transport (${selectedStudents.size})?"),
+            title = suiteUiFmt(isHindi, "चयनित छात्रों से ट्रांसपोर्ट हटाएँ?", "Remove Transport ({0})?", selectedStudents.size),
             confirmLabel = p10Label(isHindi, "हटाएँ", "Remove"),
             onConfirm = {
                 viewModel.bulkRemoveStudentsFromTransport(selectedStudents) { ok, _ ->
@@ -690,11 +687,7 @@ internal fun TransportStudentsTab(
             isDestructiveConfirm = true
         ) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "चयनित ${selectedStudents.size} छात्रों का ट्रांसपोर्ट बंद हो जाएगा। पहले कट चुकी रसीदें सुरक्षित रहेंगी।",
-                    "Disable transport for ${selectedStudents.size} selected student(s)? Existing paid receipts remain intact."
-                ),
+                text = suiteUiFmt(isHindi, "चयनित {0} छात्रों का ट्रांसपोर्ट बंद हो जाएगा। पहले कट चुकी रसीदें सुरक्षित रहेंगी।", "Disable transport for {0} selected student(s)? Existing paid receipts remain intact.", selectedStudents.size),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textPrimary
             )
@@ -775,8 +768,8 @@ internal fun BulkAssignMoveDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "रूट / स्टॉप असाइन (${students.size} छात्र)", "Assign / Move (${students.size})"),
-        confirmLabel = p10Label(isHindi, "असाइन करें (${students.size})", "Assign (${students.size})"),
+        title = suiteUiFmt(isHindi, "रूट / स्टॉप असाइन ({0} छात्र)", "Assign / Move ({0})", students.size),
+        confirmLabel = suiteUiFmt(isHindi, "असाइन करें ({0})", "Assign ({0})", students.size),
         onConfirm = {
             if (pickedRoute != null && (!exceedsCapacity || confirmOverCapacity)) {
                 onConfirm(pickedRoute, pickedStop, tripType, startMonth, endMonth, keepCustomOverrides) { errMsg = it }
@@ -899,11 +892,7 @@ internal fun BulkAssignMoveDialog(
                         Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.WarningAmber, contentDescription = null, tint = colors.negativeAmount, modifier = Modifier.size(18.dp))
                             Text(
-                                text = p10Label(
-                                    isHindi,
-                                    "चेतावनी: '${pickedRoute.routeName}' की सीट क्षमता (${pickedRoute.seatCapacity}) भर जाएगी / अधिक होगी।",
-                                    "Warning: Assigning to '${pickedRoute.routeName}' exceeds seat capacity (${pickedRoute.seatCapacity})."
-                                ),
+                                text = suiteUiFmt(isHindi, "चेतावनी: '{0}' की सीट क्षमता ({1}) भर जाएगी / अधिक होगी।", "Warning: Assigning to '{0}' exceeds seat capacity ({1}).", pickedRoute.routeName, pickedRoute.seatCapacity),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.negativeAmount,
                                 fontWeight = FontWeight.Bold
@@ -945,7 +934,7 @@ internal fun OverrideTransportFeeDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "कस्टम शुल्क: ${student.name}", "Override Fee: ${student.name}"),
+        title = suiteUiFmt(isHindi, "कस्टम शुल्क: {0}", "Override Fee: {0}", student.name),
         confirmLabel = p10Label(isHindi, "सेव करें", "Save Override"),
         onConfirm = {
             val amt = amountText.toIntOrNull()
@@ -960,11 +949,7 @@ internal fun OverrideTransportFeeDialog(
         dismissLabel = p10Label(isHindi, "रद्द", "Cancel")
     ) {
         Text(
-            p10Label(
-                isHindi,
-                "रूट / स्टॉप की सामान्य दर: ${formatIndianRupees(display.computedRouteOrStopFeeRs)}/माह",
-                "Computed route/stop rate: ${formatIndianRupees(display.computedRouteOrStopFeeRs)}/mo"
-            ),
+            suiteUiFmt(isHindi, "रूट / स्टॉप की सामान्य दर: {0}/माह", "Computed route/stop rate: {0}/mo", formatIndianRupees(display.computedRouteOrStopFeeRs)),
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary
         )
@@ -1001,7 +986,7 @@ internal fun BulkTripTypeDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "यात्रा प्रकार बदलें ($count छात्र)", "Set Trip Type ($count)"),
+        title = suiteUiFmt(isHindi, "यात्रा प्रकार बदलें ({0} छात्र)", "Set Trip Type ({0})", count),
         confirmLabel = p10Label(isHindi, "लागू करें", "Apply"),
         onConfirm = { onConfirm(trip) { errMsg = it } },
         dismissLabel = p10Label(isHindi, "रद्द", "Cancel")
@@ -1036,7 +1021,7 @@ internal fun BulkMonthsDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "शुरुआती व अंतिम महीना ($count छात्र)", "Set Start / End Month ($count)"),
+        title = suiteUiFmt(isHindi, "शुरुआती व अंतिम महीना ({0} छात्र)", "Set Start / End Month ({0})", count),
         confirmLabel = p10Label(isHindi, "सेव करें", "Save Months"),
         onConfirm = { onConfirm(startM, endM) { errMsg = it } },
         dismissLabel = p10Label(isHindi, "रद्द", "Cancel")

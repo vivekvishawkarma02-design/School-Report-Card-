@@ -1,6 +1,7 @@
 package com.example.domain
 
 import kotlin.math.roundToInt
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * AI Calling (Fee Reminder) & Tiered Subscription Pricing Engine.
@@ -129,9 +130,5 @@ object AiCallingAndSubscriptionEngine {
         dueAmountInr: Int,
         dueDateLabel: String,
         isHindi: Boolean
-    ): String = if (isHindi) {
-        "नमस्ते! मैं $schoolName से स्वचालित सहायक बोल रहा हूँ। $studentName की ₹$dueAmountInr फ़ीस $dueDateLabel तक देय है। कृपया समय पर भुगतान करें या स्कूल कार्यालय से संपर्क करें। धन्यवाद।"
-    } else {
-        "Hello! This is the automated fee desk assistant from $schoolName. A fee balance of Rs. $dueAmountInr for $studentName is due by $dueDateLabel. Please clear it at your convenience or contact the school office. Thank you."
-    }
+    ): String = suiteUiFmt(isHindi, "नमस्ते! मैं {0} से स्वचालित सहायक बोल रहा हूँ। {2} की ₹{1} फ़ीस {3} तक देय है। कृपया समय पर भुगतान करें या स्कूल कार्यालय से संपर्क करें। धन्यवाद।", "Hello! This is the automated fee desk assistant from {0}. A fee balance of Rs. {1} for {2} is due by {3}. Please clear it at your convenience or contact the school office. Thank you.", schoolName, dueAmountInr, studentName, dueDateLabel)
 }

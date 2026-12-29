@@ -33,6 +33,7 @@ import com.example.ui.design.formatIndianRupees
 import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Compact Fee Head-wise & Cashier Handover summary + reconciliation card (D4-A Part 1).
@@ -84,7 +85,7 @@ internal fun FeeHandoverCard(
                 label = if (report.isReconciled) {
                     p10Label(isHindi, "मिलान सही", "Reconciled")
                 } else {
-                    p10Label(isHindi, "अंतर: ${report.mismatchCount}", "Mismatch: ${report.mismatchCount}")
+                    suiteUiFmt(isHindi, "अंतर: {0}", "Mismatch: {0}", report.mismatchCount)
                 },
                 tone = if (report.isReconciled) StatusTone.SUCCESS else StatusTone.ERROR,
                 isHindi = isHindi
@@ -93,11 +94,7 @@ internal fun FeeHandoverCard(
 
         if (!report.isReconciled) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "चेतावनी: ${report.mismatchCount} मिलान अंतर मिला (मद=${formatIndianRupees(report.headTotalPaise / 100L)}, माध्यम=${formatIndianRupees(report.modeTotalPaise / 100L)}, कैशियर=${formatIndianRupees(report.cashierTotalPaise / 100L)})।",
-                    "Warning: ${report.mismatchCount} mismatch(es) found (Head=${formatIndianRupees(report.headTotalPaise / 100L)}, Mode=${formatIndianRupees(report.modeTotalPaise / 100L)}, Cashier=${formatIndianRupees(report.cashierTotalPaise / 100L)})."
-                ),
+                text = suiteUiFmt(isHindi, "चेतावनी: {0} मिलान अंतर मिला (मद={1}, माध्यम={2}, कैशियर={3})।", "Warning: {0} mismatch(es) found (Head={1}, Mode={2}, Cashier={3}).", report.mismatchCount, formatIndianRupees(report.headTotalPaise / 100L), formatIndianRupees(report.modeTotalPaise / 100L), formatIndianRupees(report.cashierTotalPaise / 100L)),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = errColor,
@@ -105,11 +102,7 @@ internal fun FeeHandoverCard(
             )
         } else {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "मद = माध्यम = कैशियर: ${formatIndianRupees(report.cashierTotalPaise / 100L)} (${report.activeReceipts.size} सक्रिय, ${report.cancelledReceipts.size} रद्द)",
-                    "Head = Mode = Cashier: ${formatIndianRupees(report.cashierTotalPaise / 100L)} (${report.activeReceipts.size} active, ${report.cancelledReceipts.size} cancelled)"
-                ),
+                text = suiteUiFmt(isHindi, "मद = माध्यम = कैशियर: {0} ({1} सक्रिय, {2} रद्द)", "Head = Mode = Cashier: {0} ({1} active, {2} cancelled)", formatIndianRupees(report.cashierTotalPaise / 100L), report.activeReceipts.size, report.cancelledReceipts.size),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary
             )

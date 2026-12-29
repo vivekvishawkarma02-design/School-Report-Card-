@@ -65,6 +65,7 @@ import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import java.util.Locale
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -146,22 +147,18 @@ internal fun OverviewTabContent(
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 StatusChip(
-                                    label = p10Label(hi, "पास ${ov.passCount}", "Pass ${ov.passCount}"),
+                                    label = suiteUiFmt(hi, "पास {0}", "Pass {0}", ov.passCount),
                                     tone = StatusTone.SUCCESS,
                                     isHindi = hi
                                 )
                                 StatusChip(
-                                    label = p10Label(hi, "फेल ${ov.failCount}", "Fail ${ov.failCount}"),
+                                    label = suiteUiFmt(hi, "फेल {0}", "Fail {0}", ov.failCount),
                                     tone = if (ov.failCount > 0) StatusTone.ERROR else StatusTone.NEUTRAL,
                                     isHindi = hi
                                 )
                             }
                             Text(
-                                text = p10Label(
-                                    hi,
-                                    "उपस्थित: ${ov.appearedCount}/${ov.totalStudents} • बाकी: ${ov.pendingCount}",
-                                    "Appeared: ${ov.appearedCount}/${ov.totalStudents} • Pending: ${ov.pendingCount}"
-                                ),
+                                text = suiteUiFmt(hi, "उपस्थित: {0}/{1} • बाकी: {2}", "Appeared: {0}/{1} • Pending: {2}", ov.appearedCount, ov.totalStudents, ov.pendingCount),
                                 style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                                 color = colors.textSecondary
                             )
@@ -214,7 +211,7 @@ internal fun OverviewTabContent(
                         StatCard(
                             value = if (ov.appearedCount > 0) "${ReportCalculations.formatPercent(ov.averagePercent)}%" else "—",
                             label = p10Label(hi, "कक्षा औसत %", "Class Average %"),
-                            trendText = p10Label(hi, "${ov.appearedCount} छात्र", "${ov.appearedCount} appeared"),
+                            trendText = suiteUiFmt(hi, "{0} छात्र", "{0} appeared", ov.appearedCount),
                             trendTone = StatusTone.INFO,
                             isHindi = hi,
                             modifier = Modifier.fillMaxWidth()
@@ -246,7 +243,7 @@ internal fun OverviewTabContent(
                             StatCard(
                                 value = if (ov.appearedCount > 0) "${ReportCalculations.formatPercent(ov.averagePercent)}%" else "—",
                                 label = p10Label(hi, "कक्षा औसत %", "Class Avg %"),
-                                trendText = p10Label(hi, "उपस्थित ${ov.appearedCount}/${ov.totalStudents}", "Appeared ${ov.appearedCount}/${ov.totalStudents}"),
+                                trendText = suiteUiFmt(hi, "उपस्थित {0}/{1}", "Appeared {0}/{1}", ov.appearedCount, ov.totalStudents),
                                 trendTone = StatusTone.INFO,
                                 isHindi = hi,
                                 modifier = Modifier.weight(1f)
@@ -535,11 +532,7 @@ internal fun ToppersTabContent(
                                 }
                             }
                             Text(
-                                text = p10Label(
-                                    hi,
-                                    "कक्षा ${entry.student.className}-${entry.student.section} • रोल ${entry.student.rollNo}",
-                                    "Class ${entry.student.className}-${entry.student.section} • Roll ${entry.student.rollNo}"
-                                ),
+                                text = suiteUiFmt(hi, "कक्षा {0}-{1} • रोल {2}", "Class {0}-{1} • Roll {2}", entry.student.className, entry.student.section, entry.student.rollNo),
                                 style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                                 color = colors.textSecondary
                             )
@@ -839,11 +832,7 @@ internal fun ComparisonTabContent(
                                 modifier = Modifier.padding(end = 8.dp)
                             )
                             Text(
-                                text = p10Label(
-                                    hi,
-                                    "${row.appearedCount}/${row.totalStudents} • पास ${row.passCount}, फेल ${row.failCount}",
-                                    "${row.appearedCount}/${row.totalStudents} • Pass ${row.passCount}, Fail ${row.failCount}"
-                                ),
+                                text = suiteUiFmt(hi, "{0}/{1} • पास {2}, फेल {3}", "{0}/{1} • Pass {2}, Fail {3}", row.appearedCount, row.totalStudents, row.passCount, row.failCount),
                                 style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                                 color = colors.textSecondary
                             )
@@ -940,19 +929,11 @@ internal fun MissingMarksTabContent(
                 tone = if (bundle.hasIncompleteMarks) StatusMessageTone.WARNING else StatusMessageTone.SUCCESS,
                 icon = if (bundle.hasIncompleteMarks) Icons.Default.WarningAmber else Icons.Default.CheckCircle,
                 title = if (bundle.hasIncompleteMarks) {
-                    p10Label(
-                        hi,
-                        "${bundle.missingEntries} अंक प्रविष्टियाँ अधूरी हैं (${bundle.enteredEntries}/${bundle.totalExpectedEntries} दर्ज)",
-                        "${bundle.missingEntries} mark entries missing (${bundle.enteredEntries}/${bundle.totalExpectedEntries} entered)"
-                    )
+                    suiteUiFmt(hi, "{0} अंक प्रविष्टियाँ अधूरी हैं ({1}/{2} दर्ज)", "{0} mark entries missing ({1}/{2} entered)", bundle.missingEntries, bundle.enteredEntries, bundle.totalExpectedEntries)
                 } else {
                     p10Label(hi, "इस फ़िल्टर के सभी अंक पूरे हैं!", "All marks for this filter are complete!")
                 },
-                message = p10Label(
-                    hi,
-                    "${bundle.missingRows.size} विषय-प्रविष्टि पंक्तियाँ बाकी हैं",
-                    "${bundle.missingRows.size} student-subject item(s) have missing components"
-                )
+                message = suiteUiFmt(hi, "{0} विषय-प्रविष्टि पंक्तियाँ बाकी हैं", "{0} student-subject item(s) have missing components", bundle.missingRows.size)
             )
         }
 
@@ -984,7 +965,7 @@ internal fun MissingMarksTabContent(
                             )
                         }
                         Text(
-                            text = p10Label(hi, "${row.missingCount}/${row.expectedCount} बाकी", "${row.missingCount}/${row.expectedCount} missing"),
+                            text = suiteUiFmt(hi, "{0}/{1} बाकी", "{0}/{1} missing", row.missingCount, row.expectedCount),
                             style = MaterialTheme.typography.labelSmall,
                             color = errorPalette.content,
                             fontWeight = FontWeight.Bold

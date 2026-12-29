@@ -80,6 +80,8 @@ import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AppTheme
 import kotlin.math.roundToInt
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -142,10 +144,10 @@ internal fun SignatureUploadAndDrawDialog(
                     inputMode = 0
                     localError = null
                 } else {
-                    localError = if (isHindi) "चुनी गई छवि पढ़ी नहीं जा सकी।" else "Could not decode the selected image."
+                    localError = suiteUiStr(isHindi, "चुनी गई छवि पढ़ी नहीं जा सकी।", "Could not decode the selected image.")
                 }
             }.onFailure { e ->
-                localError = e.message ?: if (isHindi) "छवि पढ़ने में विफल।" else "Failed to read image."
+                localError = e.message ?: suiteUiStr(isHindi, "छवि पढ़ने में विफल।", "Failed to read image.")
             }
         }
     }
@@ -243,15 +245,11 @@ internal fun SignatureUploadAndDrawDialog(
         } else {
             "${target.slot.labelEn} • Upload or Draw"
         },
-        confirmLabel = if (isHindi) "हस्ताक्षर सहेजें" else "Save Signature",
+        confirmLabel = suiteUiStr(isHindi, "हस्ताक्षर सहेजें", "Save Signature"),
         onConfirm = {
             val result = processedSuccess
             if (result == null) {
-                localError = processedError ?: if (isHindi) {
-                    "कृपया पहले एक छवि अपलोड करें या हस्ताक्षर बनाएं।"
-                } else {
-                    "Please upload an image or draw a signature first."
-                }
+                localError = processedError ?: suiteUiStr(isHindi, "कृपया पहले एक छवि अपलोड करें या हस्ताक्षर बनाएं।", "Please upload an image or draw a signature first.")
                 return@GlassDialog
             }
             onSaveProcessed(
@@ -261,7 +259,7 @@ internal fun SignatureUploadAndDrawDialog(
             )
         },
         confirmEnabled = processedSuccess != null,
-        dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+        dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         confirmTestTag = "sig_dialog_save_button",
         dismissTestTag = "sig_dialog_cancel_button"
@@ -275,14 +273,14 @@ internal fun SignatureUploadAndDrawDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 GlassChip(
-                    label = if (isHindi) "गैलरी / कैमरा अपलोड" else "Camera or Gallery",
+                    label = suiteUiStr(isHindi, "गैलरी / कैमरा अपलोड", "Camera or Gallery"),
                     selected = inputMode == 0,
                     leadingIcon = Icons.Default.Image,
                     onClick = { inputMode = 0 },
                     modifier = Modifier.testTag("sig_dialog_mode_upload_chip")
                 )
                 GlassChip(
-                    label = if (isHindi) "उंगली से बनाएं" else "Draw with Finger",
+                    label = suiteUiStr(isHindi, "उंगली से बनाएं", "Draw with Finger"),
                     selected = inputMode == 1,
                     leadingIcon = Icons.Default.Draw,
                     onClick = { inputMode = 1 },
@@ -294,7 +292,7 @@ internal fun SignatureUploadAndDrawDialog(
                 GlassTextField(
                     value = customLabel,
                     onValueChange = { customLabel = it.take(60) },
-                    label = if (isHindi) "दस्तावेज़ पर छपने वाला पद नाम" else "Printed Label Below Signature",
+                    label = suiteUiStr(isHindi, "दस्तावेज़ पर छपने वाला पद नाम", "Printed Label Below Signature"),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -305,7 +303,7 @@ internal fun SignatureUploadAndDrawDialog(
             GlassTextField(
                 value = effectiveFromIso,
                 onValueChange = { effectiveFromIso = it.take(10) },
-                label = if (isHindi) "प्रभावी तिथि" else "Effective From Date",
+                label = suiteUiStr(isHindi, "प्रभावी तिथि", "Effective From Date"),
                 placeholder = LeaveSubDateUtils.todayIso(),
                 singleLine = true,
                 modifier = Modifier
@@ -319,7 +317,7 @@ internal fun SignatureUploadAndDrawDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     GlassButton(
-                        text = if (isHindi) "गैलरी चुनें" else "Gallery",
+                        text = suiteUiStr(isHindi, "गैलरी चुनें", "Gallery"),
                         onClick = {
                             photoPickerLauncher.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -332,7 +330,7 @@ internal fun SignatureUploadAndDrawDialog(
                             .testTag("sig_dialog_pick_gallery_button")
                     )
                     GlassButton(
-                        text = if (isHindi) "कैमरा" else "Camera",
+                        text = suiteUiStr(isHindi, "कैमरा", "Camera"),
                         onClick = { cameraLauncher.launch(null) },
                         variant = GlassButtonVariant.Secondary,
                         leadingIcon = Icons.Default.CameraAlt,
@@ -358,7 +356,7 @@ internal fun SignatureUploadAndDrawDialog(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (isHindi) "घुमाएँ और क्रॉप करें" else "Crop & Rotate",
+                                    text = suiteUiStr(isHindi, "घुमाएँ और क्रॉप करें", "Crop & Rotate"),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -381,11 +379,7 @@ internal fun SignatureUploadAndDrawDialog(
                             }
 
                             Text(
-                                text = if (isHindi) {
-                                    "किनारे का मार्जिन ट्रिम करें: ${(cropHorizontalPct * 100).roundToInt()}%"
-                                } else {
-                                    "Trim Side Edges: ${(cropHorizontalPct * 100).roundToInt()}%"
-                                },
+                                text = suiteUiFmt(isHindi, "किनारे का मार्जिन ट्रिम करें: {0}%", "Trim Side Edges: {0}%", (cropHorizontalPct * 100).roundToInt()),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.textSecondary
                             )
@@ -419,12 +413,12 @@ internal fun SignatureUploadAndDrawDialog(
                             ) {
                                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                     Text(
-                                        text = if (isHindi) "सफेद पृष्ठभूमि स्वतः हटाएं" else "Auto remove white background",
+                                        text = suiteUiStr(isHindi, "सफेद पृष्ठभूमि स्वतः हटाएं", "Auto remove white background"),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Text(
-                                        text = if (isHindi) "कागज़ की पृष्ठभूमि को पारदर्शी बनाता है" else "Makes paper background transparent over documents",
+                                        text = suiteUiStr(isHindi, "कागज़ की पृष्ठभूमि को पारदर्शी बनाता है", "Makes paper background transparent over documents"),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.textSecondary
                                     )
@@ -440,11 +434,7 @@ internal fun SignatureUploadAndDrawDialog(
 
                             if (autoRemoveWhiteBg) {
                                 Text(
-                                    text = if (isHindi) {
-                                        "पृष्ठभूमि हटाने की शक्ति: ${(bgRemoveStrength * 100).roundToInt()}%"
-                                    } else {
-                                        "Background Removal Strength: ${(bgRemoveStrength * 100).roundToInt()}%"
-                                    },
+                                    text = suiteUiFmt(isHindi, "पृष्ठभूमि हटाने की शक्ति: {0}%", "Background Removal Strength: {0}%", (bgRemoveStrength * 100).roundToInt()),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary
                                 )
@@ -466,12 +456,12 @@ internal fun SignatureUploadAndDrawDialog(
                                 ) {
                                     Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                         Text(
-                                            text = if (isHindi) "मुहर के रंग बनाए रखें" else "Keep colours (do not turn black & white)",
+                                            text = suiteUiStr(isHindi, "मुहर के रंग बनाए रखें", "Keep colours (do not turn black & white)"),
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.Medium
                                         )
                                         Text(
-                                            text = if (isHindi) "नीली/बैंगनी स्याही वाली स्कूल मुहर के लिए" else "Preserves blue/violet/red stamp ink colour",
+                                            text = suiteUiStr(isHindi, "नीली/बैंगनी स्याही वाली स्कूल मुहर के लिए", "Preserves blue/violet/red stamp ink colour"),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = colors.textSecondary
                                         )
@@ -496,12 +486,12 @@ internal fun SignatureUploadAndDrawDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (isHindi) "नीचे खाली कैनवास पर उंगली से हस्ताक्षर करें:" else "Draw your signature with your finger below:",
+                            text = suiteUiStr(isHindi, "नीचे खाली कैनवास पर उंगली से हस्ताक्षर करें:", "Draw your signature with your finger below:"),
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.textSecondary
                         )
                         GlassChip(
-                            label = if (isHindi) "साफ़ करें" else "Clear Canvas",
+                            label = suiteUiStr(isHindi, "साफ़ करें", "Clear Canvas"),
                             selected = false,
                             leadingIcon = Icons.Default.Clear,
                             onClick = {
@@ -590,7 +580,7 @@ internal fun SignatureUploadAndDrawDialog(
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = if (isHindi) "पारदर्शिता पूर्वावलोकन (चेकरबोर्ड पर)" else "Transparency Preview (over checkerboard)",
+                    text = suiteUiStr(isHindi, "पारदर्शिता पूर्वावलोकन (चेकरबोर्ड पर)", "Transparency Preview (over checkerboard)"),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -685,7 +675,7 @@ internal fun SampleDocumentSignaturePreview(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = if (isHindi) "लाइव नमूना दस्तावेज़ पूर्वावलोकन" else "LIVE SAMPLE DOCUMENT PREVIEW",
+                    text = suiteUiStr(isHindi, "लाइव नमूना दस्तावेज़ पूर्वावलोकन", "LIVE SAMPLE DOCUMENT PREVIEW"),
                     style = MaterialTheme.typography.labelSmall,
                     color = bodyColor,
                     fontWeight = FontWeight.Bold
@@ -700,11 +690,7 @@ internal fun SampleDocumentSignaturePreview(
             }
 
             Text(
-                text = if (isHindi) {
-                    "यह प्रमाणित करता है कि उपरोक्त छात्र रिकॉर्ड और आधिकारिक विवरण ${LeaveSubDateUtils.todayIso()} को सत्यापित व जारी किए गए हैं।"
-                } else {
-                    "This certifies that the student record and official particulars above are verified and issued on ${LeaveSubDateUtils.todayIso()}."
-                },
+                text = suiteUiFmt(isHindi, "यह प्रमाणित करता है कि उपरोक्त छात्र रिकॉर्ड और आधिकारिक विवरण {0} को सत्यापित व जारी किए गए हैं।", "This certifies that the student record and official particulars above are verified and issued on {0}.", LeaveSubDateUtils.todayIso()),
                 style = MaterialTheme.typography.bodySmall,
                 color = titleColor
             )
@@ -723,7 +709,7 @@ internal fun SampleDocumentSignaturePreview(
                     if (isSeal && previewBitmap != null) {
                         Image(
                             bitmap = previewBitmap.asImageBitmap(),
-                            contentDescription = if (isHindi) "दस्तावेज़ पर नमूना मुहर" else "Sample seal on document",
+                            contentDescription = suiteUiStr(isHindi, "दस्तावेज़ पर नमूना मुहर", "Sample seal on document"),
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.size(56.dp)
                         )
@@ -735,14 +721,14 @@ internal fun SampleDocumentSignaturePreview(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = if (isHindi) "मुहर" else "SEAL",
+                                text = suiteUiStr(isHindi, "मुहर", "SEAL"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = bodyColor
                             )
                         }
                     }
                     Text(
-                        text = if (isHindi) "स्कूल मुहर" else "School Seal",
+                        text = suiteUiStr(isHindi, "स्कूल मुहर", "School Seal"),
                         style = MaterialTheme.typography.labelSmall,
                         color = bodyColor
                     )
@@ -755,7 +741,7 @@ internal fun SampleDocumentSignaturePreview(
                     if (!isSeal && previewBitmap != null) {
                         Image(
                             bitmap = previewBitmap.asImageBitmap(),
-                            contentDescription = if (isHindi) "दस्तावेज़ पर नमूना हस्ताक्षर" else "Sample signature on document",
+                            contentDescription = suiteUiStr(isHindi, "दस्तावेज़ पर नमूना हस्ताक्षर", "Sample signature on document"),
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .width(120.dp)

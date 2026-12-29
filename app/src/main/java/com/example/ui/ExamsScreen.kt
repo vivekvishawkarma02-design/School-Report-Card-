@@ -75,6 +75,7 @@ import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -195,11 +196,7 @@ fun ExamsScreen(
                 ) {
                     EmptyState(
                         icon = Icons.Default.CalendarMonth,
-                        title = p10Label(
-                            isHindi,
-                            "इस सत्र ($session) में अभी कोई परीक्षा नहीं बनी है।",
-                            "No exam schedule created for session $session yet."
-                        ),
+                        title = suiteUiFmt(isHindi, "इस सत्र ({0}) में अभी कोई परीक्षा नहीं बनी है।", "No exam schedule created for session {0} yet.", session),
                         message = p10Label(
                             isHindi,
                             "समय-सारणी, बैठक और प्रवेश पत्र बनाने के लिए नई परीक्षा शुरू करें।",
@@ -356,7 +353,7 @@ fun ExamsScreen(
         )
         GlassDialog(
             onDismissRequest = { movingSeatStudent = null },
-            title = p10Label(isHindi, "कक्ष बदलें: ${resolvedStu.displayNameWithStatus}", "Move ${resolvedStu.displayNameWithStatus}"),
+            title = suiteUiFmt(isHindi, "कक्ष बदलें: {0}", "Move {0}", resolvedStu.displayNameWithStatus),
             confirmLabel = "Close",
             onConfirm = { movingSeatStudent = null },
             dismissLabel = null,
@@ -540,7 +537,7 @@ internal fun ExamScheduleTab(
                 ) {
                     classesInExam.forEach { cls ->
                         GlassChip(
-                            label = p10Label(isHindi, "कक्षा $cls", "Class $cls"),
+                            label = suiteUiFmt(isHindi, "कक्षा {0}", "Class {0}", cls),
                             selected = selectedClass == cls,
                             onClick = { selectedClass = cls }
                         )
@@ -553,11 +550,7 @@ internal fun ExamScheduleTab(
                     EmptyState(
                         icon = Icons.Default.CalendarMonth,
                         title = p10Label(isHindi, "कोई पेपर नहीं", "No papers scheduled"),
-                        message = p10Label(
-                            isHindi,
-                            "कक्षा $selectedClass के लिए अभी कोई पेपर नहीं जुड़ा है। नीचे 'पेपर जोड़ें' दबाएँ।",
-                            "No papers scheduled for Class $selectedClass yet. Tap 'Add Paper' below."
-                        ),
+                        message = suiteUiFmt(isHindi, "कक्षा {0} के लिए अभी कोई पेपर नहीं जुड़ा है। नीचे 'पेपर जोड़ें' दबाएँ।", "No papers scheduled for Class {0} yet. Tap 'Add Paper' below.", selectedClass),
                         isHindi = isHindi
                     )
                 }
@@ -590,7 +583,7 @@ internal fun ExamScheduleTab(
                                     color = colors.textSecondary
                                 )
                                 StatusChip(
-                                    label = p10Label(isHindi, "अधिकतम अंक ${entry.maxMarks}", "Max ${entry.maxMarks} marks"),
+                                    label = suiteUiFmt(isHindi, "अधिकतम अंक {0}", "Max {0} marks", entry.maxMarks),
                                     tone = StatusTone.INFO,
                                     isHindi = isHindi
                                 )
@@ -769,11 +762,7 @@ internal fun ExamRoomsAndSeatingTab(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = p10Label(
-                                            isHindi,
-                                            "क्षमता: ${selectedRoom.capacity} • आवंटित: ${roomAllocations.size}",
-                                            "Capacity: ${selectedRoom.capacity} • Occupied: ${roomAllocations.size}"
-                                        ),
+                                        text = suiteUiFmt(isHindi, "क्षमता: {0} • आवंटित: {1}", "Capacity: {0} • Occupied: {1}", selectedRoom.capacity, roomAllocations.size),
                                         style = DesignTokens.Type.scaledTextStyle(
                                             MaterialTheme.typography.bodySmall,
                                             isHindi = isHindi

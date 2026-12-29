@@ -49,6 +49,7 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Resolves the ordered list of subjects + max marks for the currently scoped single class-section
@@ -332,11 +333,7 @@ internal fun BlankAwardListPickerDialog(
                 if (subjects.size > 1) {
                     item(key = "award_picker_all") {
                         PrimaryButton(
-                            text = p10Label(
-                                isHindi,
-                                "सभी विषय एक साथ (${subjects.size})",
-                                "All Subjects Combined (${subjects.size})"
-                            ),
+                            text = suiteUiFmt(isHindi, "सभी विषय एक साथ ({0})", "All Subjects Combined ({0})", subjects.size),
                             onClick = {
                                 onPickAllSubjects()
                                 onDismiss()
@@ -353,7 +350,7 @@ internal fun BlankAwardListPickerDialog(
                     items = subjects,
                     key = { it.subjectName.lowercase(Locale.US) }
                 ) { spec ->
-                    val maxSuffix = p10Label(isHindi, "अधिकतम ${spec.maxMarks}", "Max ${spec.maxMarks}")
+                    val maxSuffix = suiteUiFmt(isHindi, "अधिकतम {0}", "Max {0}", spec.maxMarks)
                     SecondaryButton(
                         text = "${spec.subjectName} ($maxSuffix)",
                         onClick = {
@@ -491,11 +488,7 @@ fun SchoolViewModel.generateClassBroadsheetPdfAndPreview(
         generatedByName = actorName,
         isHindi = hi
     )
-    val title = p10Label(
-        hi,
-        "कक्षा ब्रॉडशीट • $className-$section",
-        "Class Broadsheet • $className-$section"
-    )
+    val title = suiteUiFmt(hi, "कक्षा ब्रॉडशीट • {0}-{1}", "Class Broadsheet • {0}-{1}", className, section)
     launchDocumentPdfJob(
         title = title,
         sizeLabel = "A4 Landscape",
@@ -566,11 +559,7 @@ fun SchoolViewModel.generateBlankAwardListPdfAndPreview(
     )
     val subjectTitle = if (subjects.size == 1) subjects.first().subjectName else p10Label(hi, "सभी विषय", "All Subjects")
     launchDocumentPdfJob(
-        title = p10Label(
-            hi,
-            "खाली अवॉर्ड-लिस्ट • $className-$section ($subjectTitle)",
-            "Blank Award List • $className-$section ($subjectTitle)"
-        ),
+        title = suiteUiFmt(hi, "खाली अवॉर्ड-लिस्ट • {0}-{1} ({2})", "Blank Award List • {0}-{1} ({2})", className, section, subjectTitle),
         sizeLabel = "A4 Portrait",
         isLandscape = false
     ) {

@@ -70,6 +70,7 @@ import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -107,7 +108,7 @@ internal fun WeakStudentsTabContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         SectionHeader(
-                            title = p10Label(hi, "कमज़ोर छात्र फ़िल्टर (${bundle.weakStudents.size})", "Weak Students (${bundle.weakStudents.size})"),
+                            title = suiteUiFmt(hi, "कमज़ोर छात्र फ़िल्टर ({0})", "Weak Students ({0})", bundle.weakStudents.size),
                             isHindi = hi,
                             modifier = Modifier.weight(1f)
                         )
@@ -194,11 +195,7 @@ internal fun WeakStudentsTabContent(
                                     color = colors.textPrimary
                                 )
                                 Text(
-                                    text = p10Label(
-                                        hi,
-                                        "कक्षा ${row.student.className}-${row.student.section} • रोल ${row.student.rollNo}",
-                                        "Class ${row.student.className}-${row.student.section} • Roll ${row.student.rollNo}"
-                                    ),
+                                    text = suiteUiFmt(hi, "कक्षा {0}-{1} • रोल {2}", "Class {0}-{1} • Roll {2}", row.student.className, row.student.section, row.student.rollNo),
                                     style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                                     color = colors.textSecondary
                                 )
@@ -338,11 +335,7 @@ internal fun StudentProgressTabContent(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = p10Label(
-                                hi,
-                                "परिणाम अस्थायी रूप से रोका गया • बकाया ₹${withholdDecision.dueAmountRs}",
-                                "Result Temporarily Held • Pending Due Rs.${withholdDecision.dueAmountRs}"
-                            ),
+                            text = suiteUiFmt(hi, "परिणाम अस्थायी रूप से रोका गया • बकाया ₹{0}", "Result Temporarily Held • Pending Due Rs.{0}", withholdDecision.dueAmountRs),
                             style = DesignTokens.Type.scaledTextStyle(
                                 MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 isHindi = hi

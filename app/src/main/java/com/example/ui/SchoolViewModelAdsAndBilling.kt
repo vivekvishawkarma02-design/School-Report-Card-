@@ -12,6 +12,8 @@ import com.example.domain.SchoolPlanTier
 import com.example.domain.SubscriptionPricingEngine
 import com.example.domain.TierPlayOffers
 import kotlinx.coroutines.launch
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 // =========================================================================
 // PHASE 16A: ADS WITH AD-FREE TIME ACTIONS
@@ -160,8 +162,7 @@ fun SchoolViewModel.watchQuickRewardedAd(
         dailyCount < com.example.domain.RewardedLadderEngine.MAX_ADS_PER_DAY
     if (!allowed) {
         feedbackController.showInfo(
-            if (isHindi) "अभी रिवॉर्ड विज्ञापन उपलब्ध नहीं है।"
-            else "Rewarded ad is not available right now."
+            suiteUiStr(isHindi, "अभी रिवॉर्ड विज्ञापन उपलब्ध नहीं है।", "Rewarded ad is not available right now.")
         )
         return
     }
@@ -190,8 +191,7 @@ fun SchoolViewModel.watchQuickRewardedAd(
                     if (adsUiState.value.remoteConfig.requireServerVerifiedRewards && !ssvNonce.isNullOrBlank()) {
                         com.example.ads.AdMobController.clearPreloadedAds()
                         feedbackController.showSuccess(
-                            if (isHindi) "धन्यवाद! विज्ञापन-रहित समय सर्वर से सत्यापित होकर कुछ ही सेकंड में चालू हो जाएगा।"
-                            else "Thank you! Your ad-free time is being verified by the server and will activate in a moment."
+                            suiteUiStr(isHindi, "धन्यवाद! विज्ञापन-रहित समय सर्वर से सत्यापित होकर कुछ ही सेकंड में चालू हो जाएगा।", "Thank you! Your ad-free time is being verified by the server and will activate in a moment.")
                         )
                         return@launch
                     }
@@ -217,13 +217,11 @@ fun SchoolViewModel.watchQuickRewardedAd(
                         )
                         if (writeRes.isSuccess) {
                             feedbackController.showSuccess(
-                                if (isHindi) "धन्यवाद! अब $remaining तक विज्ञापन-रहित समय चालू है।"
-                                else "Ad-free time active for $remaining."
+                                suiteUiFmt(isHindi, "धन्यवाद! अब {0} तक विज्ञापन-रहित समय चालू है।", "Ad-free time active for {0}.", remaining)
                             )
                         } else {
                             feedbackController.showInfo(
-                                if (isHindi) "विज्ञापन-रहित समय इस फोन पर चालू है ($remaining); ऑनलाइन होने पर सिंक होगा।"
-                                else "Ad-free time active on this phone ($remaining); will sync when online."
+                                suiteUiFmt(isHindi, "विज्ञापन-रहित समय इस फोन पर चालू है ({0}); ऑनलाइन होने पर सिंक होगा।", "Ad-free time active on this phone ({0}); will sync when online.", remaining)
                             )
                         }
                     }
@@ -231,14 +229,12 @@ fun SchoolViewModel.watchQuickRewardedAd(
             },
             onClosedWithoutReward = {
                 feedbackController.showInfo(
-                    if (isHindi) "विज्ञापन पूरा नहीं देखा गया — कोई विज्ञापन-रहित समय नहीं जोड़ा गया।"
-                    else "Ad closed early — no ad-free time was added."
+                    suiteUiStr(isHindi, "विज्ञापन पूरा नहीं देखा गया — कोई विज्ञापन-रहित समय नहीं जोड़ा गया।", "Ad closed early — no ad-free time was added.")
                 )
             },
             onUnavailable = {
                 feedbackController.showInfo(
-                    if (isHindi) "अभी विज्ञापन उपलब्ध नहीं है। ऐप सामान्य रूप से काम करता रहेगा।"
-                    else "No ad available right now. You can continue using the app normally."
+                    suiteUiStr(isHindi, "अभी विज्ञापन उपलब्ध नहीं है। ऐप सामान्य रूप से काम करता रहेगा।", "No ad available right now. You can continue using the app normally.")
                 )
             }
         )
@@ -261,24 +257,18 @@ internal fun localizeBillingError(
 ): String {
     return when (errorCode) {
         PlayBillingErrorCode.BILLING_UNAVAILABLE ->
-            if (isHindi) "इस डिवाइस या Google खाते पर Play Billing उपलब्ध नहीं है।"
-            else "Google Play Billing is not available on this device or account."
+            suiteUiStr(isHindi, "इस डिवाइस या Google खाते पर Play Billing उपलब्ध नहीं है।", "Google Play Billing is not available on this device or account.")
         PlayBillingErrorCode.OFFLINE_OR_SERVICE_UNAVAILABLE ->
-            if (isHindi) "इंटरनेट या Google Play अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद प्रयास करें।"
-            else "No internet connection or Google Play is temporarily unavailable."
+            suiteUiStr(isHindi, "इंटरनेट या Google Play अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद प्रयास करें।", "No internet connection or Google Play is temporarily unavailable.")
         PlayBillingErrorCode.DEVELOPER_ERROR ->
-            if (isHindi) "Google Play प्लान सेटअप अभी पूरा नहीं है या प्लान बदला नहीं जा सका।"
-            else "Google Play setup is incomplete or could not switch plans right now."
+            suiteUiStr(isHindi, "Google Play प्लान सेटअप अभी पूरा नहीं है या प्लान बदला नहीं जा सका।", "Google Play setup is incomplete or could not switch plans right now.")
         PlayBillingErrorCode.ITEM_UNAVAILABLE ->
-            if (isHindi) "यह प्लान अभी Google Play Console में सक्रिय नहीं है।"
-            else "This plan is not yet active in Google Play Console."
+            suiteUiStr(isHindi, "यह प्लान अभी Google Play Console में सक्रिय नहीं है।", "This plan is not yet active in Google Play Console.")
         PlayBillingErrorCode.SERVICE_DISCONNECTED ->
-            if (isHindi) "Google Play कनेक्शन टूट गया था। कृपया फिर से प्रयास करें।"
-            else "Google Play connection was interrupted. Please try again."
+            suiteUiStr(isHindi, "Google Play कनेक्शन टूट गया था। कृपया फिर से प्रयास करें।", "Google Play connection was interrupted. Please try again.")
         else ->
             sanitizedMessage?.takeIf { it.isNotBlank() }
-                ?: if (isHindi) "Google Play अनुरोध पूरा नहीं हो सका। कृपया पुनः प्रयास करें।"
-                else "Could not complete Google Play request. Please try again."
+                ?: suiteUiStr(isHindi, "Google Play अनुरोध पूरा नहीं हो सका। कृपया पुनः प्रयास करें।", "Could not complete Google Play request. Please try again.")
     }
 }
 
@@ -323,11 +313,7 @@ private fun SchoolViewModel.ensurePlayBillingManager(): com.example.billing.Play
                 purchase: com.example.billing.PlayPurchaseSnapshot
             ) {
                 val isHindi = _phase10HindiLabels.value
-                val statusMsg = if (isHindi) {
-                    "खरीद की सर्वर से पुष्टि हो रही है..."
-                } else {
-                    "Verifying purchase with server..."
-                }
+                val statusMsg = suiteUiStr(isHindi, "खरीद की सर्वर से पुष्टि हो रही है...", "Verifying purchase with server...")
                 _billingUiState.value = _billingUiState.value.copy(
                     isPendingPayment = false,
                     errorMessage = null,
@@ -348,11 +334,7 @@ private fun SchoolViewModel.ensurePlayBillingManager(): com.example.billing.Play
 
             override fun onPurchasePending() {
                 val isHindi = _phase10HindiLabels.value
-                val msg = if (isHindi) {
-                    "भुगतान लंबित है। Google Play से पुष्टि होते ही आपका प्लान सक्रिय हो जाएगा।"
-                } else {
-                    "Payment is pending. Your school plan will activate as soon as Google Play confirms it."
-                }
+                val msg = suiteUiStr(isHindi, "भुगतान लंबित है। Google Play से पुष्टि होते ही आपका प्लान सक्रिय हो जाएगा।", "Payment is pending. Your school plan will activate as soon as Google Play confirms it.")
                 _billingUiState.value = _billingUiState.value.copy(
                     isPendingPayment = true,
                     isVerifyingPurchase = false,
@@ -364,11 +346,7 @@ private fun SchoolViewModel.ensurePlayBillingManager(): com.example.billing.Play
 
             override fun onPurchaseCancelled() {
                 val isHindi = _phase10HindiLabels.value
-                val msg = if (isHindi) {
-                    "खरीद रद्द की गई। कोई शुल्क नहीं लिया गया।"
-                } else {
-                    "Purchase cancelled. You were not charged."
-                }
+                val msg = suiteUiStr(isHindi, "खरीद रद्द की गई। कोई शुल्क नहीं लिया गया।", "Purchase cancelled. You were not charged.")
                 _billingUiState.value = _billingUiState.value.copy(
                     isVerifyingPurchase = false,
                     statusMessage = msg
@@ -430,11 +408,7 @@ private fun SchoolViewModel.ensurePlayBillingManager(): com.example.billing.Play
                     if (queued.isNotEmpty()) {
                         flushPendingSubscriptionVerifications()
                     } else {
-                        val noneMsg = if (isHindi) {
-                            "इस Google Play खाते पर कोई सक्रिय स्कूल सब्सक्रिप्शन नहीं मिला।"
-                        } else {
-                            "No active school subscription found on this Google Play account."
-                        }
+                        val noneMsg = suiteUiStr(isHindi, "इस Google Play खाते पर कोई सक्रिय स्कूल सब्सक्रिप्शन नहीं मिला।", "No active school subscription found on this Google Play account.")
                         _billingUiState.value = _billingUiState.value.copy(
                             isVerifyingPurchase = false,
                             activeOwnedPurchase = null,
@@ -474,8 +448,7 @@ fun SchoolViewModel.startSetCPlanPurchase(
 ) {
     val isHindi = _phase10HindiLabels.value
     if (!uiState.value.isOwner) {
-        val msg = if (isHindi) "केवल स्कूल ओनर ही प्लान खरीद या बदल सकते हैं।"
-        else "Only the school owner can purchase or change a school plan."
+        val msg = suiteUiStr(isHindi, "केवल स्कूल ओनर ही प्लान खरीद या बदल सकते हैं।", "Only the school owner can purchase or change a school plan.")
         _billingUiState.value = _billingUiState.value.copy(errorMessage = msg)
         feedbackController.showError(msg)
         return
@@ -495,27 +468,19 @@ fun SchoolViewModel.startSetCPlanPurchase(
 
     when (evaluation.kind) {
         PlanSwitchKind.FREE_TIER -> {
-            val msg = if (isHindi) {
-                "आरंभ (मुफ़्त) प्लान पर लौटने के लिए Google Play में 'सब्सक्रिप्शन प्रबंधित करें' से पेड प्लान रद्द करें।"
-            } else {
-                "To return to the Starter free plan, cancel your paid subscription via Manage subscription in Google Play."
-            }
+            val msg = suiteUiStr(isHindi, "आरंभ (मुफ़्त) प्लान पर लौटने के लिए Google Play में 'सब्सक्रिप्शन प्रबंधित करें' से पेड प्लान रद्द करें।", "To return to the Starter free plan, cancel your paid subscription via Manage subscription in Google Play.")
             _billingUiState.value = _billingUiState.value.copy(statusMessage = msg, errorMessage = null)
             feedbackController.showInfo(msg)
             return
         }
         PlanSwitchKind.SAME_PLAN -> {
-            val msg = if (isHindi) "यह प्लान और अवधि पहले से सक्रिय हैं।" else "This plan and billing cycle are already active."
+            val msg = suiteUiStr(isHindi, "यह प्लान और अवधि पहले से सक्रिय हैं।", "This plan and billing cycle are already active.")
             feedbackController.showInfo(msg)
             return
         }
         PlanSwitchKind.BLOCKED_OVER_LIMIT -> {
             val targetName = targetTier.displayName(isHindi)
-            val msg = if (isHindi) {
-                "${targetName} की सीमा (${targetTier.maxActiveChildren}) वर्तमान सक्रिय बच्चों (${planStatus.activeChildCount}) से कम है। इस प्लान पर डाउनग्रेड नहीं किया जा सकता।"
-            } else {
-                "$targetName capacity (${targetTier.maxActiveChildren}) is below your active children count (${planStatus.activeChildCount}). Cannot downgrade below active children."
-            }
+            val msg = suiteUiFmt(isHindi, "{0} की सीमा ({1}) वर्तमान सक्रिय बच्चों ({2}) से कम है। इस प्लान पर डाउनग्रेड नहीं किया जा सकता।", "{0} capacity ({1}) is below your active children count ({2}). Cannot downgrade below active children.", targetName, targetTier.maxActiveChildren, planStatus.activeChildCount)
             _billingUiState.value = _billingUiState.value.copy(errorMessage = msg)
             feedbackController.showError(msg)
             return
@@ -526,8 +491,7 @@ fun SchoolViewModel.startSetCPlanPurchase(
     }
 
     if (!_isOnline.value) {
-        val msg = if (isHindi) "प्लान खरीदने या बदलने के लिए इंटरनेट चालू करें।"
-        else "Please connect to the internet to purchase or change a plan."
+        val msg = suiteUiStr(isHindi, "प्लान खरीदने या बदलने के लिए इंटरनेट चालू करें।", "Please connect to the internet to purchase or change a plan.")
         _billingUiState.value = _billingUiState.value.copy(errorMessage = msg)
         feedbackController.showError(msg)
         return
@@ -575,7 +539,7 @@ fun SchoolViewModel.startOwnerSubscriptionPurchase(
         return
     }
     val isHindi = _phase10HindiLabels.value
-    val msg = if (isHindi) "अमान्य प्लान चयनित हुआ।" else "Unsupported plan offer selected."
+    val msg = suiteUiStr(isHindi, "अमान्य प्लान चयनित हुआ।", "Unsupported plan offer selected.")
     feedbackController.showError(msg)
 }
 
@@ -583,8 +547,7 @@ fun SchoolViewModel.restoreOwnerPurchases() {
     val isHindi = _phase10HindiLabels.value
     if (!uiState.value.isOwner) return
     if (!_isOnline.value) {
-        val msg = if (isHindi) "खरीद वापस लाने के लिए इंटरनेट चालू करें।"
-        else "Please connect to the internet to restore purchases."
+        val msg = suiteUiStr(isHindi, "खरीद वापस लाने के लिए इंटरनेट चालू करें।", "Please connect to the internet to restore purchases.")
         _billingUiState.value = _billingUiState.value.copy(errorMessage = msg)
         feedbackController.showError(msg)
         return
@@ -601,20 +564,15 @@ private fun sanitizeServerVerificationError(rawMessage: String, isHindi: Boolean
     val lower = rawMessage.lowercase()
     return when {
         lower.contains("already claimed by another organisation") || lower.contains("already_exists") ->
-            if (isHindi) "यह Google Play सब्सक्रिप्शन पहले से किसी दूसरे स्कूल से जुड़ा है।"
-            else "This Google Play subscription is already linked to another school."
+            suiteUiStr(isHindi, "यह Google Play सब्सक्रिप्शन पहले से किसी दूसरे स्कूल से जुड़ा है।", "This Google Play subscription is already linked to another school.")
         lower.contains("another organisation") || lower.contains("permission_denied") || lower.contains("owner") ->
-            if (isHindi) "केवल सक्रिय स्कूल ओनर ही इस खरीद को इस स्कूल से जोड़ सकते हैं।"
-            else "Only the active school owner can verify this purchase for this school."
+            suiteUiStr(isHindi, "केवल सक्रिय स्कूल ओनर ही इस खरीद को इस स्कूल से जोड़ सकते हैं।", "Only the active school owner can verify this purchase for this school.")
         lower.contains("pending") ->
-            if (isHindi) "भुगतान अभी Google Play पर लंबित है। पुष्टि होते ही यह अपने आप सक्रिय हो जाएगा।"
-            else "Payment is still pending confirmation on Google Play."
+            suiteUiStr(isHindi, "भुगतान अभी Google Play पर लंबित है। पुष्टि होते ही यह अपने आप सक्रिय हो जाएगा।", "Payment is still pending confirmation on Google Play.")
         lower.contains("invalid_argument") || lower.contains("unsupported") || lower.contains("package") ->
-            if (isHindi) "खरीद का विवरण मान्य नहीं पाया गया।"
-            else "Purchase details could not be validated."
+            suiteUiStr(isHindi, "खरीद का विवरण मान्य नहीं पाया गया।", "Purchase details could not be validated.")
         else ->
-            if (isHindi) "सर्वर से अभी संपर्क नहीं हो सका। आपकी खरीद सुरक्षित है और नेटवर्क मिलते ही फिर से सत्यापित होगी।"
-            else "Could not reach the verification server right now. Your purchase is saved and will retry automatically when online."
+            suiteUiStr(isHindi, "सर्वर से अभी संपर्क नहीं हो सका। आपकी खरीद सुरक्षित है और नेटवर्क मिलते ही फिर से सत्यापित होगी।", "Could not reach the verification server right now. Your purchase is saved and will retry automatically when online.")
     }
 }
 
@@ -634,11 +592,7 @@ private fun SchoolViewModel.verifyPurchaseTokenWithServer(
 
     if (!_isOnline.value) {
         offlinePrefs.savePendingPurchaseVerification(pendingItem)
-        val offlineMsg = if (isHindi) {
-            "खरीद सुरक्षित कर ली गई है। ऑनलाइन होते ही सर्वर से पुष्टि हो जाएगी।"
-        } else {
-            "Purchase saved. It will verify with the server automatically once you are back online."
-        }
+        val offlineMsg = suiteUiStr(isHindi, "खरीद सुरक्षित कर ली गई है। ऑनलाइन होते ही सर्वर से पुष्टि हो जाएगी।", "Purchase saved. It will verify with the server automatically once you are back online.")
         _billingUiState.value = _billingUiState.value.copy(
             isVerifyingPurchase = false,
             hasQueuedOfflineVerification = true,
@@ -678,21 +632,9 @@ private fun SchoolViewModel.verifyPurchaseTokenWithServer(
 
             val isOver = freshPlanDoc?.overLimit == true
             val successMsg = when {
-                isOver -> if (isHindi) {
-                    "सब्सक्रिप्शन सक्रिय है और विज्ञापन बंद हैं, लेकिन सक्रिय बच्चे चुने गए प्लान की सीमा से अधिक हैं।"
-                } else {
-                    "Subscription active and ads are off, but active children exceed this plan's limit."
-                }
-                verifiedSub.suppressesAllAds -> if (isHindi) {
-                    "सत्यापन पूरा हुआ! आपका स्कूल प्लान सक्रिय है और सभी सदस्यों के लिए विज्ञापन बंद हैं।"
-                } else {
-                    "Verified! Your school plan is active and ads are removed for everyone."
-                }
-                else -> if (isHindi) {
-                    "सब्सक्रिप्शन स्थिति अपडेट की गई (${verifiedSub.status.wireValue})।"
-                } else {
-                    "Subscription status updated (${verifiedSub.status.wireValue})."
-                }
+                isOver -> suiteUiStr(isHindi, "सब्सक्रिप्शन सक्रिय है और विज्ञापन बंद हैं, लेकिन सक्रिय बच्चे चुने गए प्लान की सीमा से अधिक हैं।", "Subscription active and ads are off, but active children exceed this plan's limit.")
+                verifiedSub.suppressesAllAds -> suiteUiStr(isHindi, "सत्यापन पूरा हुआ! आपका स्कूल प्लान सक्रिय है और सभी सदस्यों के लिए विज्ञापन बंद हैं।", "Verified! Your school plan is active and ads are removed for everyone.")
+                else -> suiteUiFmt(isHindi, "सब्सक्रिप्शन स्थिति अपडेट की गई ({0})।", "Subscription status updated ({0}).", verifiedSub.status.wireValue)
             }
             _billingUiState.value = _billingUiState.value.copy(
                 isVerifyingPurchase = false,

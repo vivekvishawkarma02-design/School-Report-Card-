@@ -45,6 +45,7 @@ import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AppTheme
 import java.util.Locale
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 internal fun SessionPromotionGraceDialog(
@@ -133,18 +134,14 @@ internal fun SessionPromotionConfirmDialog(
     val colors = AppTheme.colors
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(hi, "नया सत्र $newSessionName लागू करें?", "Start Session $newSessionName?"),
+        title = suiteUiFmt(hi, "नया सत्र {0} लागू करें?", "Start Session {0}?", newSessionName),
         confirmLabel = p10Label(hi, "हाँ, शुरू करें", "Yes, Start Session"),
         onConfirm = onConfirm,
         dismissLabel = p10Label(hi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss
     ) {
         Text(
-            text = p10Label(
-                hi,
-                "नए सत्र के छात्र, बकाया शुल्क और चयनित सेटअप सुरक्षित बैच में लागू होंगे। पिछले सत्र ($fromSession) का कोई रिकॉर्ड नहीं बदलेगा।",
-                "New-session students, carried-forward dues, and selected setup copies will be applied in safe batches. No record in $fromSession will be altered."
-            ),
+            text = suiteUiFmt(hi, "नए सत्र के छात्र, बकाया शुल्क और चयनित सेटअप सुरक्षित बैच में लागू होंगे। पिछले सत्र ({0}) का कोई रिकॉर्ड नहीं बदलेगा।", "New-session students, carried-forward dues, and selected setup copies will be applied in safe batches. No record in {0} will be altered.", fromSession),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textPrimary
         )
@@ -165,7 +162,7 @@ internal fun SessionPromotionUndoDialog(
     val colors = AppTheme.colors
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(hi, "सत्र ${undoTarget.toSession} प्रारंभ वापस लें?", "Undo Session ${undoTarget.toSession} Start?"),
+        title = suiteUiFmt(hi, "सत्र {0} प्रारंभ वापस लें?", "Undo Session {0} Start?", undoTarget.toSession),
         icon = Icons.Default.Warning,
         confirmLabel = p10Label(hi, "हाँ, वापस लें", "Yes, Undo"),
         isDestructiveConfirm = true,
@@ -176,11 +173,7 @@ internal fun SessionPromotionUndoDialog(
         Text(p10Label(hi, reasonHi, reasonEn), color = colors.textPrimary)
         if (requiresNewDataWarning) {
             Text(
-                text = p10Label(
-                    hi,
-                    "चेतावनी: इस नए सत्र में पहले से दर्ज नया डेटा ($warningItemsLabel) सुरक्षित रहेगा और हटाया नहीं जाएगा। केवल विज़ार्ड द्वारा बनाए गए प्रमोटेड छात्र हटाए जाएंगे।",
-                    "Warning: New data already entered in ${undoTarget.toSession} ($warningItemsLabel) will NOT be deleted silently — only wizard-created promotion docs are reverted."
-                ),
+                text = suiteUiFmt(hi, "चेतावनी: इस नए सत्र में पहले से दर्ज नया डेटा ({1}) सुरक्षित रहेगा और हटाया नहीं जाएगा। केवल विज़ार्ड द्वारा बनाए गए प्रमोटेड छात्र हटाए जाएंगे।", "Warning: New data already entered in {0} ({1}) will NOT be deleted silently — only wizard-created promotion docs are reverted.", undoTarget.toSession, warningItemsLabel),
                 color = colors.negativeAmount,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold

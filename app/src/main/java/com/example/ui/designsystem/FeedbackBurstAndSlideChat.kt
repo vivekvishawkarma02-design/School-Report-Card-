@@ -46,6 +46,7 @@ import com.example.domain.FeedbackParticleStyle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * Smooth celebration burst / farewell falling particle overlay.
@@ -197,7 +198,7 @@ fun SlideChatDrawerOverlay(
                         IconButton(onClick = onDismiss) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = if (isHindi) "बंद करें" else "Close"
+                                contentDescription = suiteUiStr(isHindi, "बंद करें", "Close")
                             )
                         }
                     }

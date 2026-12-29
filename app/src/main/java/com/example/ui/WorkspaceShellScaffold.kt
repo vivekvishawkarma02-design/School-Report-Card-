@@ -62,6 +62,7 @@ import com.example.ui.designsystem.LocalBottomAdClearance
 import com.example.ui.designsystem.LocalEnforceStatusBarTopInsetsInGlassTopBar
 import com.example.ui.designsystem.LocalInEdgeToEdgeShell
 import com.example.ui.designsystem.LocalStatusBarTopInsetConsumed
+import com.example.domain.i18n.suiteUiStr
 
 internal class WorkspaceNavState(
     val navController: NavHostController,
@@ -526,7 +527,7 @@ internal fun OrganisationWorkspace(
         }
         com.example.util.CrashReporter.updateContextKeys(
             screen = currentRoute,
-            language = if (uiState.phase10HindiLabels) "hi" else "en",
+            language = suiteUiStr(uiState.phase10HindiLabels, "hi", "en"),
             planId = uiState.orgPlanStatus.currentPlan.id,
             role = if (uiState.isOwner) "OWNER" else "OTHER"
         )
@@ -649,7 +650,7 @@ internal fun OrganisationWorkspace(
                                 selectedId = activeSection.route,
                                 onSelect = { item -> navState.navigateTopLevel(item.id, uiState) },
                                 showBottomBar = !useRail && !isSubScreen,
-                                floating = true,
+                                floating = com.example.ui.theme.AppTheme.architecture.floatingBottomBarPreferred,
                                 applyNavigationBarInsets = true,
                                 modifier = Modifier
                                     .weight(1f)
@@ -789,11 +790,7 @@ internal fun OrganisationWorkspace(
 
                         if (!uiState.isInitialized && uiState.schools.isEmpty()) {
                             com.example.ui.designsystem.LogoLoadingFullScreen(
-                                message = if (uiState.phase10HindiLabels) {
-                                    "स्कूल डेटा लोड हो रहा है…"
-                                } else {
-                                    "Loading your school workspace…"
-                                },
+                                message = suiteUiStr(uiState.phase10HindiLabels, "स्कूल डेटा लोड हो रहा है…", "Loading your school workspace…"),
                                 isHindi = uiState.phase10HindiLabels
                             )
                         }

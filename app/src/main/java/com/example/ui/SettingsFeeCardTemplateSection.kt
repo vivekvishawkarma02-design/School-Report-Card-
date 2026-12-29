@@ -37,6 +37,7 @@ import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.feedback.LocalFeedbackController
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * Per-school visual Fee Slip & Digital Fee Card multi-template customizer
@@ -64,7 +65,7 @@ fun SettingsFeeCardTemplateCard(
         offlinePrefs.saveFeeSlipDesignSettings(orgId, schoolDocId, updated)
         if (toast) {
             feedback.showSuccess(
-                if (isHindi) "शुल्क कार्ड टेम्पलेट सहेजा गया।" else "Fee Card template & slip layout saved."
+                suiteUiStr(isHindi, "शुल्क कार्ड टेम्पलेट सहेजा गया।", "Fee Card template & slip layout saved.")
             )
         }
     }
@@ -82,7 +83,7 @@ fun SettingsFeeCardTemplateCard(
             ) {
                 Icon(Icons.Default.ReceiptLong, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Text(
-                    text = if (isHindi) "शुल्क कार्ड व स्लिप टेम्पलेट (4 डिज़ाइन)" else "Fee Card & Demand Slip Templates (4 Styles)",
+                    text = suiteUiStr(isHindi, "शुल्क कार्ड व स्लिप टेम्पलेट (4 डिज़ाइन)", "Fee Card & Demand Slip Templates (4 Styles)"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -129,9 +130,9 @@ fun SettingsFeeCardTemplateCard(
 
             GlassButton(
                 text = if (showCustomize) {
-                    if (isHindi) "कस्टमाइज़ विकल्प छिपाएँ" else "Hide Slip Field Options"
+                    suiteUiStr(isHindi, "कस्टमाइज़ विकल्प छिपाएँ", "Hide Slip Field Options")
                 } else {
-                    if (isHindi) "शुल्क स्लिप फ़ील्ड कस्टमाइज़ करें" else "Customize Fee Slip Fields & Note"
+                    suiteUiStr(isHindi, "शुल्क स्लिप फ़ील्ड कस्टमाइज़ करें", "Customize Fee Slip Fields & Note")
                 },
                 onClick = { showCustomize = !showCustomize },
                 variant = GlassButtonVariant.Secondary,
@@ -149,7 +150,7 @@ fun SettingsFeeCardTemplateCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = if (isHindi) "UPI QR कोड स्लिप पर दिखाएँ" else "Show Scannable UPI QR on Slip",
+                            text = suiteUiStr(isHindi, "UPI QR कोड स्लिप पर दिखाएँ", "Show Scannable UPI QR on Slip"),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )
@@ -165,7 +166,7 @@ fun SettingsFeeCardTemplateCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = if (isHindi) "विलंब शुल्क अलग से दिखाएँ" else "Show Late Fine Breakdown",
+                            text = suiteUiStr(isHindi, "विलंब शुल्क अलग से दिखाएँ", "Show Late Fine Breakdown"),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )
@@ -181,7 +182,7 @@ fun SettingsFeeCardTemplateCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = if (isHindi) "सत्यापन कोड प्रिंट करें" else "Print Receipt Verify Code",
+                            text = suiteUiStr(isHindi, "सत्यापन कोड प्रिंट करें", "Print Receipt Verify Code"),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )
@@ -194,13 +195,13 @@ fun SettingsFeeCardTemplateCard(
                     GlassTextField(
                         value = draft.customHeaderTitle,
                         onValueChange = { if (canEdit) saveSettings(draft.copy(customHeaderTitle = it.take(60))) },
-                        label = if (isHindi) "कस्टम स्लिप शीर्षक (वैकल्पिक)" else "Custom Slip Header Title (Optional)",
+                        label = suiteUiStr(isHindi, "कस्टम स्लिप शीर्षक (वैकल्पिक)", "Custom Slip Header Title (Optional)"),
                         singleLine = true
                     )
                     GlassTextField(
                         value = draft.customFooterNote,
                         onValueChange = { if (canEdit) saveSettings(draft.copy(customFooterNote = it.take(120))) },
-                        label = if (isHindi) "कस्टम फ़ुटर संदेश" else "Custom Footer Instruction Note",
+                        label = suiteUiStr(isHindi, "कस्टम फ़ुटर संदेश", "Custom Footer Instruction Note"),
                         singleLine = true
                     )
                 }

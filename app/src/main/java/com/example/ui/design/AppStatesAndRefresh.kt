@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.LocalMotionConfig
 import kotlinx.coroutines.delay
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * Calm empty-state card with an icon, one clear sentence, and an optional next-step button.
@@ -157,7 +158,7 @@ fun ErrorState(
                     modifier = Modifier.size(22.dp)
                 )
                 Text(
-                    text = title ?: if (isHindi) "कुछ गड़बड़ हो गई" else "Something went wrong",
+                    text = title ?: suiteUiStr(isHindi, "कुछ गड़बड़ हो गई", "Something went wrong"),
                     style = DesignTokens.Type.scaledTextStyle(
                         MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         isHindi = isHindi
@@ -179,7 +180,7 @@ fun ErrorState(
             ) {
                 if (onRetry != null) {
                     PrimaryButton(
-                        text = if (isHindi) "पुनः प्रयास करें" else "Retry",
+                        text = suiteUiStr(isHindi, "पुनः प्रयास करें", "Retry"),
                         onClick = onRetry,
                         leadingIcon = Icons.Default.Refresh,
                         isHindi = isHindi,
@@ -188,7 +189,7 @@ fun ErrorState(
                 }
                 if (!technicalCode.isNullOrBlank()) {
                     TextActionButton(
-                        text = if (isHindi) "अधिक जानकारी" else "More info",
+                        text = suiteUiStr(isHindi, "अधिक जानकारी", "More info"),
                         onClick = { expanded = !expanded },
                         leadingIcon = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                         isHindi = isHindi,
@@ -297,11 +298,7 @@ fun OfflineBanner(
 ) {
     AnimatedVisibility(visible = isOffline) {
         val warning = semanticColorsFor(StatusTone.WARNING)
-        val text = if (isHindi) {
-            "आप ऑफ़लाइन हैं — अंतिम सहेजा गया डेटा दिख रहा है।"
-        } else {
-            "You are offline — last saved data is visible."
-        }
+        val text = suiteUiStr(isHindi, "आप ऑफ़लाइन हैं — अंतिम सहेजा गया डेटा दिख रहा है।", "You are offline — last saved data is visible.")
         Surface(
             shape = RoundedCornerShape(DesignTokens.Radius.button),
             color = warning.container,
@@ -320,7 +317,7 @@ fun OfflineBanner(
             ) {
                 Icon(
                     imageVector = Icons.Default.CloudOff,
-                    contentDescription = if (isHindi) "ऑफ़लाइन" else "Offline",
+                    contentDescription = suiteUiStr(isHindi, "ऑफ़लाइन", "Offline"),
                     tint = warning.content,
                     modifier = Modifier.size(18.dp)
                 )
@@ -366,7 +363,7 @@ fun AppPullToRefreshBox(
     Column(modifier = modifier.fillMaxWidth()) {
         AnimatedVisibility(visible = showUpdatedCaption) {
             Text(
-                text = if (isHindi) "अभी अपडेट हुआ" else "Updated just now",
+                text = suiteUiStr(isHindi, "अभी अपडेट हुआ", "Updated just now"),
                 style = DesignTokens.Type.scaledTextStyle(
                     MaterialTheme.typography.labelSmall,
                     isHindi = isHindi

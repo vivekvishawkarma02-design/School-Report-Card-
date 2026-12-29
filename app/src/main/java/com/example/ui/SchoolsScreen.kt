@@ -105,6 +105,7 @@ import com.example.util.ImageUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 fun SchoolsScreen(
@@ -153,11 +154,7 @@ fun SchoolsScreen(
                 Column(modifier = Modifier.fillMaxSize()) {
                     com.example.ui.designsystem.GlassTopBar(
                         title = p10Label(isHindi, "स्कूल व कक्षाएँ", "Schools & Classes"),
-                        subtitle = p10Label(
-                            isHindi,
-                            "${uiState.activeSchools.size} सक्रिय • कुल ${uiState.schools.size} स्कूल",
-                            "${uiState.activeSchools.size} active • ${uiState.schools.size} total school(s)"
-                        ),
+                        subtitle = suiteUiFmt(isHindi, "{0} सक्रिय • कुल {1} स्कूल", "{0} active • {1} total school(s)", uiState.activeSchools.size, uiState.schools.size),
                         onNavigationClick = onBack,
                         backTestTag = "schools_back_button"
                     )

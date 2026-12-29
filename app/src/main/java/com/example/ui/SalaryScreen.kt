@@ -57,6 +57,7 @@ import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -188,11 +189,7 @@ fun SalaryScreen(
                             unselectedContentColor = colors.textSecondary,
                             text = {
                                 Text(
-                                    text = p10Label(
-                                        isHindi,
-                                        "मासिक वेतन (${monthlyRecordsForMonth.size})",
-                                        "Monthly Sheet (${monthlyRecordsForMonth.size})"
-                                    ),
+                                    text = suiteUiFmt(isHindi, "मासिक वेतन ({0})", "Monthly Sheet ({0})", monthlyRecordsForMonth.size),
                                     maxLines = 2,
                                     softWrap = true,
                                     overflow = TextOverflow.Ellipsis
@@ -209,11 +206,7 @@ fun SalaryScreen(
                             unselectedContentColor = colors.textSecondary,
                             text = {
                                 Text(
-                                    text = p10Label(
-                                        isHindi,
-                                        "स्टाफ सेटअप (${profilesForSchool.size})",
-                                        "Staff Setup (${profilesForSchool.size})"
-                                    ),
+                                    text = suiteUiFmt(isHindi, "स्टाफ सेटअप ({0})", "Staff Setup ({0})", profilesForSchool.size),
                                     maxLines = 2,
                                     softWrap = true,
                                     overflow = TextOverflow.Ellipsis
@@ -231,11 +224,7 @@ fun SalaryScreen(
                             text = {
                                 val activeAdvCount = advancesForSchool.count { it.status == SalaryAdvanceStatus.ACTIVE }
                                 Text(
-                                    text = p10Label(
-                                        isHindi,
-                                        "अग्रिम / लोन ($activeAdvCount)",
-                                        "Advances ($activeAdvCount)"
-                                    ),
+                                    text = suiteUiFmt(isHindi, "अग्रिम / लोन ({0})", "Advances ({0})", activeAdvCount),
                                     maxLines = 2,
                                     softWrap = true,
                                     overflow = TextOverflow.Ellipsis

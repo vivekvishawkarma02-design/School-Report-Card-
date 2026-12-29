@@ -61,6 +61,7 @@ import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.design.formatIstDateTime
 import com.example.ui.theme.AppTheme
 import java.util.Locale
+import com.example.domain.i18n.suiteUiFmt
 
 // =============================================================================
 // TAB 1: STUDENT REMARKS & HISTORY + TAB 2: FOLLOW-UPS DUE
@@ -296,11 +297,7 @@ internal fun StudentRemarksMainTab(
                 }
 
                 Text(
-                    text = p10Label(
-                        hi,
-                        "छात्र चुनें (${studentsForAddClassSection.size}):",
-                        "Select Student (${studentsForAddClassSection.size}):"
-                    ),
+                    text = suiteUiFmt(hi, "छात्र चुनें ({0}):", "Select Student ({0}):", studentsForAddClassSection.size),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary
@@ -476,11 +473,7 @@ internal fun StudentRemarksMainTab(
         // 3. Filters, Category Counts & Printable A4 Summary
         item {
             CollapsibleGlassSection(
-                title = p10Label(
-                    hi,
-                    "फ़िल्टर व श्रेणी गणना (${filteredRemarks.size})",
-                    "Filters & Category Counts (${filteredRemarks.size})"
-                ),
+                title = suiteUiFmt(hi, "फ़िल्टर व श्रेणी गणना ({0})", "Filters & Category Counts ({0})", filteredRemarks.size),
                 subtitle = if (filterClass == "ALL" && filterCategory == "ALL") {
                     p10Label(hi, "सभी कक्षाएँ और श्रेणियाँ", "All classes and categories")
                 } else {
@@ -543,7 +536,7 @@ internal fun StudentRemarksMainTab(
                 ) {
                     val totalActive = filteredRemarks.count { it.isActive }
                     GlassChip(
-                        label = p10Label(hi, "सभी श्रेणियाँ ($totalActive)", "All ($totalActive)"),
+                        label = suiteUiFmt(hi, "सभी श्रेणियाँ ({0})", "All ({0})", totalActive),
                         selected = filterCategory == "ALL",
                         onClick = { filterCategory = "ALL" }
                     )
@@ -758,17 +751,9 @@ internal fun RemarkHistoryItemCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = if (remark.followUpCompleted) {
-                                p10Label(
-                                    hi,
-                                    "फॉलो-अप पूर्ण (${remark.followUpDateIso})",
-                                    "Follow-up Completed (${remark.followUpDateIso})"
-                                )
+                                suiteUiFmt(hi, "फॉलो-अप पूर्ण ({0})", "Follow-up Completed ({0})", remark.followUpDateIso)
                             } else {
-                                p10Label(
-                                    hi,
-                                    "फॉलो-अप देय: ${remark.followUpDateIso}",
-                                    "Follow-up Due: ${remark.followUpDateIso}"
-                                )
+                                suiteUiFmt(hi, "फॉलो-अप देय: {0}", "Follow-up Due: {0}", remark.followUpDateIso)
                             },
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
@@ -807,11 +792,7 @@ internal fun RemarkHistoryItemCard(
                     com.example.ui.design.formatIstDateTime(remark.cancelledAtMs, isHindi = hi)
                 } else ""
                 Text(
-                    text = p10Label(
-                        hi,
-                        "ऑडिट लॉग (रद्द): कारण = \"${remark.cancelledReason}\" • द्वारा: ${remark.cancelledByName} ($cancelledAtStr)",
-                        "Audit Log (Cancelled): Reason = \"${remark.cancelledReason}\" • By: ${remark.cancelledByName} ($cancelledAtStr)"
-                    ),
+                    text = suiteUiFmt(hi, "ऑडिट लॉग (रद्द): कारण = \"{0}\" • द्वारा: {1} ({2})", "Audit Log (Cancelled): Reason = \"{0}\" • By: {1} ({2})", remark.cancelledReason, remark.cancelledByName, cancelledAtStr),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.negativeAmount,
                     modifier = Modifier.padding(8.dp)
@@ -833,11 +814,7 @@ internal fun RemarkHistoryItemCard(
                 fallback = "Teacher"
             )
             Text(
-                text = p10Label(
-                    hi,
-                    "लेखक: $authorStr • $createdLabel",
-                    "By: $authorStr • $createdLabel"
-                ),
+                text = suiteUiFmt(hi, "लेखक: {0} • {1}", "By: {0} • {1}", authorStr, createdLabel),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary,
                 modifier = Modifier.weight(1f)
@@ -893,7 +870,7 @@ internal fun FollowUpsDueTab(
             KeyNumberSummaryCard(
                 title = p10Label(hi, "बकाया फॉलो-अप सूची", "Follow-ups Due"),
                 keyValue = "${shownList.size}",
-                subtitle = p10Label(hi, "आज की तारीख: $todayIso", "Today: $todayIso"),
+                subtitle = suiteUiFmt(hi, "आज की तारीख: {0}", "Today: {0}", todayIso),
                 trailingAction = {
                     GlassChip(
                         label = p10Label(hi, "केवल आज तक", "Due Today"),

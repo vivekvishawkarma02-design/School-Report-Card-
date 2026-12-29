@@ -82,6 +82,7 @@ import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 internal fun formatIstDateLabel(epochMs: Long): String {
     if (epochMs <= 0L) return "—"
@@ -292,11 +293,7 @@ fun TransportPlanSummaryCard(
             }
 
             Text(
-                text = p10Label(
-                    isHindi,
-                    "फ़्री सुविधा: ${evaluation.busFreeAllowance} बस + ${evaluation.vanFreeAllowance} वैन (बिना GPS, विज्ञापन सहित)",
-                    "Free allowance: ${evaluation.busFreeAllowance} bus + ${evaluation.vanFreeAllowance} van (no GPS, with ads)"
-                ),
+                text = suiteUiFmt(isHindi, "फ़्री सुविधा: {0} बस + {1} वैन (बिना GPS, विज्ञापन सहित)", "Free allowance: {0} bus + {1} van (no GPS, with ads)", evaluation.busFreeAllowance, evaluation.vanFreeAllowance),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
@@ -307,28 +304,16 @@ fun TransportPlanSummaryCard(
                 verticalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
                 PlanStatPill(
-                    text = p10Label(
-                        isHindi,
-                        "पेड बस स्लॉट: ${evaluation.effectiveBusSlots}/${TransportPlanConstants.MAX_PAID_SLOTS} (${evaluation.activeBusCount} सक्रिय)",
-                        "Bus slots: ${evaluation.effectiveBusSlots}/${TransportPlanConstants.MAX_PAID_SLOTS} (${evaluation.activeBusCount} active)"
-                    ),
+                    text = suiteUiFmt(isHindi, "पेड बस स्लॉट: {0}/{1} ({2} सक्रिय)", "Bus slots: {0}/{1} ({2} active)", evaluation.effectiveBusSlots, TransportPlanConstants.MAX_PAID_SLOTS, evaluation.activeBusCount),
                     highlight = evaluation.effectiveBusSlots > 0
                 )
                 PlanStatPill(
-                    text = p10Label(
-                        isHindi,
-                        "पेड वैन स्लॉट: ${evaluation.effectiveVanSlots}/${TransportPlanConstants.MAX_PAID_SLOTS} (${evaluation.activeVanCount} सक्रिय)",
-                        "Van slots: ${evaluation.effectiveVanSlots}/${TransportPlanConstants.MAX_PAID_SLOTS} (${evaluation.activeVanCount} active)"
-                    ),
+                    text = suiteUiFmt(isHindi, "पेड वैन स्लॉट: {0}/{1} ({2} सक्रिय)", "Van slots: {0}/{1} ({2} active)", evaluation.effectiveVanSlots, TransportPlanConstants.MAX_PAID_SLOTS, evaluation.activeVanCount),
                     highlight = evaluation.effectiveVanSlots > 0
                 )
                 if (evaluation.totalOverLimitCount > 0) {
                     PlanStatPill(
-                        text = p10Label(
-                            isHindi,
-                            "प्लान से बाहर: ${evaluation.totalOverLimitCount}",
-                            "Not in plan: ${evaluation.totalOverLimitCount}"
-                        ),
+                        text = suiteUiFmt(isHindi, "प्लान से बाहर: {0}", "Not in plan: {0}", evaluation.totalOverLimitCount),
                         warning = true
                     )
                 }
@@ -337,21 +322,13 @@ fun TransportPlanSummaryCard(
             if (evaluation.validUntilMs > 0L) {
                 val dateLabel = formatIstDateLabel(evaluation.validUntilMs)
                 val validityText = when (evaluation.state) {
-                    TransportPlanLifecycleState.ACTIVE -> p10Label(
-                        isHindi,
-                        "मान्य तिथि: $dateLabel (${evaluation.daysLeft} दिन शेष)",
-                        "Valid until: $dateLabel (${evaluation.daysLeft} days left)"
-                    )
+                    TransportPlanLifecycleState.ACTIVE -> suiteUiFmt(isHindi, "मान्य तिथि: {0} ({1} दिन शेष)", "Valid until: {0} ({1} days left)", dateLabel, evaluation.daysLeft)
                     TransportPlanLifecycleState.IN_GRACE -> p10Label(
                         isHindi,
                         "तिथि समाप्त ($dateLabel) — ग्रेस अवधि ${formatIstDateTimeLabel(evaluation.graceUntilMs, isHindi = true)} तक सक्रिय",
                         "Validity ended ($dateLabel) — grace active until ${formatIstDateTimeLabel(evaluation.graceUntilMs, isHindi = false)}"
                     )
-                    TransportPlanLifecycleState.EXPIRED -> p10Label(
-                        isHindi,
-                        "प्लान $dateLabel को समाप्त हुआ — वाहन फ़्री मोड में चल रहे हैं",
-                        "Plan expired on $dateLabel — vehicles are running in Free mode"
-                    )
+                    TransportPlanLifecycleState.EXPIRED -> suiteUiFmt(isHindi, "प्लान {0} को समाप्त हुआ — वाहन फ़्री मोड में चल रहे हैं", "Plan expired on {0} — vehicles are running in Free mode", dateLabel)
                     TransportPlanLifecycleState.NO_PLAN -> ""
                 }
                 if (validityText.isNotEmpty()) {
@@ -380,17 +357,9 @@ fun TransportPlanSummaryCard(
                 val namesJoined = affectedNames.joinToString(", ")
                 StatusMessageBox(
                     message = if (evaluation.state == TransportPlanLifecycleState.IN_GRACE) {
-                        p10Label(
-                            isHindi,
-                            "ग्रेस अवधि चल रही है। जल्द ही नवीनीकरण न होने पर इन वाहनों से GPS और विज्ञापन-मुक्त सुविधा हट जाएगी: $namesJoined",
-                            "Grace period active. Renew soon or these vehicles will lose GPS and ad-free status: $namesJoined"
-                        )
+                        suiteUiFmt(isHindi, "ग्रेस अवधि चल रही है। जल्द ही नवीनीकरण न होने पर इन वाहनों से GPS और विज्ञापन-मुक्त सुविधा हट जाएगी: {0}", "Grace period active. Renew soon or these vehicles will lose GPS and ad-free status: {0}", namesJoined)
                     } else {
-                        p10Label(
-                            isHindi,
-                            "आपका परिवहन प्लान ${evaluation.daysLeft} दिन में समाप्त हो रहा है। नवीनीकरण न होने पर ये वाहन फ़्री मोड में चले जाएँगे: $namesJoined",
-                            "Transport plan expires in ${evaluation.daysLeft} day(s). These vehicles will lose GPS and ad-free status unless renewed: $namesJoined"
-                        )
+                        suiteUiFmt(isHindi, "आपका परिवहन प्लान {0} दिन में समाप्त हो रहा है। नवीनीकरण न होने पर ये वाहन फ़्री मोड में चले जाएँगे: {1}", "Transport plan expires in {0} day(s). These vehicles will lose GPS and ad-free status unless renewed: {1}", evaluation.daysLeft, namesJoined)
                     },
                     tone = StatusMessageTone.WARNING,
                     modifier = Modifier
@@ -402,11 +371,7 @@ fun TransportPlanSummaryCard(
             if (evaluation.ignoredPinBusKeys.isNotEmpty()) {
                 val extraNames = evaluation.ignoredPinBusKeys.mapNotNull { routeNamesByKey[it] }.joinToString(", ")
                 StatusMessageBox(
-                    message = p10Label(
-                        isHindi,
-                        "उपलब्ध पेड स्लॉट से अधिक वाहन पिन किए गए हैं। अतिरिक्त पिन को अनदेखा किया गया: $extraNames",
-                        "More vehicles are pinned than your paid slots. Extra pins are not covered: $extraNames"
-                    ),
+                    message = suiteUiFmt(isHindi, "उपलब्ध पेड स्लॉट से अधिक वाहन पिन किए गए हैं। अतिरिक्त पिन को अनदेखा किया गया: {0}", "More vehicles are pinned than your paid slots. Extra pins are not covered: {0}", extraNames),
                     tone = StatusMessageTone.INFO,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -416,11 +381,7 @@ fun TransportPlanSummaryCard(
 
             if (isOwner && pendingRequest != null) {
                 StatusMessageBox(
-                    message = p10Label(
-                        isHindi,
-                        "सक्रियण अनुरोध भेजा जा चुका है: ${pendingRequest.requestedBusSlots} बस + ${pendingRequest.requestedVanSlots} वैन (${pendingRequest.months} माह) — हमारी टीम आपसे संपर्क करेगी।",
-                        "Activation requested: ${pendingRequest.requestedBusSlots} bus + ${pendingRequest.requestedVanSlots} van (${pendingRequest.months} mo) — our team will contact you."
-                    ),
+                    message = suiteUiFmt(isHindi, "सक्रियण अनुरोध भेजा जा चुका है: {0} बस + {1} वैन ({2} माह) — हमारी टीम आपसे संपर्क करेगी।", "Activation requested: {0} bus + {1} van ({2} mo) — our team will contact you.", pendingRequest.requestedBusSlots, pendingRequest.requestedVanSlots, pendingRequest.months),
                     tone = StatusMessageTone.INFO,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -539,11 +500,7 @@ fun VehiclePlanPinSwitchSection(
                             color = colors.textPrimary
                         )
                         Text(
-                            text = p10Label(
-                                isHindi,
-                                "उपलब्ध पेड $classLabel स्लॉट: $currentClassPaidSlots",
-                                "Available paid $classLabel slots: $currentClassPaidSlots"
-                            ),
+                            text = suiteUiFmt(isHindi, "उपलब्ध पेड {0} स्लॉट: {1}", "Available paid {0} slots: {1}", classLabel, currentClassPaidSlots),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textSecondary
                         )
@@ -571,17 +528,9 @@ fun VehiclePlanPinSwitchSection(
             if (wouldExceedCap) {
                 Text(
                     text = if (currentClassPaidSlots == 0) {
-                        p10Label(
-                            isHindi,
-                            "अभी कोई सक्रिय पेड $classLabel स्लॉट नहीं है — प्लान सक्रिय होने पर यह वाहन प्राथमिकता पाएगा।",
-                            "No active paid $classLabel slot yet — this vehicle will be prioritised once a paid slot is active."
-                        )
+                        suiteUiFmt(isHindi, "अभी कोई सक्रिय पेड {0} स्लॉट नहीं है — प्लान सक्रिय होने पर यह वाहन प्राथमिकता पाएगा।", "No active paid {0} slot yet — this vehicle will be prioritised once a paid slot is active.", classLabel)
                     } else {
-                        p10Label(
-                            isHindi,
-                            "चेतावनी: ${otherPinnedInClassCount + 1} वाहन पिन हैं, पर केवल $currentClassPaidSlots पेड $classLabel स्लॉट हैं। अतिरिक्त पिन को स्लॉट नहीं मिलेगा।",
-                            "Heads up: ${otherPinnedInClassCount + 1} vehicles are pinned, but you have $currentClassPaidSlots paid $classLabel slot(s). Extra pins will be ignored."
-                        )
+                        suiteUiFmt(isHindi, "चेतावनी: {0} वाहन पिन हैं, पर केवल {1} पेड {2} स्लॉट हैं। अतिरिक्त पिन को स्लॉट नहीं मिलेगा।", "Heads up: {0} vehicles are pinned, but you have {1} paid {2} slot(s). Extra pins will be ignored.", otherPinnedInClassCount + 1, currentClassPaidSlots, classLabel)
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.warningMoneyDue,

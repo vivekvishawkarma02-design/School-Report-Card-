@@ -72,6 +72,8 @@ import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import kotlin.math.roundToLong
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 private enum class FeePolicyEditorTarget {
     LATE_FINE,
@@ -148,15 +150,11 @@ fun FeePolicySettingsScreen(
                 val env = rememberActiveInstitutionEnvironment(uiState)
                 GlassTopBar(
                     title = if (env == InstitutionEnvironment.SCHOOL) {
-                        if (hi) "फ़ीस नियम" else "Fee Rules"
+                        suiteUiStr(hi, "फ़ीस नियम", "Fee Rules")
                     } else {
-                        if (hi) "बैच फ़ीस नियम" else "Batch Fee Rules"
+                        suiteUiStr(hi, "बैच फ़ीस नियम", "Batch Fee Rules")
                     },
-                    subtitle = if (hi) {
-                        "$schoolDisplayName • संस्करण ${savedPolicy.policyRevision}"
-                    } else {
-                        "$schoolDisplayName • Revision ${savedPolicy.policyRevision}"
-                    },
+                    subtitle = suiteUiFmt(hi, "{0} • संस्करण {1}", "{0} • Revision {1}", schoolDisplayName, savedPolicy.policyRevision),
                     onNavigationClick = requestExit
                 )
             }
@@ -178,12 +176,8 @@ fun FeePolicySettingsScreen(
                         StatusMessageBox(
                             tone = StatusMessageTone.INFO,
                             icon = Icons.Default.Lock,
-                            title = if (hi) "केवल देखने की अनुमति" else "View-Only Access",
-                            message = if (hi) {
-                                "फ़ीस नियम केवल स्कूल स्वामी, व्यवस्थापक, या सेटिंग्स व फ़ीस संपादन अनुमति वाले सदस्य बदल सकते हैं।"
-                            } else {
-                                "Only the School Owner, Admin, or members with Fees/Settings Edit access can modify fee rules."
-                            },
+                            title = suiteUiStr(hi, "केवल देखने की अनुमति", "View-Only Access"),
+                            message = suiteUiStr(hi, "फ़ीस नियम केवल स्कूल स्वामी, व्यवस्थापक, या सेटिंग्स व फ़ीस संपादन अनुमति वाले सदस्य बदल सकते हैं।", "Only the School Owner, Admin, or members with Fees/Settings Edit access can modify fee rules."),
                             modifier = Modifier.testTag("fee_policy_view_only_banner")
                         )
                     }
@@ -195,7 +189,7 @@ fun FeePolicySettingsScreen(
                         StatusMessageBox(
                             tone = StatusMessageTone.WARNING,
                             icon = Icons.Default.Warning,
-                            title = if (hi) "कृपया ये नियम जांचें (${validationIssues.size})" else "Check Configuration (${validationIssues.size})",
+                            title = suiteUiFmt(hi, "कृपया ये नियम जांचें ({0})", "Check Configuration ({0})", validationIssues.size),
                             message = firstMsg,
                             modifier = Modifier.testTag("fee_policy_validation_banner")
                         )
@@ -217,7 +211,7 @@ fun FeePolicySettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (hi) "सामान्य फ़ीस नीति" else "General Policy Settings",
+                                    text = suiteUiStr(hi, "सामान्य फ़ीस नीति", "General Policy Settings"),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 2,
@@ -228,20 +222,16 @@ fun FeePolicySettingsScreen(
                                 )
                                 StatusChip(
                                     text = if (draftPolicy.isAllOff) {
-                                        if (hi) "सभी बंद" else "All OFF"
+                                        suiteUiStr(hi, "सभी बंद", "All OFF")
                                     } else {
-                                        if (hi) "कस्टम नियम चालू" else "Custom Rules ON"
+                                        suiteUiStr(hi, "कस्टम नियम चालू", "Custom Rules ON")
                                     },
                                     tone = if (draftPolicy.isAllOff) StatusMessageTone.NEUTRAL else StatusMessageTone.SUCCESS
                                 )
                             }
 
                             Text(
-                                text = if (hi) {
-                                    "प्रत्येक नियम डिफ़ॉल्ट रूप से बंद रहता है। चालू किए गए नियम तय तिथि के बाद की रसीदों और बकाया पर लागू होंगे — पुरानी रसीदें अपरिवर्तित रहेंगी।"
-                                } else {
-                                    "Every rule defaults to OFF. Enabled rules apply from the effective date onward without altering past issued receipts."
-                                },
+                                text = suiteUiStr(hi, "प्रत्येक नियम डिफ़ॉल्ट रूप से बंद रहता है। चालू किए गए नियम तय तिथि के बाद की रसीदों और बकाया पर लागू होंगे — पुरानी रसीदें अपरिवर्तित रहेंगी।", "Every rule defaults to OFF. Enabled rules apply from the effective date onward without altering past issued receipts."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = AppTheme.colors.textSecondary
                             )
@@ -253,14 +243,14 @@ fun FeePolicySettingsScreen(
                                         draftPolicy = draftPolicy.copy(effectiveFromDateIso = raw.trim())
                                     }
                                 },
-                                label = if (hi) "लागू होने की तिथि (खाली = तुरंत)" else "Effective From Date (blank = immediate)",
-                                placeholder = if (hi) "उदा. 2026-04-01" else "e.g. 2026-04-01",
+                                label = suiteUiStr(hi, "लागू होने की तिथि (खाली = तुरंत)", "Effective From Date (blank = immediate)"),
+                                placeholder = suiteUiStr(hi, "उदा. 2026-04-01", "e.g. 2026-04-01"),
                                 enabled = canEdit,
                                 modifier = Modifier.testTag("fee_policy_effective_date_input")
                             )
 
                             Text(
-                                text = if (hi) "रुपये राउंडिंग मोड" else "Rupee Rounding Mode",
+                                text = suiteUiStr(hi, "रुपये राउंडिंग मोड", "Rupee Rounding Mode"),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -287,7 +277,7 @@ fun FeePolicySettingsScreen(
                 // 5 RULE CARDS
                 item(key = "rule_late_fine") {
                     FeeRuleGroupCard(
-                        title = if (hi) "1. विलंब शुल्क" else "1. Late Fine",
+                        title = suiteUiStr(hi, "1. विलंब शुल्क", "1. Late Fine"),
                         summary = FeePolicyEngine.summarizeLateFineRule(draftPolicy.lateFinePolicy, hi),
                         enabled = draftPolicy.lateFinePolicy.enabled,
                         canEdit = canEdit,
@@ -310,7 +300,7 @@ fun FeePolicySettingsScreen(
 
                 item(key = "rule_installments") {
                     FeeRuleGroupCard(
-                        title = if (hi) "2. किस्त योजनाएँ" else "2. Installments",
+                        title = suiteUiStr(hi, "2. किस्त योजनाएँ", "2. Installments"),
                         summary = FeePolicyEngine.summarizeInstallmentRule(draftPolicy.installmentPolicy, hi),
                         enabled = draftPolicy.installmentPolicy.enabled,
                         canEdit = canEdit,
@@ -333,7 +323,7 @@ fun FeePolicySettingsScreen(
 
                 item(key = "rule_sibling_discount") {
                     FeeRuleGroupCard(
-                        title = if (hi) "3. भाई-बहन छूट" else "3. Sibling Discount",
+                        title = suiteUiStr(hi, "3. भाई-बहन छूट", "3. Sibling Discount"),
                         summary = FeePolicyEngine.summarizeSiblingDiscountRule(draftPolicy.siblingDiscountPolicy, hi),
                         enabled = draftPolicy.siblingDiscountPolicy.enabled,
                         canEdit = canEdit,
@@ -356,7 +346,7 @@ fun FeePolicySettingsScreen(
 
                 item(key = "rule_concession") {
                     FeeRuleGroupCard(
-                        title = if (hi) "4. छात्रवृत्ति और छूट" else "4. Scholarship & Concession",
+                        title = suiteUiStr(hi, "4. छात्रवृत्ति और छूट", "4. Scholarship & Concession"),
                         summary = FeePolicyEngine.summarizeConcessionRule(draftPolicy.concessionPolicy, hi),
                         enabled = draftPolicy.concessionPolicy.enabled,
                         canEdit = canEdit,
@@ -379,7 +369,7 @@ fun FeePolicySettingsScreen(
 
                 item(key = "rule_one_time_admission") {
                     FeeRuleGroupCard(
-                        title = if (hi) "5. प्रवेश व एकमुश्त शुल्क" else "5. Admission / One-Time Fees",
+                        title = suiteUiStr(hi, "5. प्रवेश व एकमुश्त शुल्क", "5. Admission / One-Time Fees"),
                         summary = FeePolicyEngine.summarizeOneTimeAdmissionRule(draftPolicy.oneTimeAdmissionPolicy, hi),
                         enabled = draftPolicy.oneTimeAdmissionPolicy.enabled,
                         canEdit = canEdit,
@@ -458,7 +448,7 @@ fun FeePolicySettingsScreen(
                                     FeePolicyInputLine(
                                         lineId = "PREVIEW|${FeeHeadType.TUITION.key}",
                                         headKey = FeeHeadType.TUITION.key,
-                                        title = if (hi) "नमूना मासिक शुल्क" else "Sample Tuition Fee",
+                                        title = suiteUiStr(hi, "नमूना मासिक शुल्क", "Sample Tuition Fee"),
                                         monthCode = "APR",
                                         baseAmountPaise = samplePaise,
                                         explicitDueDateIso = tryDueDateIso.trim()
@@ -531,16 +521,12 @@ fun FeePolicySettingsScreen(
                                 )
                                 Column {
                                     Text(
-                                        text = if (hi) "आज़माएँ — लाइव गणना पूर्वावलोकन" else "Try It — Live Policy Preview",
+                                        text = suiteUiStr(hi, "आज़माएँ — लाइव गणना पूर्वावलोकन", "Try It — Live Policy Preview"),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = if (hi) {
-                                            "कोई भी नमूना शुल्क दर्ज कर सभी नियमों का कुल योग देखें"
-                                        } else {
-                                            "Enter any sample fee amount to test how your rules calculate"
-                                        },
+                                        text = suiteUiStr(hi, "कोई भी नमूना शुल्क दर्ज कर सभी नियमों का कुल योग देखें", "Enter any sample fee amount to test how your rules calculate"),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = AppTheme.colors.textSecondary
                                     )
@@ -550,8 +536,8 @@ fun FeePolicySettingsScreen(
                             GlassTextField(
                                 value = trySampleRupeesText,
                                 onValueChange = { trySampleRupeesText = it },
-                                label = if (hi) "नमूना शुल्क राशि (₹)" else "Sample Base Fee (₹)",
-                                placeholder = if (hi) "उदा. 2000" else "e.g. 2000",
+                                label = suiteUiStr(hi, "नमूना शुल्क राशि (₹)", "Sample Base Fee (₹)"),
+                                placeholder = suiteUiStr(hi, "उदा. 2000", "e.g. 2000"),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 modifier = Modifier.testTag("fee_policy_try_amount_input")
                             )
@@ -563,15 +549,15 @@ fun FeePolicySettingsScreen(
                                         GlassTextField(
                                             value = tryDueDateIso,
                                             onValueChange = { tryDueDateIso = it.trim() },
-                                            label = if (hi) "नियत तिथि" else "Due Date",
-                                            placeholder = if (hi) "उदा. 2026-07-10" else "e.g. 2026-07-10",
+                                            label = suiteUiStr(hi, "नियत तिथि", "Due Date"),
+                                            placeholder = suiteUiStr(hi, "उदा. 2026-07-10", "e.g. 2026-07-10"),
                                             modifier = Modifier.fillMaxWidth().testTag("fee_policy_try_due_date_input")
                                         )
                                         GlassTextField(
                                             value = tryAsOfDateIso,
                                             onValueChange = { tryAsOfDateIso = it.trim() },
-                                            label = if (hi) "भुगतान तिथि" else "Pay Date",
-                                            placeholder = if (hi) "उदा. 2026-07-15" else "e.g. 2026-07-15",
+                                            label = suiteUiStr(hi, "भुगतान तिथि", "Pay Date"),
+                                            placeholder = suiteUiStr(hi, "उदा. 2026-07-15", "e.g. 2026-07-15"),
                                             modifier = Modifier.fillMaxWidth().testTag("fee_policy_try_pay_date_input")
                                         )
                                     }
@@ -584,8 +570,8 @@ fun FeePolicySettingsScreen(
                                             GlassTextField(
                                                 value = tryDueDateIso,
                                                 onValueChange = { tryDueDateIso = it.trim() },
-                                                label = if (hi) "नियत तिथि" else "Due Date",
-                                                placeholder = if (hi) "उदा. 2026-07-10" else "e.g. 2026-07-10",
+                                                label = suiteUiStr(hi, "नियत तिथि", "Due Date"),
+                                                placeholder = suiteUiStr(hi, "उदा. 2026-07-10", "e.g. 2026-07-10"),
                                                 modifier = Modifier.testTag("fee_policy_try_due_date_input")
                                             )
                                         }
@@ -593,8 +579,8 @@ fun FeePolicySettingsScreen(
                                             GlassTextField(
                                                 value = tryAsOfDateIso,
                                                 onValueChange = { tryAsOfDateIso = it.trim() },
-                                                label = if (hi) "भुगतान तिथि" else "Pay Date",
-                                                placeholder = if (hi) "उदा. 2026-07-15" else "e.g. 2026-07-15",
+                                                label = suiteUiStr(hi, "भुगतान तिथि", "Pay Date"),
+                                                placeholder = suiteUiStr(hi, "उदा. 2026-07-15", "e.g. 2026-07-15"),
                                                 modifier = Modifier.testTag("fee_policy_try_pay_date_input")
                                             )
                                         }
@@ -610,9 +596,9 @@ fun FeePolicySettingsScreen(
                                     listOf(1, 2, 3).forEach { ord ->
                                         GlassChip(
                                             label = when (ord) {
-                                                1 -> if (hi) "पहला बच्चा" else "1st child"
-                                                2 -> if (hi) "दूसरा बच्चा" else "2nd child"
-                                                else -> if (hi) "तीसरा बच्चा" else "3rd child"
+                                                1 -> suiteUiStr(hi, "पहला बच्चा", "1st child")
+                                                2 -> suiteUiStr(hi, "दूसरा बच्चा", "2nd child")
+                                                else -> suiteUiStr(hi, "तीसरा बच्चा", "3rd child")
                                             },
                                             selected = tryChildOrder == ord,
                                             onClick = { tryChildOrder = ord }
@@ -627,7 +613,7 @@ fun FeePolicySettingsScreen(
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     GlassChip(
-                                        label = if (hi) "कोई छात्रवृत्ति नहीं" else "No Scholarship",
+                                        label = suiteUiStr(hi, "कोई छात्रवृत्ति नहीं", "No Scholarship"),
                                         selected = trySelectedConcessionId.isBlank(),
                                         onClick = { trySelectedConcessionId = "" }
                                     )
@@ -648,7 +634,7 @@ fun FeePolicySettingsScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = if (hi) "नया प्रवेश छात्र" else "Simulate New Admission",
+                                        text = suiteUiStr(hi, "नया प्रवेश छात्र", "Simulate New Admission"),
                                         style = MaterialTheme.typography.bodyMedium
                                     )
                                     Switch(checked = tryNewAdmission, onCheckedChange = { tryNewAdmission = it })
@@ -662,32 +648,32 @@ fun FeePolicySettingsScreen(
                                 modifier = Modifier.testTag("fee_policy_try_it_breakdown")
                             ) {
                                 PreviewSummaryRow(
-                                    label = if (hi) "मूल शुल्क + एकमुश्त" else "Base + One-Time Fee",
+                                    label = suiteUiStr(hi, "मूल शुल्क + एकमुश्त", "Base + One-Time Fee"),
                                     value = formatIndianRupees(previewResult.baseTotalRupees)
                                 )
                                 if (previewResult.siblingDiscountTotalRupees > 0) {
                                     PreviewSummaryRow(
-                                        label = if (hi) "भाई-बहन छूट" else "Sibling Discount",
+                                        label = suiteUiStr(hi, "भाई-बहन छूट", "Sibling Discount"),
                                         value = "-${formatIndianRupees(previewResult.siblingDiscountTotalRupees)}",
                                         valueColor = AppTheme.colors.positiveAmount
                                     )
                                 }
                                 if (previewResult.scholarshipConcessionTotalRupees > 0) {
                                     PreviewSummaryRow(
-                                        label = if (hi) "छात्रवृत्ति / छूट" else "Scholarship / Concession",
+                                        label = suiteUiStr(hi, "छात्रवृत्ति / छूट", "Scholarship / Concession"),
                                         value = "-${formatIndianRupees(previewResult.scholarshipConcessionTotalRupees)}",
                                         valueColor = AppTheme.colors.positiveAmount
                                     )
                                 }
                                 if (previewResult.lateFineComputedRupees > 0) {
                                     PreviewSummaryRow(
-                                        label = if (hi) "विलंब शुल्क" else "Late Fine",
+                                        label = suiteUiStr(hi, "विलंब शुल्क", "Late Fine"),
                                         value = "+${formatIndianRupees(previewResult.lateFineComputedRupees)}",
                                         valueColor = AppTheme.colors.warningMoneyDue
                                     )
                                 }
                                 PreviewSummaryRow(
-                                    label = if (hi) "कुल देय राशि" else "Net Payable Total",
+                                    label = suiteUiStr(hi, "कुल देय राशि", "Net Payable Total"),
                                     value = formatIndianRupees(previewResult.netPayableTotalRupees),
                                     isBold = true
                                 )
@@ -707,16 +693,16 @@ fun FeePolicySettingsScreen(
                                     GlassTextField(
                                         value = saveAuditNote,
                                         onValueChange = { saveAuditNote = it },
-                                        label = if (hi) "बदलाव टिप्पणी (वैकल्पिक)" else "Change Note (optional)",
-                                        placeholder = if (hi) "उदा. सत्र 2026-27 हेतु नया नियम" else "e.g. Updated session policy",
+                                        label = suiteUiStr(hi, "बदलाव टिप्पणी (वैकल्पिक)", "Change Note (optional)"),
+                                        placeholder = suiteUiStr(hi, "उदा. सत्र 2026-27 हेतु नया नियम", "e.g. Updated session policy"),
                                         modifier = Modifier.testTag("fee_policy_audit_note_input")
                                     )
                                 }
                                 GlassButton(
                                     text = if (isSaving) {
-                                        if (hi) "सहेजा जा रहा है..." else "Saving..."
+                                        suiteUiStr(hi, "सहेजा जा रहा है...", "Saving...")
                                     } else {
-                                        if (hi) "फ़ीस नियम सहेजें" else "Save Fee Rules"
+                                        suiteUiStr(hi, "फ़ीस नियम सहेजें", "Save Fee Rules")
                                     },
                                     leadingIcon = Icons.Default.Check,
                                     enabled = !isSaving && !hasBlockingErrors && (hasUnsavedChanges || onSavePolicyOverride != null),
@@ -750,8 +736,8 @@ fun FeePolicySettingsScreen(
                 if (policyAuditLogs.isNotEmpty()) {
                     item(key = "change_log_header") {
                         SectionHeader(
-                            title = if (hi) "नियम बदलाव लॉग" else "Policy Change Log",
-                            subtitle = if (hi) "हाल में सहेजे गए फ़ीस नियम परिवर्तन" else "Recent saved policy updates"
+                            title = suiteUiStr(hi, "नियम बदलाव लॉग", "Policy Change Log"),
+                            subtitle = suiteUiStr(hi, "हाल में सहेजे गए फ़ीस नियम परिवर्तन", "Recent saved policy updates")
                         )
                     }
                     items(policyAuditLogs, key = { it.id }) { log ->
@@ -853,9 +839,9 @@ fun FeePolicySettingsScreen(
     if (showDiscardDialog) {
         GlassDialog(
             onDismissRequest = { showDiscardDialog = false },
-            title = if (hi) "बिना सहेजे बाहर जाएँ?" else "Discard Unsaved Changes?",
-            confirmLabel = if (hi) "छोड़ें" else "Discard",
-            dismissLabel = if (hi) "यहीं रहें" else "Keep Editing",
+            title = suiteUiStr(hi, "बिना सहेजे बाहर जाएँ?", "Discard Unsaved Changes?"),
+            confirmLabel = suiteUiStr(hi, "छोड़ें", "Discard"),
+            dismissLabel = suiteUiStr(hi, "यहीं रहें", "Keep Editing"),
             isDestructiveConfirm = true,
             confirmTestTag = "fee_policy_discard_confirm",
             onConfirm = {
@@ -867,11 +853,7 @@ fun FeePolicySettingsScreen(
             StatusMessageBox(
                 tone = StatusMessageTone.WARNING,
                 icon = Icons.Default.Info,
-                message = if (hi) {
-                    "आपने फ़ीस नियमों में बदलाव किए हैं जो अभी सहेजे नहीं गए हैं।"
-                } else {
-                    "You have unsaved changes to this school's fee rules."
-                }
+                message = suiteUiStr(hi, "आपने फ़ीस नियमों में बदलाव किए हैं जो अभी सहेजे नहीं गए हैं।", "You have unsaved changes to this school's fee rules.")
             )
         }
     }
@@ -924,7 +906,7 @@ private fun FeeRuleGroupCard(
             }
             if (canEdit) {
                 GlassButton(
-                    text = if (isHindi) "नियम सेटअप / संपादित करें" else "Configure Rule",
+                    text = suiteUiStr(isHindi, "नियम सेटअप / संपादित करें", "Configure Rule"),
                     leadingIcon = Icons.Default.Edit,
                     variant = GlassButtonVariant.Secondary,
                     onClick = onConfigure,

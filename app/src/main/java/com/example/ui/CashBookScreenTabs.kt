@@ -78,6 +78,7 @@ import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -184,11 +185,7 @@ internal fun CashBookTodayTab(
                 KeyNumberSummaryCard(
                     title = p10Label(isHindi, "दिन का बैलेंस", "Closing Balance"),
                     keyValue = formatIndianRupees(animClosing),
-                    keyLabel = p10Label(
-                        isHindi,
-                        "शुरुआती: ${formatIndianRupees(daySummary.openingBalance)} • नकद शेष: ${formatIndianRupees(daySummary.expectedClosingCash)}",
-                        "Opening: ${formatIndianRupees(daySummary.openingBalance)} • Expected Cash: ${formatIndianRupees(daySummary.expectedClosingCash)}"
-                    ),
+                    keyLabel = suiteUiFmt(isHindi, "शुरुआती: {0} • नकद शेष: {1}", "Opening: {0} • Expected Cash: {1}", formatIndianRupees(daySummary.openingBalance), formatIndianRupees(daySummary.expectedClosingCash)),
                     leadingIcon = AppIcons.CashBook,
                     isWarning = daySummary.closingBalance < 0,
                     keyValueTestTag = "cashbook_closing_balance_value",
@@ -212,11 +209,7 @@ internal fun CashBookTodayTab(
                         add(
                             SummaryDetailMetric(
                                 label = p10Label(isHindi, "फीस + अन्य", "Fees + Other"),
-                                value = p10Label(
-                                    isHindi,
-                                    "फीस ${formatIndianRupees(daySummary.feeIncomeTotal)} + अन्य ${formatIndianRupees(daySummary.otherIncomeTotal)}",
-                                    "Fees ${formatIndianRupees(daySummary.feeIncomeTotal)} + Other ${formatIndianRupees(daySummary.otherIncomeTotal)}"
-                                )
+                                value = suiteUiFmt(isHindi, "फीस {0} + अन्य {1}", "Fees {0} + Other {1}", formatIndianRupees(daySummary.feeIncomeTotal), formatIndianRupees(daySummary.otherIncomeTotal))
                             )
                         )
                         if (daySummary.lateFineInFeeIncome > 0) {
@@ -266,11 +259,7 @@ internal fun CashBookTodayTab(
             // Section 1: Auto Fee Receipts
             item {
                 AdaptiveTitleText(
-                    text = p10Label(
-                        isHindi,
-                        "फीस रसीदों से आय (ऑटो) — ${daySummary.feeIncomeReceipts.size}",
-                        "Fee Receipts Income (Auto) — ${daySummary.feeIncomeReceipts.size}"
-                    ),
+                    text = suiteUiFmt(isHindi, "फीस रसीदों से आय (ऑटो) — {0}", "Fee Receipts Income (Auto) — {0}", daySummary.feeIncomeReceipts.size),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = colors.positiveAmount
@@ -347,7 +336,7 @@ internal fun CashBookTodayTab(
             if (daySummary.activeOtherIncomes.isNotEmpty()) {
                 item {
                     AdaptiveTitleText(
-                        text = p10Label(isHindi, "अन्य आय — ${daySummary.activeOtherIncomes.size}", "Other Income — ${daySummary.activeOtherIncomes.size}"),
+                        text = suiteUiFmt(isHindi, "अन्य आय — {0}", "Other Income — {0}", daySummary.activeOtherIncomes.size),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = colors.positiveAmount
@@ -370,7 +359,7 @@ internal fun CashBookTodayTab(
             // Section 3: Daily Expenses
             item {
                 AdaptiveTitleText(
-                    text = p10Label(isHindi, "दैनिक खर्च — ${daySummary.activeExpenses.size}", "Daily Expenses — ${daySummary.activeExpenses.size}"),
+                    text = suiteUiFmt(isHindi, "दैनिक खर्च — {0}", "Daily Expenses — {0}", daySummary.activeExpenses.size),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = colors.negativeAmount
@@ -405,7 +394,7 @@ internal fun CashBookTodayTab(
             if (daySummary.cancelledEntries.isNotEmpty()) {
                 item {
                     AdaptiveTitleText(
-                        text = p10Label(isHindi, "रद्द की गई एंट्री (${daySummary.cancelledEntries.size})", "Cancelled Entries (${daySummary.cancelledEntries.size})"),
+                        text = suiteUiFmt(isHindi, "रद्द की गई एंट्री ({0})", "Cancelled Entries ({0})", daySummary.cancelledEntries.size),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = colors.textSecondary
@@ -570,11 +559,7 @@ internal fun CashBookMonthTab(
                     ),
                     SummaryDetailMetric(
                         label = p10Label(isHindi, "फीस + अन्य", "Fees + Other"),
-                        value = p10Label(
-                            isHindi,
-                            "फीस ${formatIndianRupees(monthSummary.totalFeeIncome)} + अन्य ${formatIndianRupees(monthSummary.totalOtherIncome)}",
-                            "Fees ${formatIndianRupees(monthSummary.totalFeeIncome)} + Other ${formatIndianRupees(monthSummary.totalOtherIncome)}"
-                        )
+                        value = suiteUiFmt(isHindi, "फीस {0} + अन्य {1}", "Fees {0} + Other {1}", formatIndianRupees(monthSummary.totalFeeIncome), formatIndianRupees(monthSummary.totalOtherIncome))
                     ),
                     SummaryDetailMetric(
                         label = p10Label(isHindi, "खर्च संख्या", "Expenses"),

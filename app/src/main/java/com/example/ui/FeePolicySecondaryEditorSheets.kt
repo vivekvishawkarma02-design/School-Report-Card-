@@ -49,6 +49,8 @@ import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
 import java.util.UUID
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -70,18 +72,14 @@ internal fun ConcessionPolicyEditorDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (isHindi) "छात्रवृत्ति व छूट प्रकार" else "Scholarship / Concession Types",
-        subtitle = if (isHindi) {
-            "योग्यता, आर्थिक सहायता, स्टाफ़ वार्ड या आरटीई जैसी छूट जोड़ें"
-        } else {
-            "Configure reusable concession/scholarship categories"
-        },
-        confirmLabel = if (isHindi) "नियम लागू करें" else "Apply Rule",
-        dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+        title = suiteUiStr(isHindi, "छात्रवृत्ति व छूट प्रकार", "Scholarship / Concession Types"),
+        subtitle = suiteUiStr(isHindi, "योग्यता, आर्थिक सहायता, स्टाफ़ वार्ड या आरटीई जैसी छूट जोड़ें", "Configure reusable concession/scholarship categories"),
+        confirmLabel = suiteUiStr(isHindi, "नियम लागू करें", "Apply Rule"),
+        dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
         confirmTestTag = "concession_editor_confirm",
         onConfirm = {
             if (types.isEmpty()) {
-                errorMsg = if (isHindi) "कम से कम एक छात्रवृत्ति / छूट प्रकार जोड़ें।" else "Add at least one concession type."
+                errorMsg = suiteUiStr(isHindi, "कम से कम एक छात्रवृत्ति / छूट प्रकार जोड़ें।", "Add at least one concession type.")
                 return@GlassDialog
             }
             val cap = capPctText.trim().toIntOrNull()?.coerceIn(1, 100) ?: 100
@@ -102,7 +100,7 @@ internal fun ConcessionPolicyEditorDialog(
         GlassTextField(
             value = capPctText,
             onValueChange = { capPctText = it.filter(Char::isDigit).take(3) },
-            label = if (isHindi) "अधिकतम कुल छूट सीमा (%)" else "Max Combined Discount Cap (%)",
+            label = suiteUiStr(isHindi, "अधिकतम कुल छूट सीमा (%)", "Max Combined Discount Cap (%)"),
             placeholder = "100",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.testTag("concession_cap_pct_input")
@@ -131,7 +129,7 @@ internal fun ConcessionPolicyEditorDialog(
                 ) {
                     Icon(
                         Icons.Default.Delete,
-                        contentDescription = if (isHindi) "छूट प्रकार हटाएँ" else "Remove concession type"
+                        contentDescription = suiteUiStr(isHindi, "छूट प्रकार हटाएँ", "Remove concession type")
                     )
                 }
             }
@@ -142,8 +140,8 @@ internal fun ConcessionPolicyEditorDialog(
         GlassTextField(
             value = newName,
             onValueChange = { newName = it; errorMsg = null },
-            label = if (isHindi) "नया छात्रवृत्ति / छूट नाम" else "New Concession / Scholarship Name",
-            placeholder = if (isHindi) "उदा. मेरिट छात्रवृत्ति / स्टाफ़ वार्ड" else "e.g. Merit Scholarship",
+            label = suiteUiStr(isHindi, "नया छात्रवृत्ति / छूट नाम", "New Concession / Scholarship Name"),
+            placeholder = suiteUiStr(isHindi, "उदा. मेरिट छात्रवृत्ति / स्टाफ़ वार्ड", "e.g. Merit Scholarship"),
             modifier = Modifier.testTag("concession_new_name_input")
         )
 
@@ -164,14 +162,14 @@ internal fun ConcessionPolicyEditorDialog(
             value = newValueText,
             onValueChange = { newValueText = it; errorMsg = null },
             label = if (newMode == PolicyDiscountValueMode.PERCENT) {
-                if (isHindi) "प्रतिशत (%)" else "Percentage (%)"
+                suiteUiStr(isHindi, "प्रतिशत (%)", "Percentage (%)")
             } else {
-                if (isHindi) "निश्चित राशि (₹)" else "Flat Amount (₹)"
+                suiteUiStr(isHindi, "निश्चित राशि (₹)", "Flat Amount (₹)")
             },
             placeholder = if (newMode == PolicyDiscountValueMode.PERCENT) {
-                if (isHindi) "उदा. 50" else "e.g. 50"
+                suiteUiStr(isHindi, "उदा. 50", "e.g. 50")
             } else {
-                if (isHindi) "उदा. 500" else "e.g. 500"
+                suiteUiStr(isHindi, "उदा. 500", "e.g. 500")
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.testTag("concession_new_value_input")
@@ -199,13 +197,13 @@ internal fun ConcessionPolicyEditorDialog(
         ) {
             Checkbox(checked = newRequiresApproval, onCheckedChange = { newRequiresApproval = it })
             Text(
-                text = if (isHindi) "प्रबंधक या व्यवस्थापक अनुमोदन आवश्यक" else "Requires Owner/Admin approval",
+                text = suiteUiStr(isHindi, "प्रबंधक या व्यवस्थापक अनुमोदन आवश्यक", "Requires Owner/Admin approval"),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
 
         GlassButton(
-            text = if (isHindi) "छूट प्रकार जोड़ें" else "Add Concession Type",
+            text = suiteUiStr(isHindi, "छूट प्रकार जोड़ें", "Add Concession Type"),
             leadingIcon = Icons.Default.Add,
             variant = GlassButtonVariant.Secondary,
             onClick = {
@@ -213,7 +211,7 @@ internal fun ConcessionPolicyEditorDialog(
                 val pctBps = if (newMode == PolicyDiscountValueMode.PERCENT) parsePercentToBps(newValueText) else 0
                 val flatPaise = if (newMode == PolicyDiscountValueMode.FLAT_PAISE) parseRupeesToPaise(newValueText) else 0L
                 if (cleanName.isBlank() || (pctBps <= 0 && flatPaise <= 0L)) {
-                    errorMsg = if (isHindi) "नाम व छूट मान दर्ज करें।" else "Enter a name and value greater than 0."
+                    errorMsg = suiteUiStr(isHindi, "नाम व छूट मान दर्ज करें।", "Enter a name and value greater than 0.")
                     return@GlassButton
                 }
                 types.add(
@@ -253,18 +251,14 @@ internal fun OneTimeAdmissionPolicyEditorDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (isHindi) "प्रवेश व एकमुश्त शुल्क मद" else "Admission / One-Time Fees",
-        subtitle = if (isHindi) {
-            "प्रवेश, पंजीकरण, विकास या वापसी योग्य कॉशन मनी जैसे एकमुश्त शुल्क जोड़ें"
-        } else {
-            "Configure one-time charges collected once per student"
-        },
-        confirmLabel = if (isHindi) "नियम लागू करें" else "Apply Rule",
-        dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+        title = suiteUiStr(isHindi, "प्रवेश व एकमुश्त शुल्क मद", "Admission / One-Time Fees"),
+        subtitle = suiteUiStr(isHindi, "प्रवेश, पंजीकरण, विकास या वापसी योग्य कॉशन मनी जैसे एकमुश्त शुल्क जोड़ें", "Configure one-time charges collected once per student"),
+        confirmLabel = suiteUiStr(isHindi, "नियम लागू करें", "Apply Rule"),
+        dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
         confirmTestTag = "one_time_editor_confirm",
         onConfirm = {
             if (heads.isEmpty()) {
-                errorMsg = if (isHindi) "कम से कम एक एकमुश्त शुल्क मद जोड़ें।" else "Add at least one one-time fee head."
+                errorMsg = suiteUiStr(isHindi, "कम से कम एक एकमुश्त शुल्क मद जोड़ें।", "Add at least one one-time fee head.")
                 return@GlassDialog
             }
             onSave(
@@ -282,7 +276,7 @@ internal fun OneTimeAdmissionPolicyEditorDialog(
 
         heads.forEachIndexed { idx, head ->
             val refundLabel = if (head.refundable) {
-                if (isHindi) " • वापसी योग्य" else " • Refundable"
+                suiteUiStr(isHindi, " • वापसी योग्य", " • Refundable")
             } else ""
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -307,7 +301,7 @@ internal fun OneTimeAdmissionPolicyEditorDialog(
                 ) {
                     Icon(
                         Icons.Default.Delete,
-                        contentDescription = if (isHindi) "शुल्क मद हटाएँ" else "Remove head"
+                        contentDescription = suiteUiStr(isHindi, "शुल्क मद हटाएँ", "Remove head")
                     )
                 }
             }
@@ -318,16 +312,16 @@ internal fun OneTimeAdmissionPolicyEditorDialog(
         GlassTextField(
             value = newHeadName,
             onValueChange = { newHeadName = it; errorMsg = null },
-            label = if (isHindi) "एकमुश्त शुल्क मद नाम" else "One-Time Fee Head Name",
-            placeholder = if (isHindi) "उदा. प्रवेश शुल्क / कॉशन मनी" else "e.g. Admission Fee / Caution Money",
+            label = suiteUiStr(isHindi, "एकमुश्त शुल्क मद नाम", "One-Time Fee Head Name"),
+            placeholder = suiteUiStr(isHindi, "उदा. प्रवेश शुल्क / कॉशन मनी", "e.g. Admission Fee / Caution Money"),
             modifier = Modifier.testTag("one_time_new_name_input")
         )
 
         GlassTextField(
             value = newHeadAmountText,
             onValueChange = { newHeadAmountText = it; errorMsg = null },
-            label = if (isHindi) "डिफ़ॉल्ट राशि (₹)" else "Default Amount (₹)",
-            placeholder = if (isHindi) "उदा. 2000" else "e.g. 2000",
+            label = suiteUiStr(isHindi, "डिफ़ॉल्ट राशि (₹)", "Default Amount (₹)"),
+            placeholder = suiteUiStr(isHindi, "उदा. 2000", "e.g. 2000"),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier.testTag("one_time_new_amount_input")
         )
@@ -351,7 +345,7 @@ internal fun OneTimeAdmissionPolicyEditorDialog(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if (isHindi) "वापसी योग्य सुरक्षा / कॉशन मनी" else "Refundable Caution / Security Deposit",
+                text = suiteUiStr(isHindi, "वापसी योग्य सुरक्षा / कॉशन मनी", "Refundable Caution / Security Deposit"),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f)
             )
@@ -362,14 +356,14 @@ internal fun OneTimeAdmissionPolicyEditorDialog(
         }
 
         GlassButton(
-            text = if (isHindi) "मद जोड़ें" else "Add Fee Head",
+            text = suiteUiStr(isHindi, "मद जोड़ें", "Add Fee Head"),
             leadingIcon = Icons.Default.Add,
             variant = GlassButtonVariant.Secondary,
             onClick = {
                 val cleanName = newHeadName.trim()
                 val amountPaise = parseRupeesToPaise(newHeadAmountText)
                 if (cleanName.isBlank() || amountPaise <= 0L) {
-                    errorMsg = if (isHindi) "नाम और ${formatIndianRupees(0)} से अधिक राशि दर्ज करें।" else "Enter head name and amount greater than ${formatIndianRupees(0)}."
+                    errorMsg = suiteUiFmt(isHindi, "नाम और {0} से अधिक राशि दर्ज करें।", "Enter head name and amount greater than {0}.", formatIndianRupees(0))
                     return@GlassButton
                 }
                 heads.add(

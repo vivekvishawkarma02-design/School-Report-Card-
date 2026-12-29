@@ -98,6 +98,8 @@ import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.designsystem.resolveStudentStatusBadge
 import com.example.ui.theme.AppTheme
 import kotlin.math.roundToInt
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 internal fun StudentFeeAccountSummaryCard(
@@ -235,11 +237,7 @@ internal fun StudentFeeAccountSummaryCard(
                         )
                     }
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "सत्र संग्रह प्रगति: ${formatIndianRupees(account.totalPaidOnGrid)} / ${formatIndianRupees(account.totalScheduledFee)}",
-                            "Session collection progress: ${formatIndianRupees(account.totalPaidOnGrid)} / ${formatIndianRupees(account.totalScheduledFee)}"
-                        ),
+                        text = suiteUiFmt(isHindi, "सत्र संग्रह प्रगति: {0} / {1}", "Session collection progress: {0} / {1}", formatIndianRupees(account.totalPaidOnGrid), formatIndianRupees(account.totalScheduledFee)),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary
                     )
@@ -249,11 +247,7 @@ internal fun StudentFeeAccountSummaryCard(
                 StatusMessageBox(
                     tone = StatusMessageTone.WARNING,
                     icon = Icons.Default.Warning,
-                    message = if (isHindi) {
-                        "केवल देखने योग्य: यह छात्र विद्यालय छोड़ चुका है या स्थानांतरण प्रमाणपत्र जारी है। पुरानी रसीदें व बकाया देखा जा सकता है, पर नया शुल्क दर्ज करना बंद है।"
-                    } else {
-                        "Read-only: This student has left / TC issued. Past receipts and dues remain viewable, but new fee entry is blocked."
-                    },
+                    message = suiteUiStr(isHindi, "केवल देखने योग्य: यह छात्र विद्यालय छोड़ चुका है या स्थानांतरण प्रमाणपत्र जारी है। पुरानी रसीदें व बकाया देखा जा सकता है, पर नया शुल्क दर्ज करना बंद है।", "Read-only: This student has left / TC issued. Past receipts and dues remain viewable, but new fee entry is blocked."),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("fee_left_student_readonly_banner")
@@ -332,7 +326,7 @@ internal fun StudentFeeAccountSummaryCard(
                     ),
                     AdaptiveActionItem(
                         id = "dues_upi_qr",
-                        label = if (isHindi) "UPI क्यूआर" else "UPI QR",
+                        label = suiteUiStr(isHindi, "UPI क्यूआर", "UPI QR"),
                         icon = Icons.Default.QrCode2,
                         onClick = { showUpiQrDialog = true },
                         variant = GlassButtonVariant.Secondary,

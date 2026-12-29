@@ -63,6 +63,8 @@ import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassSheet
 import com.example.ui.designsystem.GlassTextField
 import kotlinx.coroutines.launch
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -123,7 +125,7 @@ fun AiConnectorAndPaperStudioSheet(
         subject = subject,
         maxMarks = maxMarksText.toIntOrNull()?.coerceIn(1, 500) ?: examModule.defaultMarks,
         durationMinutes = durationText.toIntOrNull()?.coerceIn(10, 300) ?: examModule.defaultMinutes,
-        languageLabel = if (isHindi) "Hindi / English" else "English",
+        languageLabel = suiteUiStr(isHindi, "Hindi / English", "English"),
         syllabusText = syllabusText,
         roughNotesText = roughNotesText,
         attachedFileNames = attachedNames,
@@ -133,7 +135,7 @@ fun AiConnectorAndPaperStudioSheet(
 
     GlassSheet(
         onDismissRequest = onDismiss,
-        title = if (isHindi) "AI ERP कनेक्टर व A4 पेपर स्टूडियो" else "AI ERP Connector & A4 Paper Studio"
+        title = suiteUiStr(isHindi, "AI ERP कनेक्टर व A4 पेपर स्टूडियो", "AI ERP Connector & A4 Paper Studio")
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -144,19 +146,19 @@ fun AiConnectorAndPaperStudioSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 GlassChip(
-                    label = if (isHindi) "AI कनेक्टर" else "AI Connector",
+                    label = suiteUiStr(isHindi, "AI कनेक्टर", "AI Connector"),
                     selected = activeTab == 0,
                     leadingIcon = Icons.Default.Key,
                     onClick = { activeTab = 0 }
                 )
                 GlassChip(
-                    label = if (isHindi) "पेपर स्टूडियो" else "Paper Studio",
+                    label = suiteUiStr(isHindi, "पेपर स्टूडियो", "Paper Studio"),
                     selected = activeTab == 1,
                     leadingIcon = Icons.Default.AutoAwesome,
                     onClick = { activeTab = 1 }
                 )
                 GlassChip(
-                    label = if (isHindi) "A4 प्रिंट लेआउट" else "A4 Print Layout",
+                    label = suiteUiStr(isHindi, "A4 प्रिंट लेआउट", "A4 Print Layout"),
                     selected = activeTab == 2,
                     leadingIcon = Icons.Default.Print,
                     onClick = { activeTab = 2 }
@@ -184,16 +186,12 @@ fun AiConnectorAndPaperStudioSheet(
                     GlassCard(modifier = Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = if (isHindi) "अपना AI प्रदाता चुनें (BYOK — सुरक्षित)" else "Connect Your AI Provider (BYOK)",
+                                text = suiteUiStr(isHindi, "अपना AI प्रदाता चुनें (BYOK — सुरक्षित)", "Connect Your AI Provider (BYOK)"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = if (isHindi) {
-                                    "कोई API key हार्डकोड नहीं है; key केवल इसी डिवाइस पर रहती है और साइन-आउट पर हट जाती है। बिना key के भी 'Copy Prompt' से Claude / ChatGPT / Gemini का उपयोग हो सकता है।"
-                                } else {
-                                    "No API keys are hardcoded. Keys stay strictly on-device and wipe on sign-out. You can also use Copy Prompt for free without an API key."
-                                },
+                                text = suiteUiStr(isHindi, "कोई API key हार्डकोड नहीं है; key केवल इसी डिवाइस पर रहती है और साइन-आउट पर हट जाती है। बिना key के भी 'Copy Prompt' से Claude / ChatGPT / Gemini का उपयोग हो सकता है।", "No API keys are hardcoded. Keys stay strictly on-device and wipe on sign-out. You can also use Copy Prompt for free without an API key."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -225,7 +223,7 @@ fun AiConnectorAndPaperStudioSheet(
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                 GlassButton(
-                                    text = if (isHindi) "कनेक्टर सहेजें" else "Save Connector",
+                                    text = suiteUiStr(isHindi, "कनेक्टर सहेजें", "Save Connector"),
                                     onClick = {
                                         prefs.setSelectedProvider(provider)
                                         prefs.setModel(provider, modelDraft)
@@ -236,7 +234,7 @@ fun AiConnectorAndPaperStudioSheet(
                                     modifier = Modifier.weight(1f)
                                 )
                                 GlassButton(
-                                    text = if (isHindi) "हटाएं" else "Clear Key",
+                                    text = suiteUiStr(isHindi, "हटाएं", "Clear Key"),
                                     variant = GlassButtonVariant.Secondary,
                                     onClick = {
                                         apiKeyDraft = ""
@@ -252,7 +250,7 @@ fun AiConnectorAndPaperStudioSheet(
 
                 1 -> {
                     Text(
-                        text = if (isHindi) "परीक्षा मॉड्यूल चुनें" else "Exam Module",
+                        text = suiteUiStr(isHindi, "परीक्षा मॉड्यूल चुनें", "Exam Module"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -271,16 +269,16 @@ fun AiConnectorAndPaperStudioSheet(
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        GlassTextField(value = classOrBatch, onValueChange = { classOrBatch = it }, label = if (isHindi) "कक्षा / बैच" else "Class / Batch", modifier = Modifier.weight(1f))
-                        GlassTextField(value = subject, onValueChange = { subject = it }, label = if (isHindi) "विषय" else "Subject", modifier = Modifier.weight(1f))
+                        GlassTextField(value = classOrBatch, onValueChange = { classOrBatch = it }, label = suiteUiStr(isHindi, "कक्षा / बैच", "Class / Batch"), modifier = Modifier.weight(1f))
+                        GlassTextField(value = subject, onValueChange = { subject = it }, label = suiteUiStr(isHindi, "विषय", "Subject"), modifier = Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        GlassTextField(value = maxMarksText, onValueChange = { maxMarksText = it.filter(Char::isDigit).take(3) }, label = if (isHindi) "पूर्णांक" else "Max Marks", modifier = Modifier.weight(1f))
-                        GlassTextField(value = durationText, onValueChange = { durationText = it.filter(Char::isDigit).take(3) }, label = if (isHindi) "समय (मि.)" else "Minutes", modifier = Modifier.weight(1f))
+                        GlassTextField(value = maxMarksText, onValueChange = { maxMarksText = it.filter(Char::isDigit).take(3) }, label = suiteUiStr(isHindi, "पूर्णांक", "Max Marks"), modifier = Modifier.weight(1f))
+                        GlassTextField(value = durationText, onValueChange = { durationText = it.filter(Char::isDigit).take(3) }, label = suiteUiStr(isHindi, "समय (मि.)", "Minutes"), modifier = Modifier.weight(1f))
                         GlassTextField(value = schoolLogoLabel, onValueChange = { schoolLogoLabel = it.take(4) }, label = "Logo", modifier = Modifier.weight(0.7f))
                     }
                     Text(
-                        text = if (isHindi) "AI कार्य चुनें" else "AI Paper Action",
+                        text = suiteUiStr(isHindi, "AI कार्य चुनें", "AI Paper Action"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -297,17 +295,17 @@ fun AiConnectorAndPaperStudioSheet(
                     GlassTextField(
                         value = syllabusText,
                         onValueChange = { syllabusText = it.take(1500) },
-                        label = if (isHindi) "सिलेबस / अध्याय जोड़ें" else "Syllabus / Chapters",
+                        label = suiteUiStr(isHindi, "सिलेबस / अध्याय जोड़ें", "Syllabus / Chapters"),
                         singleLine = false
                     )
                     GlassTextField(
                         value = roughNotesText,
                         onValueChange = { roughNotesText = it.take(3000) },
-                        label = if (isHindi) "रफ़ पेपर / किताब टेक्स्ट / ड्राफ्ट पेस्ट करें" else "Rough notes / book text / teacher draft",
+                        label = suiteUiStr(isHindi, "रफ़ पेपर / किताब टेक्स्ट / ड्राफ्ट पेस्ट करें", "Rough notes / book text / teacher draft"),
                         singleLine = false
                     )
                     GlassButton(
-                        text = if (isHindi) "फ़ोटो / PDF / डॉक संलग्न करें (${attachedNames.size})" else "Attach Photo / PDF / Book (${attachedNames.size})",
+                        text = suiteUiFmt(isHindi, "फ़ोटो / PDF / डॉक संलग्न करें ({0})", "Attach Photo / PDF / Book ({0})", attachedNames.size),
                         variant = GlassButtonVariant.Secondary,
                         leadingIcon = Icons.Default.AttachFile,
                         onClick = { attachLauncher.launch(arrayOf("image/*", "application/pdf", "text/*")) },
@@ -330,7 +328,7 @@ fun AiConnectorAndPaperStudioSheet(
                                 val key = prefs.getApiKey(provider)
                                 if (key.isBlank()) {
                                     activeTab = 0
-                                    statusMessage = if (isHindi) "कृपया पहले API key जोड़ें या 'Copy Prompt' उपयोग करें।" else "Add your API key first or use Copy Prompt."
+                                    statusMessage = suiteUiStr(isHindi, "कृपया पहले API key जोड़ें या 'Copy Prompt' उपयोग करें।", "Add your API key first or use Copy Prompt.")
                                     onTriggerEffect(FeedbackEffectsCatalog.find("AI_CONNECTOR", "REMINDER_DUE"))
                                 } else {
                                     isBusy = true
@@ -339,7 +337,7 @@ fun AiConnectorAndPaperStudioSheet(
                                             .onSuccess { text ->
                                                 paperOutput = text
                                                 activeTab = 2
-                                                statusMessage = if (isHindi) "पेपर तैयार हो गया!" else "Question paper ready!"
+                                                statusMessage = suiteUiStr(isHindi, "पेपर तैयार हो गया!", "Question paper ready!")
                                                 onTriggerEffect(FeedbackEffectsCatalog.find("EXAM_PAPER", "GENERATED"))
                                             }
                                             .onFailure { err ->
@@ -353,14 +351,14 @@ fun AiConnectorAndPaperStudioSheet(
                             modifier = Modifier.weight(1f)
                         )
                         GlassButton(
-                            text = if (isHindi) "प्रॉम्प्ट कॉपी" else "Copy Prompt",
+                            text = suiteUiStr(isHindi, "प्रॉम्प्ट कॉपी", "Copy Prompt"),
                             variant = GlassButtonVariant.Secondary,
                             leadingIcon = Icons.Default.ContentCopy,
                             onClick = {
                                 val prompt = AiErpConnectorEngine.buildPrompt(currentRequest)
                                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                 cm?.setPrimaryClip(ClipData.newPlainText("ERP Paper Prompt", prompt))
-                                statusMessage = if (isHindi) "प्रॉम्प्ट कॉपी हुआ — किसी भी AI में पेस्ट करें।" else "Prompt copied! Paste into Claude, ChatGPT, or Gemini."
+                                statusMessage = suiteUiStr(isHindi, "प्रॉम्प्ट कॉपी हुआ — किसी भी AI में पेस्ट करें।", "Prompt copied! Paste into Claude, ChatGPT, or Gemini.")
                                 onTriggerEffect(FeedbackEffectsCatalog.find("EXAM_PAPER", "SENT"))
                             }
                         )
@@ -369,7 +367,7 @@ fun AiConnectorAndPaperStudioSheet(
 
                 else -> {
                     Text(
-                        text = if (isHindi) "A4 पेज प्रिंट विकल्प" else "A4 Print Layout",
+                        text = suiteUiStr(isHindi, "A4 पेज प्रिंट विकल्प", "A4 Print Layout"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -386,11 +384,11 @@ fun AiConnectorAndPaperStudioSheet(
                     GlassTextField(
                         value = paperOutput,
                         onValueChange = { paperOutput = it },
-                        label = if (isHindi) "पेपर टेक्स्ट (यहाँ एडिट या पेस्ट करें)" else "Final Paper Body (edit or paste AI result here)",
+                        label = suiteUiStr(isHindi, "पेपर टेक्स्ट (यहाँ एडिट या पेस्ट करें)", "Final Paper Body (edit or paste AI result here)"),
                         singleLine = false
                     )
                     GlassButton(
-                        text = if (isHindi) "A4 प्रिंट / PDF सेव करें" else "Print A4 / Save as PDF",
+                        text = suiteUiStr(isHindi, "A4 प्रिंट / PDF सेव करें", "Print A4 / Save as PDF"),
                         leadingIcon = Icons.Default.Print,
                         onClick = {
                             val html = AiErpConnectorEngine.buildA4PrintHtml(currentRequest, paperOutput)
@@ -401,7 +399,7 @@ fun AiConnectorAndPaperStudioSheet(
                         modifier = Modifier.fillMaxWidth()
                     )
                     GlassButton(
-                        text = if (isHindi) "HTML शेयर करें" else "Share Paper HTML",
+                        text = suiteUiStr(isHindi, "HTML शेयर करें", "Share Paper HTML"),
                         variant = GlassButtonVariant.Secondary,
                         leadingIcon = Icons.Default.Share,
                         onClick = {

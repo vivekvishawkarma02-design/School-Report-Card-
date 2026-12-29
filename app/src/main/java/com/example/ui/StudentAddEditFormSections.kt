@@ -35,6 +35,8 @@ import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -451,11 +453,9 @@ internal fun StudentDpdpConsentsFormSection(
         if (admissionConsentPurposes.isNotEmpty()) {
             Text(
                 text = if (requireConsentBeforeAdmissionComplete) {
-                    if (isHindi) "आवश्यक चिह्नित सहमतियाँ प्रवेश के लिए अनिवार्य हैं।"
-                    else "Purposes marked Required must be checked before saving."
+                    suiteUiStr(isHindi, "आवश्यक चिह्नित सहमतियाँ प्रवेश के लिए अनिवार्य हैं।", "Purposes marked Required must be checked before saving.")
                 } else {
-                    if (isHindi) "वैकल्पिक — आप अभी या बाद में छात्र प्रोफ़ाइल से सहमति दर्ज कर सकते हैं।"
-                    else "Optional (non-blocking) — you can mark consents now or later on Student Profile."
+                    suiteUiStr(isHindi, "वैकल्पिक — आप अभी या बाद में छात्र प्रोफ़ाइल से सहमति दर्ज कर सकते हैं।", "Optional (non-blocking) — you can mark consents now or later on Student Profile.")
                 },
                 style = DesignTokens.Type.scaledTextStyle(
                     MaterialTheme.typography.bodySmall,
@@ -479,7 +479,7 @@ internal fun StudentDpdpConsentsFormSection(
                     Text(
                         text = purpose.displayName(isHindi) +
                             if (purpose.requiredForAdmission) {
-                                if (isHindi) " *" else " (Required)"
+                                suiteUiStr(isHindi, " *", " (Required)")
                             } else {
                                 ""
                             },
@@ -495,11 +495,7 @@ internal fun StudentDpdpConsentsFormSection(
         if (admissionRequiredDocs.isNotEmpty()) {
             StatusMessageBox(
                 tone = StatusMessageTone.INFO,
-                title = p10Label(
-                    isHindi,
-                    "प्रवेश दस्तावेज़ चेकलिस्ट (${admissionRequiredDocs.size})",
-                    "Admission Document Checklist (${admissionRequiredDocs.size})"
-                ),
+                title = suiteUiFmt(isHindi, "प्रवेश दस्तावेज़ चेकलिस्ट ({0})", "Admission Document Checklist ({0})", admissionRequiredDocs.size),
                 message = p10Label(
                     isHindi,
                     "आवश्यक दस्तावेज़: ${admissionRequiredDocs.joinToString(", ")} — प्रवेश के बाद छात्र प्रोफ़ाइल के 'दस्तावेज़' टैब में स्थिति चिह्नित करें।",

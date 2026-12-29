@@ -57,6 +57,7 @@ import com.example.ui.design.formatIndianRupees
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Embedded Transport (GPS) calculator & summary section on the School Plan screen.
@@ -149,21 +150,13 @@ internal fun SchoolPlanTransportSection(
                 .testTag("school_plan_transport_card")
         ) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "मुफ़्त सुविधा: हर स्कूल के लिए ${TransportPlanConstants.FREE_BUS_ALLOWANCE} बस + ${TransportPlanConstants.FREE_VAN_ALLOWANCE} वैन बिना लाइव GPS (विज्ञापन सहित)।",
-                    "Included free: ${TransportPlanConstants.FREE_BUS_ALLOWANCE} Bus + ${TransportPlanConstants.FREE_VAN_ALLOWANCE} Van per school without live GPS (with ads)."
-                ),
+                text = suiteUiFmt(isHindi, "मुफ़्त सुविधा: हर स्कूल के लिए {0} बस + {1} वैन बिना लाइव GPS (विज्ञापन सहित)।", "Included free: {0} Bus + {1} Van per school without live GPS (with ads).", TransportPlanConstants.FREE_BUS_ALLOWANCE, TransportPlanConstants.FREE_VAN_ALLOWANCE),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
 
             Text(
-                text = p10Label(
-                    isHindi,
-                    "पेड लाइव GPS स्लॉट: बस ${formatIndianRupees(pricing.safeBusPriceRs)}/माह • वैन ${formatIndianRupees(pricing.safeVanPriceRs)}/माह (GST शामिल)।",
-                    "Paid live GPS slots: Bus ${formatIndianRupees(pricing.safeBusPriceRs)}/mo • Van ${formatIndianRupees(pricing.safeVanPriceRs)}/mo (GST included)."
-                ),
+                text = suiteUiFmt(isHindi, "पेड लाइव GPS स्लॉट: बस {0}/माह • वैन {1}/माह (GST शामिल)।", "Paid live GPS slots: Bus {0}/mo • Van {1}/mo (GST included).", formatIndianRupees(pricing.safeBusPriceRs), formatIndianRupees(pricing.safeVanPriceRs)),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textPrimary
@@ -175,19 +168,11 @@ internal fun SchoolPlanTransportSection(
                 Text(
                     text = buildString {
                         append(
-                            p10Label(
-                                isHindi,
-                                "वर्तमान सक्रिय स्लॉट: ${currentTransportPlan.safeBusSlots} बस, ${currentTransportPlan.safeVanSlots} वैन",
-                                "Current active slots: ${currentTransportPlan.safeBusSlots} Bus, ${currentTransportPlan.safeVanSlots} Van"
-                            )
+                            suiteUiFmt(isHindi, "वर्तमान सक्रिय स्लॉट: {0} बस, {1} वैन", "Current active slots: {0} Bus, {1} Van", currentTransportPlan.safeBusSlots, currentTransportPlan.safeVanSlots)
                         )
                         if (validUntilText.isNotBlank()) {
                             append(
-                                p10Label(
-                                    isHindi,
-                                    " • वैधता: $validUntilText",
-                                    " • Valid until: $validUntilText"
-                                )
+                                suiteUiFmt(isHindi, " • वैधता: {0}", " • Valid until: {0}", validUntilText)
                             )
                         }
                     },
@@ -199,11 +184,7 @@ internal fun SchoolPlanTransportSection(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             TransportSlotStepperRow(
-                label = p10Label(
-                    isHindi,
-                    "पेड बस स्लॉट (${formatIndianRupees(pricing.safeBusPriceRs)}/माह)",
-                    "Paid Bus slots (${formatIndianRupees(pricing.safeBusPriceRs)}/mo)"
-                ),
+                label = suiteUiFmt(isHindi, "पेड बस स्लॉट ({0}/माह)", "Paid Bus slots ({0}/mo)", formatIndianRupees(pricing.safeBusPriceRs)),
                 count = busSlots,
                 isHindi = isHindi,
                 minusTag = "school_plan_transport_bus_minus",
@@ -218,11 +199,7 @@ internal fun SchoolPlanTransportSection(
             )
 
             TransportSlotStepperRow(
-                label = p10Label(
-                    isHindi,
-                    "पेड वैन स्लॉट (${formatIndianRupees(pricing.safeVanPriceRs)}/माह)",
-                    "Paid Van slots (${formatIndianRupees(pricing.safeVanPriceRs)}/mo)"
-                ),
+                label = suiteUiFmt(isHindi, "पेड वैन स्लॉट ({0}/माह)", "Paid Van slots ({0}/mo)", formatIndianRupees(pricing.safeVanPriceRs)),
                 count = vanSlots,
                 isHindi = isHindi,
                 minusTag = "school_plan_transport_van_minus",
@@ -277,22 +254,14 @@ internal fun SchoolPlanTransportSection(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "कुल अनुमानित राशि ($selectedMonths माह): ${formatIndianRupees(totalRs)}",
-                            "Estimated total ($selectedMonths mo): ${formatIndianRupees(totalRs)}"
-                        ),
+                        text = suiteUiFmt(isHindi, "कुल अनुमानित राशि ({0} माह): {1}", "Estimated total ({0} mo): {1}", selectedMonths, formatIndianRupees(totalRs)),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.testTag("school_plan_transport_total_text")
                     )
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "मासिक: ${formatIndianRupees(monthlyRs)}/माह • GST शामिल",
-                            "Monthly: ${formatIndianRupees(monthlyRs)}/mo • GST included"
-                        ),
+                        text = suiteUiFmt(isHindi, "मासिक: {0}/माह • GST शामिल", "Monthly: {0}/mo • GST included", formatIndianRupees(monthlyRs)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
@@ -465,17 +434,13 @@ internal fun SchoolPlanSimpleRulesSection(
                 ) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "• स्कूल प्लान: एक खरीद एक ही स्कूल/संगठन के सभी सदस्यों के लिए मान्य होती है। आरंभ प्लान पर 200 तक सक्रिय बच्चे मुफ्त हैं (विज्ञापन सहित); पेड प्लान पर पूरे स्कूल के लिए विज्ञापन बंद हो जाते हैं।\n" +
+                        text = suiteUiFmt(isHindi, "• स्कूल प्लान: एक खरीद एक ही स्कूल/संगठन के सभी सदस्यों के लिए मान्य होती है। आरंभ प्लान पर 200 तक सक्रिय बच्चे मुफ्त हैं (विज्ञापन सहित); पेड प्लान पर पूरे स्कूल के लिए विज्ञापन बंद हो जाते हैं।\n" +
                                 "• सुरक्षित डेटा: प्लान समाप्त होने या सीमा पार होने पर भी पुराने छात्र, फीस, अंक और उपस्थिति रिकॉर्ड कभी लॉक नहीं होते।\n" +
                                 "• Google Play भुगतान: स्कूल प्लान का भुगतान Google Play से होता है; रद्द न करने तक यह अवधि अनुसार अपने आप रिन्यू होता है। रद्द या बदलाव Google Play → Payments & subscriptions से कभी भी किया जा सकता है। अंतिम कीमत चेकआउट पर Google Play पुष्टि करता है और रिफंड Google Play नीति के अनुसार होते हैं।\n" +
-                                "• परिवहन (GPS) नियम: हर स्कूल को 1 बस + 1 वैन मुफ्त (बिना लाइव GPS, विज्ञापन सहित) मिलती है। पेड GPS स्लॉट की कीमत में GST शामिल है। समाप्ति के बाद ${TransportPlanConstants.DEFAULT_GRACE_HOURS} घंटे (1 दिन) की ग्रेस अवधि मिलती है; स्लॉट से अधिक वाहन (सबसे बाद में जोड़े गए) स्वतः मुफ़्त/मैनुअल मोड में चलते हैं।",
-                            "• School Plan: one subscription covers every member of a single school organisation. Starter includes up to 200 active children free (with ads); paid plans remove ads for the entire school.\n" +
+                                "• परिवहन (GPS) नियम: हर स्कूल को 1 बस + 1 वैन मुफ्त (बिना लाइव GPS, विज्ञापन सहित) मिलती है। पेड GPS स्लॉट की कीमत में GST शामिल है। समाप्ति के बाद {0} घंटे (1 दिन) की ग्रेस अवधि मिलती है; स्लॉट से अधिक वाहन (सबसे बाद में जोड़े गए) स्वतः मुफ़्त/मैनुअल मोड में चलते हैं।", "• School Plan: one subscription covers every member of a single school organisation. Starter includes up to 200 active children free (with ads); paid plans remove ads for the entire school.\n" +
                                 "• Data stays usable: existing student, fee, marks and attendance records are never locked even if a plan expires or active count exceeds a tier cap.\n" +
                                 "• Google Play billing: School Plan payments are handled by Google Play and renew automatically unless cancelled in Google Play → Payments & subscriptions. Final price is confirmed at checkout and refunds follow Google Play policy.\n" +
-                                "• Transport (GPS) rules: every school gets 1 Bus + 1 Van free (manual stop ticks, with ads, no live GPS). Paid GPS slot prices include GST. A ${TransportPlanConstants.DEFAULT_GRACE_HOURS}-hour (1-day) grace period applies after expiry; vehicles above active slots (most recently added first) work in free/manual mode."
-                        ),
+                                "• Transport (GPS) rules: every school gets 1 Bus + 1 Van free (manual stop ticks, with ads, no live GPS). Paid GPS slot prices include GST. A {0}-hour (1-day) grace period applies after expiry; vehicles above active slots (most recently added first) work in free/manual mode.", TransportPlanConstants.DEFAULT_GRACE_HOURS),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )

@@ -61,6 +61,7 @@ import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 fun PendingMarksScreen(
@@ -159,17 +160,9 @@ fun PendingMarksScreen(
                     p10Label(isHindi, "बाकी अंक सूची", "Marks Pending List")
                 },
                 subtitle = if (isTeacherRestricted) {
-                    p10Label(
-                        isHindi,
-                        "सत्र ${uiState.filter.session} • केवल आपके असाइन विषय",
-                        "Session ${uiState.filter.session} • Your assigned class-subjects only"
-                    )
+                    suiteUiFmt(isHindi, "सत्र {0} • केवल आपके असाइन विषय", "Session {0} • Your assigned class-subjects only", uiState.filter.session)
                 } else {
-                    p10Label(
-                        isHindi,
-                        "सत्र ${uiState.filter.session} • ${filteredItems.size} विषय बाकी",
-                        "Session ${uiState.filter.session} • ${filteredItems.size} pending item(s)"
-                    )
+                    suiteUiFmt(isHindi, "सत्र {0} • {1} विषय बाकी", "Session {0} • {1} pending item(s)", uiState.filter.session, filteredItems.size)
                 },
                 onNavigationClick = onBack,
                 backTestTag = "pending_marks_back_button",
@@ -193,7 +186,7 @@ fun PendingMarksScreen(
                         title = p10Label(isHindi, "बाकी अंक कतार", "Pending Marks Queue"),
                         keyValue = "${filteredItems.size}",
                         keyLabel = p10Label(isHindi, "विषय बाकी", "Subjects pending"),
-                        subtitle = p10Label(isHindi, "सत्र ${uiState.filter.session}", "Session ${uiState.filter.session}"),
+                        subtitle = suiteUiFmt(isHindi, "सत्र {0}", "Session {0}", uiState.filter.session),
                         leadingIcon = Icons.Default.AssignmentLate,
                         isWarning = filteredItems.isNotEmpty(),
                         keyColor = if (filteredItems.isNotEmpty()) colors.warningMoneyDue else colors.positiveAmount,

@@ -48,6 +48,8 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassTextField
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 private val DEFAULT_CLASS_GROUPS = listOf(
     "PRIMARY" to "Primary",
@@ -80,24 +82,20 @@ fun GradingStructureSettingsDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (isHindi) "ग्रेडिंग व विषय-विभाजन नियम" else "Grading & Subject Split Rules",
-        subtitle = if (isHindi) {
-            "कक्षा-समूह के उत्तीर्ण % और थ्योरी+प्रैक्टिकल विभाजन कॉन्फ़िगर करें।"
-        } else {
-            "Configure class-group pass thresholds, grade scale, and Theory + Practical splits."
-        },
+        title = suiteUiStr(isHindi, "ग्रेडिंग व विषय-विभाजन नियम", "Grading & Subject Split Rules"),
+        subtitle = suiteUiStr(isHindi, "कक्षा-समूह के उत्तीर्ण % और थ्योरी+प्रैक्टिकल विभाजन कॉन्फ़िगर करें।", "Configure class-group pass thresholds, grade scale, and Theory + Practical splits."),
         icon = Icons.Default.Tune,
-        confirmLabel = if (isHindi) "नियम सहेजें" else "Save Rules",
+        confirmLabel = suiteUiStr(isHindi, "नियम सहेजें", "Save Rules"),
         confirmEnabled = canEdit,
         confirmTestTag = "grading_structure_save_button",
         onConfirm = {
             val basePass = defaultPassText.toIntOrNull()
             if (basePass == null || basePass !in 1..100) {
-                validationError = if (isHindi) "डिफ़ॉल्ट उत्तीर्ण % 1 से 100 के बीच रखें।" else "Default pass % must be between 1 and 100."
+                validationError = suiteUiStr(isHindi, "डिफ़ॉल्ट उत्तीर्ण % 1 से 100 के बीच रखें।", "Default pass % must be between 1 and 100.")
                 return@GlassDialog
             }
             if (!AcademicGradingEngine.isValidGradeScale(initialConfig.gradeBoundaries)) {
-                validationError = if (isHindi) "ग्रेड स्केल मान्य नहीं है।" else "Grade boundary scale is invalid."
+                validationError = suiteUiStr(isHindi, "ग्रेड स्केल मान्य नहीं है।", "Grade boundary scale is invalid.")
                 return@GlassDialog
             }
             onSave(
@@ -110,7 +108,7 @@ fun GradingStructureSettingsDialog(
             )
             onDismiss()
         },
-        dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+        dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -121,16 +119,12 @@ fun GradingStructureSettingsDialog(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isHindi) "कस्टम ग्रेडिंग व स्प्लिट सक्रिय करें" else "Enable custom grading & splits",
+                        text = suiteUiStr(isHindi, "कस्टम ग्रेडिंग व स्प्लिट सक्रिय करें", "Enable custom grading & splits"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = if (isHindi) {
-                            "बंद रहने पर डिफ़ॉल्ट 33% और मानक ग्रेड स्केल लागू रहेगा।"
-                        } else {
-                            "When OFF, legacy 33% default grading remains unchanged."
-                        },
+                        text = suiteUiStr(isHindi, "बंद रहने पर डिफ़ॉल्ट 33% और मानक ग्रेड स्केल लागू रहेगा।", "When OFF, legacy 33% default grading remains unchanged."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -147,14 +141,14 @@ fun GradingStructureSettingsDialog(
                 value = defaultPassText,
                 onValueChange = { defaultPassText = it.filter(Char::isDigit).take(3); validationError = null },
                 enabled = canEdit,
-                label = if (isHindi) "डिफ़ॉल्ट उत्तीर्ण प्रतिशत (%)" else "Default pass %",
+                label = suiteUiStr(isHindi, "डिफ़ॉल्ट उत्तीर्ण प्रतिशत (%)", "Default pass %"),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
             )
 
             Text(
-                text = if (isHindi) "कक्षा-समूह अनुसार उत्तीर्ण %" else "Class-group pass % overrides",
+                text = suiteUiStr(isHindi, "कक्षा-समूह अनुसार उत्तीर्ण %", "Class-group pass % overrides"),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -175,7 +169,7 @@ fun GradingStructureSettingsDialog(
                     },
                     enabled = canEdit,
                     label = "$label ($key)",
-                    supportingText = if (isHindi) "खाली = डिफ़ॉल्ट" else "Blank = default",
+                    supportingText = suiteUiStr(isHindi, "खाली = डिफ़ॉल्ट", "Blank = default"),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
@@ -185,7 +179,7 @@ fun GradingStructureSettingsDialog(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             Text(
-                text = if (isHindi) "ग्रेड सीमाएँ (${initialConfig.gradeBoundaries.size} स्लैब)" else "Active Grade Scale (${initialConfig.gradeBoundaries.size} bands)",
+                text = suiteUiFmt(isHindi, "ग्रेड सीमाएँ ({0} स्लैब)", "Active Grade Scale ({0} bands)", initialConfig.gradeBoundaries.size),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -205,13 +199,13 @@ fun GradingStructureSettingsDialog(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             Text(
-                text = if (isHindi) "थ्योरी + प्रैक्टिकल विषय विभाजन" else "Theory + Practical Subject Splits",
+                text = suiteUiStr(isHindi, "थ्योरी + प्रैक्टिकल विषय विभाजन", "Theory + Practical Subject Splits"),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
             )
             if (splits.isEmpty()) {
                 Text(
-                    text = if (isHindi) "अभी कोई विभाजन नियम नहीं जोड़ा गया है।" else "No Theory + Practical split rules configured yet.",
+                    text = suiteUiStr(isHindi, "अभी कोई विभाजन नियम नहीं जोड़ा गया है।", "No Theory + Practical split rules configured yet."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -238,7 +232,7 @@ fun GradingStructureSettingsDialog(
                             }
                             if (canEdit) {
                                 GlassButton(
-                                    text = if (isHindi) "हटाएँ" else "Remove",
+                                    text = suiteUiStr(isHindi, "हटाएँ", "Remove"),
                                     onClick = { splits = splits.filterIndexed { i, _ -> i != idx } },
                                     variant = GlassButtonVariant.Secondary,
                                     modifier = Modifier.heightIn(min = 48.dp)
@@ -253,7 +247,7 @@ fun GradingStructureSettingsDialog(
                 GlassTextField(
                     value = newSubjectName,
                     onValueChange = { newSubjectName = it },
-                    label = if (isHindi) "विषय का नाम" else "Subject name",
+                    label = suiteUiStr(isHindi, "विषय का नाम", "Subject name"),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -264,7 +258,7 @@ fun GradingStructureSettingsDialog(
                     GlassTextField(
                         value = newTheoryMax,
                         onValueChange = { newTheoryMax = it.filter(Char::isDigit).take(3) },
-                        label = if (isHindi) "थ्योरी अधिकतम" else "Theory max",
+                        label = suiteUiStr(isHindi, "थ्योरी अधिकतम", "Theory max"),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
@@ -272,20 +266,20 @@ fun GradingStructureSettingsDialog(
                     GlassTextField(
                         value = newPracticalMax,
                         onValueChange = { newPracticalMax = it.filter(Char::isDigit).take(3) },
-                        label = if (isHindi) "प्रैक्टिकल अधिकतम" else "Practical max",
+                        label = suiteUiStr(isHindi, "प्रैक्टिकल अधिकतम", "Practical max"),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
                     )
                 }
                 GlassButton(
-                    text = if (isHindi) "विषय विभाजन जोड़ें" else "Add Subject Split",
+                    text = suiteUiStr(isHindi, "विषय विभाजन जोड़ें", "Add Subject Split"),
                     onClick = {
                         val sName = newSubjectName.trim()
                         val thMax = newTheoryMax.toIntOrNull() ?: 0
                         val prMax = newPracticalMax.toIntOrNull() ?: 0
                         if (sName.isEmpty() || (thMax + prMax) <= 0) {
-                            validationError = if (isHindi) "मान्य विषय व अंक दर्ज करें।" else "Enter a valid subject name and positive marks."
+                            validationError = suiteUiStr(isHindi, "मान्य विषय व अंक दर्ज करें।", "Enter a valid subject name and positive marks.")
                         } else {
                             val rule = SubjectComponentSplitRule(
                                 subjectName = sName,
@@ -344,11 +338,7 @@ fun ExamPublishLockDialog(
         } else {
             if (isCurrentlyLocked) "Unlock Published Marks (${selectedExam.label})" else "Publish & Lock Marks (${selectedExam.label})"
         },
-        subtitle = if (isHindi) {
-            "कक्षा $className-$section • सर्वर नियम सुरक्षा अलग से लागू होती है।"
-        } else {
-            "Class $className-$section • Server rule enforcement is separate (rules-dependent)."
-        },
+        subtitle = suiteUiFmt(isHindi, "कक्षा {0}-{1} • सर्वर नियम सुरक्षा अलग से लागू होती है।", "Class {0}-{1} • Server rule enforcement is separate (rules-dependent).", className, section),
         icon = if (isCurrentlyLocked) Icons.Default.LockOpen else Icons.Default.Lock,
         confirmLabel = if (isHindi) {
             if (isCurrentlyLocked) "अनलॉक करें" else "प्रकाशित व लॉक करें"
@@ -370,17 +360,13 @@ fun ExamPublishLockDialog(
                 onDismiss()
             }
         },
-        dismissLabel = if (isHindi) "बंद करें" else "Close",
+        dismissLabel = suiteUiStr(isHindi, "बंद करें", "Close"),
         onDismiss = onDismiss
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (!isOwnerOrAdmin) {
                 Text(
-                    text = if (isHindi) {
-                        "केवल स्कूल स्वामी या एडमिन परीक्षा लॉक/अनलॉक कर सकते हैं।"
-                    } else {
-                        "Only the school Owner or Admin can publish, lock, or unlock exams."
-                    },
+                    text = suiteUiStr(isHindi, "केवल स्कूल स्वामी या एडमिन परीक्षा लॉक/अनलॉक कर सकते हैं।", "Only the school Owner or Admin can publish, lock, or unlock exams."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -389,9 +375,9 @@ fun ExamPublishLockDialog(
                     value = reasonOrNote,
                     onValueChange = { reasonOrNote = it; errorMessage = null },
                     label = if (isCurrentlyLocked) {
-                        if (isHindi) "अनलॉक का कारण (अनिवार्य)" else "Reason to unlock (required)"
+                        suiteUiStr(isHindi, "अनलॉक का कारण (अनिवार्य)", "Reason to unlock (required)")
                     } else {
-                        if (isHindi) "प्रकाशन टिप्पणी (वैकल्पिक)" else "Publish note (optional)"
+                        suiteUiStr(isHindi, "प्रकाशन टिप्पणी (वैकल्पिक)", "Publish note (optional)")
                     },
                     singleLine = false,
                     modifier = Modifier
@@ -412,13 +398,13 @@ fun ExamPublishLockDialog(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             Text(
-                text = if (isHindi) "हालिया लॉक / अनलॉक ऑडिट लॉग" else "Recent Lock / Unlock Audit Log",
+                text = suiteUiStr(isHindi, "हालिया लॉक / अनलॉक ऑडिट लॉग", "Recent Lock / Unlock Audit Log"),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
             )
             if (auditLog.isEmpty()) {
                 Text(
-                    text = if (isHindi) "अभी कोई लॉक/अनलॉक प्रविष्टि नहीं है।" else "No lock or unlock transitions logged yet.",
+                    text = suiteUiStr(isHindi, "अभी कोई लॉक/अनलॉक प्रविष्टि नहीं है।", "No lock or unlock transitions logged yet."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -477,13 +463,9 @@ fun ResultFeeWithholdPolicyDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (isHindi) "शुल्क बकाया परिणाम रोक नियम" else "Fee-Due Result Withhold Policy",
-        subtitle = if (isHindi) {
-            "स्वामी पुष्टिकरण नियम: तय सीमा से अधिक बकाया होने पर प्रगति कार्ड/साझा रोकें।"
-        } else {
-            "[OWNER TO CONFIRM] Hold student result card & sharing when pending dues exceed threshold."
-        },
-        confirmLabel = if (isHindi) "नियम सहेजें" else "Save Policy",
+        title = suiteUiStr(isHindi, "शुल्क बकाया परिणाम रोक नियम", "Fee-Due Result Withhold Policy"),
+        subtitle = suiteUiStr(isHindi, "स्वामी पुष्टिकरण नियम: तय सीमा से अधिक बकाया होने पर प्रगति कार्ड/साझा रोकें।", "[OWNER TO CONFIRM] Hold student result card & sharing when pending dues exceed threshold."),
+        confirmLabel = suiteUiStr(isHindi, "नियम सहेजें", "Save Policy"),
         confirmEnabled = canEdit,
         confirmTestTag = "fee_withhold_save_button",
         onConfirm = {
@@ -498,7 +480,7 @@ fun ResultFeeWithholdPolicyDialog(
             )
             onDismiss()
         },
-        dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+        dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -508,7 +490,7 @@ fun ResultFeeWithholdPolicyDialog(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = if (isHindi) "बकाया शुल्क पर परिणाम रोकें" else "Hold result when dues exceed limit",
+                    text = suiteUiStr(isHindi, "बकाया शुल्क पर परिणाम रोकें", "Hold result when dues exceed limit"),
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f)
                 )
@@ -523,7 +505,7 @@ fun ResultFeeWithholdPolicyDialog(
                 value = thresholdText,
                 onValueChange = { thresholdText = it.filter(Char::isDigit).take(6) },
                 enabled = canEdit,
-                label = if (isHindi) "न्यूनतम बकाया सीमा (₹)" else "Minimum due threshold (Rs.)",
+                label = suiteUiStr(isHindi, "न्यूनतम बकाया सीमा (₹)", "Minimum due threshold (Rs.)"),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
@@ -532,7 +514,7 @@ fun ResultFeeWithholdPolicyDialog(
                 value = messageEn,
                 onValueChange = { messageEn = it },
                 enabled = canEdit,
-                label = if (isHindi) "अंग्रेजी संदेश" else "Hold message (English)",
+                label = suiteUiStr(isHindi, "अंग्रेजी संदेश", "Hold message (English)"),
                 singleLine = false,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -540,7 +522,7 @@ fun ResultFeeWithholdPolicyDialog(
                 value = messageHi,
                 onValueChange = { messageHi = it },
                 enabled = canEdit,
-                label = if (isHindi) "हिंदी संदेश" else "Hold message (Hindi)",
+                label = suiteUiStr(isHindi, "हिंदी संदेश", "Hold message (Hindi)"),
                 singleLine = false,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -578,13 +560,9 @@ fun TimetableRoomAssignmentDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (isHindi) "कक्ष / लैब आवंटन" else "Room / Lab Assignments",
-        subtitle = if (isHindi) {
-            "एक ही समय पर दो कक्षाओं में एक ही कमरा होने पर टकराव अलर्ट दिखेगा।"
-        } else {
-            "Assign a room or lab per slot to detect double-booked rooms in the Master Timetable."
-        },
-        confirmLabel = if (isHindi) "सहेजें" else "Save Rooms",
+        title = suiteUiStr(isHindi, "कक्ष / लैब आवंटन", "Room / Lab Assignments"),
+        subtitle = suiteUiStr(isHindi, "एक ही समय पर दो कक्षाओं में एक ही कमरा होने पर टकराव अलर्ट दिखेगा।", "Assign a room or lab per slot to detect double-booked rooms in the Master Timetable."),
+        confirmLabel = suiteUiStr(isHindi, "सहेजें", "Save Rooms"),
         confirmEnabled = canEdit,
         confirmTestTag = "timetable_rooms_save_button",
         onConfirm = {
@@ -594,7 +572,7 @@ fun TimetableRoomAssignmentDialog(
             onSave(next)
             onDismiss()
         },
-        dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+        dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -607,7 +585,7 @@ fun TimetableRoomAssignmentDialog(
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 GlassButton(
-                    text = if (isHindi) "अगली कक्षा" else "Next Class",
+                    text = suiteUiStr(isHindi, "अगली कक्षा", "Next Class"),
                     onClick = {
                         if (classSections.isNotEmpty()) {
                             selectedSectionIdx = (selectedSectionIdx + 1) % classSections.size
@@ -617,7 +595,7 @@ fun TimetableRoomAssignmentDialog(
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                 )
                 GlassButton(
-                    text = if (isHindi) "अगला दिन" else "Next Day",
+                    text = suiteUiStr(isHindi, "अगला दिन", "Next Day"),
                     onClick = {
                         if (days.isNotEmpty()) {
                             selectedDayIdx = (selectedDayIdx + 1) % days.size
@@ -628,7 +606,7 @@ fun TimetableRoomAssignmentDialog(
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                 )
                 GlassButton(
-                    text = if (isHindi) "अगला पीरियड" else "Next Slot",
+                    text = suiteUiStr(isHindi, "अगला पीरियड", "Next Slot"),
                     onClick = {
                         if (activeSlots.isNotEmpty()) {
                             selectedSlotIdx = (selectedSlotIdx + 1) % activeSlots.size
@@ -646,13 +624,13 @@ fun TimetableRoomAssignmentDialog(
                         assignments = if (raw.isBlank()) assignments - currentKey else assignments + (currentKey to raw.trim())
                     },
                     enabled = canEdit,
-                    label = if (isHindi) "कमरा / लैब नाम (जैसे Lab 1)" else "Room / Lab label (e.g. Lab 1)",
+                    label = suiteUiStr(isHindi, "कमरा / लैब नाम (जैसे Lab 1)", "Room / Lab label (e.g. Lab 1)"),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
             Text(
-                text = if (isHindi) "आवंटित कक्ष स्लॉट: ${assignments.size}" else "Assigned room slots: ${assignments.size}",
+                text = suiteUiFmt(isHindi, "आवंटित कक्ष स्लॉट: {0}", "Assigned room slots: {0}", assignments.size),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -18,6 +18,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 // =============================================================================
 // D4-A MONEY REPORTS VIEWMODEL EXTENSIONS (READ-ONLY, ZERO FIRESTORE WRITES)
@@ -47,7 +49,7 @@ fun SchoolViewModel.generateFeeHandoverPdfPreview(
     )
     val isHindi = state.phase10HindiLabels
     launchDocumentPdfJob(
-        title = if (isHindi) "फीस हैंडओवर • $startDateIso – $endDateIso" else "Fee Handover • $startDateIso to $endDateIso",
+        title = suiteUiFmt(isHindi, "फीस हैंडओवर • {0} – {1}", "Fee Handover • {0} to {1}", startDateIso, endDateIso),
         sizeLabel = "A4 Portrait"
     ) {
         FeeHandoverPdfGenerator.generate(
@@ -159,7 +161,7 @@ fun SchoolViewModel.generateFeeDemandSlips4UpPdfPreview(
     val filterTitle = listOfNotNull(
         classNameFilter?.takeIf { it.isNotBlank() }?.let { "Class $it" },
         sectionFilter?.takeIf { it.isNotBlank() }?.let { "Sec $it" }
-    ).joinToString(" • ").ifBlank { if (isHindi) "सभी कक्षाएँ" else "All Classes" }
+    ).joinToString(" • ").ifBlank { suiteUiStr(isHindi, "सभी कक्षाएँ", "All Classes") }
 
     val orgId = state.activeOrg?.id.orEmpty()
     val savedUpiCfg = if (com.example.data.cloud.LaunchSuiteFeatureFlags.isUpiSlipQrEnabled()) {
@@ -169,7 +171,7 @@ fun SchoolViewModel.generateFeeDemandSlips4UpPdfPreview(
     }
     val savedSlipDesign = offlinePrefs.loadFeeSlipDesignSettings(orgId, schoolDocId)
     launchDocumentPdfJob(
-        title = if (isHindi) "4-अप डिमांड स्लिप • $filterTitle (${rows.size})" else "4-up Demand Slips • $filterTitle (${rows.size})",
+        title = suiteUiFmt(isHindi, "4-अप डिमांड स्लिप • {0} ({1})", "4-up Demand Slips • {0} ({1})", filterTitle, rows.size),
         sizeLabel = "A4 4-up"
     ) {
         FeeDemandSlipPdfGenerator.generate(
@@ -202,7 +204,7 @@ fun SchoolViewModel.generateCashBookPaymentVoucherPdfPreview(
     val school = state.schoolRecordsByDocId[entry.schoolId]?.toSchoolEntity() ?: state.activeSchool
     val isHindi = state.phase10HindiLabels
     launchDocumentPdfJob(
-        title = if (isHindi) "भुगतान वाउचर • ${entry.category}" else "Payment Voucher • ${entry.category}",
+        title = suiteUiFmt(isHindi, "भुगतान वाउचर • {0}", "Payment Voucher • {0}", entry.category),
         sizeLabel = "A5 Landscape"
     ) {
         CashBookVoucherPdfGenerator.generate(

@@ -63,6 +63,8 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.SectionHeader
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 // =============================================================================
 // TAB 2: FEES (STRICTLY VIEW-ONLY — Collect Fee opens Fee Management preselected)
@@ -119,9 +121,9 @@ internal fun StudentProfileFeesViewOnlyTab(
         ) {
             GlassButton(
                 text = if (uiState.canEditFees) {
-                    if (isHindi) "शुल्क जमा करें" else "Collect fee"
+                    suiteUiStr(isHindi, "शुल्क जमा करें", "Collect fee")
                 } else {
-                    if (isHindi) "शुल्क प्रबंधन में खोलें" else "Open in Fee Management"
+                    suiteUiStr(isHindi, "शुल्क प्रबंधन में खोलें", "Open in Fee Management")
                 },
                 onClick = onOpenFeeManagement,
                 leadingIcon = Icons.Default.AccountBalanceWallet,
@@ -131,7 +133,7 @@ internal fun StudentProfileFeesViewOnlyTab(
                     .testTag("profile_collect_fee_btn")
             )
             GlassButton(
-                text = if (isHindi) "शुल्क रजिस्टर में रसीदें देखें" else "Open in Fee Register",
+                text = suiteUiStr(isHindi, "शुल्क रजिस्टर में रसीदें देखें", "Open in Fee Register"),
                 onClick = onOpenFeeRegister,
                 leadingIcon = Icons.Default.Description,
                 variant = GlassButtonVariant.Secondary,
@@ -150,32 +152,32 @@ internal fun StudentProfileFeesViewOnlyTab(
                 .testTag("profile_fees_summary_card")
         ) {
             SectionHeader(
-                title = if (isHindi) "शुल्क सारांश (केवल देखने हेतु)" else "Fee Summary (View-Only)"
+                title = suiteUiStr(isHindi, "शुल्क सारांश (केवल देखने हेतु)", "Fee Summary (View-Only)")
             )
             Spacer(modifier = Modifier.height(8.dp))
             ProfileKeyValueRow(
-                label = if (isHindi) "कुल निर्धारित शुल्क" else "Total Scheduled",
+                label = suiteUiStr(isHindi, "कुल निर्धारित शुल्क", "Total Scheduled"),
                 value = formatIndianRupees(account.totalScheduledFee)
             )
             ProfileKeyValueRow(
-                label = if (isHindi) "कुल जमा राशि" else "Total Paid",
+                label = suiteUiStr(isHindi, "कुल जमा राशि", "Total Paid"),
                 value = formatIndianRupees(account.totalPaidOnGrid)
             )
             if (account.totalConcessionOnGrid > 0) {
                 ProfileKeyValueRow(
-                    label = if (isHindi) "कुल छूट" else "Total Concession",
+                    label = suiteUiStr(isHindi, "कुल छूट", "Total Concession"),
                     value = formatIndianRupees(account.totalConcessionOnGrid)
                 )
             }
             val prevDuePaid = account.previousSessionDueCell?.paidAmount ?: 0
             if (prevDuePaid > 0) {
                 ProfileKeyValueRow(
-                    label = if (isHindi) "पिछला सत्र बकाया जमा" else "Previous Session Due Paid",
+                    label = suiteUiStr(isHindi, "पिछला सत्र बकाया जमा", "Previous Session Due Paid"),
                     value = formatIndianRupees(prevDuePaid)
                 )
             }
             ProfileKeyValueRow(
-                label = if (isHindi) "कुल शेष बकाया" else "Total Remaining Due",
+                label = suiteUiStr(isHindi, "कुल शेष बकाया", "Total Remaining Due"),
                 value = formatIndianRupees(account.totalRemainingDue),
                 highlightWarning = account.totalRemainingDue > 0
             )
@@ -189,18 +191,18 @@ internal fun StudentProfileFeesViewOnlyTab(
                     .testTag("profile_fees_overrides_card")
             ) {
                 SectionHeader(
-                    title = if (isHindi) "छूट व विशेष शुल्क नियम" else "Concessions & Overrides"
+                    title = suiteUiStr(isHindi, "छूट व विशेष शुल्क नियम", "Concessions & Overrides")
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 if (override.previousSessionDueAmount > 0) {
                     ProfileKeyValueRow(
-                        label = override.previousSessionDueLabel.ifBlank { if (isHindi) "पिछले सत्र का बकाया" else "Previous Session Due" },
+                        label = override.previousSessionDueLabel.ifBlank { suiteUiStr(isHindi, "पिछले सत्र का बकाया", "Previous Session Due") },
                         value = formatIndianRupees(override.previousSessionDueAmount)
                     )
                 }
                 if (override.remark.isNotBlank()) {
                     ProfileKeyValueRow(
-                        label = if (isHindi) "टिप्पणी" else "Remark",
+                        label = suiteUiStr(isHindi, "टिप्पणी", "Remark"),
                         value = override.remark
                     )
                 }
@@ -221,12 +223,12 @@ internal fun StudentProfileFeesViewOnlyTab(
         ) {
             val allCells = account.allCells
             SectionHeader(
-                title = if (isHindi) "मासिक व मदवार शुल्क (${allCells.size})" else "Monthly & Head-wise Grid (${allCells.size})"
+                title = suiteUiFmt(isHindi, "मासिक व मदवार शुल्क ({0})", "Monthly & Head-wise Grid ({0})", allCells.size)
             )
             Spacer(modifier = Modifier.height(6.dp))
             if (allCells.isEmpty()) {
                 Text(
-                    text = if (isHindi) "इस कक्षा के लिए अभी कोई शुल्क संरचना सेट नहीं है।" else "No fee structure configured for this class yet.",
+                    text = suiteUiStr(isHindi, "इस कक्षा के लिए अभी कोई शुल्क संरचना सेट नहीं है।", "No fee structure configured for this class yet."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -264,9 +266,9 @@ internal fun StudentProfileFeesViewOnlyTab(
                 if (allCells.size > 5) {
                     GlassButton(
                         text = if (showAllCells) {
-                            if (isHindi) "कम दिखाएँ" else "Show less"
+                            suiteUiStr(isHindi, "कम दिखाएँ", "Show less")
                         } else {
-                            if (isHindi) "सभी देखें (${allCells.size})" else "See all (${allCells.size})"
+                            suiteUiFmt(isHindi, "सभी देखें ({0})", "See all ({0})", allCells.size)
                         },
                         onClick = { showAllCells = !showAllCells },
                         variant = GlassButtonVariant.Text,
@@ -283,12 +285,12 @@ internal fun StudentProfileFeesViewOnlyTab(
                 .testTag("profile_fees_receipts_card")
         ) {
             SectionHeader(
-                title = if (isHindi) "रसीदें (${studentReceipts.size})" else "Receipts (${studentReceipts.size})"
+                title = suiteUiFmt(isHindi, "रसीदें ({0})", "Receipts ({0})", studentReceipts.size)
             )
             Spacer(modifier = Modifier.height(6.dp))
             if (studentReceipts.isEmpty()) {
                 Text(
-                    text = if (isHindi) "इस सत्र में कोई शुल्क रसीद दर्ज नहीं है।" else "No fee receipts recorded for this student in this session.",
+                    text = suiteUiStr(isHindi, "इस सत्र में कोई शुल्क रसीद दर्ज नहीं है।", "No fee receipts recorded for this student in this session."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -331,7 +333,7 @@ internal fun StudentProfileFeesViewOnlyTab(
                             )
                             Icon(
                                 imageVector = Icons.Default.Description,
-                                contentDescription = if (isHindi) "रसीद PDF" else "Receipt PDF",
+                                contentDescription = suiteUiStr(isHindi, "रसीद PDF", "Receipt PDF"),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -341,9 +343,9 @@ internal fun StudentProfileFeesViewOnlyTab(
                 if (studentReceipts.size > 5) {
                     GlassButton(
                         text = if (showAllReceipts) {
-                            if (isHindi) "कम दिखाएँ" else "Show less"
+                            suiteUiStr(isHindi, "कम दिखाएँ", "Show less")
                         } else {
-                            if (isHindi) "सभी रसीदें देखें (${studentReceipts.size})" else "See all (${studentReceipts.size})"
+                            suiteUiFmt(isHindi, "सभी रसीदें देखें ({0})", "See all ({0})", studentReceipts.size)
                         },
                         onClick = { showAllReceipts = !showAllReceipts },
                         variant = GlassButtonVariant.Text,
@@ -406,7 +408,7 @@ internal fun StudentProfileTransportTab(
     ) {
         if (canEditTransportAssignment) {
             GlassButton(
-                text = if (isHindi) "परिवहन संपादित करें" else "Edit transport",
+                text = suiteUiStr(isHindi, "परिवहन संपादित करें", "Edit transport"),
                 onClick = onEditTransport,
                 leadingIcon = Icons.Default.DirectionsBus,
                 variant = GlassButtonVariant.Primary,
@@ -418,15 +420,11 @@ internal fun StudentProfileTransportTab(
 
         if (!student.usesTransport) {
             EmptyState(
-                title = if (isHindi) "परिवहन सुविधा नहीं है" else "Not using school transport",
-                message = if (isHindi) {
-                    "इस छात्र के लिए स्कूल बस / वैन आवंटित नहीं है।"
-                } else {
-                    "This student is not currently assigned to any school transport route."
-                },
+                title = suiteUiStr(isHindi, "परिवहन सुविधा नहीं है", "Not using school transport"),
+                message = suiteUiStr(isHindi, "इस छात्र के लिए स्कूल बस / वैन आवंटित नहीं है।", "This student is not currently assigned to any school transport route."),
                 icon = Icons.Default.DirectionsBus,
                 actionLabel = if (canEditTransportAssignment) {
-                    if (isHindi) "परिवहन जोड़ें" else "Edit transport"
+                    suiteUiStr(isHindi, "परिवहन जोड़ें", "Edit transport")
                 } else null,
                 onAction = if (canEditTransportAssignment) onEditTransport else null,
                 modifier = Modifier.testTag("profile_transport_empty_state")
@@ -438,41 +436,41 @@ internal fun StudentProfileTransportTab(
                     .testTag("profile_transport_details_card")
             ) {
                 SectionHeader(
-                    title = if (isHindi) "रूट व स्टॉप विवरण" else "Route & Stop Assignment"
+                    title = suiteUiStr(isHindi, "रूट व स्टॉप विवरण", "Route & Stop Assignment")
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 ProfileKeyValueRow(
-                    label = if (isHindi) "रूट" else "Route",
+                    label = suiteUiStr(isHindi, "रूट", "Route"),
                     value = routeValueText,
                     highlightWarning = resolvedRouteStop.isRouteRemoved
                 )
                 ProfileKeyValueRow(
-                    label = if (isHindi) "स्टॉप" else "Stop",
+                    label = suiteUiStr(isHindi, "स्टॉप", "Stop"),
                     value = stopValueText,
                     highlightWarning = resolvedRouteStop.isStopRemoved
                 )
                 ProfileKeyValueRow(
-                    label = if (isHindi) "यात्रा प्रकार" else "Trip Type",
+                    label = suiteUiStr(isHindi, "यात्रा प्रकार", "Trip Type"),
                     value = resolved.tripType.label(isHindi)
                 )
                 ProfileKeyValueRow(
-                    label = if (isHindi) "मासिक परिवहन शुल्क" else "Effective Monthly Fee",
+                    label = suiteUiStr(isHindi, "मासिक परिवहन शुल्क", "Effective Monthly Fee"),
                     value = formatIndianRupees(resolved.effectiveMonthlyFeeRs) +
                         if (student.transportFeeOverridden) " (${if (isHindi) "विशेष दर" else "Override"})" else ""
                 )
                 ProfileKeyValueRow(
-                    label = if (isHindi) "सक्रिय माह" else "Active Months",
+                    label = suiteUiStr(isHindi, "सक्रिय माह", "Active Months"),
                     value = "${student.transportStartMonth.ifBlank { "Start" }} → ${student.transportEndMonth.ifBlank { "Ongoing" }}"
                 )
                 if (student.transportOverrideRemark.isNotBlank()) {
                     ProfileKeyValueRow(
-                        label = if (isHindi) "विशेष टिप्पणी" else "Override Remark",
+                        label = suiteUiStr(isHindi, "विशेष टिप्पणी", "Override Remark"),
                         value = student.transportOverrideRemark
                     )
                 }
                 if (resolved.route != null && !resolved.route.active) {
                     Text(
-                        text = if (isHindi) "चेतावनी: चयनित रूट निष्क्रिय है।" else "Warning: Assigned route is currently inactive.",
+                        text = suiteUiStr(isHindi, "चेतावनी: चयनित रूट निष्क्रिय है।", "Warning: Assigned route is currently inactive."),
                         style = MaterialTheme.typography.bodySmall,
                         color = appColors.warningMoneyDue
                     )
@@ -487,16 +485,12 @@ internal fun StudentProfileTransportTab(
                 ) {
                     val totalTransportDue = transportCells.sumOf { it.remainingDue }
                     SectionHeader(
-                        title = if (isHindi) {
-                            "परिवहन शुल्क बकाया (${formatIndianRupees(totalTransportDue)})"
-                        } else {
-                            "Transport Fee Dues (${formatIndianRupees(totalTransportDue)})"
-                        }
+                        title = suiteUiFmt(isHindi, "परिवहन शुल्क बकाया ({0})", "Transport Fee Dues ({0})", formatIndianRupees(totalTransportDue))
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     if (transportCells.isEmpty()) {
                         Text(
-                            text = if (isHindi) "कोई परिवहन शुल्क मद निर्धारित नहीं है।" else "No transport fee rows generated in fee account.",
+                            text = suiteUiStr(isHindi, "कोई परिवहन शुल्क मद निर्धारित नहीं है।", "No transport fee rows generated in fee account."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -512,9 +506,9 @@ internal fun StudentProfileTransportTab(
                         if (transportCells.size > 5) {
                             GlassButton(
                                 text = if (showAllTransportMonths) {
-                                    if (isHindi) "कम दिखाएँ" else "Show less"
+                                    suiteUiStr(isHindi, "कम दिखाएँ", "Show less")
                                 } else {
-                                    if (isHindi) "सभी माह देखें (${transportCells.size})" else "See all (${transportCells.size})"
+                                    suiteUiFmt(isHindi, "सभी माह देखें ({0})", "See all ({0})", transportCells.size)
                                 },
                                 onClick = { showAllTransportMonths = !showAllTransportMonths },
                                 variant = GlassButtonVariant.Text,
@@ -700,12 +694,12 @@ internal fun StudentProfileRecordsTab(
                     .testTag("profile_records_certificates_card")
             ) {
                 SectionHeader(
-                    title = if (isHindi) "जारी प्रमाणपत्र (${certificates.size})" else "Certificates Issued (${certificates.size})"
+                    title = suiteUiFmt(isHindi, "जारी प्रमाणपत्र ({0})", "Certificates Issued ({0})", certificates.size)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 if (certificates.isEmpty()) {
                     Text(
-                        text = if (isHindi) "इस छात्र के लिए कोई प्रमाणपत्र जारी नहीं हुआ है।" else "No certificates issued for this student yet.",
+                        text = suiteUiStr(isHindi, "इस छात्र के लिए कोई प्रमाणपत्र जारी नहीं हुआ है।", "No certificates issued for this student yet."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -737,7 +731,7 @@ internal fun StudentProfileRecordsTab(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Description,
-                                    contentDescription = if (isHindi) "प्रमाणपत्र PDF प्रिंट करें" else "Open / Reprint Certificate PDF",
+                                    contentDescription = suiteUiStr(isHindi, "प्रमाणपत्र PDF प्रिंट करें", "Open / Reprint Certificate PDF"),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -753,7 +747,7 @@ internal fun StudentProfileRecordsTab(
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 GlassButton(
-                    text = if (isHindi) "प्रमाणपत्र मॉड्यूल खोलें" else "Open Certificates",
+                    text = suiteUiStr(isHindi, "प्रमाणपत्र मॉड्यूल खोलें", "Open Certificates"),
                     onClick = onOpenCertificates,
                     leadingIcon = Icons.Default.Verified,
                     variant = GlassButtonVariant.Secondary,
@@ -770,12 +764,12 @@ internal fun StudentProfileRecordsTab(
                     .testTag("profile_records_remarks_ptm_card")
             ) {
                 SectionHeader(
-                    title = if (isHindi) "टिप्पणियाँ (${remarks.size}) व PTM (${ptmMeetings.size})" else "Remarks (${remarks.size}) & PTM (${ptmMeetings.size})"
+                    title = suiteUiFmt(isHindi, "टिप्पणियाँ ({0}) व PTM ({1})", "Remarks ({0}) & PTM ({1})", remarks.size, ptmMeetings.size)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 if (remarks.isEmpty() && ptmMeetings.isEmpty()) {
                     Text(
-                        text = if (isHindi) "कोई छात्र टिप्पणी या PTM रिकॉर्ड दर्ज नहीं है।" else "No remarks or PTM notes recorded for this student.",
+                        text = suiteUiStr(isHindi, "कोई छात्र टिप्पणी या PTM रिकॉर्ड दर्ज नहीं है।", "No remarks or PTM notes recorded for this student."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -803,7 +797,7 @@ internal fun StudentProfileRecordsTab(
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 GlassButton(
-                    text = if (isHindi) "टिप्पणियाँ व PTM खोलें" else "Open Remarks & PTM",
+                    text = suiteUiStr(isHindi, "टिप्पणियाँ व PTM खोलें", "Open Remarks & PTM"),
                     onClick = onOpenRemarks,
                     leadingIcon = Icons.AutoMirrored.Filled.Assignment,
                     variant = GlassButtonVariant.Secondary,
@@ -820,12 +814,12 @@ internal fun StudentProfileRecordsTab(
                     .testTag("profile_records_gate_passes_card")
             ) {
                 SectionHeader(
-                    title = if (isHindi) "गेट पास / जल्दी छुट्टी (${gatePasses.size})" else "Gate Passes / Early Leaves (${gatePasses.size})"
+                    title = suiteUiFmt(isHindi, "गेट पास / जल्दी छुट्टी ({0})", "Gate Passes / Early Leaves ({0})", gatePasses.size)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 if (gatePasses.isEmpty()) {
                     Text(
-                        text = if (isHindi) "कोई गेट पास जारी नहीं किया गया है।" else "No gate passes issued for this student.",
+                        text = suiteUiStr(isHindi, "कोई गेट पास जारी नहीं किया गया है।", "No gate passes issued for this student."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -857,7 +851,7 @@ internal fun StudentProfileRecordsTab(
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 GlassButton(
-                    text = if (isHindi) "गेट पास रजिस्टर खोलें" else "Open Gate Pass Register",
+                    text = suiteUiStr(isHindi, "गेट पास रजिस्टर खोलें", "Open Gate Pass Register"),
                     onClick = onOpenGatePass,
                     leadingIcon = Icons.Default.Badge,
                     variant = GlassButtonVariant.Secondary,
@@ -874,12 +868,12 @@ internal fun StudentProfileRecordsTab(
                     .testTag("profile_records_exams_card")
             ) {
                 SectionHeader(
-                    title = if (isHindi) "परीक्षा बैठक व प्रवेश पत्र" else "Exam Seating & Admit Card Info"
+                    title = suiteUiStr(isHindi, "परीक्षा बैठक व प्रवेश पत्र", "Exam Seating & Admit Card Info")
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 if (examSeatings.isEmpty() && examSchedulesForClass.isEmpty()) {
                     Text(
-                        text = if (isHindi) "इस सत्र में अभी कोई परीक्षा कक्ष आवंटित नहीं है।" else "No exam seating allocation or schedule recorded for this student yet.",
+                        text = suiteUiStr(isHindi, "इस सत्र में अभी कोई परीक्षा कक्ष आवंटित नहीं है।", "No exam seating allocation or schedule recorded for this student yet."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -909,7 +903,7 @@ internal fun StudentProfileRecordsTab(
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 GlassButton(
-                    text = if (isHindi) "परीक्षा व प्रवेश पत्र खोलें" else "Open Exams & Admit Cards",
+                    text = suiteUiStr(isHindi, "परीक्षा व प्रवेश पत्र खोलें", "Open Exams & Admit Cards"),
                     onClick = onOpenExams,
                     leadingIcon = Icons.Default.EventNote,
                     variant = GlassButtonVariant.Secondary,
@@ -926,32 +920,32 @@ internal fun StudentProfileRecordsTab(
                     .testTag("profile_records_birthdays_card")
             ) {
                 SectionHeader(
-                    title = if (isHindi) "जन्मदिन व बधाई स्थिति" else "Birthday & Wishes Status"
+                    title = suiteUiStr(isHindi, "जन्मदिन व बधाई स्थिति", "Birthday & Wishes Status")
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 ProfileKeyValueRow(
-                    label = if (isHindi) "जन्म तिथि" else "Date of Birth",
+                    label = suiteUiStr(isHindi, "जन्म तिथि", "Date of Birth"),
                     value = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(student.dob, isHindi)
-                        .ifBlank { if (isHindi) "दर्ज नहीं" else "Not recorded" }
+                        .ifBlank { suiteUiStr(isHindi, "दर्ज नहीं", "Not recorded") }
                 )
                 ProfileKeyValueRow(
-                    label = if (isHindi) "जन्मदिन सूची स्थिति" else "Birthday List Status",
+                    label = suiteUiStr(isHindi, "जन्मदिन सूची स्थिति", "Birthday List Status"),
                     value = if (isExcludedFromBirthday) {
-                        if (isHindi) "सूची से बाहर" else "Excluded from wishes"
+                        suiteUiStr(isHindi, "सूची से बाहर", "Excluded from wishes")
                     } else {
-                        if (isHindi) "सक्रिय" else "Included in wishes"
+                        suiteUiStr(isHindi, "सक्रिय", "Included in wishes")
                     }
                 )
                 if (studentBirthdayWishes.isNotEmpty()) {
                     val lastWish = studentBirthdayWishes.first()
                     ProfileKeyValueRow(
-                        label = if (isHindi) "अंतिम बधाई" else "Last Wish Sent",
+                        label = suiteUiStr(isHindi, "अंतिम बधाई", "Last Wish Sent"),
                         value = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(lastWish.celebrationDateIso, isHindi)} by ${lastWish.wishedByName}"
                     )
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 GlassButton(
-                    text = if (isHindi) "जन्मदिन मॉड्यूल खोलें" else "Open Birthdays",
+                    text = suiteUiStr(isHindi, "जन्मदिन मॉड्यूल खोलें", "Open Birthdays"),
                     onClick = onOpenBirthdays,
                     leadingIcon = Icons.Default.Cake,
                     variant = GlassButtonVariant.Secondary,
@@ -968,23 +962,19 @@ internal fun StudentProfileRecordsTab(
                     .testTag("profile_records_enquiry_card")
             ) {
                 SectionHeader(
-                    title = if (isHindi) "प्रवेश पूछताछ स्रोत" else "Admission Enquiry Origin"
+                    title = suiteUiStr(isHindi, "प्रवेश पूछताछ स्रोत", "Admission Enquiry Origin")
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 if (linkedEnquiries.isEmpty()) {
                     Text(
-                        text = if (isHindi) "सीधा प्रवेश (कोई पूर्व पूछताछ रिकॉर्ड लिंक नहीं है)।" else "Direct admission (no linked admission enquiry record).",
+                        text = suiteUiStr(isHindi, "सीधा प्रवेश (कोई पूर्व पूछताछ रिकॉर्ड लिंक नहीं है)।", "Direct admission (no linked admission enquiry record)."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
                     linkedEnquiries.take(3).forEach { enq ->
                         ProfileKeyValueRow(
-                            label = if (isHindi) {
-                                "पूछताछ ${formatIstDateDdMmmYyyy(enq.enquiryDateIso)} (${enq.source})"
-                            } else {
-                                "Enquiry on ${formatIstDateDdMmmYyyy(enq.enquiryDateIso)} (${enq.source})"
-                            },
+                            label = suiteUiFmt(isHindi, "पूछताछ {0} ({1})", "Enquiry on {0} ({1})", formatIstDateDdMmmYyyy(enq.enquiryDateIso), enq.source),
                             value = if (isHindi) {
                                 "स्थिति: ${enq.status.hindiLabel} • कक्षा ${enq.classWanted}"
                             } else {
@@ -995,7 +985,7 @@ internal fun StudentProfileRecordsTab(
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 GlassButton(
-                    text = if (isHindi) "प्रवेश पूछताछ खोलें" else "Open Admission Enquiries",
+                    text = suiteUiStr(isHindi, "प्रवेश पूछताछ खोलें", "Open Admission Enquiries"),
                     onClick = onOpenEnquiry,
                     leadingIcon = Icons.Default.ContactPhone,
                     variant = GlassButtonVariant.Secondary,
@@ -1012,12 +1002,12 @@ internal fun StudentProfileRecordsTab(
                     .testTag("profile_records_promotion_history_card")
             ) {
                 SectionHeader(
-                    title = if (isHindi) "सत्र व प्रमोशन इतिहास (${sessionHistory.size})" else "Session & Promotion History (${sessionHistory.size})"
+                    title = suiteUiFmt(isHindi, "सत्र व प्रमोशन इतिहास ({0})", "Session & Promotion History ({0})", sessionHistory.size)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 if (sessionHistory.isEmpty()) {
                     Text(
-                        text = if (isHindi) "केवल वर्तमान सत्र (${student.session}) में दर्ज।" else "Recorded in current session (${student.session}).",
+                        text = suiteUiFmt(isHindi, "केवल वर्तमान सत्र ({0}) में दर्ज।", "Recorded in current session ({0}).", student.session),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1041,7 +1031,7 @@ internal fun StudentProfileRecordsTab(
                 if (uiState.canViewSessionPromotion) {
                     Spacer(modifier = Modifier.height(6.dp))
                     GlassButton(
-                        text = if (isHindi) "सत्र व प्रमोशन खोलें" else "Open Session & Promotion",
+                        text = suiteUiStr(isHindi, "सत्र व प्रमोशन खोलें", "Open Session & Promotion"),
                         onClick = onOpenSessionPromotion,
                         leadingIcon = Icons.Default.School,
                         variant = GlassButtonVariant.Secondary,

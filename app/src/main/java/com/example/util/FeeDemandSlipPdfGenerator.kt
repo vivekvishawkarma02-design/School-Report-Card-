@@ -16,6 +16,8 @@ import com.example.domain.UpiPaymentEngine
 import com.example.domain.VerifyDocType
 import java.io.File
 import java.io.FileOutputStream
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Offline **4-up A4 Portrait** Fee Demand Slip / Challan PDF generator (D4-A Part 2).
@@ -244,7 +246,7 @@ object FeeDemandSlipPdfGenerator {
         if (schoolSub.isNotEmpty()) {
             canvas.drawText(PdfTypographyAndMoneyHelper.fitText(schoolSub, addrPaint, innerW), cx, top + 24f, addrPaint)
         }
-        val defaultTitle = if (isHindi) "फीस डिमांड स्लिप / चालान ($session)" else "FEE DEMAND SLIP / CHALLAN ($session)"
+        val defaultTitle = suiteUiFmt(isHindi, "फीस डिमांड स्लिप / चालान ({0})", "FEE DEMAND SLIP / CHALLAN ({0})", session)
         val customHdr = designSettings.customHeaderTitle.trim()
         val title = if (customHdr.isNotEmpty()) "$customHdr ($session)" else defaultTitle
         canvas.drawText(PdfTypographyAndMoneyHelper.fitText(title, titlePaint, innerW), cx, top + 39f, titlePaint)
@@ -252,7 +254,7 @@ object FeeDemandSlipPdfGenerator {
         // Student block (strictly isolated to `row`)
         var y = top + 58f
         val stu = row.student
-        val nameLabel = if (isHindi) "छात्र: ${stu.name}" else "Student: ${stu.name}"
+        val nameLabel = suiteUiFmt(isHindi, "छात्र: {0}", "Student: {0}", stu.name)
         canvas.drawText(PdfTypographyAndMoneyHelper.fitText(nameLabel, labelBoldPaint, innerW), left + pad, y, labelBoldPaint)
         y += 12f
 
@@ -266,7 +268,7 @@ object FeeDemandSlipPdfGenerator {
         y += 11f
         canvas.drawText(
             PdfTypographyAndMoneyHelper.fitText(
-                if (isHindi) "अभिभावक: $fatherText" else "Guardian: $fatherText",
+                suiteUiFmt(isHindi, "अभिभावक: {0}", "Guardian: {0}", fatherText),
                 metaPaint, innerW
             ),
             left + pad, y, metaPaint
@@ -274,9 +276,9 @@ object FeeDemandSlipPdfGenerator {
         y += 11f
 
         val dateMeta = buildString {
-            append(if (isHindi) "दिनांक: $asOfDisp" else "Date: $asOfDisp")
+            append(suiteUiFmt(isHindi, "दिनांक: {0}", "Date: {0}", asOfDisp))
             if (dueDateDisp.isNotEmpty()) {
-                append(if (isHindi) "  |  देय तिथि: $dueDateDisp" else "  |  Due By: $dueDateDisp")
+                append(suiteUiFmt(isHindi, "  |  देय तिथि: {0}", "  |  Due By: {0}", dueDateDisp))
             }
         }
         canvas.drawText(PdfTypographyAndMoneyHelper.fitText(dateMeta, metaPaint, innerW), left + pad, y, metaPaint)
@@ -285,7 +287,7 @@ object FeeDemandSlipPdfGenerator {
         // Pending months
         val monthsStr = row.dueMonths.joinToString(", ").ifBlank { "-" }
         val wrappedMonths = PdfTypographyAndMoneyHelper.wrap(
-            if (isHindi) "लंबित माह: $monthsStr" else "Pending Months: $monthsStr",
+            suiteUiFmt(isHindi, "लंबित माह: {0}", "Pending Months: {0}", monthsStr),
             metaPaint,
             innerW
         ).take(2)
@@ -298,8 +300,8 @@ object FeeDemandSlipPdfGenerator {
         // Head-wise table header
         canvas.drawRect(left + pad, y, right - pad, y + 15f, tintPaint)
         canvas.drawRect(left + pad, y, right - pad, y + 15f, dividerPaint)
-        canvas.drawText(if (isHindi) "फीस मद (Fee Head)" else "Fee Head", left + pad + 4f, y + 10.5f, labelBoldPaint)
-        canvas.drawText(if (isHindi) "बकाया (₹)" else "Due (₹)", right - pad - 4f, y + 10.5f, numBoldPaint)
+        canvas.drawText(suiteUiStr(isHindi, "फीस मद (Fee Head)", "Fee Head"), left + pad + 4f, y + 10.5f, labelBoldPaint)
+        canvas.drawText(suiteUiStr(isHindi, "बकाया (₹)", "Due (₹)"), right - pad - 4f, y + 10.5f, numBoldPaint)
         y += 15f
 
         // Up to 10 visible head rows (overflow grouped cleanly as "Other Heads" so slip never overflows)
@@ -316,13 +318,13 @@ object FeeDemandSlipPdfGenerator {
         }
         if (overflowSum > 0) {
             canvas.drawLine(left + pad, y + 14f, right - pad, y + 14f, dividerPaint)
-            canvas.drawText(if (isHindi) "अन्य मद" else "Other Heads", left + pad + 4f, y + 10.5f, labelPaint)
+            canvas.drawText(suiteUiStr(isHindi, "अन्य मद", "Other Heads"), left + pad + 4f, y + 10.5f, labelPaint)
             canvas.drawText(PdfTypographyAndMoneyHelper.money(overflowSum), right - pad - 4f, y + 10.5f, numPaint)
             y += 14f
         }
         if (designSettings.showLateFineBreakdown && row.lateFineAmount > 0) {
             canvas.drawLine(left + pad, y + 14f, right - pad, y + 14f, dividerPaint)
-            canvas.drawText(if (isHindi) "विलंब शुल्क (अनुमानित)" else "Late Fine (Est.)", left + pad + 4f, y + 10.5f, labelPaint)
+            canvas.drawText(suiteUiStr(isHindi, "विलंब शुल्क (अनुमानित)", "Late Fine (Est.)"), left + pad + 4f, y + 10.5f, labelPaint)
             canvas.drawText(PdfTypographyAndMoneyHelper.money(row.lateFineAmount), right - pad - 4f, y + 10.5f, numPaint)
             y += 14f
         }
@@ -332,7 +334,7 @@ object FeeDemandSlipPdfGenerator {
         canvas.drawRect(left + pad, totalY, right - pad, totalY + 18f, tintPaint)
         canvas.drawRect(left + pad, totalY, right - pad, totalY + 18f, borderPaint)
         val totalPayable = if (row.lateFineAmount > 0) row.totalWithLateFineAmount else row.totalDueAmount
-        canvas.drawText(if (isHindi) "कुल देय राशि" else "TOTAL DUE", left + pad + 4f, totalY + 12.5f, labelBoldPaint)
+        canvas.drawText(suiteUiStr(isHindi, "कुल देय राशि", "TOTAL DUE"), left + pad + 4f, totalY + 12.5f, labelBoldPaint)
         canvas.drawText(PdfTypographyAndMoneyHelper.money(totalPayable), right - pad - 4f, totalY + 12.5f, numBoldPaint)
 
         // Footer: Scannable UPI QR (when enabled & payable > 0) + Verification Code + Accountant signature
@@ -365,7 +367,7 @@ object FeeDemandSlipPdfGenerator {
             val maxTxtW = (right - pad - 92f - textX).coerceAtLeast(52f)
             canvas.drawText(
                 PdfTypographyAndMoneyHelper.fitText(
-                    if (isHindi) "UPI भुगतान: ${upiConfig.normalizedVpa}" else "UPI: ${upiConfig.normalizedVpa}",
+                    suiteUiFmt(isHindi, "UPI भुगतान: {0}", "UPI: {0}", upiConfig.normalizedVpa),
                     metaPaint, maxTxtW
                 ),
                 textX, bottom - 26f, metaPaint
@@ -379,11 +381,7 @@ object FeeDemandSlipPdfGenerator {
         } else {
             val customFoot = designSettings.customFooterNote.trim()
             val note = customFoot.ifBlank {
-                if (isHindi) {
-                    "कृपया समय पर कार्यालय में शुल्क जमा कर रसीद प्राप्त करें।"
-                } else {
-                    "Please deposit at school office & collect official receipt."
-                }
+                suiteUiStr(isHindi, "कृपया समय पर कार्यालय में शुल्क जमा कर रसीद प्राप्त करें।", "Please deposit at school office & collect official receipt.")
             }
             canvas.drawText(PdfTypographyAndMoneyHelper.fitText(note, metaPaint, innerW), left + pad, bottom - 28f, metaPaint)
             if (verifyCode.isNotBlank()) {
@@ -391,6 +389,6 @@ object FeeDemandSlipPdfGenerator {
             }
         }
         canvas.drawLine(right - pad - 90f, bottom - 13f, right - pad, bottom - 13f, dividerPaint)
-        canvas.drawText(if (isHindi) "लेखापाल हस्ताक्षर" else "Accountant", right - pad - 68f, bottom - 5f, metaPaint)
+        canvas.drawText(suiteUiStr(isHindi, "लेखापाल हस्ताक्षर", "Accountant"), right - pad - 68f, bottom - 5f, metaPaint)
     }
 }

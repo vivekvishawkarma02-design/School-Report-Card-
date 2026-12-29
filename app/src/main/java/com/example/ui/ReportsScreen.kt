@@ -94,6 +94,7 @@ import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.theme.AppTheme
 import com.example.util.PdfExportHelper
+import com.example.domain.i18n.suiteUiFmt
 
 private enum class PendingBatchAction {
     COMBINED_PDF,
@@ -283,7 +284,7 @@ fun ReportsScreen(
                     CollapsibleGlassSection(
                         title = p10Label(isHindi, "दायरा और छात्र", "Scope & Student"),
                         subtitle = if (batchWholeClass) {
-                            p10Label(isHindi, "पूरी कक्षा (${students.size})", "Whole Class (${students.size})")
+                            suiteUiFmt(isHindi, "पूरी कक्षा ({0})", "Whole Class ({0})", students.size)
                         } else {
                             selectedStudent?.name ?: p10Label(isHindi, "एक छात्र", "One Student")
                         },
@@ -308,7 +309,7 @@ fun ReportsScreen(
                                     modifier = Modifier.testTag("scope_single")
                                 )
                                 GlassChip(
-                                    label = p10Label(isHindi, "पूरी कक्षा (${students.size})", "Whole Class (${students.size})"),
+                                    label = suiteUiFmt(isHindi, "पूरी कक्षा ({0})", "Whole Class ({0})", students.size),
                                     selected = batchWholeClass,
                                     onClick = { batchWholeClass = true },
                                     modifier = Modifier.testTag("scope_batch")
@@ -330,11 +331,7 @@ fun ReportsScreen(
                                 )
                             } else {
                                 Text(
-                                    text = p10Label(
-                                        isHindi,
-                                        "रोल नंबर के अनुसार सभी ${students.size} छात्रों को एक संयुक्त A4 PDF या क्लास ZIP (प्रति छात्र 1 PDF) में निर्यात करें।",
-                                        "Export all ${students.size} student(s) in Roll No. order as one combined A4 PDF or a Class ZIP (1 PDF per student)."
-                                    ),
+                                    text = suiteUiFmt(isHindi, "रोल नंबर के अनुसार सभी {0} छात्रों को एक संयुक्त A4 PDF या क्लास ZIP (प्रति छात्र 1 PDF) में निर्यात करें।", "Export all {0} student(s) in Roll No. order as one combined A4 PDF or a Class ZIP (1 PDF per student).", students.size),
                                     style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = isHindi),
                                     color = colors.secondaryAccent,
                                     fontWeight = FontWeight.Medium
@@ -882,7 +879,7 @@ fun ReportsScreen(
             StickyGlassActionBar(
                 summaryText = selectedReportType.label,
                 summaryValue = if (batchWholeClass) {
-                    p10Label(isHindi, "${students.size} छात्र", "${students.size} students")
+                    suiteUiFmt(isHindi, "{0} छात्र", "{0} students", students.size)
                 } else {
                     selectedStudent?.name ?: "—"
                 },
@@ -953,11 +950,7 @@ fun ReportsScreen(
     readinessWarningDialog?.let { (result, action) ->
         GlassDialog(
             onDismissRequest = { readinessWarningDialog = null },
-            title = p10Label(
-                isHindi,
-                "रिपोर्ट कार्ड तैयार नहीं (${result.totalStudents} में से ${result.issues.size})",
-                "Report Cards Not Ready (${result.issues.size} of ${result.totalStudents})"
-            ),
+            title = suiteUiFmt(isHindi, "रिपोर्ट कार्ड तैयार नहीं ({1} में से {0})", "Report Cards Not Ready ({0} of {1})", result.issues.size, result.totalStudents),
             icon = Icons.Default.WarningAmber,
             confirmLabel = p10Label(isHindi, "फिर भी एक्सपोर्ट करें", "Export Anyway"),
             onConfirm = {
@@ -981,11 +974,7 @@ fun ReportsScreen(
             dismissTestTag = "readiness_cancel_button"
         ) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "कक्षा ${result.className}-${result.section} में ${result.readyStudents} छात्र तैयार हैं, ${result.issues.size} छात्रों का डेटा ${result.reportType.label} के लिए अधूरा है:",
-                    "${result.readyStudents} student(s) ready, ${result.issues.size} student(s) in Class ${result.className}-${result.section} are missing data for ${result.reportType.label}:"
-                ),
+                text = suiteUiFmt(isHindi, "कक्षा {2}-{3} में {0} छात्र तैयार हैं, {1} छात्रों का डेटा {4} के लिए अधूरा है:", "{0} student(s) ready, {1} student(s) in Class {2}-{3} are missing data for {4}:", result.readyStudents, result.issues.size, result.className, result.section, result.reportType.label),
                 style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = isHindi),
                 color = colors.textSecondary
             )

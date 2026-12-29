@@ -44,7 +44,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.CalmFlatPressIndication
+import com.example.ui.theme.buttonShapeForArchitecture
 import com.example.ui.theme.calmPressFeedback
+import com.example.ui.theme.chipShapeForArchitecture
 
 /**
  * Variants supported by [GlassButton].
@@ -73,8 +75,10 @@ fun GlassButton(
     val radii = AppTheme.radii
     val colors = AppTheme.colors
     val glass = AppTheme.glass
+    val arch = AppTheme.architecture
+    val palette = AppTheme.palette
     val interactionSource = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(radii.md)
+    val shape = buttonShapeForArchitecture(arch)
     val allowTwoLineLabels = LocalDensity.current.fontScale >= 1.5f
 
     when (variant) {
@@ -125,11 +129,11 @@ fun GlassButton(
             }
             val labelColor = if (isDestructive) colors.negativeAmount else colors.primaryAccent
             val border = if (isDestructive) {
-                BorderStroke(1.dp, colors.negativeAmount.copy(alpha = 0.55f))
-            } else if (glass.glassEnabled) {
-                BorderStroke(1.dp, colors.glassSubtleBorder)
+                BorderStroke(arch.borderWidthDp.dp, colors.negativeAmount.copy(alpha = 0.55f))
+            } else if (glass.glassEnabled && arch.supportsLiquidGlass) {
+                BorderStroke(arch.borderWidthDp.dp, colors.glassSubtleBorder)
             } else {
-                BorderStroke(1.dp, colors.solidBorder)
+                BorderStroke(arch.borderWidthDp.dp, palette.border)
             }
 
             GlassSurface(
@@ -236,8 +240,10 @@ fun GlassChip(
     val radii = AppTheme.radii
     val colors = AppTheme.colors
     val glass = AppTheme.glass
+    val arch = AppTheme.architecture
+    val palette = AppTheme.palette
     val interactionSource = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(radii.pill)
+    val shape = chipShapeForArchitecture(arch)
 
     val containerColor = when {
         selected && isWarning -> colors.warningMoneyDueContainer
@@ -252,10 +258,10 @@ fun GlassChip(
         else -> colors.textPrimary
     }
     val border = when {
-        selected && isWarning -> BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.6f))
-        selected -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-        glass.glassEnabled -> BorderStroke(1.dp, colors.glassSubtleBorder)
-        else -> BorderStroke(1.dp, colors.solidBorder)
+        selected && isWarning -> BorderStroke(arch.borderWidthDp.dp, colors.warningMoneyDue.copy(alpha = 0.6f))
+        selected -> BorderStroke(arch.borderWidthDp.dp, palette.primary)
+        glass.glassEnabled && arch.supportsLiquidGlass -> BorderStroke(1.dp, colors.glassSubtleBorder)
+        else -> BorderStroke(arch.borderWidthDp.dp, palette.border)
     }
 
     Surface(

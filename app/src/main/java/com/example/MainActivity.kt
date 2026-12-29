@@ -1,6 +1,8 @@
 package com.example
 
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Bundle
@@ -11,10 +13,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.fragment.app.FragmentActivity
+import java.util.Locale
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -221,10 +229,27 @@ class MainActivity : FragmentActivity() {
                 CrashReporter.updateContextKeys(lockEnabled = appLockState.isEnabled)
             }
 
+            val activeLangCode by com.example.domain.RegionalLanguageRegistry.activeLanguageCode.collectAsStateWithLifecycle()
+            val baseContext = LocalContext.current
+            val baseConfig = LocalConfiguration.current
+            val (localizedContext, localizedConfig) = remember(baseContext, baseConfig, activeLangCode) {
+                val loc = Locale.forLanguageTag(activeLangCode)
+                Locale.setDefault(loc)
+                val cfg = Configuration(baseConfig).apply {
+                    setLocale(loc)
+                    setLayoutDirection(loc)
+                }
+                baseContext.createConfigurationContext(cfg) to cfg
+            }
+            val layoutDirection = if (activeLangCode == "ur") LayoutDirection.Rtl else LayoutDirection.Ltr
+
             CompositionLocalProvider(
                 LocalAppearanceController provides appearanceStore,
                 LocalAppLockController provides appLockController,
-                LocalIncomingArchiveUri provides incomingArchiveUriState.value
+                LocalIncomingArchiveUri provides incomingArchiveUriState.value,
+                LocalContext provides localizedContext,
+                LocalConfiguration provides localizedConfig,
+                LocalLayoutDirection provides layoutDirection
             ) {
                 SchoolAppTheme(
                     darkTheme = appearanceSettings.darkMode,
@@ -232,7 +257,9 @@ class MainActivity : FragmentActivity() {
                     hapticsEnabled = appearanceSettings.vibrationFeedback,
                     uiPattern = appearanceSettings.uiPattern
                 ) {
-                    SchoolReportCardApp()
+                    key(activeLangCode) {
+                        SchoolReportCardApp()
+                    }
                 }
             }
         }

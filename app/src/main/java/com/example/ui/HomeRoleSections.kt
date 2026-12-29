@@ -62,6 +62,8 @@ import com.example.ui.designsystem.SectionHeader
 import com.example.ui.theme.AnimatedSummaryNumber
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 // ============================================================================
 // TEACHER DAILY WORK HOME SECTION
@@ -135,23 +137,15 @@ fun TeacherDailyWorkSection(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isHindi) "मेरी कक्षा की हाज़िरी" else "My class attendance",
+                        text = suiteUiStr(isHindi, "मेरी कक्षा की हाज़िरी", "My class attendance"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary
                     )
                     val attSubtitle = when {
-                        classTeacherCards.isEmpty() -> if (isHindi) "आज की हाज़िरी खोलें" else "Open today's student attendance"
-                        pendingCtCard != null && !pendingCtCard.taken -> if (isHindi) {
-                            "कक्षा ${pendingCtCard.className}-${pendingCtCard.section} बाकी है (${pendingCtCard.totalStudents} छात्र)"
-                        } else {
-                            "Class ${pendingCtCard.className}-${pendingCtCard.section} not marked yet (${pendingCtCard.totalStudents} students)"
-                        }
-                        else -> if (isHindi) {
-                            "आज की हाज़िरी दर्ज है (${classTeacherCards.count { it.taken }}/${classTeacherCards.size})"
-                        } else {
-                            "Marked for today (${classTeacherCards.count { it.taken }}/${classTeacherCards.size})"
-                        }
+                        classTeacherCards.isEmpty() -> suiteUiStr(isHindi, "आज की हाज़िरी खोलें", "Open today's student attendance")
+                        pendingCtCard != null && !pendingCtCard.taken -> suiteUiFmt(isHindi, "कक्षा {0}-{1} बाकी है ({2} छात्र)", "Class {0}-{1} not marked yet ({2} students)", pendingCtCard.className, pendingCtCard.section, pendingCtCard.totalStudents)
+                        else -> suiteUiFmt(isHindi, "आज की हाज़िरी दर्ज है ({0}/{1})", "Marked for today ({0}/{1})", classTeacherCards.count { it.taken }, classTeacherCards.size)
                     }
                     Text(
                         text = attSubtitle,
@@ -173,7 +167,7 @@ fun TeacherDailyWorkSection(
                         else "Take attendance (${pendingCtCard.className}-${pendingCtCard.section})"
                     }
                 } else {
-                    if (isHindi) "हाज़िरी लें" else "Take attendance"
+                    suiteUiStr(isHindi, "हाज़िरी लें", "Take attendance")
                 },
                 leadingIcon = Icons.Default.HowToReg,
                 variant = GlassButtonVariant.Primary,
@@ -204,19 +198,19 @@ fun TeacherDailyWorkSection(
             contentPadding = PaddingValues(14.dp)
         ) {
             SectionHeader(
-                title = if (isHindi) "मेरा दैनिक काम" else "My daily work",
-                subtitle = if (isHindi) "अंक, ड्यूटी और कक्षा डायरी" else "Marks, duties & class diary"
+                title = suiteUiStr(isHindi, "मेरा दैनिक काम", "My daily work"),
+                subtitle = suiteUiStr(isHindi, "अंक, ड्यूटी और कक्षा डायरी", "Marks, duties & class diary")
             )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (canViewMarks) {
                     RoleActionRow(
                         icon = Icons.Default.AssignmentLate,
                         accent = if (pendingMarksCount > 0) colors.warningMoneyDue else colors.positiveAmount,
-                        title = if (isHindi) "मेरे विषयों के बकाया अंक" else "Pending marks for my subjects",
+                        title = suiteUiStr(isHindi, "मेरे विषयों के बकाया अंक", "Pending marks for my subjects"),
                         subtitle = if (pendingMarksCount > 0) {
-                            if (isHindi) "$pendingMarksCount विषय में अंक भरना बाकी" else "$pendingMarksCount subject(s) waiting for entry"
+                            suiteUiFmt(isHindi, "{0} विषय में अंक भरना बाकी", "{0} subject(s) waiting for entry", pendingMarksCount)
                         } else {
-                            if (isHindi) "सभी अंक दर्ज हैं" else "All assigned marks up to date"
+                            suiteUiStr(isHindi, "सभी अंक दर्ज हैं", "All assigned marks up to date")
                         },
                         badgeText = pendingMarksCount.toString(),
                         onClick = onOpenPendingMarks,
@@ -227,19 +221,14 @@ fun TeacherDailyWorkSection(
                 RoleActionRow(
                     icon = Icons.Default.FactCheck,
                     accent = if (todayDuties.isNotEmpty()) MaterialTheme.colorScheme.primary else colors.textSecondary,
-                    title = if (isHindi) "मेरी परीक्षा ड्यूटी" else "My exam duties",
+                    title = suiteUiStr(isHindi, "मेरी परीक्षा ड्यूटी", "My exam duties"),
                     subtitle = when {
                         todayDuties.isNotEmpty() -> {
                             val first = todayDuties.first()
-                            if (isHindi) "आज ${todayDuties.size} • ${first.roomName} (${first.startTime})"
-                            else "${todayDuties.size} today • ${first.roomName} (${first.startTime})"
+                            suiteUiFmt(isHindi, "आज {0} • {1} ({2})", "{0} today • {1} ({2})", todayDuties.size, first.roomName, first.startTime)
                         }
-                        upcomingDuties.isNotEmpty() -> if (isHindi) {
-                            "आगामी ${upcomingDuties.size} ड्यूटी"
-                        } else {
-                            "${upcomingDuties.size} upcoming duty(s)"
-                        }
-                        else -> if (isHindi) "आज कोई परीक्षा ड्यूटी नहीं" else "No exam duty assigned today"
+                        upcomingDuties.isNotEmpty() -> suiteUiFmt(isHindi, "आगामी {0} ड्यूटी", "{0} upcoming duty(s)", upcomingDuties.size)
+                        else -> suiteUiStr(isHindi, "आज कोई परीक्षा ड्यूटी नहीं", "No exam duty assigned today")
                     },
                     badgeText = todayDuties.size.toString(),
                     onClick = onOpenExamDuties,
@@ -248,18 +237,14 @@ fun TeacherDailyWorkSection(
 
                 if (canViewClassDiary) {
                     val diarySub = if (snapshot.diaryTotalCountForTeacher > 0) {
-                        if (isHindi) {
-                            "आज ${snapshot.diaryWrittenCountForTeacher}/${snapshot.diaryTotalCountForTeacher} कक्षा की डायरी लिखी गई"
-                        } else {
-                            "${snapshot.diaryWrittenCountForTeacher}/${snapshot.diaryTotalCountForTeacher} class diary written today"
-                        }
+                        suiteUiFmt(isHindi, "आज {0}/{1} कक्षा की डायरी लिखी गई", "{0}/{1} class diary written today", snapshot.diaryWrittenCountForTeacher, snapshot.diaryTotalCountForTeacher)
                     } else {
-                        if (isHindi) "आज का होमवर्क व कक्षा डायरी लिखें" else "Write or view today's homework & diary"
+                        suiteUiStr(isHindi, "आज का होमवर्क व कक्षा डायरी लिखें", "Write or view today's homework & diary")
                     }
                     RoleActionRow(
                         icon = Icons.Default.MenuBook,
                         accent = MaterialTheme.colorScheme.secondary,
-                        title = if (isHindi) "कक्षा डायरी" else "Class diary",
+                        title = suiteUiStr(isHindi, "कक्षा डायरी", "Class diary"),
                         subtitle = diarySub,
                         badgeText = if (snapshot.diaryTotalCountForTeacher > 0) {
                             "${snapshot.diaryWrittenCountForTeacher}/${snapshot.diaryTotalCountForTeacher}"
@@ -281,17 +266,13 @@ fun TeacherDailyWorkSection(
             contentPadding = PaddingValues(14.dp)
         ) {
             SectionHeader(
-                title = if (isHindi) "आज के पीरियड व प्रतिस्थापन" else "My periods & substitutions today",
-                subtitle = if (isHindi) {
-                    "${regularPeriods.size} नियमित • ${subPeriods.size} प्रतिस्थापन"
-                } else {
-                    "${regularPeriods.size} regular • ${subPeriods.size} substitution(s)"
-                }
+                title = suiteUiStr(isHindi, "आज के पीरियड व प्रतिस्थापन", "My periods & substitutions today"),
+                subtitle = suiteUiFmt(isHindi, "{0} नियमित • {1} प्रतिस्थापन", "{0} regular • {1} substitution(s)", regularPeriods.size, subPeriods.size)
             )
 
             if (regularPeriods.isEmpty() && subPeriods.isEmpty()) {
                 Text(
-                    text = if (isHindi) "आज कोई निर्धारित पीरियड नहीं मिला" else "No scheduled periods found for today",
+                    text = suiteUiStr(isHindi, "आज कोई निर्धारित पीरियड नहीं मिला", "No scheduled periods found for today"),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )
@@ -314,8 +295,8 @@ fun TeacherDailyWorkSection(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 AdaptiveLabel(
-                    fullText = if (isHindi) "पूरा टाइमटेबल" else "Full timetable",
-                    shortText = if (isHindi) "टाइमटेबल" else "Timetable",
+                    fullText = suiteUiStr(isHindi, "पूरा टाइमटेबल", "Full timetable"),
+                    shortText = suiteUiStr(isHindi, "टाइमटेबल", "Timetable"),
                     icon = Icons.Default.CalendarMonth,
                     contentColor = MaterialTheme.colorScheme.primary,
                     onClick = onOpenTimetable,
@@ -324,8 +305,8 @@ fun TeacherDailyWorkSection(
                         .testTag("teacher_open_full_timetable")
                 )
                 AdaptiveLabel(
-                    fullText = if (isHindi) "मेरी प्रोफ़ाइल" else "My profile",
-                    shortText = if (isHindi) "प्रोफ़ाइल" else "Profile",
+                    fullText = suiteUiStr(isHindi, "मेरी प्रोफ़ाइल", "My profile"),
+                    shortText = suiteUiStr(isHindi, "प्रोफ़ाइल", "Profile"),
                     icon = Icons.Default.Person,
                     contentColor = colors.textPrimary,
                     onClick = onEditOwnProfile,
@@ -336,8 +317,8 @@ fun TeacherDailyWorkSection(
                 val latestSlip = ownSalarySlips.firstOrNull()
                 if (latestSlip != null) {
                     AdaptiveLabel(
-                        fullText = if (isHindi) "सैलरी स्लिप" else "Latest salary slip",
-                        shortText = if (isHindi) "स्लिप" else "Salary slip",
+                        fullText = suiteUiStr(isHindi, "सैलरी स्लिप", "Latest salary slip"),
+                        shortText = suiteUiStr(isHindi, "स्लिप", "Salary slip"),
                         icon = Icons.Default.ReceiptLong,
                         contentColor = colors.positiveAmount,
                         onClick = { onPrintSalarySlip(latestSlip, SalarySlipPageSize.A5) },
@@ -396,7 +377,7 @@ private fun TeacherPeriodRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 val sub = if (period.isSubstitution && period.replacingTeacherName.isNotBlank()) {
-                    if (isHindi) "प्रतिस्थापन (${period.replacingTeacherName} की जगह)" else "Substitution for ${period.replacingTeacherName}"
+                    suiteUiFmt(isHindi, "प्रतिस्थापन ({0} की जगह)", "Substitution for {0}", period.replacingTeacherName)
                 } else {
                     period.schoolName
                 }
@@ -462,11 +443,11 @@ fun FeeClerkDailyWorkSection(
             contentPadding = PaddingValues(14.dp)
         ) {
             SectionHeader(
-                title = if (isHindi) "फीस काउंटर" else "Fee desk",
-                subtitle = if (isHindi) "छात्र चुनें या सीधे फीस वसूली खोलें" else "Search a student above or open fee collection"
+                title = suiteUiStr(isHindi, "फीस काउंटर", "Fee desk"),
+                subtitle = suiteUiStr(isHindi, "छात्र चुनें या सीधे फीस वसूली खोलें", "Search a student above or open fee collection")
             )
             GlassButton(
-                text = if (isHindi) "फीस लें (नई रसीद)" else "Collect fee",
+                text = suiteUiStr(isHindi, "फीस लें (नई रसीद)", "Collect fee"),
                 leadingIcon = Icons.Default.Payments,
                 variant = GlassButtonVariant.Primary,
                 onClick = onCollectFee,
@@ -502,7 +483,7 @@ fun FeeClerkDailyWorkSection(
                         key = "fee_clerk_today_collection"
                     )
                     Text(
-                        text = if (isHindi) "आज की वसूली" else "Today's collection",
+                        text = suiteUiStr(isHindi, "आज की वसूली", "Today's collection"),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.textPrimary,
@@ -510,7 +491,7 @@ fun FeeClerkDailyWorkSection(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (isHindi) "${kpi.feesCollectedReceiptCount} रसीद" else "${kpi.feesCollectedReceiptCount} receipt(s)",
+                        text = suiteUiFmt(isHindi, "{0} रसीद", "{0} receipt(s)", kpi.feesCollectedReceiptCount),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary,
                         maxLines = 1
@@ -540,7 +521,7 @@ fun FeeClerkDailyWorkSection(
                         key = "fee_clerk_dues_list"
                     )
                     Text(
-                        text = if (isHindi) "बकाया सूची" else "Dues list",
+                        text = suiteUiStr(isHindi, "बकाया सूची", "Dues list"),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.textPrimary,
@@ -548,7 +529,7 @@ fun FeeClerkDailyWorkSection(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (isHindi) "${kpi.studentsWithDuesCount} छात्र" else "${kpi.studentsWithDuesCount} student(s)",
+                        text = suiteUiFmt(isHindi, "{0} छात्र", "{0} student(s)", kpi.studentsWithDuesCount),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary,
                         maxLines = 1
@@ -607,20 +588,16 @@ fun FeeClerkDailyWorkSection(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isHindi) "बकाया रिमाइंडर कतार" else "Send queue (dues reminders)",
+                        text = suiteUiStr(isHindi, "बकाया रिमाइंडर कतार", "Send queue (dues reminders)"),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.textPrimary
                     )
                     Text(
                         text = if (snapshot.feeClerkUnsentQueueCount > 0) {
-                            if (isHindi) {
-                                "${snapshot.feeClerkUnsentQueueCount} छात्र • ${formatHomeRupees(snapshot.feeClerkUnsentQueueRs)} भेजना बाकी"
-                            } else {
-                                "${snapshot.feeClerkUnsentQueueCount} pending • ${formatHomeRupees(snapshot.feeClerkUnsentQueueRs)}"
-                            }
+                            suiteUiFmt(isHindi, "{0} छात्र • {1} भेजना बाकी", "{0} pending • {1}", snapshot.feeClerkUnsentQueueCount, formatHomeRupees(snapshot.feeClerkUnsentQueueRs))
                         } else {
-                            if (isHindi) "सभी रिमाइंडर भेजे जा चुके हैं" else "All reminders sent for this month"
+                            suiteUiStr(isHindi, "सभी रिमाइंडर भेजे जा चुके हैं", "All reminders sent for this month")
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary,

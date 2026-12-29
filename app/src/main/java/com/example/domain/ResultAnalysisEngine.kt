@@ -5,6 +5,8 @@ import com.example.data.StudentEntity
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 // =============================================================================
 // RESULT ANALYSIS DOMAIN ENGINE (STRICTLY READ-ONLY)
@@ -1279,14 +1281,14 @@ object ResultAnalysisEngine {
             "${exam.labelEn}: ${ReportCalculations.formatPercent(sum.percentage)}% (${sum.grade}, ${sum.resultStatus.label})"
         }
         val scoresLine = if (examParts.isEmpty()) {
-            if (isHindi) "अभी कोई अंक दर्ज नहीं हैं।" else "No exam marks recorded yet."
+            suiteUiStr(isHindi, "अभी कोई अंक दर्ज नहीं हैं।", "No exam marks recorded yet.")
         } else {
             examParts.joinToString(" | ")
         }
 
         val weakLine = if (progress.failedOrWeakSubjectsLatest.isNotEmpty()) {
             val listText = progress.failedOrWeakSubjectsLatest.joinToString(", ")
-            if (isHindi) "\nविशेष ध्यान देने योग्य विषय: $listText" else "\nSubjects needing extra practice: $listText"
+            suiteUiFmt(isHindi, "\nविशेष ध्यान देने योग्य विषय: {0}", "\nSubjects needing extra practice: {0}", listText)
         } else ""
 
         return if (isHindi) {

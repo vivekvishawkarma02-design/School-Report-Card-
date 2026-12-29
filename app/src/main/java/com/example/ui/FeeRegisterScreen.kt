@@ -94,6 +94,8 @@ import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.SectionHeader
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 private const val FEE_REGISTER_PAGE_SIZE = 50
 
@@ -373,7 +375,7 @@ fun FeeRegisterScreen(
                                 if (summary.cancelledCount > 0) {
                                     StatCard(
                                         value = formatIndianRupees(animCancelledAmt),
-                                        label = p10Label(isHindi, "रद्द (${summary.cancelledCount})", "Cancelled (${summary.cancelledCount})"),
+                                        label = suiteUiFmt(isHindi, "रद्द ({0})", "Cancelled ({0})", summary.cancelledCount),
                                         icon = Icons.Default.Cancel,
                                         trendTone = StatusTone.ERROR,
                                         isHindi = isHindi
@@ -403,7 +405,7 @@ fun FeeRegisterScreen(
                                 )
                                 StatCard(
                                     value = formatIndianRupees(animCancelledAmt),
-                                    label = p10Label(isHindi, "रद्द (${summary.cancelledCount})", "Cancelled (${summary.cancelledCount})"),
+                                    label = suiteUiFmt(isHindi, "रद्द ({0})", "Cancelled ({0})", summary.cancelledCount),
                                     icon = Icons.Default.Cancel,
                                     trendTone = if (summary.cancelledCount > 0) StatusTone.ERROR else StatusTone.NEUTRAL,
                                     isHindi = isHindi,
@@ -467,11 +469,7 @@ fun FeeRegisterScreen(
                                     },
                                     label = {
                                         Text(
-                                            text = p10Label(
-                                                isHindi,
-                                                "छात्र फ़िल्टर: ${studentLabelFilter ?: studentIdFilter} • हटाएं",
-                                                "Student: ${studentLabelFilter ?: studentIdFilter} • Clear"
-                                            ),
+                                            text = suiteUiFmt(isHindi, "छात्र फ़िल्टर: {0} • हटाएं", "Student: {0} • Clear", studentLabelFilter ?: studentIdFilter),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -495,7 +493,7 @@ fun FeeRegisterScreen(
                                 verticalArrangement = Arrangement.spacedBy(spacing.xs)
                             ) {
                                 GlassChip(
-                                    label = p10Label(isHindi, "सत्र $session", "Session $session"),
+                                    label = suiteUiFmt(isHindi, "सत्र {0}", "Session {0}", session),
                                     selected = !allSessions,
                                     onClick = { allSessions = false },
                                     modifier = Modifier.testTag("fee_register_session_current")
@@ -529,7 +527,7 @@ fun FeeRegisterScreen(
                                                 value = customFromDateIso,
                                                 onValueChange = { customFromDateIso = it },
                                                 label = p10Label(isHindi, "प्रारंभ तिथि", "From Date"),
-                                                placeholder = if (isHindi) "उदा. 2026-04-01" else "e.g. 2026-04-01",
+                                                placeholder = suiteUiStr(isHindi, "उदा. 2026-04-01", "e.g. 2026-04-01"),
                                                 fieldTestTag = "fee_register_from_date_input",
                                                 isHindi = isHindi
                                             )
@@ -537,7 +535,7 @@ fun FeeRegisterScreen(
                                                 value = customToDateIso,
                                                 onValueChange = { customToDateIso = it },
                                                 label = p10Label(isHindi, "अंतिम तिथि", "To Date"),
-                                                placeholder = if (isHindi) "उदा. 2026-04-30" else "e.g. 2026-04-30",
+                                                placeholder = suiteUiStr(isHindi, "उदा. 2026-04-30", "e.g. 2026-04-30"),
                                                 fieldTestTag = "fee_register_to_date_input",
                                                 isHindi = isHindi
                                             )
@@ -551,7 +549,7 @@ fun FeeRegisterScreen(
                                                 value = customFromDateIso,
                                                 onValueChange = { customFromDateIso = it },
                                                 label = p10Label(isHindi, "प्रारंभ तिथि", "From Date"),
-                                                placeholder = if (isHindi) "उदा. 2026-04-01" else "e.g. 2026-04-01",
+                                                placeholder = suiteUiStr(isHindi, "उदा. 2026-04-01", "e.g. 2026-04-01"),
                                                 modifier = Modifier.weight(1f),
                                                 fieldTestTag = "fee_register_from_date_input",
                                                 isHindi = isHindi
@@ -560,7 +558,7 @@ fun FeeRegisterScreen(
                                                 value = customToDateIso,
                                                 onValueChange = { customToDateIso = it },
                                                 label = p10Label(isHindi, "अंतिम तिथि", "To Date"),
-                                                placeholder = if (isHindi) "उदा. 2026-04-30" else "e.g. 2026-04-30",
+                                                placeholder = suiteUiStr(isHindi, "उदा. 2026-04-30", "e.g. 2026-04-30"),
                                                 modifier = Modifier.weight(1f),
                                                 fieldTestTag = "fee_register_to_date_input",
                                                 isHindi = isHindi
@@ -649,7 +647,7 @@ fun FeeRegisterScreen(
                                         label = if (showClassChips) {
                                             p10Label(isHindi, "कम कक्षाएं", "Less Classes")
                                         } else {
-                                            p10Label(isHindi, "सभी कक्षाएं दिखाएं", "More Classes (+${availableClasses.size - 6})")
+                                            suiteUiFmt(isHindi, "सभी कक्षाएं दिखाएं", "More Classes (+{0})", availableClasses.size - 6)
                                         },
                                         selected = showClassChips,
                                         onClick = { showClassChips = !showClassChips },
@@ -667,11 +665,7 @@ fun FeeRegisterScreen(
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Text(
-                                    text = p10Label(
-                                        isHindi,
-                                        "${summary.rows.size} रसीदें मिलीं (${summary.activeCount} सक्रिय, ${summary.cancelledCount} रद्द)",
-                                        "${summary.rows.size} receipt(s) found (${summary.activeCount} active, ${summary.cancelledCount} cancelled)"
-                                    ),
+                                    text = suiteUiFmt(isHindi, "{0} रसीदें मिलीं ({1} सक्रिय, {2} रद्द)", "{0} receipt(s) found ({1} active, {2} cancelled)", summary.rows.size, summary.activeCount, summary.cancelledCount),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.primaryAccent,
@@ -758,11 +752,7 @@ fun FeeRegisterScreen(
                     if (remainingCount > 0) {
                         item(key = "load_more_pagination") {
                             GlassButton(
-                                text = p10Label(
-                                    isHindi,
-                                    "और रसीदें दिखाएं ($remainingCount शेष)",
-                                    "Load More Receipts ($remainingCount remaining)"
-                                ),
+                                text = suiteUiFmt(isHindi, "और रसीदें दिखाएं ({0} शेष)", "Load More Receipts ({0} remaining)", remainingCount),
                                 variant = GlassButtonVariant.Secondary,
                                 onClick = { visibleCount += FEE_REGISTER_PAGE_SIZE },
                                 modifier = Modifier
@@ -906,11 +896,7 @@ private fun FeeRegisterRowCard(
 
                 if (isCancelled && rcp.cancelReason.isNotBlank()) {
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "रद्द करने का कारण: ${rcp.cancelReason}",
-                            "Cancel Reason: ${rcp.cancelReason}"
-                        ),
+                        text = suiteUiFmt(isHindi, "रद्द करने का कारण: {0}", "Cancel Reason: {0}", rcp.cancelReason),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.negativeAmount
                     )
@@ -943,14 +929,14 @@ private fun FeeRegisterStudentDetailsBlock(
         ) {
             if (rcp.studentAdmNo.isNotBlank()) {
                 Text(
-                    text = p10Label(isHindi, "प्रवेश #: ${rcp.studentAdmNo}", "Adm: ${rcp.studentAdmNo}"),
+                    text = suiteUiFmt(isHindi, "प्रवेश #: {0}", "Adm: {0}", rcp.studentAdmNo),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )
             }
             if (row.resolvedFatherName.isNotBlank()) {
                 Text(
-                    text = p10Label(isHindi, "पिता: ${row.resolvedFatherName}", "Father: ${row.resolvedFatherName}"),
+                    text = suiteUiFmt(isHindi, "पिता: {0}", "Father: {0}", row.resolvedFatherName),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )
@@ -992,11 +978,7 @@ private fun FeeRegisterAmountText(
         )
         if (rcp.concessionAmount > 0) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "छूट: ${formatIndianRupees(rcp.concessionAmount)}",
-                    "Conc: ${formatIndianRupees(rcp.concessionAmount)}"
-                ),
+                text = suiteUiFmt(isHindi, "छूट: {0}", "Conc: {0}", formatIndianRupees(rcp.concessionAmount)),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary
             )
@@ -1072,21 +1054,13 @@ private fun FeeRegisterFooterTotalsBar(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = p10Label(
-                        isHindi,
-                        "सक्रिय रसीदें: ${summary.activeCount}",
-                        "Active Receipts: ${summary.activeCount}"
-                    ),
+                    text = suiteUiFmt(isHindi, "सक्रिय रसीदें: {0}", "Active Receipts: {0}", summary.activeCount),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.testTag("fee_register_footer_active_count")
                 )
                 Text(
-                    text = p10Label(
-                        isHindi,
-                        "कुल संग्रह: ${formatIndianRupees(summary.totalNetCollected)}",
-                        "Total Collected: ${formatIndianRupees(summary.totalNetCollected)}"
-                    ),
+                    text = suiteUiFmt(isHindi, "कुल संग्रह: {0}", "Total Collected: {0}", formatIndianRupees(summary.totalNetCollected)),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = colors.primaryAccent,
@@ -1100,11 +1074,7 @@ private fun FeeRegisterFooterTotalsBar(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = p10Label(
-                        isHindi,
-                        "रद्द: ${summary.cancelledCount} (${formatIndianRupees(summary.totalCancelledAmount)}) • संग्रह से बाहर",
-                        "Cancelled: ${summary.cancelledCount} (${formatIndianRupees(summary.totalCancelledAmount)}) • Excluded"
-                    ),
+                    text = suiteUiFmt(isHindi, "रद्द: {0} ({1}) • संग्रह से बाहर", "Cancelled: {0} ({1}) • Excluded", summary.cancelledCount, formatIndianRupees(summary.totalCancelledAmount)),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (summary.cancelledCount > 0) colors.negativeAmount else colors.textSecondary,
                     modifier = Modifier.testTag("fee_register_footer_cancelled_summary")
@@ -1125,13 +1095,13 @@ private fun FeeRegisterFooterTotalsBar(
             if (summary.totalLateFineCollected > 0 || summary.totalOneTimeCollected > 0 || summary.totalRefundableCautionCollected > 0) {
                 val policyFooter = buildList {
                     if (summary.totalLateFineCollected > 0) {
-                        add(p10Label(isHindi, "विलंब शुल्क: ${formatIndianRupees(summary.totalLateFineCollected)}", "Late Fine: ${formatIndianRupees(summary.totalLateFineCollected)}"))
+                        add(suiteUiFmt(isHindi, "विलंब शुल्क: {0}", "Late Fine: {0}", formatIndianRupees(summary.totalLateFineCollected)))
                     }
                     if (summary.totalOneTimeCollected > 0) {
-                        add(p10Label(isHindi, "एकमुश्त: ${formatIndianRupees(summary.totalOneTimeCollected)}", "One-Time: ${formatIndianRupees(summary.totalOneTimeCollected)}"))
+                        add(suiteUiFmt(isHindi, "एकमुश्त: {0}", "One-Time: {0}", formatIndianRupees(summary.totalOneTimeCollected)))
                     }
                     if (summary.totalRefundableCautionCollected > 0) {
-                        add(p10Label(isHindi, "वापसी धरोहर: ${formatIndianRupees(summary.totalRefundableCautionCollected)}", "Refundable Caution: ${formatIndianRupees(summary.totalRefundableCautionCollected)}"))
+                        add(suiteUiFmt(isHindi, "वापसी धरोहर: {0}", "Refundable Caution: {0}", formatIndianRupees(summary.totalRefundableCautionCollected)))
                     }
                 }.joinToString(" • ")
                 Text(

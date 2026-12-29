@@ -15,6 +15,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
@@ -22,6 +23,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.GlassStyleConfig
+import com.example.ui.theme.architectureCardDecoration
+import com.example.ui.theme.cardShapeForArchitecture
 
 /**
  * Intensity presets controlling glass tint opacity and visual elevation.
@@ -77,7 +80,7 @@ fun GlassBackdropCanvas(
 @Composable
 fun GlassSurface(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(AppTheme.radii.lg),
+    shape: Shape = cardShapeForArchitecture(AppTheme.architecture),
     intensity: GlassIntensity = GlassIntensity.Regular,
     tintOverride: Color? = null,
     borderOverride: BorderStroke? = null,
@@ -85,9 +88,12 @@ fun GlassSurface(
 ) {
     val colors = AppTheme.colors
     val glass = AppTheme.glass
+    val arch = AppTheme.architecture
+    val palette = AppTheme.palette
     val blurActive = isGlassBlurActive(glass)
+    val useGlassLook = glass.glassEnabled && arch.supportsLiquidGlass
 
-    val surfaceFill = tintOverride ?: if (glass.glassEnabled && glass.uiPattern.isGlass) {
+    val surfaceFill = tintOverride ?: if (useGlassLook) {
         when (intensity) {
             GlassIntensity.Subtle -> colors.glassTintSubtle
             GlassIntensity.Regular -> colors.glassTint
@@ -95,21 +101,23 @@ fun GlassSurface(
         }
     } else {
         when (intensity) {
-            GlassIntensity.Subtle -> colors.solidSubtleSurface
-            GlassIntensity.Regular -> colors.solidSurface
-            GlassIntensity.Prominent -> colors.solidSurface
+            GlassIntensity.Subtle -> palette.subtleSurface
+            GlassIntensity.Regular -> palette.surface
+            GlassIntensity.Prominent -> palette.surfaceVariant
         }
     }
 
-    val strokeWidth = glass.uiPattern.borderWidthDp.dp
-    val borderStroke = borderOverride ?: if (glass.glassEnabled && glass.uiPattern.isGlass) {
+    val strokeWidth = arch.borderWidthDp.dp
+    val borderStroke = borderOverride ?: if (useGlassLook) {
         BorderStroke(strokeWidth, colors.glassBorder)
     } else {
-        BorderStroke(strokeWidth, colors.solidBorder)
+        BorderStroke(strokeWidth, palette.border)
     }
+    val applyChrome = tintOverride == null && shape != RectangleShape
 
     Box(
         modifier = modifier
+            .then(if (applyChrome) Modifier.architectureCardDecoration(arch, palette) else Modifier)
             .clip(shape)
             .semantics {
                 glassBlurActive = blurActive
@@ -117,7 +125,6 @@ fun GlassSurface(
             },
         propagateMinConstraints = true
     ) {
-        // Single uniform noise-free fill + single crisp 1dp border (zero gradient dithering)
         Box(
             modifier = Modifier
                 .matchParentSize()

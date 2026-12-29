@@ -1162,7 +1162,7 @@ object AppNavigationRegistry {
                 label = compactLabel,
                 icon = section.unselectedIcon,
                 selectedIcon = section.selectedIcon,
-                contentDescription = if (isHindi) section.titleHi else section.titleEn,
+                contentDescription = p10Label(isHindi, section.titleHi, section.titleEn),
                 badgeCount = badge,
                 testTag = section.navTestTag
             )

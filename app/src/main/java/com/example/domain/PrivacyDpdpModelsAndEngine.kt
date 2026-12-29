@@ -2,6 +2,8 @@ package com.example.domain
 
 import com.example.data.StudentEntity
 import java.util.Locale
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * TASK M6 — Privacy & DPDP Readiness (Universal, School-Configurable)
@@ -582,41 +584,25 @@ object PrivacyNoticeTemplateRenderer {
         val controller = profile.dataControllerName.ifBlank { schoolDisplayName.ifBlank { "[School / Trust Name — edit in Privacy Profile]" } }
         val effectiveDate = profile.noticeEffectiveDateIso.ifBlank { "[Effective Date — set in Privacy Profile]" }
         val responsePromise = if (profile.responseTimePromiseDays > 0) {
-            if (isHindi) "${profile.responseTimePromiseDays} दिन" else "${profile.responseTimePromiseDays} days"
+            suiteUiFmt(isHindi, "{0} दिन", "{0} days", profile.responseTimePromiseDays)
         } else {
-            if (isHindi) "[स्कूल द्वारा निर्धारित की जाने वाली अवधि]" else "[Set response period in Privacy Profile]"
+            suiteUiStr(isHindi, "[स्कूल द्वारा निर्धारित की जाने वाली अवधि]", "[Set response period in Privacy Profile]")
         }
         val intro = profile.noticeIntroText.ifBlank {
-            if (isHindi) {
-                "$controller अपने छात्रों, अभिभावकों और स्टाफ के व्यक्तिगत डेटा की गोपनीयता का सम्मान करता है। यह सूचना बताती है कि विद्यालय इस स्कूल प्रबंधन ऐप के माध्यम से कौन-सा डेटा क्यों रखता है और अभिभावकों के क्या अधिकार हैं।"
-            } else {
-                "$controller respects the privacy of students, parents/guardians, and staff. This notice explains what personal data the school records using this school management app, why it is kept, and how parents/guardians can exercise their rights."
-            }
+            suiteUiFmt(isHindi, "{0} अपने छात्रों, अभिभावकों और स्टाफ के व्यक्तिगत डेटा की गोपनीयता का सम्मान करता है। यह सूचना बताती है कि विद्यालय इस स्कूल प्रबंधन ऐप के माध्यम से कौन-सा डेटा क्यों रखता है और अभिभावकों के क्या अधिकार हैं।", "{0} respects the privacy of students, parents/guardians, and staff. This notice explains what personal data the school records using this school management app, why it is kept, and how parents/guardians can exercise their rights.", controller)
         }
         val rights = profile.noticeRightsText.ifBlank {
-            if (isHindi) {
-                "अभिभावक/डेटा प्रिंसिपल अपने बच्चे के रिकॉर्ड की प्रति (Data Copy), त्रुटि सुधार, सहमति वापसी, लागू होने पर डेटा विलोपन/अनामीकरण, तथा शिकायत निवारण के लिए नीचे दिए गए शिकायत अधिकारी से संपर्क कर सकते हैं। लक्षित उत्तर अवधि: $responsePromise।"
-            } else {
-                "Parents/guardians (data principals) may contact the school's Grievance Officer below to request a copy of their child's records, correction of inaccurate details, withdrawal of consent, erasure/anonymisation where permitted by applicable law, or grievance redressal. Target response time set by school: $responsePromise."
-            }
+            suiteUiFmt(isHindi, "अभिभावक/डेटा प्रिंसिपल अपने बच्चे के रिकॉर्ड की प्रति (Data Copy), त्रुटि सुधार, सहमति वापसी, लागू होने पर डेटा विलोपन/अनामीकरण, तथा शिकायत निवारण के लिए नीचे दिए गए शिकायत अधिकारी से संपर्क कर सकते हैं। लक्षित उत्तर अवधि: {0}।", "Parents/guardians (data principals) may contact the school's Grievance Officer below to request a copy of their child's records, correction of inaccurate details, withdrawal of consent, erasure/anonymisation where permitted by applicable law, or grievance redressal. Target response time set by school: {0}.", responsePromise)
         }
         val sharing = profile.noticeSharingText.ifBlank {
-            if (isHindi) {
-                "विद्यालय छात्रों का व्यक्तिगत डेटा किसी विज्ञापन नेटवर्क को नहीं भेजता। अभिभावक ऐप (Parent app) में केवल सीमित, केवल-पढ़ने योग्य सारांश तभी साझा होता है जब अभिभावक लिंक कोड के माध्यम से जुड़ते हैं और अभिभावक ऐप सहमति सक्रिय हो। यदि विद्यालय ट्रांसपोर्ट ड्राइवर ऐप उपयोग करता है, तो केवल उस बस के लिंक किए गए ड्राइवर को स्टॉप और आवंटित छात्रों का नाम/कक्षा (बिना फ़ोन नंबर, पता, शुल्क या लाइसेंस/दस्तावेज़ नंबर के) केवल पढ़ने के लिए दिखता है।"
-            } else {
-                "The school does not send student or guardian personal data to advertising networks or behavioural trackers. If the optional companion Parent app is enabled with consent, only a minimal read-only summary is shared with linked guardians. If the optional Transport Driver app is linked to a bus, only the assigned driver sees that bus's stops, student name/class/section, and vehicle document expiry dates (read-only — never phone numbers, addresses, fees, or driver licence/document numbers)."
-            }
+            suiteUiStr(isHindi, "विद्यालय छात्रों का व्यक्तिगत डेटा किसी विज्ञापन नेटवर्क को नहीं भेजता। अभिभावक ऐप (Parent app) में केवल सीमित, केवल-पढ़ने योग्य सारांश तभी साझा होता है जब अभिभावक लिंक कोड के माध्यम से जुड़ते हैं और अभिभावक ऐप सहमति सक्रिय हो। यदि विद्यालय ट्रांसपोर्ट ड्राइवर ऐप उपयोग करता है, तो केवल उस बस के लिंक किए गए ड्राइवर को स्टॉप और आवंटित छात्रों का नाम/कक्षा (बिना फ़ोन नंबर, पता, शुल्क या लाइसेंस/दस्तावेज़ नंबर के) केवल पढ़ने के लिए दिखता है।", "The school does not send student or guardian personal data to advertising networks or behavioural trackers. If the optional companion Parent app is enabled with consent, only a minimal read-only summary is shared with linked guardians. If the optional Transport Driver app is linked to a bus, only the assigned driver sees that bus's stops, student name/class/section, and vehicle document expiry dates (read-only — never phone numbers, addresses, fees, or driver licence/document numbers).")
         }
         val security = profile.noticeSecurityText.ifBlank {
-            if (isHindi) {
-                "डेटा रोल-आधारित अनुमतियों और क्लाउड सुरक्षा नियमों के अंतर्गत सुरक्षित रखा जाता है। पूरा 12-अंकीय आधार नंबर इस ऐप में कभी सहेजा नहीं जाता। किसी भी बैकअप या निर्यात को केवल अधिकृत स्टाफ द्वारा सुरक्षित रखा जाना चाहिए।"
-            } else {
-                "School records are protected with role-based staff access controls and cloud security rules. Full 12-digit Aadhaar numbers are never stored in this app. Exported files and backups are handled only by authorised school personnel."
-            }
+            suiteUiStr(isHindi, "डेटा रोल-आधारित अनुमतियों और क्लाउड सुरक्षा नियमों के अंतर्गत सुरक्षित रखा जाता है। पूरा 12-अंकीय आधार नंबर इस ऐप में कभी सहेजा नहीं जाता। किसी भी बैकअप या निर्यात को केवल अधिकृत स्टाफ द्वारा सुरक्षित रखा जाना चाहिए।", "School records are protected with role-based staff access controls and cloud security rules. Full 12-digit Aadhaar numbers are never stored in this app. Exported files and backups are handled only by authorised school personnel.")
         }
         val grievanceText = buildString {
-            appendLine(if (isHindi) "डेटा नियंत्रक (स्कूल/ट्रस्ट): $controller" else "Data Controller (School / Trust): $controller")
-            appendLine(if (isHindi) "सूचना संस्करण: ${profile.noticeVersion} | प्रभावी तिथि: $effectiveDate" else "Notice Version: ${profile.noticeVersion} | Effective Date: $effectiveDate")
+            appendLine(suiteUiFmt(isHindi, "डेटा नियंत्रक (स्कूल/ट्रस्ट): {0}", "Data Controller (School / Trust): {0}", controller))
+            appendLine(suiteUiFmt(isHindi, "सूचना संस्करण: {0} | प्रभावी तिथि: {1}", "Notice Version: {0} | Effective Date: {1}", profile.noticeVersion, effectiveDate))
             appendLine(if (isHindi) "शिकायत अधिकारी: ${profile.grievanceOfficerName.ifBlank { "[नाम दर्ज करें]" }}" else "Grievance Officer: ${profile.grievanceOfficerName.ifBlank { "[Set name]" }}")
             if (profile.grievanceOfficerPhone.isNotBlank()) appendLine("Phone: ${profile.grievanceOfficerPhone}")
             if (profile.grievanceOfficerEmail.isNotBlank()) appendLine("Email: ${profile.grievanceOfficerEmail}")
@@ -671,7 +657,7 @@ object PrivacyNoticeTemplateRenderer {
                 body = buildString {
                     appendLine(sharing)
                     appendLine()
-                    appendLine(if (isHindi) "लाइव बस स्थान सूचना (स्कूल द्वारा संपादनीय):" else "Live Bus Location Notice (School-Editable):")
+                    appendLine(suiteUiStr(isHindi, "लाइव बस स्थान सूचना (स्कूल द्वारा संपादनीय):", "Live Bus Location Notice (School-Editable):"))
                     append(profile.effectiveLiveBusNotice(isHindi))
                 }
             ),
@@ -702,7 +688,7 @@ object PrivacyNoticeTemplateRenderer {
 
         return buildString {
             appendLine("<!DOCTYPE html>")
-            appendLine("<html lang=\"${if (isHindi) "hi" else "en"}\">")
+            appendLine("<html lang=\"${suiteUiStr(isHindi, "hi", "en")}\">")
             appendLine("<head>")
             appendLine("  <meta charset=\"UTF-8\" />")
             appendLine("  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />")

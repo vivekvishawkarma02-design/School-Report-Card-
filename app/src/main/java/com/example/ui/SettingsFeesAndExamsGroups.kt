@@ -47,6 +47,8 @@ import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.SectionHeader
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 // =============================================================================
 // GROUP 4: MEMBERS & PERMISSIONS
@@ -64,12 +66,8 @@ internal fun SettingsMembersPermissionsGroupContent(
     }
 
     SectionHeader(
-        title = if (hi) "स्टाफ़ सदस्य, भूमिकाएँ व मॉड्यूल अनुमतियाँ" else "Staff Members, Roles & Module Permissions",
-        subtitle = if (hi) {
-            "संगठन के सदस्यों, जॉइन अनुरोधों, सहेजी गई भूमिकाओं और प्रत्येक मॉड्यूल की View/Edit अनुमति प्रबंधित करें।"
-        } else {
-            "Manage organisation members, pending join requests, saved custom roles, and View/Edit permissions for every module."
-        }
+        title = suiteUiStr(hi, "स्टाफ़ सदस्य, भूमिकाएँ व मॉड्यूल अनुमतियाँ", "Staff Members, Roles & Module Permissions"),
+        subtitle = suiteUiStr(hi, "संगठन के सदस्यों, जॉइन अनुरोधों, सहेजी गई भूमिकाओं और प्रत्येक मॉड्यूल की View/Edit अनुमति प्रबंधित करें।", "Manage organisation members, pending join requests, saved custom roles, and View/Edit permissions for every module.")
     )
 
     GlassCard(
@@ -83,11 +81,7 @@ internal fun SettingsMembersPermissionsGroupContent(
             val pendingCount = uiState.pendingJoinRequestCount
             val savedRolesCount = uiState.savedRoles.size
             Text(
-                text = if (hi) {
-                    "सक्रिय सदस्य: $activeCount • लंबित अनुरोध: $pendingCount • सहेजी भूमिकाएँ: $savedRolesCount"
-                } else {
-                    "Active members: $activeCount • Pending requests: $pendingCount • Saved roles: $savedRolesCount"
-                },
+                text = suiteUiFmt(hi, "सक्रिय सदस्य: {0} • लंबित अनुरोध: {1} • सहेजी भूमिकाएँ: {2}", "Active members: {0} • Pending requests: {1} • Saved roles: {2}", activeCount, pendingCount, savedRolesCount),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -111,12 +105,8 @@ internal fun SettingsMembersPermissionsGroupContent(
 
     if (uiState.isAdmin || uiState.canView(AppModule.MEMBERS)) {
         SectionHeader(
-            title = if (hi) "सहेजी गई कस्टम भूमिकाएँ" else "Saved Custom Roles",
-            subtitle = if (hi) {
-                "कस्टम भूमिकाएँ बनाएँ, नाम बदलें या संपादित करें। उपयोग में न होने पर ही हटाया जा सकता है।"
-            } else {
-                "Create, rename, or edit reusable custom roles. Roles can only be deleted when no active member uses them."
-            }
+            title = suiteUiStr(hi, "सहेजी गई कस्टम भूमिकाएँ", "Saved Custom Roles"),
+            subtitle = suiteUiStr(hi, "कस्टम भूमिकाएँ बनाएँ, नाम बदलें या संपादित करें। उपयोग में न होने पर ही हटाया जा सकता है।", "Create, rename, or edit reusable custom roles. Roles can only be deleted when no active member uses them.")
         )
         SavedRolesManagementSection(
             savedRoles = uiState.savedRoles,
@@ -158,12 +148,8 @@ internal fun SettingsFeesMoneyTransportGroupContent(
     var showTemplatesDialog by remember { mutableStateOf(false) }
 
     SectionHeader(
-        title = if (hi) "शुल्क, रोकड़ बही, परिवहन व वेतन नियम" else "Fees, Cash Book, Transport & Salary Setup",
-        subtitle = if (hi) {
-            "सभी वित्तीय व परिवहन नियमों को एक ही स्थान से खोलें और प्रबंधित करें।"
-        } else {
-            "Open and configure all financial, transport, salary, and WhatsApp message templates from one place."
-        }
+        title = suiteUiStr(hi, "शुल्क, रोकड़ बही, परिवहन व वेतन नियम", "Fees, Cash Book, Transport & Salary Setup"),
+        subtitle = suiteUiStr(hi, "सभी वित्तीय व परिवहन नियमों को एक ही स्थान से खोलें और प्रबंधित करें।", "Open and configure all financial, transport, salary, and WhatsApp message templates from one place.")
     )
 
     ScatteredConfigLinkList(
@@ -191,25 +177,21 @@ internal fun SettingsFeesMoneyTransportGroupContent(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = if (hi) "एकीकृत व्हाट्सएप टेम्पलेट (स्वामी)" else "Unified WhatsApp Templates (Owner)",
+                    text = suiteUiStr(hi, "एकीकृत व्हाट्सएप टेम्पलेट (स्वामी)", "Unified WhatsApp Templates (Owner)"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = if (hi) {
-                        "शुल्क, रसीद, परिवहन, अनुपस्थिति, मार्कशीट, डायरी, जन्मदिन, पूछताछ व पीटीएम के सभी 10 टेम्पलेट यहीं संपादित करें।"
-                    } else {
-                        "Edit all 10 Hindi/English WhatsApp templates (Fee, Receipt, Transport, Absent, Result, Diary, Birthday, Enquiry, PTM, Notice)."
-                    },
+                    text = suiteUiStr(hi, "शुल्क, रसीद, परिवहन, अनुपस्थिति, मार्कशीट, डायरी, जन्मदिन, पूछताछ व पीटीएम के सभी 10 टेम्पलेट यहीं संपादित करें।", "Edit all 10 Hindi/English WhatsApp templates (Fee, Receipt, Transport, Absent, Result, Diary, Birthday, Enquiry, PTM, Notice)."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 GlassButton(
                     text = if (uiState.isOwner) {
-                        if (hi) "व्हाट्सएप टेम्पलेट संपादित करें" else "Edit WhatsApp Templates"
+                        suiteUiStr(hi, "व्हाट्सएप टेम्पलेट संपादित करें", "Edit WhatsApp Templates")
                     } else {
-                        if (hi) "व्हाट्सएप टेम्पलेट देखें" else "View WhatsApp Templates"
+                        suiteUiStr(hi, "व्हाट्सएप टेम्पलेट देखें", "View WhatsApp Templates")
                     },
                     onClick = { showTemplatesDialog = true },
                     variant = GlassButtonVariant.Secondary,
@@ -273,12 +255,8 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
     var daysBackText by remember(schDocId, savedDaysBack) { mutableStateOf(savedDaysBack.toString()) }
 
     SectionHeader(
-        title = if (hi) "उत्तीर्ण प्रतिशत व रिपोर्ट कार्ड विकल्प" else "Pass Percentage & Report Card Options",
-        subtitle = if (hi) {
-            "10+30+60 परीक्षा योजना, उत्तीर्ण प्रतिशत और A4 रिपोर्ट कार्ड प्रिंट विकल्प।"
-        } else {
-            "Configure the 10+30+60 exam structure, pass percentage, and A4 report card print options."
-        }
+        title = suiteUiStr(hi, "उत्तीर्ण प्रतिशत व रिपोर्ट कार्ड विकल्प", "Pass Percentage & Report Card Options"),
+        subtitle = suiteUiStr(hi, "10+30+60 परीक्षा योजना, उत्तीर्ण प्रतिशत और A4 रिपोर्ट कार्ड प्रिंट विकल्प।", "Configure the 10+30+60 exam structure, pass percentage, and A4 report card print options.")
     )
 
     // 1. Pass % & Annual Card Options
@@ -290,7 +268,7 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = if (hi) "उत्तीर्ण प्रतिशत व वार्षिक कार्ड विकल्प" else "Pass Percentage & Annual Card Options",
+                text = suiteUiStr(hi, "उत्तीर्ण प्रतिशत व वार्षिक कार्ड विकल्प", "Pass Percentage & Annual Card Options"),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -308,7 +286,7 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
                     }
                 },
                 enabled = canEditSettings,
-                label = if (hi) "उत्तीर्ण प्रतिशत (%)" else "Pass %",
+                label = suiteUiStr(hi, "उत्तीर्ण प्रतिशत (%)", "Pass %"),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier
@@ -653,7 +631,7 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = if (hi) "कस्टम ग्रेडिंग व विषय-विभाजन" else "Custom Grading & Subject Splits",
+                        text = suiteUiStr(hi, "कस्टम ग्रेडिंग व विषय-विभाजन", "Custom Grading & Subject Splits"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -670,7 +648,7 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     GlassButton(
-                        text = if (hi) "ग्रेडिंग व स्प्लिट नियम कॉन्फ़िगर करें" else "Configure Grading & Splits",
+                        text = suiteUiStr(hi, "ग्रेडिंग व स्प्लिट नियम कॉन्फ़िगर करें", "Configure Grading & Splits"),
                         onClick = { showGradingStructureDialog = true },
                         variant = GlassButtonVariant.Secondary,
                         modifier = Modifier
@@ -709,7 +687,7 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = if (hi) "शुल्क बकाया परिणाम रोक नियम" else "Fee-Due Result Withhold Policy",
+                        text = suiteUiStr(hi, "शुल्क बकाया परिणाम रोक नियम", "Fee-Due Result Withhold Policy"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -724,7 +702,7 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     GlassButton(
-                        text = if (hi) "परिणाम रोक नीति सेट करें" else "Configure Result Fee Hold",
+                        text = suiteUiStr(hi, "परिणाम रोक नीति सेट करें", "Configure Result Fee Hold"),
                         onClick = { showWithholdDialog = true },
                         variant = GlassButtonVariant.Secondary,
                         modifier = Modifier
@@ -756,12 +734,8 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
     }
     if (linkedEntries.isNotEmpty()) {
         SectionHeader(
-            title = if (hi) "छात्र टिप्पणी श्रेणियाँ व जन्मदिन सेटिंग्स" else "Remark Categories & Birthday Wishes Setup",
-            subtitle = if (hi) {
-                "टिप्पणी श्रेणियाँ और जन्मदिन बधाई टेम्पलेट खोलने के लिए नीचे टैप करें।"
-            } else {
-                "Open Student Remark Categories or Birthday Wishes & Exclusions setup."
-            }
+            title = suiteUiStr(hi, "छात्र टिप्पणी श्रेणियाँ व जन्मदिन सेटिंग्स", "Remark Categories & Birthday Wishes Setup"),
+            subtitle = suiteUiStr(hi, "टिप्पणी श्रेणियाँ और जन्मदिन बधाई टेम्पलेट खोलने के लिए नीचे टैप करें।", "Open Student Remark Categories or Birthday Wishes & Exclusions setup.")
         )
         ScatteredConfigLinkList(
             entries = linkedEntries,

@@ -63,6 +63,7 @@ import com.example.ui.designsystem.StatusChip
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -178,11 +179,7 @@ fun StockIssueAndSellTabContent(
                             val chosenStudent = selectedStudent
                             if (chosenStudent != null) {
                                 StatusChip(
-                                    text = p10Label(
-                                        isHindi,
-                                        "चयनित: ${chosenStudent.name} • ${chosenStudent.className}-${chosenStudent.section}",
-                                        "Selected: ${chosenStudent.name} • ${chosenStudent.className}-${chosenStudent.section}"
-                                    ),
+                                    text = suiteUiFmt(isHindi, "चयनित: {0} • {1}-{2}", "Selected: {0} • {1}-{2}", chosenStudent.name, chosenStudent.className, chosenStudent.section),
                                     tone = StatusMessageTone.SUCCESS
                                 )
                             }
@@ -375,13 +372,9 @@ fun StockIssueAndSellTabContent(
                         modifier = Modifier.fillMaxWidth()
                     )
                     val totalLabel = if (feeChargeMode == StockFeeChargeMode.FREE) {
-                        p10Label(isHindi, "निःशुल्क जारी (${cart.sumOf { it.quantity }} इकाई)", "Free Issue (${cart.sumOf { it.quantity }} qty)")
+                        suiteUiFmt(isHindi, "निःशुल्क जारी ({0} इकाई)", "Free Issue ({0} qty)", cart.sumOf { it.quantity })
                     } else {
-                        p10Label(
-                            isHindi,
-                            "कुल राशि: ${StockMoneyFormat.formatCurrency(cartTotalPaise)}",
-                            "Total: ${StockMoneyFormat.formatCurrency(cartTotalPaise)}"
-                        )
+                        suiteUiFmt(isHindi, "कुल राशि: {0}", "Total: {0}", StockMoneyFormat.formatCurrency(cartTotalPaise))
                     }
                     Text(
                         text = totalLabel,
@@ -476,7 +469,7 @@ fun StockMultiLineInDialog(
     GlassDialog(
         onDismissRequest = onDismiss,
         title = p10Label(isHindi, "स्टॉक खरीद", "Record Purchase (Stock-In)"),
-        confirmLabel = p10Label(isHindi, "खरीद सहेजें (${lines.size})", "Save Stock-In (${lines.size})"),
+        confirmLabel = suiteUiFmt(isHindi, "खरीद सहेजें ({0})", "Save Stock-In ({0})", lines.size),
         confirmEnabled = lines.isNotEmpty(),
         onConfirm = { onSubmit(lines.toList(), selectedSupplierId, supplierName, invoiceNo, dateIso, note) },
         dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
@@ -712,7 +705,7 @@ fun StockMultiLineInDialog(
             if (lines.isNotEmpty()) {
                 HorizontalDivider()
                 Text(
-                    text = p10Label(isHindi, "जोड़ी गई पंक्तियाँ (${lines.size})", "Added Lines (${lines.size})"),
+                    text = suiteUiFmt(isHindi, "जोड़ी गई पंक्तियाँ ({0})", "Added Lines ({0})", lines.size),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = AppTheme.colors.textSecondary
@@ -752,11 +745,7 @@ fun StockMultiLineInDialog(
                     }
                 }
                 Text(
-                    text = p10Label(
-                        isHindi,
-                        "कुल खरीद राशि: ${StockMoneyFormat.formatCurrency(runningTotalPaise)}",
-                        "Running Total: ${StockMoneyFormat.formatCurrency(runningTotalPaise)}"
-                    ),
+                    text = suiteUiFmt(isHindi, "कुल खरीद राशि: {0}", "Running Total: {0}", StockMoneyFormat.formatCurrency(runningTotalPaise)),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = AppTheme.colors.primaryAccent,

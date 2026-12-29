@@ -67,6 +67,8 @@ import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.SectionHeader
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 // =============================================================================
 // TAB 1: OVERVIEW (Details, Guardian, Siblings, Authorised Pickups, Edit, PDFs)
@@ -146,7 +148,7 @@ internal fun StudentProfileOverviewTab(
         ) {
             if (uiState.canEditStudentRegister) {
                 GlassButton(
-                    text = if (isHindi) "छात्र संपादित करें" else "Edit student",
+                    text = suiteUiStr(isHindi, "छात्र संपादित करें", "Edit student"),
                     onClick = onEditStudent,
                     leadingIcon = Icons.Default.Edit,
                     variant = GlassButtonVariant.Primary,
@@ -155,7 +157,7 @@ internal fun StudentProfileOverviewTab(
             }
             if (uiState.canViewStudentRegister || uiState.canView(AppModule.STUDENTS)) {
                 GlassButton(
-                    text = if (isHindi) "प्रवेश फॉर्म PDF" else "Admission Form PDF",
+                    text = suiteUiStr(isHindi, "प्रवेश फॉर्म PDF", "Admission Form PDF"),
                     onClick = { viewModel?.generateStudentAdmissionFormPdf(student) },
                     leadingIcon = Icons.Default.Description,
                     variant = GlassButtonVariant.Secondary,
@@ -163,7 +165,7 @@ internal fun StudentProfileOverviewTab(
                 )
                 if (uiState.isOwner) {
                     GlassButton(
-                        text = if (isHindi) "आईडी कार्ड PDF" else "ID Card PDF",
+                        text = suiteUiStr(isHindi, "आईडी कार्ड PDF", "ID Card PDF"),
                         onClick = { showStudentIdCardPreview = true },
                         leadingIcon = Icons.Default.Badge,
                         variant = GlassButtonVariant.Secondary,
@@ -180,55 +182,55 @@ internal fun StudentProfileOverviewTab(
                 .testTag("profile_overview_details_card")
         ) {
             SectionHeader(
-                title = if (isHindi) "छात्र व अभिभावक विवरण" else "Student & Guardian Details"
+                title = suiteUiStr(isHindi, "छात्र व अभिभावक विवरण", "Student & Guardian Details")
             )
             Spacer(modifier = Modifier.height(8.dp))
             ProfileKeyValueRow(
-                label = if (isHindi) "प्रवेश संख्या" else "Admission No.",
+                label = suiteUiStr(isHindi, "प्रवेश संख्या", "Admission No."),
                 value = student.admNo.ifBlank { "—" }
             )
             val resolvedClass = entityLookup.resolveClassForStudent(student)
             ProfileKeyValueRow(
-                label = if (isHindi) "कक्षा व सेक्शन" else "Class & Section",
+                label = suiteUiStr(isHindi, "कक्षा व सेक्शन", "Class & Section"),
                 value = "${resolvedClass.classSectionCompact} (Roll ${student.rollNo})"
             )
             ProfileKeyValueRow(
-                label = if (isHindi) "शैक्षणिक सत्र" else "Academic Session",
+                label = suiteUiStr(isHindi, "शैक्षणिक सत्र", "Academic Session"),
                 value = student.session
             )
             ProfileKeyValueRow(
-                label = if (isHindi) "जन्म तिथि" else "Date of Birth",
+                label = suiteUiStr(isHindi, "जन्म तिथि", "Date of Birth"),
                 value = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(student.dob, isHindi).ifBlank { "—" }
             )
             ProfileKeyValueRow(
-                label = if (isHindi) "पिता का नाम" else "Father's Name",
+                label = suiteUiStr(isHindi, "पिता का नाम", "Father's Name"),
                 value = student.fatherName.ifBlank { "—" }
             )
             ProfileKeyValueRow(
-                label = if (isHindi) "माता का नाम" else "Mother's Name",
+                label = suiteUiStr(isHindi, "माता का नाम", "Mother's Name"),
                 value = student.motherName.ifBlank { "—" }
             )
             ProfileKeyValueRow(
-                label = if (isHindi) "मोबाइल नंबर" else "Primary Mobile",
+                label = suiteUiStr(isHindi, "मोबाइल नंबर", "Primary Mobile"),
                 value = student.mobile.ifBlank { "—" }
             )
             if (student.secondMobile.isNotBlank()) {
                 ProfileKeyValueRow(
-                    label = if (isHindi) "दूसरा मोबाइल" else "Second Mobile",
+                    label = suiteUiStr(isHindi, "दूसरा मोबाइल", "Second Mobile"),
                     value = student.secondMobile
                 )
             }
             ProfileKeyValueRow(
-                label = if (isHindi) "पता" else "Address",
+                label = suiteUiStr(isHindi, "पता", "Address"),
                 value = student.address.ifBlank { "—" }
             )
             ProfileKeyValueRow(
-                label = if (isHindi) "प्रवेश तिथि" else "Admission Date",
+                label = suiteUiStr(isHindi, "प्रवेश तिथि", "Admission Date"),
                 value = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(student.admissionDate, isHindi).ifBlank { "—" }
             )
             if (student.previousSchool.isNotBlank()) {
                 ProfileKeyValueRow(
-                    label = if (isHindi) "पिछला स्कूल" else "Previous School",
+                    label = suiteUiStr(isHindi, "पिछला स्कूल", "Previous School"),
                     value = student.previousSchool
                 )
             }
@@ -240,12 +242,12 @@ internal fun StudentProfileOverviewTab(
             )
             if (!isStudentActive) {
                 ProfileKeyValueRow(
-                    label = if (isHindi) "छोड़ने की तिथि / कारण" else "Left Date / Reason",
+                    label = suiteUiStr(isHindi, "छोड़ने की तिथि / कारण", "Left Date / Reason"),
                     value = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(student.leftDate, isHindi).ifBlank { "—" }} • ${student.leftReason.ifBlank { "—" }}"
                 )
                 if (student.leftTcNumber.isNotBlank()) {
                     ProfileKeyValueRow(
-                        label = if (isHindi) "TC संख्या" else "TC Number",
+                        label = suiteUiStr(isHindi, "TC संख्या", "TC Number"),
                         value = student.leftTcNumber
                     )
                 }
@@ -254,10 +256,10 @@ internal fun StudentProfileOverviewTab(
                 com.example.domain.StudentLifecycle.TransportHistorySnapshot.fromStorageString(student.transportHistorySnapshot)
             }
             if (transportHistory != null && transportHistory.hasRouteOrFare) {
-                val perMonthUnit = if (isHindi) "/माह" else "/mo"
-                val defaultRouteName = if (isHindi) "रूट" else "Route"
+                val perMonthUnit = suiteUiStr(isHindi, "/माह", "/mo")
+                val defaultRouteName = suiteUiStr(isHindi, "रूट", "Route")
                 ProfileKeyValueRow(
-                    label = if (isHindi) "पूर्व परिवहन इतिहास" else "Previous Transport History",
+                    label = suiteUiStr(isHindi, "पूर्व परिवहन इतिहास", "Previous Transport History"),
                     value = "${transportHistory.routeName.ifBlank { defaultRouteName }} (${transportHistory.stopName.ifBlank { "—" }}) • ${transportHistory.monthRangeLabel()} • ${formatIndianRupees(transportHistory.monthlyAmount)}$perMonthUnit"
                 )
             }
@@ -266,7 +268,7 @@ internal fun StudentProfileOverviewTab(
             }
             if (leavingHistory.isNotEmpty()) {
                 ProfileKeyValueRow(
-                    label = if (isHindi) "प्रवेश / छोड़ने का इतिहास" else "Leaving & Re-admission History",
+                    label = suiteUiStr(isHindi, "प्रवेश / छोड़ने का इतिहास", "Leaving & Re-admission History"),
                     value = leavingHistory.joinToString("\n") { ev ->
                         val tcTag = if (ev.tcNumber.isNotBlank()) " (${ev.tcNumber})" else ""
                         "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(ev.dateIso, isHindi)} • ${ev.eventType}$tcTag — ${ev.reason}"
@@ -293,12 +295,12 @@ internal fun StudentProfileOverviewTab(
                 .testTag("profile_overview_siblings_card")
         ) {
             SectionHeader(
-                title = if (isHindi) "भाई-बहन (${siblings.size})" else "Siblings (${siblings.size})"
+                title = suiteUiFmt(isHindi, "भाई-बहन ({0})", "Siblings ({0})", siblings.size)
             )
             Spacer(modifier = Modifier.height(6.dp))
             if (siblings.isEmpty()) {
                 Text(
-                    text = if (isHindi) "इस सत्र में कोई भाई-बहन लिंक नहीं है।" else "No linked siblings found in this session.",
+                    text = suiteUiStr(isHindi, "इस सत्र में कोई भाई-बहन लिंक नहीं है।", "No linked siblings found in this session."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -330,9 +332,9 @@ internal fun StudentProfileOverviewTab(
                 if (siblings.size > 5) {
                     GlassButton(
                         text = if (showAllSiblings) {
-                            if (isHindi) "कम दिखाएँ" else "Show less"
+                            suiteUiStr(isHindi, "कम दिखाएँ", "Show less")
                         } else {
-                            if (isHindi) "सभी देखें (${siblings.size})" else "See all (${siblings.size})"
+                            suiteUiFmt(isHindi, "सभी देखें ({0})", "See all ({0})", siblings.size)
                         },
                         onClick = { showAllSiblings = !showAllSiblings },
                         variant = GlassButtonVariant.Text,
@@ -349,12 +351,12 @@ internal fun StudentProfileOverviewTab(
                 .testTag("profile_overview_pickups_card")
         ) {
             SectionHeader(
-                title = if (isHindi) "अधिकृत पिकअप व्यक्ति (${authorizedPickups.size})" else "Authorised Pickups (${authorizedPickups.size})"
+                title = suiteUiFmt(isHindi, "अधिकृत पिकअप व्यक्ति ({0})", "Authorised Pickups ({0})", authorizedPickups.size)
             )
             Spacer(modifier = Modifier.height(6.dp))
             if (authorizedPickups.isEmpty()) {
                 Text(
-                    text = if (isHindi) "कोई अधिकृत पिकअप व्यक्ति दर्ज नहीं है।" else "No authorised pickup persons added yet.",
+                    text = suiteUiStr(isHindi, "कोई अधिकृत पिकअप व्यक्ति दर्ज नहीं है।", "No authorised pickup persons added yet."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -402,9 +404,9 @@ internal fun StudentProfileOverviewTab(
                 if (authorizedPickups.size > 5) {
                     GlassButton(
                         text = if (showAllPickups) {
-                            if (isHindi) "कम दिखाएँ" else "Show less"
+                            suiteUiStr(isHindi, "कम दिखाएँ", "Show less")
                         } else {
-                            if (isHindi) "सभी देखें (${authorizedPickups.size})" else "See all (${authorizedPickups.size})"
+                            suiteUiFmt(isHindi, "सभी देखें ({0})", "See all ({0})", authorizedPickups.size)
                         },
                         onClick = { showAllPickups = !showAllPickups },
                         variant = GlassButtonVariant.Text,
@@ -472,7 +474,7 @@ internal fun StudentProfileAttendanceTab(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         GlassButton(
-            text = if (isHindi) "उपस्थिति रजिस्टर खोलें" else "Open Attendance Sheet",
+            text = suiteUiStr(isHindi, "उपस्थिति रजिस्टर खोलें", "Open Attendance Sheet"),
             onClick = onOpenAttendanceSheet,
             leadingIcon = Icons.Default.FactCheck,
             variant = GlassButtonVariant.Primary,
@@ -488,12 +490,12 @@ internal fun StudentProfileAttendanceTab(
                 .testTag("profile_attendance_month_card")
         ) {
             SectionHeader(
-                title = if (isHindi) "इस माह की उपस्थिति" else "This Month Summary"
+                title = suiteUiStr(isHindi, "इस माह की उपस्थिति", "This Month Summary")
             )
             Spacer(modifier = Modifier.height(8.dp))
             if (currentMonthSummary == null || currentMonthMarkedDays == 0) {
                 Text(
-                    text = if (isHindi) "इस माह में अभी कोई दैनिक उपस्थिति दर्ज नहीं है।" else "No daily attendance marked for this month yet.",
+                    text = suiteUiStr(isHindi, "इस माह में अभी कोई दैनिक उपस्थिति दर्ज नहीं है।", "No daily attendance marked for this month yet."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -523,15 +525,15 @@ internal fun StudentProfileAttendanceTab(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         ProfileKeyValueRow(
-                            label = if (isHindi) "उपस्थिति प्रतिशत" else "Attendance %",
+                            label = suiteUiStr(isHindi, "उपस्थिति प्रतिशत", "Attendance %"),
                             value = "${ReportCalculations.formatPercent(currentMonthSummary.attendancePercent)}% ($currentMonthMarkedDays/${currentMonthSummary.totalWorkingDays} days)"
                         )
                         ProfileKeyValueRow(
-                            label = if (isHindi) "उपस्थित व देर से" else "Present / Late",
+                            label = suiteUiStr(isHindi, "उपस्थित व देर से", "Present / Late"),
                             value = "${currentMonthSummary.presentCount} P • ${currentMonthSummary.lateCount} L"
                         )
                         ProfileKeyValueRow(
-                            label = if (isHindi) "अनुपस्थित / अर्ध-दिवस / छुट्टी" else "Absent / Half-day / Leave",
+                            label = suiteUiStr(isHindi, "अनुपस्थित / अर्ध-दिवस / छुट्टी", "Absent / Half-day / Leave"),
                             value = "${currentMonthSummary.absentCount} A • ${currentMonthSummary.halfDayCount} HD • ${currentMonthSummary.leaveCount} LV"
                         )
                     }
@@ -546,7 +548,7 @@ internal fun StudentProfileAttendanceTab(
                 .testTag("profile_attendance_terms_card")
         ) {
             SectionHeader(
-                title = if (isHindi) "टर्म-I व टर्म-II उपस्थिति सारांश" else "Term Attendance Summary"
+                title = suiteUiStr(isHindi, "टर्म-I व टर्म-II उपस्थिति सारांश", "Term Attendance Summary")
             )
             Spacer(modifier = Modifier.height(8.dp))
             ProfileKeyValueRow(
@@ -568,12 +570,12 @@ internal fun StudentProfileAttendanceTab(
                 .testTag("profile_attendance_recent_card")
         ) {
             SectionHeader(
-                title = if (isHindi) "हाल की दैनिक उपस्थिति (${dailyHistory.size})" else "Recent Daily Attendance (${dailyHistory.size})"
+                title = suiteUiFmt(isHindi, "हाल की दैनिक उपस्थिति ({0})", "Recent Daily Attendance ({0})", dailyHistory.size)
             )
             Spacer(modifier = Modifier.height(6.dp))
             if (dailyHistory.isEmpty()) {
                 Text(
-                    text = if (isHindi) "इस सत्र में कोई दैनिक उपस्थिति प्रविष्टि नहीं है।" else "No daily attendance entries recorded yet.",
+                    text = suiteUiStr(isHindi, "इस सत्र में कोई दैनिक उपस्थिति प्रविष्टि नहीं है।", "No daily attendance entries recorded yet."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -616,9 +618,9 @@ internal fun StudentProfileAttendanceTab(
                 if (dailyHistory.size > 5) {
                     GlassButton(
                         text = if (showAllDailyEntries) {
-                            if (isHindi) "कम दिखाएँ" else "Show less"
+                            suiteUiStr(isHindi, "कम दिखाएँ", "Show less")
                         } else {
-                            if (isHindi) "सभी देखें (${dailyHistory.size})" else "See all (${dailyHistory.size})"
+                            suiteUiFmt(isHindi, "सभी देखें ({0})", "See all ({0})", dailyHistory.size)
                         },
                         onClick = { showAllDailyEntries = !showAllDailyEntries },
                         variant = GlassButtonVariant.Text,
@@ -775,7 +777,7 @@ internal fun StudentProfileMarksTab(
                 if (withholdDecision.canOwnerOverride) {
                     Spacer(modifier = Modifier.height(6.dp))
                     GlassChip(
-                        label = if (isHindi) "मालिक ओवरराइड: परिणाम दिखाएँ" else "Owner Override: Show Result",
+                        label = suiteUiStr(isHindi, "मालिक ओवरराइड: परिणाम दिखाएँ", "Owner Override: Show Result"),
                         selected = false,
                         onClick = { ownerWithholdOverride = true },
                         modifier = Modifier.testTag("profile_marks_fee_override_btn")
@@ -790,7 +792,7 @@ internal fun StudentProfileMarksTab(
         ) {
             if (uiState.canView(AppModule.REPORTS)) {
                 GlassButton(
-                    text = if (isHindi) "रिपोर्ट कार्ड खोलें" else "Open Report Card",
+                    text = suiteUiStr(isHindi, "रिपोर्ट कार्ड खोलें", "Open Report Card"),
                     onClick = onOpenReportCard,
                     enabled = withholdDecision?.isWithheld != true,
                     leadingIcon = Icons.Default.Description,
@@ -800,7 +802,7 @@ internal fun StudentProfileMarksTab(
             }
             if (uiState.canView(AppModule.MARKS)) {
                 GlassButton(
-                    text = if (isHindi) "अंक प्रविष्टि खोलें" else "Open Marks Entry",
+                    text = suiteUiStr(isHindi, "अंक प्रविष्टि खोलें", "Open Marks Entry"),
                     onClick = onOpenMarksEntry,
                     leadingIcon = Icons.Default.EditNote,
                     variant = GlassButtonVariant.Secondary,
@@ -881,7 +883,7 @@ internal fun StudentProfileMarksTab(
                 .testTag("profile_marks_exams_card")
         ) {
             SectionHeader(
-                title = if (isHindi) "परीक्षावार परिणाम सारांश" else "Per-Exam Performance Summary"
+                title = suiteUiStr(isHindi, "परीक्षावार परिणाम सारांश", "Per-Exam Performance Summary")
             )
             Spacer(modifier = Modifier.height(8.dp))
             ProfileKeyValueRow(
@@ -901,7 +903,7 @@ internal fun StudentProfileMarksTab(
                 value = "${ReportCalculations.formatNumber(performance.term2Total)} / ${performance.term2Max} (${ReportCalculations.formatPercent(performance.term2Percentage)}% • ${performance.term2Grade} • ${performance.term2Result.label})"
             )
             ProfileKeyValueRow(
-                label = if (isHindi) "कुल वार्षिक परिणाम" else "Overall Grand Total",
+                label = suiteUiStr(isHindi, "कुल वार्षिक परिणाम", "Overall Grand Total"),
                 value = "${ReportCalculations.formatNumber(performance.overallTotal)} / ${performance.overallMax} (${ReportCalculations.formatPercent(performance.overallPercentage)}% • ${performance.overallGrade} • ${performance.overallResult.label})",
                 highlightWarning = performance.overallResult == ResultStatus.FAIL
             )
@@ -914,12 +916,12 @@ internal fun StudentProfileMarksTab(
                 .testTag("profile_marks_subjects_card")
         ) {
             SectionHeader(
-                title = if (isHindi) "विषयवार अंक (${performance.subjects.size})" else "Subject-wise Marks (${performance.subjects.size})"
+                title = suiteUiFmt(isHindi, "विषयवार अंक ({0})", "Subject-wise Marks ({0})", performance.subjects.size)
             )
             Spacer(modifier = Modifier.height(6.dp))
             if (performance.subjects.isEmpty()) {
                 Text(
-                    text = if (isHindi) "इस कक्षा के लिए कोई विषय कॉन्फ़िगर नहीं है।" else "No subjects configured for this class.",
+                    text = suiteUiStr(isHindi, "इस कक्षा के लिए कोई विषय कॉन्फ़िगर नहीं है।", "No subjects configured for this class."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -955,9 +957,9 @@ internal fun StudentProfileMarksTab(
                 if (performance.subjects.size > 5) {
                     GlassButton(
                         text = if (showAllSubjects) {
-                            if (isHindi) "कम दिखाएँ" else "Show less"
+                            suiteUiStr(isHindi, "कम दिखाएँ", "Show less")
                         } else {
-                            if (isHindi) "सभी विषय देखें (${performance.subjects.size})" else "See all (${performance.subjects.size})"
+                            suiteUiFmt(isHindi, "सभी विषय देखें ({0})", "See all ({0})", performance.subjects.size)
                         },
                         onClick = { showAllSubjects = !showAllSubjects },
                         variant = GlassButtonVariant.Text,
@@ -975,7 +977,7 @@ internal fun StudentProfileMarksTab(
                     .testTag("profile_marks_coscholastic_card")
             ) {
                 SectionHeader(
-                    title = if (isHindi) "सह-शैक्षिक ग्रेड" else "Co-Scholastic Grades"
+                    title = suiteUiStr(isHindi, "सह-शैक्षिक ग्रेड", "Co-Scholastic Grades")
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 CoScholasticArea.entries.forEach { area ->
@@ -1032,8 +1034,8 @@ internal fun StudentProfileMarksTab(
                         label = when (rt) {
                             ReportType.UT1 -> "UT-1"
                             ReportType.UT2 -> "UT-2"
-                            ReportType.HALF_YEARLY -> if (isHindi) "अर्धवार्षिक" else "Half-Yearly"
-                            ReportType.ANNUAL -> if (isHindi) "वार्षिक" else "Annual"
+                            ReportType.HALF_YEARLY -> suiteUiStr(isHindi, "अर्धवार्षिक", "Half-Yearly")
+                            ReportType.ANNUAL -> suiteUiStr(isHindi, "वार्षिक", "Annual")
                         },
                         selected = issueReportType == rt,
                         onClick = { issueReportType = rt },

@@ -54,6 +54,8 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassSheet
 import com.example.ui.designsystem.GlassTextField
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -102,7 +104,7 @@ fun IndianErp2026StudioSheet(
 
     GlassSheet(
         onDismissRequest = onDismiss,
-        title = if (isHindi) "ERP 2026 टूल्स (APAAR · HPC · UPI)" else "ERP 2026 Suite (APAAR · HPC · Proxy · OTP · UPI)"
+        title = suiteUiStr(isHindi, "ERP 2026 टूल्स (APAAR · HPC · UPI)", "ERP 2026 Suite (APAAR · HPC · Proxy · OTP · UPI)")
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -111,9 +113,9 @@ fun IndianErp2026StudioSheet(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 GlassChip(label = "APAAR/UDISE+", selected = tab == 0, leadingIcon = Icons.Default.Badge, onClick = { tab = 0 })
                 GlassChip(label = "NEP 360° HPC", selected = tab == 1, leadingIcon = Icons.Default.Print, onClick = { tab = 1 })
-                GlassChip(label = if (isHindi) "स्मार्ट प्रॉक्सी" else "Smart Proxy", selected = tab == 2, leadingIcon = Icons.Default.SwapHoriz, onClick = { tab = 2 })
-                GlassChip(label = if (isHindi) "OTP गेट पास" else "OTP Gate Pass", selected = tab == 3, leadingIcon = Icons.Default.Lock, onClick = { tab = 3 })
-                GlassChip(label = if (isHindi) "रडार व UPI" else "Radar & UPI", selected = tab == 4, leadingIcon = Icons.Default.Insights, onClick = { tab = 4 })
+                GlassChip(label = suiteUiStr(isHindi, "स्मार्ट प्रॉक्सी", "Smart Proxy"), selected = tab == 2, leadingIcon = Icons.Default.SwapHoriz, onClick = { tab = 2 })
+                GlassChip(label = suiteUiStr(isHindi, "OTP गेट पास", "OTP Gate Pass"), selected = tab == 3, leadingIcon = Icons.Default.Lock, onClick = { tab = 3 })
+                GlassChip(label = suiteUiStr(isHindi, "रडार व UPI", "Radar & UPI"), selected = tab == 4, leadingIcon = Icons.Default.Insights, onClick = { tab = 4 })
             }
             HorizontalDivider()
 
@@ -136,14 +138,14 @@ fun IndianErp2026StudioSheet(
                             }
                         }
                     }
-                    GlassTextField(value = studentName, onValueChange = { studentName = it }, label = if (isHindi) "छात्र नाम" else "Student Name")
-                    GlassTextField(value = className, onValueChange = { className = it }, label = if (isHindi) "कक्षा" else "Class")
+                    GlassTextField(value = studentName, onValueChange = { studentName = it }, label = suiteUiStr(isHindi, "छात्र नाम", "Student Name"))
+                    GlassTextField(value = className, onValueChange = { className = it }, label = suiteUiStr(isHindi, "कक्षा", "Class"))
                     GlassTextField(value = apaarInput, onValueChange = { apaarInput = it.filter(Char::isDigit).take(12) }, label = "APAAR ID (12 Digits)")
                     GlassTextField(value = penInput, onValueChange = { penInput = it.filter(Char::isDigit).take(11) }, label = "PEN (11 Digits)")
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = consentChecked, onCheckedChange = { consentChecked = it })
                         Text(
-                            text = if (isHindi) "अभिभावक की डिजिटल APAAR सहमति प्राप्त" else "Parent digital APAAR consent obtained",
+                            text = suiteUiStr(isHindi, "अभिभावक की डिजिटल APAAR सहमति प्राप्त", "Parent digital APAAR consent obtained"),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -159,7 +161,7 @@ fun IndianErp2026StudioSheet(
                         )
                     }
                     GlassButton(
-                        text = if (isHindi) "UDISE+ CSV एक्सपोर्ट (BOM सुरक्षित)" else "Share UDISE+ Safe CSV",
+                        text = suiteUiStr(isHindi, "UDISE+ CSV एक्सपोर्ट (BOM सुरक्षित)", "Share UDISE+ Safe CSV"),
                         leadingIcon = Icons.Default.Share,
                         onClick = {
                             val csv = IndianErp2026ModulesEngine.exportUdiseApaarCsv(listOf(row))
@@ -194,10 +196,10 @@ fun IndianErp2026StudioSheet(
                         GlassTextField(value = socio, onValueChange = { socio = it.filter(Char::isDigit).take(3) }, label = "SEL", modifier = Modifier.weight(1f))
                         GlassTextField(value = cocurr, onValueChange = { cocurr = it.filter(Char::isDigit).take(3) }, label = "Co-Curr", modifier = Modifier.weight(1f))
                     }
-                    GlassTextField(value = reflection, onValueChange = { reflection = it.take(300) }, label = if (isHindi) "छात्र स्व-मूल्यांकन" else "Student Self-Reflection", singleLine = false)
+                    GlassTextField(value = reflection, onValueChange = { reflection = it.take(300) }, label = suiteUiStr(isHindi, "छात्र स्व-मूल्यांकन", "Student Self-Reflection"), singleLine = false)
                     Text("PARAKH 360° Index: $avg / 100 · $band", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     GlassButton(
-                        text = if (isHindi) "A4 होलिस्टिक कार्ड प्रिंट करें" else "Print A4 Holistic Card",
+                        text = suiteUiStr(isHindi, "A4 होलिस्टिक कार्ड प्रिंट करें", "Print A4 Holistic Card"),
                         leadingIcon = Icons.Default.Print,
                         onClick = {
                             val html = IndianErp2026ModulesEngine.buildHolisticProgressHtml(hpc)
@@ -209,14 +211,14 @@ fun IndianErp2026StudioSheet(
                 }
 
                 2 -> {
-                    GlassTextField(value = reqSubject, onValueChange = { reqSubject = it }, label = if (isHindi) "अनुपस्थित शिक्षक का विषय" else "Absent Teacher's Subject")
+                    GlassTextField(value = reqSubject, onValueChange = { reqSubject = it }, label = suiteUiStr(isHindi, "अनुपस्थित शिक्षक का विषय", "Absent Teacher's Subject"))
                     Text(
-                        text = if (isHindi) "निष्पक्ष लोड संतुलन (डबल-बुकिंग के बिना) — आपके मौजूदा टाइमटेबल/छुट्टी रिकॉर्ड के साथ।" else "Fair-load balancer (zero double-booking) designed as a helper over existing leaves & substitutions.",
+                        text = suiteUiStr(isHindi, "निष्पक्ष लोड संतुलन (डबल-बुकिंग के बिना) — आपके मौजूदा टाइमटेबल/छुट्टी रिकॉर्ड के साथ।", "Fair-load balancer (zero double-booking) designed as a helper over existing leaves & substitutions."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     GlassButton(
-                        text = if (isHindi) "सर्वश्रेष्ठ प्रॉक्सी सुझाएं" else "Recommend Fairest Proxy",
+                        text = suiteUiStr(isHindi, "सर्वश्रेष्ठ प्रॉक्सी सुझाएं", "Recommend Fairest Proxy"),
                         leadingIcon = Icons.Default.SwapHoriz,
                         onClick = {
                             val slotsToUse = realTeacherSlots.ifEmpty {
@@ -246,14 +248,14 @@ fun IndianErp2026StudioSheet(
                 }
 
                 3 -> {
-                    GlassTextField(value = gateStudent, onValueChange = { gateStudent = it }, label = if (isHindi) "छात्र नाम" else "Student Name")
+                    GlassTextField(value = gateStudent, onValueChange = { gateStudent = it }, label = suiteUiStr(isHindi, "छात्र नाम", "Student Name"))
                     Text(
-                        text = if (isHindi) "मौजूदा गेट पास मॉड्यूल के लिए सुरक्षित 6-अंकीय OTP जनरेटर।" else "SecureRandom 6-digit early-exit OTP helper complementing existing GatePassRecord storage.",
+                        text = suiteUiStr(isHindi, "मौजूदा गेट पास मॉड्यूल के लिए सुरक्षित 6-अंकीय OTP जनरेटर।", "SecureRandom 6-digit early-exit OTP helper complementing existing GatePassRecord storage."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     GlassButton(
-                        text = if (isHindi) "नया 6-अंकीय OTP बनाएं" else "Generate 6-Digit Exit OTP",
+                        text = suiteUiStr(isHindi, "नया 6-अंकीय OTP बनाएं", "Generate 6-Digit Exit OTP"),
                         leadingIcon = Icons.Default.Lock,
                         onClick = {
                             gateOtp = IndianErp2026ModulesEngine.generateGatePassOtp()
@@ -267,7 +269,7 @@ fun IndianErp2026StudioSheet(
                                 Text("Gate Exit OTP · $gateStudent", style = MaterialTheme.typography.labelLarge)
                                 Text(gateOtp, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                 Text(
-                                    text = if (isHindi) "केवल अधिकृत अभिभावक सत्यापन पर ही निकास दें।" else "Release student only after guardian shows matching OTP.",
+                                    text = suiteUiStr(isHindi, "केवल अधिकृत अभिभावक सत्यापन पर ही निकास दें।", "Release student only after guardian shows matching OTP."),
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
@@ -287,7 +289,7 @@ fun IndianErp2026StudioSheet(
                     )
                     if (realRiskAlerts.isNotEmpty()) {
                         Text(
-                            text = if (isHindi) "सक्रिय छात्र जोखिम (${realRiskAlerts.size})" else "Live Student Risk Alerts (${realRiskAlerts.size})",
+                            text = suiteUiFmt(isHindi, "सक्रिय छात्र जोखिम ({0})", "Live Student Risk Alerts ({0})", realRiskAlerts.size),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -329,7 +331,7 @@ fun IndianErp2026StudioSheet(
                     GlassTextField(value = upiId, onValueChange = { upiId = it }, label = "School Bharat UPI ID (name@bank)")
                     GlassTextField(value = upiAmt, onValueChange = { upiAmt = it.filter(Char::isDigit).take(6) }, label = "Amount (₹)")
                     GlassButton(
-                        text = if (isHindi) "UPI भुगतान लिंक तैयार करें" else "Build Bharat UPI Payment URI",
+                        text = suiteUiStr(isHindi, "UPI भुगतान लिंक तैयार करें", "Build Bharat UPI Payment URI"),
                         leadingIcon = Icons.Default.QrCode2,
                         variant = GlassButtonVariant.Secondary,
                         onClick = {
@@ -347,7 +349,7 @@ fun IndianErp2026StudioSheet(
                     if (upiOutput.isNotBlank()) {
                         Text(upiOutput, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                         Text(
-                            text = if (isHindi) "नोट: यह भुगतान की पुष्टि नहीं है; रसीद केवल बैंक/स्कूल सत्यापन के बाद जारी करें।" else "Note: Building a UPI link does not confirm payment; verify bank settlement before issuing a Paid receipt.",
+                            text = suiteUiStr(isHindi, "नोट: यह भुगतान की पुष्टि नहीं है; रसीद केवल बैंक/स्कूल सत्यापन के बाद जारी करें।", "Note: Building a UPI link does not confirm payment; verify bank settlement before issuing a Paid receipt."),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

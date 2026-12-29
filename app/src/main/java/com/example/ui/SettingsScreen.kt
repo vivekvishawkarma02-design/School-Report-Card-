@@ -76,6 +76,8 @@ import com.example.ui.theme.AppTheme
 import com.example.ui.theme.AppearancePrefsStore
 import com.example.ui.theme.LocalAppearanceController
 import com.example.ui.theme.calmEnterOnce
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 fun SettingsScreen(
@@ -171,15 +173,11 @@ fun SettingsScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = if (hi) "सेटिंग्स व खाता" else "Settings & Account",
-                subtitle = if (hi) {
-                    "${uiState.activeSchool.name} • ${uiState.filter.session}"
-                } else {
-                    "${uiState.activeSchool.name} • Session ${uiState.filter.session}"
-                },
+                title = suiteUiStr(hi, "सेटिंग्स व खाता", "Settings & Account"),
+                subtitle = suiteUiFmt(hi, "{0} • {1}", "{0} • Session {1}", uiState.activeSchool.name, uiState.filter.session),
                 navigationIcon = if (onBack != null) Icons.AutoMirrored.Filled.ArrowBack else null,
                 onNavigationClick = onBack,
-                navigationContentDescription = if (hi) "वापस" else "Back",
+                navigationContentDescription = suiteUiStr(hi, "वापस", "Back"),
                 applyStatusBarInsets = false,
                 actions = {
                     SyncStatusChip(status = uiState.syncStatus)
@@ -209,12 +207,8 @@ fun SettingsScreen(
                 GlassTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    label = if (hi) "सेटिंग खोजें" else "Search settings",
-                    placeholder = if (hi) {
-                        "जैसे: शुल्क, वेतन, कैलेंडर, विषय, बैकअप, थीम..."
-                    } else {
-                        "e.g. Fee structure, Salary, Calendar, Subjects, Backup, Theme..."
-                    },
+                    label = suiteUiStr(hi, "सेटिंग खोजें", "Search settings"),
+                    placeholder = suiteUiStr(hi, "जैसे: शुल्क, वेतन, कैलेंडर, विषय, बैकअप, थीम...", "e.g. Fee structure, Salary, Calendar, Subjects, Backup, Theme..."),
                     singleLine = true,
                     leadingIcon = Icons.Default.Search,
                     trailingIcon = if (searchQuery.isNotBlank()) {
@@ -225,8 +219,7 @@ fun SettingsScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Clear,
-                                    contentDescription = if (hi) "साफ़ करें" else "Clear search"
-                                )
+                                    contentDescription = suiteUiStr(hi, "साफ़ करें", "Clear search"))
                             }
                         }
                     } else null,
@@ -237,26 +230,14 @@ fun SettingsScreen(
 
                 if (searchQuery.isNotBlank()) {
                     SectionHeader(
-                        title = if (hi) {
-                            "खोज परिणाम (${matchingEntries.size})"
-                        } else {
-                            "Search Results (${matchingEntries.size})"
-                        },
-                        subtitle = if (hi) {
-                            "सीधे उस सेटिंग या मॉड्यूल स्क्रीन पर जाने के लिए टैप करें।"
-                        } else {
-                            "Tap any result to jump straight to that setting or config screen."
-                        }
+                        title = suiteUiFmt(hi, "खोज परिणाम ({0})", "Search Results ({0})", matchingEntries.size),
+                        subtitle = suiteUiStr(hi, "सीधे उस सेटिंग या मॉड्यूल स्क्रीन पर जाने के लिए टैप करें।", "Tap any result to jump straight to that setting or config screen.")
                     )
 
                     if (matchingEntries.isEmpty()) {
                         EmptyState(
-                            title = if (hi) "कोई सेटिंग नहीं मिली" else "No matching settings",
-                            message = if (hi) {
-                                "'$searchQuery' के लिए कोई अनुमति प्राप्त सेटिंग नहीं मिली।"
-                            } else {
-                                "No accessible setting matched '$searchQuery'."
-                            },
+                            title = suiteUiStr(hi, "कोई सेटिंग नहीं मिली", "No matching settings"),
+                            message = suiteUiFmt(hi, "'{0}' के लिए कोई अनुमति प्राप्त सेटिंग नहीं मिली।", "No accessible setting matched '{0}'.", searchQuery),
                             icon = Icons.Default.Search,
                             modifier = Modifier.testTag("settings_search_empty_state")
                         )
@@ -265,7 +246,7 @@ fun SettingsScreen(
                             val canEditEntry = entry.canEdit(uiState)
                             val groupTitle = if (hi) entry.group.titleHi else entry.group.titleEn
                             val overline = if (!canEditEntry) {
-                                if (hi) "$groupTitle • केवल देखें" else "$groupTitle • View only"
+                                suiteUiFmt(hi, "{0} • केवल देखें", "{0} • View only", groupTitle)
                             } else {
                                 groupTitle
                             }
@@ -290,9 +271,9 @@ fun SettingsScreen(
                                 trailingContent = {
                                     GlassChip(
                                         label = if (canEditEntry) {
-                                            if (hi) "खोलें" else "Open"
+                                            suiteUiStr(hi, "खोलें", "Open")
                                         } else {
-                                            if (hi) "देखें" else "View"
+                                            suiteUiStr(hi, "देखें", "View")
                                         },
                                         selected = canEditEntry,
                                         onClick = {
@@ -323,28 +304,18 @@ fun SettingsScreen(
                     val regFlags by com.example.data.cloud.RegionalLanguageFlags.state.collectAsStateWithLifecycle()
 
                     SectionHeader(
-                        title = if (hi) "भाषा व अनुभव" else "Language & Feedback",
-                        subtitle = if (hi) {
-                            "ऐप भाषा यहीं से या सभी 13 भारतीय भाषाओं में बदलें; बदलाव तुरंत लागू होता है।"
-                        } else {
-                            "Switch between English (default), Hindi, or 11 Indian regional languages anytime."
-                        }
+                        title = suiteUiStr(hi, "भाषा व अनुभव", "Language & Feedback"),
+                        subtitle = suiteUiStr(hi, "ऐप भाषा यहीं से या सभी 13 भारतीय भाषाओं में बदलें; बदलाव तुरंत लागू होता है।", "Switch between English (default), Hindi, or 11 Indian regional languages anytime.")
                     )
 
                     ListItemRow(
-                        headline = if (hi) "ऐप भाषा" else "App Language",
-                        supportingText = if (regFlags.regionalLanguagesEnabled && activeLangOption.code != "en" && activeLangOption.code != "hi") {
+                        headline = suiteUiStr(hi, "ऐप भाषा", "App Language"),
+                    supportingText = if (activeLangOption.code != "en" && activeLangOption.code != "hi") {
                             "${activeLangOption.nativeLabel} (${activeLangOption.englishName})"
-                        } else if (hi) {
-                            "वर्तमान: हिंदी"
-                        } else {
-                            "Current: English"
-                        },
+                        } else suiteUiStr(hi, "वर्तमान: हिंदी", "Current: English"),
                         leadingIcon = Icons.Default.Translate,
                         isHindi = hi,
-                        onClick = if (regFlags.regionalLanguagesEnabled) {
-                            { handleOpenGroup(SettingsGroupId.APPEARANCE_LANGUAGE) }
-                        } else null,
+                        onClick = { handleOpenGroup(SettingsGroupId.APPEARANCE_LANGUAGE) },
                         trailingContent = {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 GlassChip(
@@ -375,12 +346,8 @@ fun SettingsScreen(
                     )
 
                     ListItemRow(
-                        headline = if (hi) "वाइब्रेशन फ़ीडबैक" else "Vibration feedback",
-                        supportingText = if (hi) {
-                            "सहेजने या त्रुटि पर हल्का हैप्टिक स्पर्श।"
-                        } else {
-                            "Light tactile feedback on save confirmation and errors."
-                        },
+                        headline = suiteUiStr(hi, "वाइब्रेशन फ़ीडबैक", "Vibration feedback"),
+                        supportingText = suiteUiStr(hi, "सहेजने या त्रुटि पर हल्का हैप्टिक स्पर्श।", "Light tactile feedback on save confirmation and errors."),
                         leadingIcon = Icons.Default.Vibration,
                         isHindi = hi,
                         trailingContent = {
@@ -399,19 +366,15 @@ fun SettingsScreen(
                     )
 
                     SectionHeader(
-                        title = if (hi) "सेटिंग समूह (${visibleGroups.size})" else "Settings Groups (${visibleGroups.size})",
-                        subtitle = if (hi) {
-                            "स्कूल, सत्र, विषय, शुल्क, परीक्षा, थीम, सुरक्षा, सहायता और बैकअप की सभी सेटिंग्स।"
-                        } else {
-                            "All school, session, class, fee, exam, appearance, security, help, and account settings in clear groups."
-                        }
+                        title = suiteUiFmt(hi, "सेटिंग समूह ({0})", "Settings Groups ({0})", visibleGroups.size),
+                        subtitle = suiteUiStr(hi, "स्कूल, सत्र, विषय, शुल्क, परीक्षा, थीम, सुरक्षा, सहायता और बैकअप की सभी सेटिंग्स।", "All school, session, class, fee, exam, appearance, security, help, and account settings in clear groups.")
                     )
 
                     visibleGroups.forEachIndexed { index, group ->
                         val canEditGroup = group.canEdit(uiState)
                         val badge = group.statusBadge(uiState)
                         val overline = if (!canEditGroup) {
-                            if (hi) "केवल देखें" else "View only"
+                            suiteUiStr(hi, "केवल देखें", "View only")
                         } else null
 
                         GlassListItem(
@@ -636,12 +599,8 @@ fun SettingsAboutAndLegalCard(
         ) {
             if (onOpenParentLinkCheck != null) {
                 GlassListItem(
-                    headline = if (isHindi) "अभिभावक-लिंक जाँच" else "Parent link check",
-                    supportingText = if (isHindi) {
-                        "7-चरण अभिभावक-लिंक और डेटा सत्यापन जाँच"
-                    } else {
-                        "7-step parent-link rules & payload self-test"
-                    },
+                    headline = suiteUiStr(isHindi, "अभिभावक-लिंक जाँच", "Parent link check"),
+                    supportingText = suiteUiStr(isHindi, "7-चरण अभिभावक-लिंक और डेटा सत्यापन जाँच", "7-step parent-link rules & payload self-test"),
                     leadingIcon = Icons.Default.FactCheck,
                     trailingContent = {
                         Icon(

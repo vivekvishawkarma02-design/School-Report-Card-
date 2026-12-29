@@ -78,6 +78,8 @@ import com.example.ui.theme.AppTheme
 import com.example.ui.theme.LocalAppearanceController
 import com.example.util.CompactQrEncoder
 import java.util.UUID
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Interactive Dashboard launcher card unifying:
@@ -131,17 +133,13 @@ fun SuiteCommunityAndUtilitiesCard(
             ) {
                 Icon(Icons.Default.Forum, contentDescription = null, tint = AppTheme.colors.primaryAccent)
                 AdaptiveTitleText(
-                    text = if (isHindi) "यूनिवर्सल मैसेंजर, AI व लाइव कॉल हब" else "Universal Messenger, AI & Live Class Hub",
+                    text = suiteUiStr(isHindi, "यूनिवर्सल मैसेंजर, AI व लाइव कॉल हब", "Universal Messenger, AI & Live Class Hub"),
                     style = MaterialTheme.typography.titleSmall,
                     color = AppTheme.colors.primaryAccent
                 )
             }
             Text(
-                text = if (isHindi) {
-                    "WhatsApp ग्रुप चैट, सोशल फ़ीड, ऑडियो व वीडियो कॉल, लाइव क्लास, UPI क्यूआर और ऑफ़िस इनबॉक्स · सक्रिय चैट: $activeRoomsCount · इनबॉक्स: $incomingDeskCount."
-                } else {
-                    "School & batch groups, Twitter-style social feed, audio/video calls, live classes, UPI QR & Owner controls · Active rooms: $activeRoomsCount · Inbox: $incomingDeskCount."
-                },
+                text = suiteUiFmt(isHindi, "WhatsApp ग्रुप चैट, सोशल फ़ीड, ऑडियो व वीडियो कॉल, लाइव क्लास, UPI क्यूआर और ऑफ़िस इनबॉक्स · सक्रिय चैट: {0} · इनबॉक्स: {1}.", "School & batch groups, Twitter-style social feed, audio/video calls, live classes, UPI QR & Owner controls · Active rooms: {0} · Inbox: {1}.", activeRoomsCount, incomingDeskCount),
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.textSecondary
             )
@@ -151,42 +149,42 @@ fun SuiteCommunityAndUtilitiesCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 GlassChip(
-                    label = if (isHindi) "मैसेंजर व फ़ीड" else "Messenger & Feed",
+                    label = suiteUiStr(isHindi, "मैसेंजर व फ़ीड", "Messenger & Feed"),
                     selected = false,
                     leadingIcon = Icons.Default.Forum,
                     onClick = { activeModalTab = 0 },
                     modifier = Modifier.testTag("suite_hub_chat_chip")
                 )
                 GlassChip(
-                    label = if (isHindi) "AI सहायक" else "AI Helper",
+                    label = suiteUiStr(isHindi, "AI सहायक", "AI Helper"),
                     selected = false,
                     leadingIcon = Icons.Default.AutoAwesome,
                     onClick = { activeModalTab = 1 },
                     modifier = Modifier.testTag("suite_hub_ai_chip")
                 )
                 GlassChip(
-                    label = if (isHindi) "कॉल व लाइव क्लास" else "Calls & Live Class",
+                    label = suiteUiStr(isHindi, "कॉल व लाइव क्लास", "Calls & Live Class"),
                     selected = false,
                     leadingIcon = Icons.Default.VideoCall,
                     onClick = { activeModalTab = 2 },
                     modifier = Modifier.testTag("suite_hub_video_chip")
                 )
                 GlassChip(
-                    label = if (isHindi) "ऑनलाइन फ़ीस QR" else "Online Pay & QR",
+                    label = suiteUiStr(isHindi, "ऑनलाइन फ़ीस QR", "Online Pay & QR"),
                     selected = false,
                     leadingIcon = Icons.Default.Payments,
                     onClick = { activeModalTab = 3 },
                     modifier = Modifier.testTag("suite_hub_pay_chip")
                 )
                 GlassChip(
-                    label = if (isHindi) "ऑफ़िस इनबॉक्स · $incomingDeskCount" else "Inbox Desk ($incomingDeskCount)",
+                    label = suiteUiFmt(isHindi, "ऑफ़िस इनबॉक्स · {0}", "Inbox Desk ({0})", incomingDeskCount),
                     selected = false,
                     leadingIcon = Icons.Default.Forum,
                     onClick = { activeModalTab = 6 },
                     modifier = Modifier.testTag("suite_hub_inbox_chip")
                 )
                 GlassChip(
-                    label = if (isHindi) "स्टडी व रूट टूल" else "Suite Tools",
+                    label = suiteUiStr(isHindi, "स्टडी व रूट टूल", "Suite Tools"),
                     selected = false,
                     leadingIcon = Icons.Default.Build,
                     onClick = { activeModalTab = 5 },
@@ -194,7 +192,7 @@ fun SuiteCommunityAndUtilitiesCard(
                 )
                 if (uiState.isOwner) {
                     GlassChip(
-                        label = if (isHindi) "स्वामी नियंत्रण" else "Owner Access",
+                        label = suiteUiStr(isHindi, "स्वामी नियंत्रण", "Owner Access"),
                         selected = false,
                         leadingIcon = Icons.Default.AdminPanelSettings,
                         onClick = { activeModalTab = 4 },
@@ -202,42 +200,42 @@ fun SuiteCommunityAndUtilitiesCard(
                     )
                 }
                 GlassChip(
-                    label = if (isHindi) "ERP टूल्स" else "ERP Studio",
+                    label = suiteUiStr(isHindi, "ERP टूल्स", "ERP Studio"),
                     selected = false,
                     leadingIcon = Icons.Default.Build,
                     onClick = { activeModalTab = 7 },
                     modifier = Modifier.testTag("suite_hub_erp_studio_chip")
                 )
                 GlassChip(
-                    label = if (isHindi) "स्लाइड चैट" else "Slide Chat",
+                    label = suiteUiStr(isHindi, "स्लाइड चैट", "Slide Chat"),
                     selected = false,
                     leadingIcon = Icons.Default.Forum,
                     onClick = { showSlideChatDrawer = true },
                     modifier = Modifier.testTag("suite_hub_slide_chat_chip")
                 )
                 GlassChip(
-                    label = if (isHindi) "AI पेपर स्टूडियो (A4)" else "AI Paper Studio (A4)",
+                    label = suiteUiStr(isHindi, "AI पेपर स्टूडियो (A4)", "AI Paper Studio (A4)"),
                     selected = false,
                     leadingIcon = Icons.Default.AutoAwesome,
                     onClick = { showAiPaperStudio = true },
                     modifier = Modifier.testTag("suite_hub_ai_paper_studio_chip")
                 )
                 GlassChip(
-                    label = if (isHindi) "AI कॉलिंग (₹2,000+)" else "AI Calling (₹2,000+)",
+                    label = suiteUiStr(isHindi, "AI कॉलिंग (₹2,000+)", "AI Calling (₹2,000+)"),
                     selected = false,
                     leadingIcon = Icons.Default.VideoCall,
                     onClick = { showAiCallingStudio = true },
                     modifier = Modifier.testTag("suite_hub_ai_calling_chip")
                 )
                 GlassChip(
-                    label = if (isHindi) "3-वर्षीय लोकल बैकअप" else "3-Yr Archive & Editor",
+                    label = suiteUiStr(isHindi, "3-वर्षीय लोकल बैकअप", "3-Yr Archive & Editor"),
                     selected = false,
                     leadingIcon = Icons.Default.Build,
                     onClick = { showLocalArchiveSheet = true },
                     modifier = Modifier.testTag("suite_hub_local_archive_chip")
                 )
                 GlassChip(
-                    label = if (isHindi) "ERP 2026 (APAAR/HPC)" else "ERP 2026 (APAAR/HPC)",
+                    label = suiteUiStr(isHindi, "ERP 2026 (APAAR/HPC)", "ERP 2026 (APAAR/HPC)"),
                     selected = false,
                     leadingIcon = Icons.Default.AutoAwesome,
                     onClick = { showErp2026Studio = true },
@@ -350,14 +348,14 @@ fun SuiteCommunityAndUtilitiesCard(
 
     com.example.ui.designsystem.SlideChatDrawerOverlay(
         visible = showSlideChatDrawer,
-        title = if (isHindi) "कैंपस स्लाइड चैट" else "Campus Slide Chat",
+        title = suiteUiStr(isHindi, "कैंपस स्लाइड चैट", "Campus Slide Chat"),
         isHindi = isHindi,
         onDismiss = { showSlideChatDrawer = false }
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (hubPosts.isEmpty()) {
                 Text(
-                    text = if (isHindi) "अभी कोई संदेश नहीं — 'मैसेंजर व फ़ीड' से बातचीत शुरू करें।" else "No messages yet — open Messenger & Feed to post.",
+                    text = suiteUiStr(isHindi, "अभी कोई संदेश नहीं — 'मैसेंजर व फ़ीड' से बातचीत शुरू करें।", "No messages yet — open Messenger & Feed to post."),
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.textSecondary
                 )
@@ -376,7 +374,7 @@ fun SuiteCommunityAndUtilitiesCard(
                 }
             }
             GlassButton(
-                text = if (isHindi) "पूरा मैसेंजर खोलें" else "Open Full Messenger",
+                text = suiteUiStr(isHindi, "पूरा मैसेंजर खोलें", "Open Full Messenger"),
                 onClick = {
                     showSlideChatDrawer = false
                     activeModalTab = 0
@@ -525,8 +523,8 @@ private fun SuiteCommunityAndAiModal(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = tabLabels.getOrElse(selectedTab) { if (isHindi) "सूट हब" else "Suite Hub" },
-        confirmLabel = if (isHindi) "बंद करें" else "Done",
+        title = tabLabels.getOrElse(selectedTab) { suiteUiStr(isHindi, "सूट हब", "Suite Hub") },
+        confirmLabel = suiteUiStr(isHindi, "बंद करें", "Done"),
         onConfirm = onDismiss,
         dismissLabel = null,
         onDismiss = null
@@ -539,10 +537,10 @@ private fun SuiteCommunityAndAiModal(
             ) {
                 StatusChip(
                     label = when {
-                        !uiState.isOnline -> if (isHindi) "ऑफ़लाइन मोड" else "Offline Cache"
-                        isSyncing -> if (isHindi) "सिंक हो रहा है..." else "Syncing..."
-                        cloudSyncedLabel -> if (isHindi) "क्लाउड सिंक पूर्ण" else "Cloud Synced"
-                        else -> if (isHindi) "स्थानीय डेटा" else "Local Cache"
+                        !uiState.isOnline -> suiteUiStr(isHindi, "ऑफ़लाइन मोड", "Offline Cache")
+                        isSyncing -> suiteUiStr(isHindi, "सिंक हो रहा है...", "Syncing...")
+                        cloudSyncedLabel -> suiteUiStr(isHindi, "क्लाउड सिंक पूर्ण", "Cloud Synced")
+                        else -> suiteUiStr(isHindi, "स्थानीय डेटा", "Local Cache")
                     },
                     tone = when {
                         !uiState.isOnline -> StatusTone.WARNING
@@ -557,7 +555,7 @@ private fun SuiteCommunityAndAiModal(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Sync,
-                        contentDescription = if (isHindi) "क्लाउड डेटा रिफ़्रेश करें" else "Refresh cloud sync"
+                        contentDescription = suiteUiStr(isHindi, "क्लाउड डेटा रिफ़्रेश करें", "Refresh cloud sync")
                     )
                 }
             }
@@ -568,9 +566,9 @@ private fun SuiteCommunityAndAiModal(
                 StatusMessageBox(
                     tone = StatusMessageTone.WARNING,
                     message = if (!uiState.isOnline) {
-                        if (isHindi) "इंटरनेट बंद है — स्थानीय डेटा दिख रहा है। बदलाव ऑनलाइन होने पर सिंक होंगे।" else "Offline — showing cached local data. Reconnect to sync updates."
+                        suiteUiStr(isHindi, "इंटरनेट बंद है — स्थानीय डेटा दिख रहा है। बदलाव ऑनलाइन होने पर सिंक होंगे।", "Offline — showing cached local data. Reconnect to sync updates.")
                     } else {
-                        if (isHindi) "सिंक त्रुटि: ${lastSyncError.orEmpty()}" else "Sync notice: ${lastSyncError.orEmpty()}"
+                        suiteUiFmt(isHindi, "सिंक त्रुटि: {0}", "Sync notice: {0}", lastSyncError.orEmpty())
                     }
                 )
             }
@@ -676,7 +674,7 @@ private fun SuiteCommunityAndAiModal(
                                     verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     GlassChip(
-                                        label = if (isHindi) "जवाब" else "Reply",
+                                        label = suiteUiStr(isHindi, "जवाब", "Reply"),
                                         selected = false,
                                         onClick = {
                                             replyTargetAuthor = post.authorName
@@ -711,7 +709,7 @@ private fun SuiteCommunityAndAiModal(
                                         }) {
                                             Icon(
                                                 imageVector = Icons.Default.DeleteOutline,
-                                                contentDescription = if (isHindi) "हटाएँ" else "Delete"
+                                                contentDescription = suiteUiStr(isHindi, "हटाएँ", "Delete")
                                             )
                                         }
                                     }
@@ -751,7 +749,7 @@ private fun SuiteCommunityAndAiModal(
                             maxLines = 2
                         )
                         GlassButton(
-                            text = if (isHindi) "संदेश भेजें" else "Send Message",
+                            text = suiteUiStr(isHindi, "संदेश भेजें", "Send Message"),
                             leadingIcon = Icons.AutoMirrored.Filled.Send,
                             onClick = {
                                 if (newMessageText.isNotBlank()) {
@@ -792,11 +790,11 @@ private fun SuiteCommunityAndAiModal(
                     GlassTextField(
                         value = aiQuery,
                         onValueChange = { aiQuery = it.take(160) },
-                        label = if (isHindi) "स्कूल, फ़ीस या बैच के बारे में पूछें" else "Ask AI Helper (fees, batches, video call, offline quiz)",
+                        label = suiteUiStr(isHindi, "स्कूल, फ़ीस या बैच के बारे में पूछें", "Ask AI Helper (fees, batches, video call, offline quiz)"),
                         singleLine = true
                     )
                     GlassButton(
-                        text = if (isHindi) "उत्तर प्राप्त करें" else "Ask On-Device AI",
+                        text = suiteUiStr(isHindi, "उत्तर प्राप्त करें", "Ask On-Device AI"),
                         leadingIcon = Icons.Default.AutoAwesome,
                         onClick = {
                             aiReply = LocalSchoolAiAssistant.answerQuery(
@@ -846,7 +844,7 @@ private fun SuiteCommunityAndAiModal(
                         }
                     }
                     GlassButton(
-                        text = if (isHindi) "लाइव कॉल या क्लास शुरू करें" else "Launch ${callMode.labelEn} Room",
+                        text = suiteUiFmt(isHindi, "लाइव कॉल या क्लास शुरू करें", "Launch {0} Room", callMode.labelEn),
                         leadingIcon = Icons.Default.VideoCall,
                         onClick = {
                             val (typedTopic, roomCode, cleanUrl) = VideoCallRoomPlanner.buildTypedRoom(
@@ -1014,7 +1012,7 @@ private fun SuiteCommunityAndAiModal(
                         }
                     }
                     GlassButton(
-                        text = if (isHindi) "UPI क्यूआर सेटअप व पेमेंट कार्ड खोलें" else "Configure & Share Interactive UPI QR",
+                        text = suiteUiStr(isHindi, "UPI क्यूआर सेटअप व पेमेंट कार्ड खोलें", "Configure & Share Interactive UPI QR"),
                         leadingIcon = Icons.Default.QrCode2,
                         onClick = { showHubUpiModal = true },
                         modifier = Modifier.fillMaxWidth()
@@ -1031,7 +1029,7 @@ private fun SuiteCommunityAndAiModal(
                                     cloudSyncedLabel = true
                                     if (notify) {
                                         feedback.showSuccess(
-                                            if (isHindi) "नीतियाँ मेन, अभिभावक व ट्रांसपोर्ट पर सिंक हुईं।" else "Owner policy synced across Main, Parent & Transport."
+                                            suiteUiStr(isHindi, "नीतियाँ मेन, अभिभावक व ट्रांसपोर्ट पर सिंक हुईं।", "Owner policy synced across Main, Parent & Transport.")
                                         )
                                     }
                                 }
@@ -1043,58 +1041,54 @@ private fun SuiteCommunityAndAiModal(
                         }
                     }
                     Text(
-                        text = if (isHindi) {
-                            "शिक्षक, अभिभावक व ट्रांसपोर्ट के लिए क्रॉस-ऐप सुविधाएँ नियंत्रित करें:"
-                        } else {
-                            "Configure cross-app feature access for Teachers, Parents & Transport:"
-                        },
+                        text = suiteUiStr(isHindi, "शिक्षक, अभिभावक व ट्रांसपोर्ट के लिए क्रॉस-ऐप सुविधाएँ नियंत्रित करें:", "Configure cross-app feature access for Teachers, Parents & Transport:"),
                         style = MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.textSecondary
                     )
                     OwnerPolicyToggleRow(
-                        if (isHindi) "शिक्षक कम्युनिटी में पोस्ट कर सकते हैं" else "Teachers can post in Community",
+                        suiteUiStr(isHindi, "शिक्षक कम्युनिटी में पोस्ट कर सकते हैं", "Teachers can post in Community"),
                         policy.allowTeachersCommunityPost
                     ) {
                         persistPolicy(policy.copy(allowTeachersCommunityPost = it), false)
                     }
                     OwnerPolicyToggleRow(
-                        if (isHindi) "क्रॉस-स्कूल शिक्षक फ़ोरम" else "Cross-School Educators Forum",
+                        suiteUiStr(isHindi, "क्रॉस-स्कूल शिक्षक फ़ोरम", "Cross-School Educators Forum"),
                         policy.allowCrossSchoolNetwork
                     ) {
                         persistPolicy(policy.copy(allowCrossSchoolNetwork = it), false)
                     }
                     OwnerPolicyToggleRow(
-                        if (isHindi) "अभिभावक ऐप: वीडियो PTM" else "Parent App: Video PTM Access",
+                        suiteUiStr(isHindi, "अभिभावक ऐप: वीडियो PTM", "Parent App: Video PTM Access"),
                         policy.allowParentVideoPtm
                     ) {
                         persistPolicy(policy.copy(allowParentVideoPtm = it), false)
                     }
                     OwnerPolicyToggleRow(
-                        if (isHindi) "अभिभावक ऐप: ऑनलाइन फ़ीस QR" else "Parent App: Online Fee QR & Checkout",
+                        suiteUiStr(isHindi, "अभिभावक ऐप: ऑनलाइन फ़ीस QR", "Parent App: Online Fee QR & Checkout"),
                         policy.allowParentOnlineFeeGateway
                     ) {
                         persistPolicy(policy.copy(allowParentOnlineFeeGateway = it), false)
                     }
                     OwnerPolicyToggleRow(
-                        if (isHindi) "अभिभावक ऐप: शतरंज व विकि" else "Parent App: Offline Chess & Child Wiki",
+                        suiteUiStr(isHindi, "अभिभावक ऐप: शतरंज व विकि", "Parent App: Offline Chess & Child Wiki"),
                         policy.allowParentOfflineChess
                     ) {
                         persistPolicy(policy.copy(allowParentOfflineChess = it, allowParentChildWiki = it), false)
                     }
                     OwnerPolicyToggleRow(
-                        if (isHindi) "सूट टूल्स: फ़्लैशकार्ड, क्विज़ व चेकलिस्ट" else "Suite Tools: Study Flashcards, Quizzes & Route Checklists",
+                        suiteUiStr(isHindi, "सूट टूल्स: फ़्लैशकार्ड, क्विज़ व चेकलिस्ट", "Suite Tools: Study Flashcards, Quizzes & Route Checklists"),
                         policy.studyToolsEnabled
                     ) {
                         persistPolicy(policy.copy(studyToolsEnabled = it), false)
                     }
                     OwnerPolicyToggleRow(
-                        if (isHindi) "ट्रांसपोर्ट ऐप: डिस्पैच चैट" else "Transport App: Dispatch Chat",
+                        suiteUiStr(isHindi, "ट्रांसपोर्ट ऐप: डिस्पैच चैट", "Transport App: Dispatch Chat"),
                         policy.allowTransportCommunityChat
                     ) {
                         persistPolicy(policy.copy(allowTransportCommunityChat = it, allowTransportOfflineGame = false), false)
                     }
                     Text(
-                        text = if (isHindi) "सूट UI पैटर्न" else "Suite UI Pattern",
+                        text = suiteUiStr(isHindi, "सूट UI पैटर्न", "Suite UI Pattern"),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -1142,16 +1136,16 @@ private fun SuiteCommunityAndAiModal(
                         singleLine = true
                     )
                     GlassButton(
-                        text = if (isHindi) "नीतियाँ लाइव सिंक करें" else "Sync Policy & Banner Live",
+                        text = suiteUiStr(isHindi, "नीतियाँ लाइव सिंक करें", "Sync Policy & Banner Live"),
                         leadingIcon = Icons.Default.Sync,
                         onClick = { persistPolicy(policy, true) },
                         modifier = Modifier.fillMaxWidth()
                     )
                     StatusChip(
                         label = if (cloudSyncedLabel) {
-                            if (isHindi) "लाइव Firestore सिंक सक्रिय" else "Live Firestore Sync Active"
+                            suiteUiStr(isHindi, "लाइव Firestore सिंक सक्रिय", "Live Firestore Sync Active")
                         } else {
-                            if (isHindi) "स्थानीय रूप से सहेजा गया · ऑनलाइन होने पर सिंक होगा" else "Saved locally · Syncs automatically online"
+                            suiteUiStr(isHindi, "स्थानीय रूप से सहेजा गया · ऑनलाइन होने पर सिंक होगा", "Saved locally · Syncs automatically online")
                         },
                         tone = if (cloudSyncedLabel) StatusTone.SUCCESS else StatusTone.INFO,
                         isHindi = isHindi
@@ -1165,7 +1159,7 @@ private fun SuiteCommunityAndAiModal(
                         color = AppTheme.colors.textSecondary
                     )
                     Text(
-                        text = if (isHindi) "त्वरित टेम्पलेट्स" else "One-Tap Cross-App Templates",
+                        text = suiteUiStr(isHindi, "त्वरित टेम्पलेट्स", "One-Tap Cross-App Templates"),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = AppTheme.colors.primaryAccent
@@ -1175,7 +1169,7 @@ private fun SuiteCommunityAndAiModal(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         GlassChip(
-                            label = if (isHindi) "PTM व छुट्टी सूचना" else "PTM / Notice",
+                            label = suiteUiStr(isHindi, "PTM व छुट्टी सूचना", "PTM / Notice"),
                             selected = false,
                             onClick = {
                                 toolKind = SuiteStudyResourceKind.STUDY_CARD
@@ -1187,7 +1181,7 @@ private fun SuiteCommunityAndAiModal(
                             }
                         )
                         GlassChip(
-                            label = if (isHindi) "ड्राइवर चेकलिस्ट" else "Bus Checklist",
+                            label = suiteUiStr(isHindi, "ड्राइवर चेकलिस्ट", "Bus Checklist"),
                             selected = false,
                             onClick = {
                                 toolKind = SuiteStudyResourceKind.ROUTE_CHECKLIST
@@ -1199,7 +1193,7 @@ private fun SuiteCommunityAndAiModal(
                             }
                         )
                         GlassChip(
-                            label = if (isHindi) "त्वरित अभ्यास क्विज़" else "Quick Quiz",
+                            label = suiteUiStr(isHindi, "त्वरित अभ्यास क्विज़", "Quick Quiz"),
                             selected = false,
                             onClick = {
                                 toolKind = SuiteStudyResourceKind.QUIZ_PACK
@@ -1211,7 +1205,7 @@ private fun SuiteCommunityAndAiModal(
                             }
                         )
                         GlassChip(
-                            label = if (isHindi) "अभिभावक पोल" else "Parent Poll",
+                            label = suiteUiStr(isHindi, "अभिभावक पोल", "Parent Poll"),
                             selected = false,
                             onClick = {
                                 toolKind = SuiteStudyResourceKind.POLL
@@ -1223,7 +1217,7 @@ private fun SuiteCommunityAndAiModal(
                             }
                         )
                         GlassChip(
-                            label = if (isHindi) "आपात सूचना" else "Emergency Notice",
+                            label = suiteUiStr(isHindi, "आपात सूचना", "Emergency Notice"),
                             selected = false,
                             onClick = {
                                 toolKind = SuiteStudyResourceKind.POLL
@@ -1235,7 +1229,7 @@ private fun SuiteCommunityAndAiModal(
                             }
                         )
                         GlassChip(
-                            label = if (isHindi) "लाइव परीक्षा सूचना" else "Live Exam Draft",
+                            label = suiteUiStr(isHindi, "लाइव परीक्षा सूचना", "Live Exam Draft"),
                             selected = false,
                             onClick = {
                                 val examTitles = uiState.examSchedules
@@ -1251,7 +1245,7 @@ private fun SuiteCommunityAndAiModal(
                             }
                         )
                         GlassChip(
-                            label = if (isHindi) "लाइव बकाया सूचना" else "Live Fee Draft",
+                            label = suiteUiStr(isHindi, "लाइव बकाया सूचना", "Live Fee Draft"),
                             selected = false,
                             onClick = {
                                 val vpa = offlinePrefs.loadUpiPaymentConfig(orgId, schoolDocId).normalizedVpa
@@ -1270,7 +1264,7 @@ private fun SuiteCommunityAndAiModal(
                             }
                         )
                         GlassChip(
-                            label = if (isHindi) "दस्तावेज़ जाँच" else "Docs Checklist",
+                            label = suiteUiStr(isHindi, "दस्तावेज़ जाँच", "Docs Checklist"),
                             selected = false,
                             onClick = {
                                 val (tTitle, tSubj, tBody) = VideoCallRoomPlanner.buildDocumentChecklistCircularDraft(env, schoolName)
@@ -1283,7 +1277,7 @@ private fun SuiteCommunityAndAiModal(
                             }
                         )
                         GlassChip(
-                            label = if (isHindi) "लाइव बस रूट" else "Live Bus Routes",
+                            label = suiteUiStr(isHindi, "लाइव बस रूट", "Live Bus Routes"),
                             selected = false,
                             onClick = {
                                 val routeLabels = uiState.transportRoutes
@@ -1363,7 +1357,7 @@ private fun SuiteCommunityAndAiModal(
                         )
                     }
                     GlassButton(
-                        text = if (isHindi) "ऐप्स पर प्रकाशित करें" else "Publish to Connected Apps",
+                        text = suiteUiStr(isHindi, "ऐप्स पर प्रकाशित करें", "Publish to Connected Apps"),
                         leadingIcon = Icons.Default.Build,
                         onClick = {
                             if (toolTitle.isNotBlank() && toolBody.isNotBlank()) {
@@ -1468,7 +1462,7 @@ private fun SuiteCommunityAndAiModal(
                                     }) {
                                         Icon(
                                             imageVector = Icons.Default.DeleteOutline,
-                                            contentDescription = if (isHindi) "हटाएँ" else "Delete"
+                                            contentDescription = suiteUiStr(isHindi, "हटाएँ", "Delete")
                                         )
                                     }
                                 }
@@ -1519,15 +1513,11 @@ private fun SuiteCommunityAndAiModal(
                     GlassTextField(
                         value = inboxSearchQuery,
                         onValueChange = { inboxSearchQuery = it.take(40) },
-                        label = if (isHindi) "इनबॉक्स खोजें (नाम / संदेश / बैच)" else "Search inbox (author / message / tag)",
+                        label = suiteUiStr(isHindi, "इनबॉक्स खोजें (नाम / संदेश / बैच)", "Search inbox (author / message / tag)"),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        text = if (isHindi) {
-                            "एकीकृत ऑफ़िस इनबॉक्स — अभिभावक फ़ीडबैक व ड्राइवर अलर्ट"
-                        } else {
-                            "Unified School Office Inbox — Live Parent Requests & Transport Alerts"
-                        },
+                        text = suiteUiStr(isHindi, "एकीकृत ऑफ़िस इनबॉक्स — अभिभावक फ़ीडबैक व ड्राइवर अलर्ट", "Unified School Office Inbox — Live Parent Requests & Transport Alerts"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = AppTheme.colors.primaryAccent
@@ -1535,11 +1525,7 @@ private fun SuiteCommunityAndAiModal(
                     if (allDeskPosts.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = if (isHindi) {
-                                    "निपटान प्रगति: $repliedDeskCount / ${allDeskPosts.size} उत्तरित"
-                                } else {
-                                    "Office Resolution: $repliedDeskCount / ${allDeskPosts.size} replied"
-                                },
+                                text = suiteUiFmt(isHindi, "निपटान प्रगति: {0} / {1} उत्तरित", "Office Resolution: {0} / {1} replied", repliedDeskCount, allDeskPosts.size),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1554,24 +1540,24 @@ private fun SuiteCommunityAndAiModal(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         GlassChip(
-                            label = if (isHindi) "सभी · ${allDeskPosts.size}" else "All Desk (${allDeskPosts.size})",
+                            label = suiteUiFmt(isHindi, "सभी · {0}", "All Desk ({0})", allDeskPosts.size),
                             selected = inboxFilter == 0,
                             onClick = { inboxFilter = 0 }
                         )
                         GlassChip(
-                            label = if (isHindi) "अभिभावक · ${parentPosts.size}" else "Parent Desk (${parentPosts.size})",
+                            label = suiteUiFmt(isHindi, "अभिभावक · {0}", "Parent Desk ({0})", parentPosts.size),
                             selected = inboxFilter == 1,
                             onClick = { inboxFilter = 1 }
                         )
                         GlassChip(
-                            label = if (isHindi) "ट्रांसपोर्ट · ${driverPosts.size}" else "Driver Alerts (${driverPosts.size})",
+                            label = suiteUiFmt(isHindi, "ट्रांसपोर्ट · {0}", "Driver Alerts ({0})", driverPosts.size),
                             selected = inboxFilter == 2,
                             onClick = { inboxFilter = 2 }
                         )
                     }
                     if (shownInboxPosts.isEmpty()) {
                         Text(
-                            text = if (isHindi) "अभी कोई नया अभिभावक अनुरोध या ड्राइवर अलर्ट नहीं है।" else "No incoming parent feedback, leave requests, or driver alerts yet.",
+                            text = suiteUiStr(isHindi, "अभी कोई नया अभिभावक अनुरोध या ड्राइवर अलर्ट नहीं है।", "No incoming parent feedback, leave requests, or driver alerts yet."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1608,9 +1594,9 @@ private fun SuiteCommunityAndAiModal(
                                     )
                                     StatusChip(
                                         label = if (hasOfficeReply) {
-                                            if (isHindi) "उत्तरित" else "Replied ✓"
+                                            suiteUiStr(isHindi, "उत्तरित", "Replied ✓")
                                         } else {
-                                            if (isHindi) "लंबित" else "Pending"
+                                            suiteUiStr(isHindi, "लंबित", "Pending")
                                         },
                                         tone = if (hasOfficeReply) StatusTone.SUCCESS else StatusTone.WARNING
                                     )
@@ -1656,7 +1642,7 @@ private fun SuiteCommunityAndAiModal(
                                                     liveSyncRepo.publishCommunityPost(orgId, schoolName, officeReply)
                                                         .onSuccess {
                                                             feedback.showSuccess(
-                                                                if (isHindi) "कार्यालय उत्तर ($replyStatus) सिंक हुआ!" else "Office reply ($replyStatus) synced!"
+                                                                suiteUiFmt(isHindi, "कार्यालय उत्तर ({0}) सिंक हुआ!", "Office reply ({0}) synced!", replyStatus)
                                                             )
                                                         }
                                                         .onFailure { err ->

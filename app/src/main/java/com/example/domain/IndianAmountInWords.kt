@@ -1,5 +1,8 @@
 package com.example.domain
 
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
+
 /**
  * Pure-Kotlin Indian numbering system amount-in-words converter (zero Android/Firebase imports).
  *
@@ -71,10 +74,10 @@ object IndianAmountInWords {
      * Converts a non-negative integer into plain Indian numbering words without currency suffix.
      */
     fun convertNumber(value: Long, isHindi: Boolean = false): String {
-        if (value == 0L) return if (isHindi) "शून्य" else "Zero"
+        if (value == 0L) return suiteUiStr(isHindi, "शून्य", "Zero")
         val absVal = if (value == Long.MIN_VALUE) Long.MAX_VALUE else if (value < 0L) -value else value
         val body = if (isHindi) convertHindiPositive(absVal) else convertEnglishPositive(absVal)
-        return if (value < 0L) (if (isHindi) "ऋण $body" else "Minus $body") else body
+        return if (value < 0L) (suiteUiFmt(isHindi, "ऋण {0}", "Minus {0}", body)) else body
     }
 
     private fun formatEnglish(isNegative: Boolean, rupees: Long, paise: Int): String {

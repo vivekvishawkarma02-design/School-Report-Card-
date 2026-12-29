@@ -38,6 +38,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
 
 @Composable
 internal fun rememberActiveInstitutionEnvironment(
@@ -177,21 +178,9 @@ fun InstitutionModeAndBatchCard(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = when (currentEnv) {
-                        InstitutionEnvironment.COACHING -> if (isHindi) {
-                            "बैच, टेस्ट सीरीज़, फ़ैकल्टी स्लॉट और छात्र ग्रुपिंग एक जगह देखें।"
-                        } else {
-                            "Organised by coaching tracks, morning/evening batches, and test-series performance."
-                        }
-                        InstitutionEnvironment.ACADEMY -> if (isHindi) {
-                            "प्रोग्राम, सेमेस्टर डिवीज़न, प्रैक्टिकल लैब और शैक्षणिक मूल्यांकन सक्रिय हैं।"
-                        } else {
-                            "Academic wings, semesters, practical assessments, and modular schedules active."
-                        }
-                        InstitutionEnvironment.SCHOOL -> if (isHindi) {
-                            "K-12 कक्षाएँ, सेक्शन, हाउस/क्लब और वार्षिक रिपोर्ट कार्ड वर्कफ़्लो सक्रिय है।"
-                        } else {
-                            "K-12 workspace active with class groups, sections, houses/clubs, and report cards."
-                        }
+                        InstitutionEnvironment.COACHING -> suiteUiStr(isHindi, "बैच, टेस्ट सीरीज़, फ़ैकल्टी स्लॉट और छात्र ग्रुपिंग एक जगह देखें।", "Organised by coaching tracks, morning/evening batches, and test-series performance.")
+                        InstitutionEnvironment.ACADEMY -> suiteUiStr(isHindi, "प्रोग्राम, सेमेस्टर डिवीज़न, प्रैक्टिकल लैब और शैक्षणिक मूल्यांकन सक्रिय हैं।", "Academic wings, semesters, practical assessments, and modular schedules active.")
+                        InstitutionEnvironment.SCHOOL -> suiteUiStr(isHindi, "K-12 कक्षाएँ, सेक्शन, हाउस/क्लब और वार्षिक रिपोर्ट कार्ड वर्कफ़्लो सक्रिय है।", "K-12 workspace active with class groups, sections, houses/clubs, and report cards.")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
@@ -248,7 +237,7 @@ fun InstitutionModeAndBatchCard(
                         onClick = onOpenMarksOrTests
                     )
                     GlassChip(
-                        label = if (isHindi) "फ़ीस व रसीद" else "Fee Plans",
+                        label = suiteUiStr(isHindi, "फ़ीस व रसीद", "Fee Plans"),
                         selected = false,
                         leadingIcon = Icons.Default.Payments,
                         onClick = onOpenFees

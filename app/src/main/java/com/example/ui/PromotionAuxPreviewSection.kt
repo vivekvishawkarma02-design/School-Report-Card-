@@ -31,6 +31,7 @@ import com.example.ui.design.formatIndianRupees
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * TASK D6-2 (Part 1) — Step 4 Promotion preview section for auxiliary student data carry-forward.
@@ -135,11 +136,7 @@ fun PromotionAuxPreviewSection(
                 }
             } else if (!errorMsg.isNullOrBlank()) {
                 Text(
-                    text = p10Label(
-                        hi,
-                        "पूर्वावलोकन उपलब्ध नहीं: $errorMsg",
-                        "Preview unavailable: $errorMsg"
-                    ),
+                    text = suiteUiFmt(hi, "पूर्वावलोकन उपलब्ध नहीं: {0}", "Preview unavailable: {0}", errorMsg),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.negativeAmount
                 )
@@ -149,17 +146,9 @@ fun PromotionAuxPreviewSection(
                     p.collections.forEach { item ->
                         val title = if (hi) item.collection.labelHi else item.collection.labelEn
                         val countLabel = if (item.collection == AuxCarryCollection.LIBRARY_LOANS) {
-                            p10Label(
-                                hi,
-                                "${p.libraryOpenBooksCount} खुली पुस्तकें, जुर्माना ${formatIndianRupees((p.libraryPendingFinePaise / 100L).toInt())}",
-                                "${p.libraryOpenBooksCount} open books, fine ${formatIndianRupees((p.libraryPendingFinePaise / 100L).toInt())}"
-                            )
+                            suiteUiFmt(hi, "{0} खुली पुस्तकें, जुर्माना {1}", "{0} open books, fine {1}", p.libraryOpenBooksCount, formatIndianRupees((p.libraryPendingFinePaise / 100L).toInt()))
                         } else {
-                            p10Label(
-                                hi,
-                                "${item.plannedWriteCount} कॉपी / ${item.totalSkippedCount} छोड़े",
-                                "${item.plannedWriteCount} to carry / ${item.totalSkippedCount} skipped"
-                            )
+                            suiteUiFmt(hi, "{0} कॉपी / {1} छोड़े", "{0} to carry / {1} skipped", item.plannedWriteCount, item.totalSkippedCount)
                         }
 
                         Column(modifier = Modifier.fillMaxWidth()) {

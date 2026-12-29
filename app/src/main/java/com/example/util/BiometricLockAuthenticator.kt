@@ -8,6 +8,7 @@ import androidx.biometric.BiometricManager.Authenticators
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * AndroidX [BiometricPrompt] implementation of [LockAuthenticator].
@@ -163,12 +164,8 @@ class BiometricLockAuthenticator(
             }
 
             val prompt = BiometricPrompt(activity, executor, callback)
-            val title = if (isHindi) "School Report Card अनलॉक करें" else "Unlock School Report Card"
-            val subtitle = if (isHindi) {
-                "फ़ोन के फ़िंगरप्रिंट, फेस अनलॉक, पिन या पैटर्न का उपयोग करें"
-            } else {
-                "Use your phone's fingerprint, face unlock, PIN, or pattern"
-            }
+            val title = suiteUiStr(isHindi, "School Report Card अनलॉक करें", "Unlock School Report Card")
+            val subtitle = suiteUiStr(isHindi, "फ़ोन के फ़िंगरप्रिंट, फेस अनलॉक, पिन या पैटर्न का उपयोग करें", "Use your phone's fingerprint, face unlock, PIN, or pattern")
 
             val promptInfoBuilder = BiometricPrompt.PromptInfo.Builder()
                 .setTitle(title)

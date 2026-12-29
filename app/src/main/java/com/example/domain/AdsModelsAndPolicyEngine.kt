@@ -5,6 +5,8 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import kotlin.math.max
 import kotlin.math.min
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Organisation-level subscription status controlling all ad surfaces.
@@ -564,17 +566,17 @@ object RewardedLadderEngine {
     fun formatRemainingTime(remainingMs: Long, isHindi: Boolean): String {
         val totalMinutes = ((remainingMs.coerceAtLeast(0L) + 59_999L) / 60_000L).toInt()
         if (totalMinutes <= 0) {
-            return if (isHindi) "0 मिनट" else "0 min"
+            return suiteUiStr(isHindi, "0 मिनट", "0 min")
         }
         val hours = totalMinutes / 60
         val mins = totalMinutes % 60
         return when {
             hours > 0 && mins > 0 ->
-                if (isHindi) "${hours} घंटे ${mins} मिनट" else "${hours}h ${mins}m"
+                suiteUiFmt(isHindi, "{0} घंटे {1} मिनट", "{0}h {1}m", hours, mins)
             hours > 0 ->
-                if (isHindi) "${hours} घंटे" else "${hours}h"
+                suiteUiFmt(isHindi, "{0} घंटे", "{0}h", hours)
             else ->
-                if (isHindi) "${mins} मिनट" else "${mins}m"
+                suiteUiFmt(isHindi, "{0} मिनट", "{0}m", mins)
         }
     }
 }

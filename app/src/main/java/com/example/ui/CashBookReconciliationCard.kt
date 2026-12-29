@@ -29,6 +29,7 @@ import com.example.ui.design.formatIstDateTime
 import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Read-only Cash Book Reconciliation Check card ("हिसाब की जाँच", D4-A Part 4).
@@ -92,11 +93,7 @@ internal fun CashBookReconciliationCard(
             value = if (report.equationMatches) {
                 formatIndianRupees(report.expectedClosingCashPaise / 100L)
             } else {
-                p10Label(
-                    isHindi,
-                    "अंतर: ${formatIndianRupees(report.equationDiffPaise / 100L)}",
-                    "Diff: ${formatIndianRupees(report.equationDiffPaise / 100L)}"
-                )
+                suiteUiFmt(isHindi, "अंतर: {0}", "Diff: {0}", formatIndianRupees(report.equationDiffPaise / 100L))
             },
             isOk = report.equationMatches
         )
@@ -107,11 +104,7 @@ internal fun CashBookReconciliationCard(
             value = if (report.receiptsCashMatches) {
                 formatIndianRupees(report.cashBookFeeCashInPaise / 100L)
             } else {
-                p10Label(
-                    isHindi,
-                    "अंतर: ${formatIndianRupees(report.receiptsCashDiffPaise / 100L)}",
-                    "Diff: ${formatIndianRupees(report.receiptsCashDiffPaise / 100L)}"
-                )
+                suiteUiFmt(isHindi, "अंतर: {0}", "Diff: {0}", formatIndianRupees(report.receiptsCashDiffPaise / 100L))
             },
             isOk = report.receiptsCashMatches
         )
@@ -122,40 +115,28 @@ internal fun CashBookReconciliationCard(
             if (report.hasSalaryGapWarning) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "वेतन भुगतान अंतर (RC-1 • ${report.yearMonth}): ${formatIndianRupees(report.salaryGapPaise / 100L)}",
-                            "Paid Salary Gap (RC-1 • ${report.yearMonth}): ${formatIndianRupees(report.salaryGapPaise / 100L)}"
-                        ),
+                        text = suiteUiFmt(isHindi, "वेतन भुगतान अंतर (RC-1 • {0}): {1}", "Paid Salary Gap (RC-1 • {0}): {1}", report.yearMonth, formatIndianRupees(report.salaryGapPaise / 100L)),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = warnColor,
                         modifier = Modifier.testTag("cashbook_rc1_salary_gap_warning")
                     )
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "वेतन रिकॉर्ड: ${formatIndianRupees(report.salaryPaidRecordsTotalPaise / 100L)} • रोकड़ बही वेतन खर्च: ${formatIndianRupees(report.cashBookSalaryOutflowPaise / 100L)}",
-                            "Salary Paid Records: ${formatIndianRupees(report.salaryPaidRecordsTotalPaise / 100L)} • Cash Book Salary Out: ${formatIndianRupees(report.cashBookSalaryOutflowPaise / 100L)}"
-                        ),
+                        text = suiteUiFmt(isHindi, "वेतन रिकॉर्ड: {0} • रोकड़ बही वेतन खर्च: {1}", "Salary Paid Records: {0} • Cash Book Salary Out: {1}", formatIndianRupees(report.salaryPaidRecordsTotalPaise / 100L), formatIndianRupees(report.cashBookSalaryOutflowPaise / 100L)),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary
                     )
                 }
             } else {
                 CheckRow(
-                    label = p10Label(isHindi, "मासिक वेतन मिलान (${report.yearMonth})", "Monthly Salary Match (${report.yearMonth})"),
+                    label = suiteUiFmt(isHindi, "मासिक वेतन मिलान ({0})", "Monthly Salary Match ({0})", report.yearMonth),
                     value = formatIndianRupees(report.cashBookSalaryOutflowPaise / 100L),
                     isOk = true
                 )
             }
         } else {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "वेतन अंतर जाँच: केवल वेतन अनुमति वाले स्वामी या स्टाफ को दिखती है। रोकड़ बही वेतन खर्च: ${formatIndianRupees(report.cashBookSalaryOutflowPaise / 100L)}",
-                    "Salary gap check (RC-1): Visible only to roles with salary permission. Cash Book salary entries: ${formatIndianRupees(report.cashBookSalaryOutflowPaise / 100L)}"
-                ),
+                text = suiteUiFmt(isHindi, "वेतन अंतर जाँच: केवल वेतन अनुमति वाले स्वामी या स्टाफ को दिखती है। रोकड़ बही वेतन खर्च: {0}", "Salary gap check (RC-1): Visible only to roles with salary permission. Cash Book salary entries: {0}", formatIndianRupees(report.cashBookSalaryOutflowPaise / 100L)),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary
             )
@@ -170,11 +151,7 @@ internal fun CashBookReconciliationCard(
                 modifier = Modifier.testTag("cashbook_rc7_closed_day_warning")
             ) {
                 Text(
-                    text = p10Label(
-                        isHindi,
-                        "बंद दिन के बाद परिवर्तन चेतावनी (${report.closedDayLateChanges.size}) • बंद: ${formatIstDateTime(report.dayClosedAtMs)}",
-                        "Closed-day late change warning (${report.closedDayLateChanges.size}) • Closed: ${formatIstDateTime(report.dayClosedAtMs)}"
-                    ),
+                    text = suiteUiFmt(isHindi, "बंद दिन के बाद परिवर्तन चेतावनी ({0}) • बंद: {1}", "Closed-day late change warning ({0}) • Closed: {1}", report.closedDayLateChanges.size, formatIstDateTime(report.dayClosedAtMs)),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
                     color = errColor

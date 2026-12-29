@@ -70,6 +70,7 @@ import com.example.util.ImageUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -138,8 +139,8 @@ internal fun CashBookAddEditEntryDialog(
     val formattedDialogDate = formatIsoDateForFormDisplay(dateIso, isHindi)
     val dialogTitle = when {
         editingEntry != null -> p10Label(isHindi, "एंट्री संपादित करें", "Edit Cash Book Entry")
-        entryType == CashBookEntryType.EXPENSE -> p10Label(isHindi, "नया खर्च जोड़ें ($formattedDialogDate)", "Add Expense ($formattedDialogDate)")
-        else -> p10Label(isHindi, "अन्य आय जोड़ें ($formattedDialogDate)", "Add Other Income ($formattedDialogDate)")
+        entryType == CashBookEntryType.EXPENSE -> suiteUiFmt(isHindi, "नया खर्च जोड़ें ({0})", "Add Expense ({0})", formattedDialogDate)
+        else -> suiteUiFmt(isHindi, "अन्य आय जोड़ें ({0})", "Add Other Income ({0})", formattedDialogDate)
     }
 
     val onSaveClick: () -> Unit = {
@@ -351,11 +352,7 @@ internal fun CashBookAddEditEntryDialog(
                     ) {
                         Icon(Icons.Default.WarningAmber, contentDescription = null, tint = warnPalette.content)
                         Text(
-                            text = p10Label(
-                                isHindi,
-                                "${formatIndianRupees(settings.expenseApprovalLimitRs)} से अधिक खर्च के लिए स्वामी स्वीकृति आवश्यक है।",
-                                "Expenses above ${formatIndianRupees(settings.expenseApprovalLimitRs)} require Owner approval."
-                            ),
+                            text = suiteUiFmt(isHindi, "{0} से अधिक खर्च के लिए स्वामी स्वीकृति आवश्यक है।", "Expenses above {0} require Owner approval.", formatIndianRupees(settings.expenseApprovalLimitRs)),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
                             color = warnPalette.content

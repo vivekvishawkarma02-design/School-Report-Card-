@@ -6,6 +6,7 @@ import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * Single Source of Truth for School Organisation Plan structure ("Set C").
@@ -83,18 +84,18 @@ enum class SchoolPlanTier(
      * Bilingual display range. Never leaks the internal 3,000 cap on [ASEEM].
      */
     fun rangeLabel(isHindi: Boolean): String = when (this) {
-        AARAMBH -> if (isHindi) "200 तक बच्चे" else "Up to 200 children"
-        VIKAS -> if (isHindi) "201–300 बच्चे" else "201–300 children"
-        UNNATI -> if (isHindi) "301–500 बच्चे" else "301–500 children"
-        SHIKHAR -> if (isHindi) "501–1,000 बच्चे" else "501–1,000 children"
-        ASEEM -> if (isHindi) "असीमित बच्चे" else "Unlimited children"
+        AARAMBH -> suiteUiStr(isHindi, "200 तक बच्चे", "Up to 200 children")
+        VIKAS -> suiteUiStr(isHindi, "201–300 बच्चे", "201–300 children")
+        UNNATI -> suiteUiStr(isHindi, "301–500 बच्चे", "301–500 children")
+        SHIKHAR -> suiteUiStr(isHindi, "501–1,000 बच्चे", "501–1,000 children")
+        ASEEM -> suiteUiStr(isHindi, "असीमित बच्चे", "Unlimited children")
     }
 
     /**
      * Compact limit label used in Home chip and progress headers. Never leaks 3,000.
      */
     fun compactCapLabel(isHindi: Boolean, overrideCap: Int? = null): String = when {
-        this == ASEEM && overrideCap == null -> if (isHindi) "असीमित" else "Unlimited"
+        this == ASEEM && overrideCap == null -> suiteUiStr(isHindi, "असीमित", "Unlimited")
         else -> (overrideCap ?: maxActiveChildren).toString()
     }
 }
@@ -113,11 +114,11 @@ enum class SchoolPlanState(val wireValue: String) {
         get() = this == TRIAL_7D
 
     fun badgeLabel(isHindi: Boolean): String = when (this) {
-        TRIAL_7D -> if (isHindi) "7-दिन ट्रायल" else "7-Day Trial"
-        FREE -> if (isHindi) "मुफ़्त प्लान" else "Free Plan"
-        ACTIVE_PAID -> if (isHindi) "सक्रिय पेड प्लान" else "Active Paid Plan"
-        EXPIRED_GRACE -> if (isHindi) "ग्रेस अवधि" else "Grace Period"
-        EXPIRED -> if (isHindi) "प्लान समाप्त" else "Expired"
+        TRIAL_7D -> suiteUiStr(isHindi, "7-दिन ट्रायल", "7-Day Trial")
+        FREE -> suiteUiStr(isHindi, "मुफ़्त प्लान", "Free Plan")
+        ACTIVE_PAID -> suiteUiStr(isHindi, "सक्रिय पेड प्लान", "Active Paid Plan")
+        EXPIRED_GRACE -> suiteUiStr(isHindi, "ग्रेस अवधि", "Grace Period")
+        EXPIRED -> suiteUiStr(isHindi, "प्लान समाप्त", "Expired")
     }
 
     companion object {
@@ -183,7 +184,7 @@ data class OrgPlanStatusSnapshot(
 
     fun chipLimitLabel(isHindi: Boolean): String =
         if (isUnlimitedDisplay) {
-            if (isHindi) "असीमित" else "Unlimited"
+            suiteUiStr(isHindi, "असीमित", "Unlimited")
         } else {
             currentLimit.toString()
         }
@@ -269,7 +270,7 @@ object SchoolPlanCatalog {
 
     fun formatPriceRs(amountRs: Int, isHindi: Boolean): String {
         if (amountRs <= 0) {
-            return if (isHindi) "मुफ़्त" else "Free"
+            return suiteUiStr(isHindi, "मुफ़्त", "Free")
         }
         val formatter = NumberFormat.getIntegerInstance(Locale("en", "IN"))
         return "₹${formatter.format(amountRs)}"

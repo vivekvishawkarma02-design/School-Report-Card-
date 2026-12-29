@@ -65,6 +65,7 @@ import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -215,7 +216,7 @@ internal fun TransportDuesTab(
             // Key Number Summary Card (preserves exact TransportEngine values)
             item {
                 KeyNumberSummaryCard(
-                    title = p10Label(isHindi, "${duesSummary.monthCode} बकाया सारांश", "${duesSummary.monthCode} Transport Dues"),
+                    title = suiteUiFmt(isHindi, "{0} बकाया सारांश", "{0} Transport Dues", duesSummary.monthCode),
                     keyValue = formatIndianRupees(duesSummary.totalDueRs),
                     badgeText = "${duesSummary.totalStudentsDue} due",
                     leadingIcon = Icons.Default.Payments,
@@ -284,11 +285,7 @@ internal fun TransportDuesTab(
                             ) {
                                 Icon(Icons.Default.WarningAmber, contentDescription = null, tint = colors.warningMoneyDue, modifier = Modifier.size(18.dp))
                                 Text(
-                                    text = p10Label(
-                                        isHindi,
-                                        "${schoolSummary.unassignedTransportStudents.size} ट्रांसपोर्ट छात्रों का रूट तय नहीं है।",
-                                        "${schoolSummary.unassignedTransportStudents.size} transport student(s) have no route assigned."
-                                    ),
+                                    text = suiteUiFmt(isHindi, "{0} ट्रांसपोर्ट छात्रों का रूट तय नहीं है।", "{0} transport student(s) have no route assigned.", schoolSummary.unassignedTransportStudents.size),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.warningMoneyDue
@@ -308,11 +305,7 @@ internal fun TransportDuesTab(
                 item {
                     EmptyState(
                         title = p10Label(isHindi, "कोई बकाया नहीं", "All Dues Cleared"),
-                        message = p10Label(
-                            isHindi,
-                            "${duesSummary.monthCode} के लिए कोई बकाया नहीं है।",
-                            "No pending transport dues for ${duesSummary.monthCode}."
-                        ),
+                        message = suiteUiFmt(isHindi, "{0} के लिए कोई बकाया नहीं है।", "No pending transport dues for {0}.", duesSummary.monthCode),
                         icon = Icons.Default.Payments
                     )
                 }
@@ -378,7 +371,7 @@ internal fun TransportDuesTab(
         }
 
         StickyGlassActionBar(
-            summaryText = p10Label(isHindi, "${duesSummary.monthCode} बकाया (${duesSummary.totalStudentsDue})", "${duesSummary.monthCode} Due (${duesSummary.totalStudentsDue})"),
+            summaryText = suiteUiFmt(isHindi, "{0} बकाया ({1})", "{0} Due ({1})", duesSummary.monthCode, duesSummary.totalStudentsDue),
             summaryValue = formatIndianRupees(duesSummary.totalDueRs),
             applyNavigationBarInsets = false
         ) {

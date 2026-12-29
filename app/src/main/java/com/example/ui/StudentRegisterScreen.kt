@@ -70,6 +70,8 @@ import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.theme.AppTheme
 import com.example.util.PdfExportHelper
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -344,14 +346,14 @@ fun StudentRegisterScreen(
                     val chosen = filteredStudents.filter { it.id in selectedIdsForIdCards }
                     openIdCardPreviewForStudents(
                         chosen,
-                        p10Label(uiState.phase10HindiLabels, "चयनित (${chosen.size})", "Selected (${chosen.size})")
+                        suiteUiFmt(uiState.phase10HindiLabels, "चयनित ({0})", "Selected ({0})", chosen.size)
                     )
                 } else {
                     val activeFiltered = filteredStudents.filter { com.example.domain.StudentLifecycle.isActive(it) }
                     openIdCardPreviewForStudents(
                         activeFiltered,
                         selectedClassFilter?.let {
-                            p10Label(uiState.phase10HindiLabels, "कक्षा $it", "Class $it")
+                            suiteUiFmt(uiState.phase10HindiLabels, "कक्षा {0}", "Class {0}", it)
                         } ?: p10Label(uiState.phase10HindiLabels, "सभी फ़िल्टर किए गए", "All Filtered")
                     )
                 }
@@ -570,17 +572,13 @@ fun StudentRegisterScreen(
                         }
                         if (activeInClass.isNotEmpty()) {
                             GlassButton(
-                                text = if (uiState.phase10HindiLabels) {
-                                    "कक्षा $selectedClassFilter के सभी आईडी कार्ड प्रिंट करें (${activeInClass.size})"
-                                } else {
-                                    "Print all ID cards of Class $selectedClassFilter (${activeInClass.size})"
-                                },
+                                text = suiteUiFmt(uiState.phase10HindiLabels, "कक्षा {0} के सभी आईडी कार्ड प्रिंट करें ({1})", "Print all ID cards of Class {0} ({1})", selectedClassFilter, activeInClass.size),
                                 leadingIcon = Icons.Filled.Badge,
                                 variant = GlassButtonVariant.Secondary,
                                 onClick = {
                                     openIdCardPreviewForStudents(
                                         activeInClass,
-                                        p10Label(uiState.phase10HindiLabels, "कक्षा $selectedClassFilter", "Class $selectedClassFilter")
+                                        suiteUiFmt(uiState.phase10HindiLabels, "कक्षा {0}", "Class {0}", selectedClassFilter)
                                     )
                                 },
                                 modifier = Modifier
@@ -597,11 +595,7 @@ fun StudentRegisterScreen(
                                 .testTag("register_udise_loading_indicator")
                         )
                         Text(
-                            text = if (uiState.phase10HindiLabels) {
-                                "UDISE+ जानकारी लोड हो रही है…"
-                            } else {
-                                "Loading UDISE+ details for school…"
-                            },
+                            text = suiteUiStr(uiState.phase10HindiLabels, "UDISE+ जानकारी लोड हो रही है…", "Loading UDISE+ details for school…"),
                             style = MaterialTheme.typography.labelSmall,
                             color = AppTheme.colors.textSecondary
                         )
@@ -887,7 +881,7 @@ fun StudentRegisterScreen(
         val isHindi = uiState.phase10HindiLabels
         GlassDialog(
             onDismissRequest = { historyTarget = null },
-            title = p10Label(isHindi, "सत्र इतिहास — ${target.name}", "Session History — ${target.name}"),
+            title = suiteUiFmt(isHindi, "सत्र इतिहास — {0}", "Session History — {0}", target.name),
             subtitle = p10Label(
                 isHindi,
                 "प्रवेश संख्या: ${target.admNo.ifBlank { "—" }}",
@@ -907,7 +901,7 @@ fun StudentRegisterScreen(
             } else {
                 entries.forEach { e ->
                     val rollPart = if (e.rollNo > 0) {
-                        " (${p10Label(isHindi, "रोल #${e.rollNo}", "Roll #${e.rollNo}")})"
+                        " (${suiteUiFmt(isHindi, "रोल #{0}", "Roll #{0}", e.rollNo)})"
                     } else ""
                     Text(
                         text = "• ${e.session}: ${e.className}${if (e.section.isNotBlank()) "-${e.section}" else ""}$rollPart — ${e.statusLabel}" +
@@ -936,11 +930,7 @@ fun StudentRegisterScreen(
         GlassDialog(
             onDismissRequest = { pickupTarget = null },
             title = p10Label(isHindi, "अधिकृत पिकअप व्यक्ति", "Authorised Pickup Persons"),
-            subtitle = p10Label(
-                isHindi,
-                "${targetStudent.name} • कक्षा ${targetStudent.className}-${targetStudent.section} • प्रवेश सं.: ${targetStudent.admNo}",
-                "${targetStudent.name} • Class ${targetStudent.className}-${targetStudent.section} • Adm No: ${targetStudent.admNo}"
-            ),
+            subtitle = suiteUiFmt(isHindi, "{0} • कक्षा {1}-{2} • प्रवेश सं.: {3}", "{0} • Class {1}-{2} • Adm No: {3}", targetStudent.name, targetStudent.className, targetStudent.section, targetStudent.admNo),
             confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
             onConfirm = { pickupTarget = null },
             dismissLabel = null,
@@ -1083,11 +1073,7 @@ fun StudentRegisterScreen(
             GlassDialog(
                 onDismissRequest = { remarksTarget = null },
                 title = p10Label(isHindi, "टिप्पणी इतिहास", "Remark History"),
-                subtitle = p10Label(
-                    isHindi,
-                    "${targetStudent.name} • कक्षा ${targetStudent.className}-${targetStudent.section} • प्रवेश सं.: ${targetStudent.admNo}",
-                    "${targetStudent.name} • Class ${targetStudent.className}-${targetStudent.section} • Adm No: ${targetStudent.admNo}"
-                ),
+                subtitle = suiteUiFmt(isHindi, "{0} • कक्षा {1}-{2} • प्रवेश सं.: {3}", "{0} • Class {1}-{2} • Adm No: {3}", targetStudent.name, targetStudent.className, targetStudent.section, targetStudent.admNo),
                 confirmLabel = if (hasPdf) {
                     p10Label(isHindi, "A4 सारांश PDF प्रिंट करें", "Print A4 Summary PDF")
                 } else {
@@ -1139,17 +1125,13 @@ fun StudentRegisterScreen(
                                 )
                                 if (!r.isActive) {
                                     Text(
-                                        text = p10Label(
-                                            isHindi,
-                                            "रद्द करने का कारण: ${r.cancelledReason} (${r.cancelledByName} द्वारा)",
-                                            "Cancelled Reason: ${r.cancelledReason} (by ${r.cancelledByName})"
-                                        ),
+                                        text = suiteUiFmt(isHindi, "रद्द करने का कारण: {0} ({1} द्वारा)", "Cancelled Reason: {0} (by {1})", r.cancelledReason, r.cancelledByName),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.negativeAmount
                                     )
                                 }
                                 Text(
-                                    text = p10Label(isHindi, "लेखक: ${r.authorName}", "By: ${r.authorName}"),
+                                    text = suiteUiFmt(isHindi, "लेखक: {0}", "By: {0}", r.authorName),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary
                                 )

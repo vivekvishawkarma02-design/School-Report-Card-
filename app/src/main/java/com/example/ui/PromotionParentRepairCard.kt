@@ -29,6 +29,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * TASK D6-2 (Part 2) — Owner-only Settings card: "promotion के बाद parent-link मरम्मत".
@@ -111,42 +112,26 @@ fun PromotionParentRepairCard(
             if (plan != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                     Text(
-                        text = p10Label(
-                            hi,
-                            "प्रमाणित जोड़े: ${plan.totalEvidencePairs} • तैयार: ${plan.readyToRepairItems.size} • पहले से ठीक: ${plan.alreadyRepairedCount}",
-                            "Evidence pairs: ${plan.totalEvidencePairs} • Ready: ${plan.readyToRepairItems.size} • Already repaired: ${plan.alreadyRepairedCount}"
-                        ),
+                        text = suiteUiFmt(hi, "प्रमाणित जोड़े: {0} • तैयार: {1} • पहले से ठीक: {2}", "Evidence pairs: {0} • Ready: {1} • Already repaired: {2}", plan.totalEvidencePairs, plan.readyToRepairItems.size, plan.alreadyRepairedCount),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Medium,
                         color = colors.textPrimary
                     )
                     Text(
-                        text = p10Label(
-                            hi,
-                            "अटके अभिभावक लिंक: ${plan.stuckParentsCount} • संदिग्ध (मैन्युअल समीक्षा): ${plan.ambiguousCount} • बिना प्रमाण: ${plan.noEvidenceCount}",
-                            "Stuck parent links: ${plan.stuckParentsCount} • Ambiguous (manual review): ${plan.ambiguousCount} • No evidence: ${plan.noEvidenceCount}"
-                        ),
+                        text = suiteUiFmt(hi, "अटके अभिभावक लिंक: {0} • संदिग्ध (मैन्युअल समीक्षा): {1} • बिना प्रमाण: {2}", "Stuck parent links: {0} • Ambiguous (manual review): {1} • No evidence: {2}", plan.stuckParentsCount, plan.ambiguousCount, plan.noEvidenceCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
                     if (plan.truncatedGuardianPairsCount > 0) {
                         Text(
-                            text = p10Label(
-                                hi,
-                                "${plan.truncatedGuardianPairsCount} जोड़ों में 4 से अधिक अभिभावक हैं — केवल पहले 4 आगे बढ़ेंगे।",
-                                "${plan.truncatedGuardianPairsCount} pair(s) have >4 guardians — only first 4 distinct UIDs will be carried."
-                            ),
+                            text = suiteUiFmt(hi, "{0} जोड़ों में 4 से अधिक अभिभावक हैं — केवल पहले 4 आगे बढ़ेंगे।", "{0} pair(s) have >4 guardians — only first 4 distinct UIDs will be carried.", plan.truncatedGuardianPairsCount),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.negativeAmount
                         )
                     }
                     if (plan.capExceededCount > 0) {
                         Text(
-                            text = p10Label(
-                                hi,
-                                "${plan.capExceededCount} जोड़े 200 की सीमा से अधिक हैं; उन्हें अगली बार चलाएँ।",
-                                "${plan.capExceededCount} pair(s) exceed the 200-pair cap; re-run after applying this batch."
-                            ),
+                            text = suiteUiFmt(hi, "{0} जोड़े 200 की सीमा से अधिक हैं; उन्हें अगली बार चलाएँ।", "{0} pair(s) exceed the 200-pair cap; re-run after applying this batch.", plan.capExceededCount),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textSecondary
                         )
@@ -158,11 +143,7 @@ fun PromotionParentRepairCard(
                 val okCount = lastResults.count { it.success }
                 val failCount = lastResults.size - okCount
                 Text(
-                    text = p10Label(
-                        hi,
-                        "अंतिम परिणाम: $okCount सफल, $failCount विफल",
-                        "Last run results: $okCount succeeded, $failCount failed"
-                    ),
+                    text = suiteUiFmt(hi, "अंतिम परिणाम: {0} सफल, {1} विफल", "Last run results: {0} succeeded, {1} failed", okCount, failCount),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
                     color = if (failCount > 0) colors.negativeAmount else colors.textPrimary
@@ -171,7 +152,7 @@ fun PromotionParentRepairCard(
                     val statusText = if (row.success) {
                         p10Label(hi, "सफल", "OK")
                     } else {
-                        p10Label(hi, "विफल (${row.errorCode})", "Failed (${row.errorCode})")
+                        suiteUiFmt(hi, "विफल ({0})", "Failed ({0})", row.errorCode)
                     }
                     Text(
                         text = "• ${row.screenDisplayName.ifBlank { row.newChildKey }} — $statusText",
@@ -181,11 +162,7 @@ fun PromotionParentRepairCard(
                 }
                 if (lastResults.size > 25) {
                     Text(
-                        text = p10Label(
-                            hi,
-                            "… और ${lastResults.size - 25} अन्य परिणाम",
-                            "… and ${lastResults.size - 25} more result(s)"
-                        ),
+                        text = suiteUiFmt(hi, "… और {0} अन्य परिणाम", "… and {0} more result(s)", lastResults.size - 25),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary
                     )
@@ -217,11 +194,7 @@ fun PromotionParentRepairCard(
                         add(
                             AdaptiveActionItem(
                                 id = "d62_repair_apply",
-                                label = p10Label(
-                                    hi,
-                                    "मरम्मत लागू करें (${plan.readyToRepairItems.size})",
-                                    "Apply Repair (${plan.readyToRepairItems.size})"
-                                ),
+                                label = suiteUiFmt(hi, "मरम्मत लागू करें ({0})", "Apply Repair ({0})", plan.readyToRepairItems.size),
                                 variant = GlassButtonVariant.Primary,
                                 enabled = !isBusy,
                                 testTag = "d62_repair_apply_btn",
@@ -233,11 +206,7 @@ fun PromotionParentRepairCard(
                         add(
                             AdaptiveActionItem(
                                 id = "d62_repair_undo",
-                                label = p10Label(
-                                    hi,
-                                    "अंतिम रन वापस लें (${lastUndoEntries.size})",
-                                    "Undo Last Run (${lastUndoEntries.size})"
-                                ),
+                                label = suiteUiFmt(hi, "अंतिम रन वापस लें ({0})", "Undo Last Run ({0})", lastUndoEntries.size),
                                 variant = GlassButtonVariant.Secondary,
                                 enabled = !isBusy,
                                 testTag = "d62_repair_undo_btn",
@@ -255,11 +224,7 @@ fun PromotionParentRepairCard(
         GlassDialog(
             onDismissRequest = { confirmApplyOpen = false },
             title = p10Label(hi, "मरम्मत की पुष्टि करें", "Confirm Parent-Link Repair"),
-            subtitle = p10Label(
-                hi,
-                "${planToApply.readyToRepairItems.size} जोड़ों में नया कार्ड लिखकर पुराना कार्ड सुरक्षित रूप से अलग किया जाएगा।",
-                "${planToApply.readyToRepairItems.size} pair(s) will be carried forward and detached atomically."
-            ),
+            subtitle = suiteUiFmt(hi, "{0} जोड़ों में नया कार्ड लिखकर पुराना कार्ड सुरक्षित रूप से अलग किया जाएगा।", "{0} pair(s) will be carried forward and detached atomically.", planToApply.readyToRepairItems.size),
             confirmLabel = p10Label(hi, "लागू करें", "Apply"),
             dismissLabel = p10Label(hi, "रद्द करें", "Cancel"),
             confirmTestTag = "d62_repair_confirm_apply",
@@ -285,11 +250,7 @@ fun PromotionParentRepairCard(
         GlassDialog(
             onDismissRequest = { confirmUndoOpen = false },
             title = p10Label(hi, "अंतिम मरम्मत वापस लें?", "Undo Last Repair Run?"),
-            subtitle = p10Label(
-                hi,
-                "${lastUndoEntries.size} जोड़ों को पिछली स्थिति में बहाल किया जाएगा।",
-                "${lastUndoEntries.size} pair(s) will be restored to their previous guardian links."
-            ),
+            subtitle = suiteUiFmt(hi, "{0} जोड़ों को पिछली स्थिति में बहाल किया जाएगा।", "{0} pair(s) will be restored to their previous guardian links.", lastUndoEntries.size),
             confirmLabel = p10Label(hi, "वापस लें", "Undo"),
             dismissLabel = p10Label(hi, "रद्द करें", "Cancel"),
             isDestructiveConfirm = true,

@@ -40,6 +40,7 @@ import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.StatusChip
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -261,11 +262,7 @@ fun StockReportsTabContent(
                         color = colors.textPrimary
                     )
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "कुल लागत मूल्य: ${StockMoneyFormat.formatCurrency(totalCostVal)} • बिक्री मूल्य: ${StockMoneyFormat.formatCurrency(totalSaleVal)}",
-                            "Total Cost Value: ${StockMoneyFormat.formatCurrency(totalCostVal)} • Sale Value: ${StockMoneyFormat.formatCurrency(totalSaleVal)}"
-                        ),
+                        text = suiteUiFmt(isHindi, "कुल लागत मूल्य: {0} • बिक्री मूल्य: {1}", "Total Cost Value: {0} • Sale Value: {1}", StockMoneyFormat.formatCurrency(totalCostVal), StockMoneyFormat.formatCurrency(totalSaleVal)),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
@@ -278,7 +275,7 @@ fun StockReportsTabContent(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = p10Label(isHindi, "$catName (${catItems.size} वस्तुएँ, मात्रा $catQty)", "$catName (${catItems.size} items, qty $catQty)"),
+                                text = suiteUiFmt(isHindi, "{0} ({1} वस्तुएँ, मात्रा {2})", "{0} ({1} items, qty {2})", catName, catItems.size, catQty),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textPrimary,
                                 modifier = Modifier.weight(1f)
@@ -305,11 +302,7 @@ fun StockReportsTabContent(
                         color = colors.textPrimary
                     )
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "कुल प्रविष्टियाँ: ${transactions.size} • बिक्री: ${transactions.count { it.txType == StockTransactionType.SALE }} • जारी: ${transactions.count { it.txType == StockTransactionType.ISSUE }}",
-                            "Total entries: ${transactions.size} • Sales: ${transactions.count { it.txType == StockTransactionType.SALE }} • Issues: ${transactions.count { it.txType == StockTransactionType.ISSUE }}"
-                        ),
+                        text = suiteUiFmt(isHindi, "कुल प्रविष्टियाँ: {0} • बिक्री: {1} • जारी: {2}", "Total entries: {0} • Sales: {1} • Issues: {2}", transactions.size, transactions.count { it.txType == StockTransactionType.SALE }, transactions.count { it.txType == StockTransactionType.ISSUE }),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )

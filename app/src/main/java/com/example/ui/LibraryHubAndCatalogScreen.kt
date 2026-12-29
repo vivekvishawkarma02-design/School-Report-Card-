@@ -82,6 +82,8 @@ import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.design.OfflineBanner
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 enum class LibraryTab(val en: String, val hi: String, val tag: String) {
     HUB("Hub", "मुख्य पृष्ठ", "library_tab_hub"),
@@ -143,7 +145,7 @@ fun LibraryModuleScreen(
                     .windowInsetsPadding(WindowInsets.navigationBars)
             ) {
                 GlassTopBar(
-                    title = if (hi) "पुस्तकालय" else "Library",
+                    title = suiteUiStr(hi, "पुस्तकालय", "Library"),
                     onNavigationClick = onBack,
                     backTestTag = "library_back_btn"
                 )
@@ -152,14 +154,10 @@ fun LibraryModuleScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyState(
-                        title = if (hi) "पुस्तकालय की अनुमति नहीं है" else "No Library Access",
-                        message = if (hi) {
-                            "कृपया संस्था स्वामी से इस विद्यालय के लिए अनुमति देने को कहें।"
-                        } else {
-                            "Ask the school Owner to grant Library, Stock, Students, or Fees access for this school."
-                        },
+                        title = suiteUiStr(hi, "पुस्तकालय की अनुमति नहीं है", "No Library Access"),
+                        message = suiteUiStr(hi, "कृपया संस्था स्वामी से इस विद्यालय के लिए अनुमति देने को कहें।", "Ask the school Owner to grant Library, Stock, Students, or Fees access for this school."),
                         icon = Icons.Default.WarningAmber,
-                        actionLabel = if (hi) "वापस जाएँ" else "Go Back",
+                        actionLabel = suiteUiStr(hi, "वापस जाएँ", "Go Back"),
                         onAction = onBack
                     )
                 }
@@ -196,7 +194,7 @@ fun LibraryModuleScreen(
                 .windowInsetsPadding(WindowInsets.navigationBars)
         ) {
             GlassTopBar(
-                title = if (hi) "पुस्तकालय" else "Library",
+                title = suiteUiStr(hi, "पुस्तकालय", "Library"),
                 onNavigationClick = onBack,
                 backTestTag = "library_back_btn",
                 actions = {
@@ -207,7 +205,7 @@ fun LibraryModuleScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Tune,
-                                contentDescription = if (hi) "नियम व सेटिंग्स" else "Library Settings",
+                                contentDescription = suiteUiStr(hi, "नियम व सेटिंग्स", "Library Settings"),
                                 tint = colors.textPrimary
                             )
                         }
@@ -218,7 +216,7 @@ fun LibraryModuleScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = if (hi) "रिफ्रेश" else "Refresh",
+                            contentDescription = suiteUiStr(hi, "रिफ्रेश", "Refresh"),
                             tint = colors.textPrimary
                         )
                     }
@@ -243,7 +241,7 @@ fun LibraryModuleScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     LogoLoadingCard(
-                        message = if (hi) "पुस्तकालय डेटा लोड हो रहा है…" else "Loading library catalog & loans…",
+                        message = suiteUiStr(hi, "पुस्तकालय डेटा लोड हो रहा है…", "Loading library catalog & loans…"),
                         isHindi = hi
                     )
                 }
@@ -418,7 +416,7 @@ fun LibraryModuleScreen(
     borrowerHistoryTarget?.let { (name, list) ->
         LibraryBorrowerHistoryDialog(
             borrowerName = name,
-            borrowerSubtitle = if (hi) "कुल निर्गम: ${list.size}" else "Total loans: ${list.size}",
+            borrowerSubtitle = suiteUiFmt(hi, "कुल निर्गम: {0}", "Total loans: {0}", list.size),
             loans = list,
             isHindi = hi,
             onDismiss = { borrowerHistoryTarget = null }
@@ -457,12 +455,8 @@ fun LibraryHubTab(
                 StatusMessageBox(
                     tone = StatusMessageTone.INFO,
                     icon = Icons.Default.LocalLibrary,
-                    title = if (isHindi) "केवल पठन दृश्य" else "Read-Only Library Access",
-                    message = if (isHindi) {
-                        "आप पुस्तक सूची और अपनी कक्षा के अतिदेय रिकॉर्ड देख सकते हैं।"
-                    } else {
-                        "You can browse catalog & overdue items. Only Owner, Principal or Librarian can issue/edit books."
-                    }
+                    title = suiteUiStr(isHindi, "केवल पठन दृश्य", "Read-Only Library Access"),
+                    message = suiteUiStr(isHindi, "आप पुस्तक सूची और अपनी कक्षा के अतिदेय रिकॉर्ड देख सकते हैं।", "You can browse catalog & overdue items. Only Owner, Principal or Librarian can issue/edit books.")
                 )
             }
         }
@@ -474,40 +468,40 @@ fun LibraryHubTab(
                 verticalArrangement = Arrangement.spacedBy(spacing.sm)
             ) {
                 LibraryStatCard(
-                    label = if (isHindi) "शीर्षक" else "Titles",
+                    label = suiteUiStr(isHindi, "शीर्षक", "Titles"),
                     value = "${summary.activeTitles}",
                     sub = if (summary.totalTitles > summary.activeTitles) {
-                        if (isHindi) "कुल ${summary.totalTitles}" else "${summary.totalTitles} total"
+                        suiteUiFmt(isHindi, "कुल {0}", "{0} total", summary.totalTitles)
                     } else null,
                     modifier = Modifier.widthIn(min = 136.dp).weight(1f, fill = false),
                     testTag = "library_stat_titles"
                 )
                 LibraryStatCard(
-                    label = if (isHindi) "कुल प्रतियाँ" else "Copies",
+                    label = suiteUiStr(isHindi, "कुल प्रतियाँ", "Copies"),
                     value = "${summary.totalCopies}",
-                    sub = if (isHindi) "${summary.availableCopies} उपलब्ध" else "${summary.availableCopies} available",
+                    sub = suiteUiFmt(isHindi, "{0} उपलब्ध", "{0} available", summary.availableCopies),
                     modifier = Modifier.widthIn(min = 136.dp).weight(1f, fill = false),
                     testTag = "library_stat_copies"
                 )
                 LibraryStatCard(
-                    label = if (isHindi) "जारी" else "Issued",
+                    label = suiteUiStr(isHindi, "जारी", "Issued"),
                     value = "${summary.issuedCount}",
                     sub = null,
                     modifier = Modifier.widthIn(min = 136.dp).weight(1f, fill = false),
                     testTag = "library_stat_issued"
                 )
                 LibraryStatCard(
-                    label = if (isHindi) "अतिदेय" else "Overdue",
+                    label = suiteUiStr(isHindi, "अतिदेय", "Overdue"),
                     value = "${summary.overdueCount}",
-                    sub = if (summary.overdueCount > 0) (if (isHindi) "ध्यान दें" else "Needs follow-up") else null,
+                    sub = if (summary.overdueCount > 0) (suiteUiStr(isHindi, "ध्यान दें", "Needs follow-up")) else null,
                     isAlert = summary.overdueCount > 0,
                     modifier = Modifier.widthIn(min = 136.dp).weight(1f, fill = false),
                     testTag = "library_stat_overdue"
                 )
                 LibraryStatCard(
-                    label = if (isHindi) "बकाया जुर्माना" else "Pending Fines",
+                    label = suiteUiStr(isHindi, "बकाया जुर्माना", "Pending Fines"),
                     value = LibraryMoneyFormat.formatPaise(summary.totalPendingFinePaise),
-                    sub = if (isHindi) "${summary.pendingFineLoansCount} निर्गम" else "${summary.pendingFineLoansCount} loan(s)",
+                    sub = suiteUiFmt(isHindi, "{0} निर्गम", "{0} loan(s)", summary.pendingFineLoansCount),
                     isAlert = summary.totalPendingFinePaise > 0L,
                     modifier = Modifier.widthIn(min = 136.dp).weight(1f, fill = false),
                     testTag = "library_stat_fines"
@@ -519,7 +513,7 @@ fun LibraryHubTab(
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     Text(
-                        text = if (isHindi) "त्वरित कार्य" else "Quick Actions",
+                        text = suiteUiStr(isHindi, "त्वरित कार्य", "Quick Actions"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -528,13 +522,13 @@ fun LibraryHubTab(
                         verticalArrangement = Arrangement.spacedBy(spacing.sm)
                     ) {
                         GlassButton(
-                            text = if (isHindi) "पुस्तक जारी / वापसी" else "Issue / Return",
+                            text = suiteUiStr(isHindi, "पुस्तक जारी / वापसी", "Issue / Return"),
                             leadingIcon = Icons.Default.AutoStories,
                             onClick = { onNavigateTab(LibraryTab.CIRCULATION) },
                             modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("library_quick_circulation")
                         )
                         GlassButton(
-                            text = if (isHindi) "पुस्तक सूची" else "Browse Catalog",
+                            text = suiteUiStr(isHindi, "पुस्तक सूची", "Browse Catalog"),
                             leadingIcon = Icons.Default.MenuBook,
                             variant = GlassButtonVariant.Secondary,
                             onClick = { onNavigateTab(LibraryTab.CATALOG) },
@@ -542,21 +536,21 @@ fun LibraryHubTab(
                         )
                         if (canManage) {
                             GlassButton(
-                                text = if (isHindi) "नई पुस्तक जोड़ें" else "Add Book",
+                                text = suiteUiStr(isHindi, "नई पुस्तक जोड़ें", "Add Book"),
                                 leadingIcon = Icons.Default.Add,
                                 variant = GlassButtonVariant.Secondary,
                                 onClick = onOpenAddBook,
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("library_quick_add_book")
                             )
                             GlassButton(
-                                text = if (isHindi) "CSV इम्पोर्ट" else "CSV Import",
+                                text = suiteUiStr(isHindi, "CSV इम्पोर्ट", "CSV Import"),
                                 leadingIcon = Icons.Default.UploadFile,
                                 variant = GlassButtonVariant.Secondary,
                                 onClick = onOpenCsvImport,
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                             )
                             GlassButton(
-                                text = if (isHindi) "नियम" else "Rules",
+                                text = suiteUiStr(isHindi, "नियम", "Rules"),
                                 leadingIcon = Icons.Default.Tune,
                                 variant = GlassButtonVariant.Text,
                                 onClick = onOpenSettings,
@@ -580,7 +574,7 @@ fun LibraryHubTab(
         if (pendingFineLoans.isNotEmpty()) {
             item {
                 Text(
-                    text = if (isHindi) "बकाया पुस्तकालय जुर्माना (${pendingFineLoans.size})" else "Pending Library Fines (${pendingFineLoans.size})",
+                    text = suiteUiFmt(isHindi, "बकाया पुस्तकालय जुर्माना ({0})", "Pending Library Fines ({0})", pendingFineLoans.size),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -613,14 +607,14 @@ fun LibraryHubTab(
                         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (canManage || canCollectCashBook) {
                                 GlassButton(
-                                    text = if (isHindi) "निपटान करें" else "Settle",
+                                    text = suiteUiStr(isHindi, "निपटान करें", "Settle"),
                                     leadingIcon = Icons.Default.CurrencyRupee,
                                     onClick = { onSettleFine(loan) },
                                     modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("library_settle_${loan.id}")
                                 )
                             }
                             GlassButton(
-                                text = if (isHindi) "इतिहास" else "History",
+                                text = suiteUiStr(isHindi, "इतिहास", "History"),
                                 variant = GlassButtonVariant.Text,
                                 onClick = { onOpenBorrowerHistory(loan.borrowerId, loan.borrowerName) },
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp)
@@ -705,7 +699,7 @@ fun LibraryCatalogTab(
             GlassTextField(
                 value = search,
                 onValueChange = { search = it },
-                label = if (isHindi) "पुस्तक, लेखक, ISBN या परिग्रहण संख्या खोजें" else "Search title, author, ISBN, shelf or accession",
+                label = suiteUiStr(isHindi, "पुस्तक, लेखक, ISBN या परिग्रहण संख्या खोजें", "Search title, author, ISBN, shelf or accession"),
                 leadingIcon = Icons.Default.Search,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag("library_catalog_search")
@@ -726,13 +720,13 @@ fun LibraryCatalogTab(
             item {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     GlassButton(
-                        text = if (isHindi) "नई पुस्तक जोड़ें" else "Add Book",
+                        text = suiteUiStr(isHindi, "नई पुस्तक जोड़ें", "Add Book"),
                         leadingIcon = Icons.Default.Add,
                         onClick = onOpenAddBook,
                         modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("library_catalog_add_btn")
                     )
                     GlassButton(
-                        text = if (isHindi) "CSV इम्पोर्ट" else "Import CSV",
+                        text = suiteUiStr(isHindi, "CSV इम्पोर्ट", "Import CSV"),
                         leadingIcon = Icons.Default.UploadFile,
                         variant = GlassButtonVariant.Secondary,
                         onClick = onOpenCsvImport,
@@ -745,11 +739,11 @@ fun LibraryCatalogTab(
         if (filtered.isEmpty()) {
             item {
                 EmptyState(
-                    title = if (isHindi) "कोई पुस्तक नहीं मिली" else "No Books Found",
+                    title = suiteUiStr(isHindi, "कोई पुस्तक नहीं मिली", "No Books Found"),
                     message = if (canManage) {
-                        if (isHindi) "नई पुस्तक जोड़ें या CSV से इम्पोर्ट करें।" else "Add a book or bulk import your catalog via CSV."
+                        suiteUiStr(isHindi, "नई पुस्तक जोड़ें या CSV से इम्पोर्ट करें।", "Add a book or bulk import your catalog via CSV.")
                     } else {
-                        if (isHindi) "इस फ़िल्टर में कोई पुस्तक नहीं है।" else "No catalog books match this filter."
+                        suiteUiStr(isHindi, "इस फ़िल्टर में कोई पुस्तक नहीं है।", "No catalog books match this filter.")
                     },
                     icon = Icons.Default.MenuBook
                 )
@@ -814,9 +808,9 @@ internal fun LibraryBookDetailDialog(
         icon = Icons.Default.MenuBook,
         title = book.title,
         subtitle = listOf(book.author, book.publisher, book.isbn).filter { it.isNotBlank() }.joinToString(" • "),
-        confirmLabel = if (canManage) (if (isHindi) "संपादित करें" else "Edit Book") else (if (isHindi) "बंद करें" else "Close"),
+        confirmLabel = if (canManage) (suiteUiStr(isHindi, "संपादित करें", "Edit Book")) else (suiteUiStr(isHindi, "बंद करें", "Close")),
         onConfirm = if (canManage) onEdit else onDismiss,
-        dismissLabel = if (isHindi) "वापस" else "Back",
+        dismissLabel = suiteUiStr(isHindi, "वापस", "Back"),
         onDismiss = onDismiss
     ) {
         Column(
@@ -836,7 +830,7 @@ internal fun LibraryBookDetailDialog(
             }
 
             Text(
-                text = if (isHindi) "भौतिक प्रतियाँ (${book.copies.size})" else "Physical Copies (${book.copies.size})",
+                text = suiteUiFmt(isHindi, "भौतिक प्रतियाँ ({0})", "Physical Copies ({0})", book.copies.size),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold
             )
@@ -852,11 +846,7 @@ internal fun LibraryBookDetailDialog(
                             Text(copy.accessionNumber, fontWeight = FontWeight.SemiBold)
                             if (activeLoan != null) {
                                 Text(
-                                    text = if (isHindi) {
-                                        "${activeLoan.borrowerName} को जारी (देय ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(activeLoan.dueDateIso, isHindi)})"
-                                    } else {
-                                        "Issued to ${activeLoan.borrowerName} (Due ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(activeLoan.dueDateIso, isHindi)})"
-                                    },
+                                    text = suiteUiFmt(isHindi, "{0} को जारी (देय {1})", "Issued to {0} (Due {1})", activeLoan.borrowerName, com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(activeLoan.dueDateIso, isHindi)),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -874,7 +864,7 @@ internal fun LibraryBookDetailDialog(
                             )
                             if (canManage && activeLoan != null) {
                                 GlassButton(
-                                    text = if (isHindi) "वापसी" else "Return",
+                                    text = suiteUiStr(isHindi, "वापसी", "Return"),
                                     onClick = { onReturnLoan(activeLoan) },
                                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                 )
@@ -888,7 +878,7 @@ internal fun LibraryBookDetailDialog(
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     GlassButton(
-                        text = if (book.archived) (if (isHindi) "पुनः सक्रिय करें" else "Unarchive") else (if (isHindi) "संग्रहीत करें" else "Archive Book"),
+                        text = if (book.archived) (suiteUiStr(isHindi, "पुनः सक्रिय करें", "Unarchive")) else (suiteUiStr(isHindi, "संग्रहीत करें", "Archive Book")),
                         leadingIcon = if (book.archived) Icons.Default.Unarchive else Icons.Default.Archive,
                         variant = GlassButtonVariant.Secondary,
                         onClick = { onToggleArchive(!book.archived) },
@@ -896,7 +886,7 @@ internal fun LibraryBookDetailDialog(
                     )
                     if (!book.hasHistory && book.issuedCopiesCount == 0) {
                         GlassButton(
-                            text = if (isHindi) "हटाएँ" else "Delete",
+                            text = suiteUiStr(isHindi, "हटाएँ", "Delete"),
                             leadingIcon = Icons.Default.Delete,
                             isDestructive = true,
                             variant = GlassButtonVariant.Text,

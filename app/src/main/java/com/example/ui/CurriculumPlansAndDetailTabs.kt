@@ -71,6 +71,7 @@ import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -139,7 +140,7 @@ internal fun CurriculumManagePlansContent(
                                 modifier = Modifier.testTag("curriculum_copy_plan_btn")
                             )
                             GlassButton(
-                                text = p10Label(isHindi, "स्कूल टेम्पलेट ($templateCount)", "Templates ($templateCount)"),
+                                text = suiteUiFmt(isHindi, "स्कूल टेम्पलेट ({0})", "Templates ({0})", templateCount),
                                 onClick = onOpenTemplates,
                                 variant = GlassButtonVariant.Secondary,
                                 leadingIcon = Icons.Default.Bookmarks,
@@ -195,11 +196,7 @@ internal fun CurriculumManagePlansContent(
                                     color = colors.textPrimary
                                 )
                                 Text(
-                                    text = p10Label(
-                                        isHindi,
-                                        "${plan.chapters.size} अध्याय • ${progress.completedPercent}% पूर्ण",
-                                        "${plan.chapters.size} chapters • ${progress.completedPercent}% completed"
-                                    ),
+                                    text = suiteUiFmt(isHindi, "{0} अध्याय • {1}% पूर्ण", "{0} chapters • {1}% completed", plan.chapters.size, progress.completedPercent),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )
@@ -282,21 +279,13 @@ internal fun CurriculumPlanDetailContent(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = p10Label(
-                                    isHindi,
-                                    "पूर्ण: ${progress.completedChapters}/${progress.totalChapters} (${progress.completedPercent}%)",
-                                    "Completed: ${progress.completedChapters}/${progress.totalChapters} (${progress.completedPercent}%)"
-                                ),
+                                text = suiteUiFmt(isHindi, "पूर्ण: {0}/{1} ({2}%)", "Completed: {0}/{1} ({2}%)", progress.completedChapters, progress.totalChapters, progress.completedPercent),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.textPrimary
                             )
                             Text(
-                                text = p10Label(
-                                    isHindi,
-                                    "आज तक अपेक्षित: ${progress.expectedPercent}% • प्रगति में: ${progress.inProgressChapters} • विलंबित: ${progress.overdueChapterCount}",
-                                    "Expected by today: ${progress.expectedPercent}% • In progress: ${progress.inProgressChapters} • Overdue: ${progress.overdueChapterCount}"
-                                ),
+                                text = suiteUiFmt(isHindi, "आज तक अपेक्षित: {0}% • प्रगति में: {1} • विलंबित: {2}", "Expected by today: {0}% • In progress: {1} • Overdue: {2}", progress.expectedPercent, progress.inProgressChapters, progress.overdueChapterCount),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )
@@ -442,11 +431,7 @@ internal fun CurriculumPlanDetailContent(
 
                         if (ch.actualCompletedDate.isNotBlank()) {
                             Text(
-                                text = p10Label(
-                                    isHindi,
-                                    "पूर्ण तिथि: ${ch.actualCompletedDate}",
-                                    "Completed on: ${ch.actualCompletedDate}"
-                                ),
+                                text = suiteUiFmt(isHindi, "पूर्ण तिथि: {0}", "Completed on: {0}", ch.actualCompletedDate),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.positiveAmount
                             )
@@ -454,11 +439,7 @@ internal fun CurriculumPlanDetailContent(
 
                         if (ch.teacherNote.isNotBlank()) {
                             Text(
-                                text = p10Label(
-                                    isHindi,
-                                    "शिक्षक नोट: ${ch.teacherNote}",
-                                    "Teacher note: ${ch.teacherNote}"
-                                ),
+                                text = suiteUiFmt(isHindi, "शिक्षक नोट: {0}", "Teacher note: {0}", ch.teacherNote),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textPrimary
                             )
@@ -592,11 +573,7 @@ internal fun CurriculumProgressRowCard(
                 trackColor = colors.solidBorder.copy(alpha = 0.35f)
             )
             Text(
-                text = p10Label(
-                    isHindi,
-                    "पूर्ण: ${row.completedPercent}% (${row.completedChapters}/${row.totalChapters}) • अपेक्षित: ${row.expectedPercent}% • विलंबित: ${row.overdueChapterCount}",
-                    "Completed: ${row.completedPercent}% (${row.completedChapters}/${row.totalChapters}) • Expected: ${row.expectedPercent}% • Overdue: ${row.overdueChapterCount}"
-                ),
+                text = suiteUiFmt(isHindi, "पूर्ण: {0}% ({1}/{2}) • अपेक्षित: {3}% • विलंबित: {4}", "Completed: {0}% ({1}/{2}) • Expected: {3}% • Overdue: {4}", row.completedPercent, row.completedChapters, row.totalChapters, row.expectedPercent, row.overdueChapterCount),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary
             )
@@ -769,7 +746,7 @@ fun TeacherCurriculumReminderHomeCard(
                     )
                     Text(
                         text = if (item.isOverdue) {
-                            p10Label(isHindi, "${item.daysOverdue} दिन शेष", "${item.daysOverdue}d overdue")
+                            suiteUiFmt(isHindi, "{0} दिन शेष", "{0}d overdue", item.daysOverdue)
                         } else {
                             item.chapter.plannedEndDate.ifBlank { item.chapter.plannedStartDate }
                         },

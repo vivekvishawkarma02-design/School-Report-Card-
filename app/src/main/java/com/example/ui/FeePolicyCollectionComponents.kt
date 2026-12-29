@@ -56,6 +56,7 @@ import com.example.ui.designsystem.StatusChip
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * TASK 1-G-A: Fee Collection Policy UI Components.
@@ -169,7 +170,7 @@ internal fun InstallmentPlanQuickCard(
                                 text = buildString {
                                     if (part.dueDateIso.isNotBlank()) {
                                         val dueFormatted = formatIstDateLocalized(part.dueDateIso, isHindi)
-                                        append(p10Label(isHindi, "नियत: $dueFormatted", "Due: $dueFormatted"))
+                                        append(suiteUiFmt(isHindi, "नियत: {0}", "Due: {0}", dueFormatted))
                                     }
                                     if (part.coveredMonths.isNotEmpty()) {
                                         if (isNotEmpty()) append(" • ")
@@ -192,11 +193,11 @@ internal fun InstallmentPlanQuickCard(
                     ) {
                         Text(
                             text = if (part.status == InstallmentStatus.PAID) {
-                                p10Label(isHindi, "जमा: ${formatIndianRupees(schedRs)}", "Paid: ${formatIndianRupees(schedRs)}")
+                                suiteUiFmt(isHindi, "जमा: {0}", "Paid: {0}", formatIndianRupees(schedRs))
                             } else {
                                 buildString {
-                                    append(p10Label(isHindi, "बाकी: ${formatIndianRupees(dueRs)}", "Remaining: ${formatIndianRupees(dueRs)}"))
-                                    if (fineRs > 0) append(p10Label(isHindi, " (+विलंब ${formatIndianRupees(fineRs)})", " (+Fine ${formatIndianRupees(fineRs)})"))
+                                    append(suiteUiFmt(isHindi, "बाकी: {0}", "Remaining: {0}", formatIndianRupees(dueRs)))
+                                    if (fineRs > 0) append(suiteUiFmt(isHindi, " (+विलंब {0})", " (+Fine {0})", formatIndianRupees(fineRs)))
                                 }
                             },
                             style = MaterialTheme.typography.labelMedium,
@@ -287,24 +288,16 @@ internal fun OneTimeFeeHeadsSelectorCard(
                     }
                     if (isPaid) {
                         Text(
-                            text = p10Label(
-                                isHindi,
-                                "जमा हो चुका (${formatIndianRupees(schedRs)}) • ${st.paidInReceiptNumbers.joinToString()}",
-                                "Already paid (${formatIndianRupees(schedRs)}) • ${st.paidInReceiptNumbers.joinToString()}"
-                            ),
+                            text = suiteUiFmt(isHindi, "जमा हो चुका ({0}) • {1}", "Already paid ({0}) • {1}", formatIndianRupees(schedRs), st.paidInReceiptNumbers.joinToString()),
                             style = MaterialTheme.typography.labelSmall,
                             color = AppTheme.colors.positiveAmount
                         )
                     } else {
                         Text(
                             text = if (st.state == OneTimeFeeCollectionState.PARTIAL) {
-                                p10Label(
-                                    isHindi,
-                                    "शेष: ${formatIndianRupees(remRs)} • कुल: ${formatIndianRupees(schedRs)}",
-                                    "Remaining: ${formatIndianRupees(remRs)} • Total: ${formatIndianRupees(schedRs)}"
-                                )
+                                suiteUiFmt(isHindi, "शेष: {0} • कुल: {1}", "Remaining: {0} • Total: {1}", formatIndianRupees(remRs), formatIndianRupees(schedRs))
                             } else {
-                                p10Label(isHindi, "शुल्क: ${formatIndianRupees(remRs)}", "Amount: ${formatIndianRupees(remRs)}")
+                                suiteUiFmt(isHindi, "शुल्क: {0}", "Amount: {0}", formatIndianRupees(remRs))
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = AppTheme.colors.textSecondary
@@ -321,9 +314,9 @@ internal fun OneTimeFeeHeadsSelectorCard(
                 } else {
                     GlassChip(
                         label = if (isSelected) {
-                            p10Label(isHindi, "चयनित ${formatIndianRupees(remRs)}", "Selected ${formatIndianRupees(remRs)}")
+                            suiteUiFmt(isHindi, "चयनित {0}", "Selected {0}", formatIndianRupees(remRs))
                         } else {
-                            p10Label(isHindi, "+ जोड़ें ${formatIndianRupees(remRs)}", "+ Add ${formatIndianRupees(remRs)}")
+                            suiteUiFmt(isHindi, "+ जोड़ें {0}", "+ Add {0}", formatIndianRupees(remRs))
                         },
                         selected = isSelected,
                         onClick = { onToggleHead(st) },
@@ -364,24 +357,12 @@ internal fun SiblingDiscountSuggestionCard(
             "Possible sibling detected — confirm & apply discount?"
         )
     } else {
-        p10Label(
-            isHindi,
-            "भाई-बहन लिंक सक्रिय (${suggestion.computedSiblingOrder}th • $tierText)",
-            "Linked Sibling Discount (#${suggestion.computedSiblingOrder} • $tierText)"
-        )
+        suiteUiFmt(isHindi, "भाई-बहन लिंक सक्रिय ({0}th • {1})", "Linked Sibling Discount (#{0} • {1})", suggestion.computedSiblingOrder, tierText)
     }
     val message = if (suggestion.isSuggestedByHeuristic) {
-        p10Label(
-            isHindi,
-            "संभावित मिलान: $siblingsSummary • क्रम #${suggestion.computedSiblingOrder} ($tierText)। बिना पुष्टि लागू नहीं होगा।",
-            "Suggested match: $siblingsSummary • Order #${suggestion.computedSiblingOrder} ($tierText). Never auto-applied without staff confirmation."
-        )
+        suiteUiFmt(isHindi, "संभावित मिलान: {0} • क्रम #{1} ({2})। बिना पुष्टि लागू नहीं होगा।", "Suggested match: {0} • Order #{1} ({2}). Never auto-applied without staff confirmation.", siblingsSummary, suggestion.computedSiblingOrder, tierText)
     } else {
-        p10Label(
-            isHindi,
-            "लिंक किए गए भाई-बहन: $siblingsSummary",
-            "Linked siblings: $siblingsSummary"
-        )
+        suiteUiFmt(isHindi, "लिंक किए गए भाई-बहन: {0}", "Linked siblings: {0}", siblingsSummary)
     }
 
     StatusMessageBox(
@@ -460,11 +441,7 @@ internal fun StudentConcessionPolicyCard(
             }
         }
         Text(
-            text = p10Label(
-                isHindi,
-                "इस छात्र के लिए स्कूल द्वारा तय छूट प्रकार चुनें (अधिकतम सीमा ${policy.concessionPolicy.maxDiscountCapPercent}%)।",
-                "Assign a configured concession type to this student (school cap ${policy.concessionPolicy.maxDiscountCapPercent}%)."
-            ),
+            text = suiteUiFmt(isHindi, "इस छात्र के लिए स्कूल द्वारा तय छूट प्रकार चुनें (अधिकतम सीमा {0}%)।", "Assign a configured concession type to this student (school cap {0}%).", policy.concessionPolicy.maxDiscountCapPercent),
             style = MaterialTheme.typography.bodySmall,
             color = AppTheme.colors.textSecondary
         )
@@ -512,12 +489,12 @@ internal fun LateFineSummaryAndWaiveCard(
         tone = tone,
         icon = Icons.Default.Schedule,
         title = if (lateFineWaived) {
-            p10Label(isHindi, "विलंब शुल्क माफ़: ${formatIndianRupees(lateFineComputedRupees)}", "Late Fine Waived: ${formatIndianRupees(lateFineComputedRupees)}")
+            suiteUiFmt(isHindi, "विलंब शुल्क माफ़: {0}", "Late Fine Waived: {0}", formatIndianRupees(lateFineComputedRupees))
         } else {
-            p10Label(isHindi, "देय विलंब शुल्क: ${formatIndianRupees(lateFineComputedRupees)}", "Overdue Late Fine: ${formatIndianRupees(lateFineComputedRupees)}")
+            suiteUiFmt(isHindi, "देय विलंब शुल्क: {0}", "Overdue Late Fine: {0}", formatIndianRupees(lateFineComputedRupees))
         },
         message = if (lateFineWaived) {
-            p10Label(isHindi, "माफ़ी का कारण: $waiveReason", "Waive reason: $waiveReason")
+            suiteUiFmt(isHindi, "माफ़ी का कारण: {0}", "Waive reason: {0}", waiveReason)
         } else if (!canUserWaive) {
             p10Label(
                 isHindi,
@@ -567,7 +544,7 @@ internal fun LateFineWaiveReasonDialog(
 
     com.example.ui.design.AppDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "विलंब शुल्क माफ़ करें ($formattedFine)", "Waive Late Fine ($formattedFine)"),
+        title = suiteUiFmt(isHindi, "विलंब शुल्क माफ़ करें ({0})", "Waive Late Fine ({0})", formattedFine),
         confirmLabel = p10Label(isHindi, "माफ़ करें", "Confirm Waive"),
         dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         isHindi = isHindi,
@@ -665,11 +642,7 @@ internal fun PolicyCheckoutBreakdownRows(
         ) {
             Text(
                 text = if (calculation.lateFineWaivedRupees > 0) {
-                    p10Label(
-                        isHindi,
-                        "विलंब शुल्क (माफ़: ${formatIndianRupees(calculation.lateFineWaivedRupees)}):",
-                        "Late Fine (Waived: ${formatIndianRupees(calculation.lateFineWaivedRupees)}):"
-                    )
+                    suiteUiFmt(isHindi, "विलंब शुल्क (माफ़: {0}):", "Late Fine (Waived: {0}):", formatIndianRupees(calculation.lateFineWaivedRupees))
                 } else {
                     p10Label(isHindi, "विलंब शुल्क:", "Late Fine:")
                 },

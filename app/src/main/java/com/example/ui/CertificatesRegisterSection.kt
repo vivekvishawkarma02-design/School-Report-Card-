@@ -62,6 +62,7 @@ import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -126,7 +127,7 @@ internal fun CertificateRegisterTabContent(
             verticalArrangement = Arrangement.spacedBy(spacing.xs)
         ) {
             GlassChip(
-                label = p10Label(isHindi, "सत्र $session", "Session $session"),
+                label = suiteUiFmt(isHindi, "सत्र {0}", "Session {0}", session),
                 selected = !registerAllSessions,
                 onClick = { onRegisterAllSessionsChange(false) },
                 modifier = Modifier.testTag("cert_filter_current_session")
@@ -239,11 +240,7 @@ internal fun CertificateRegisterTabContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if (isHindi) {
-                    "${registerList.size} प्रमाण पत्र मिले"
-                } else {
-                    "${registerList.size} certificate(s) found"
-                },
+                text = suiteUiFmt(isHindi, "{0} प्रमाण पत्र मिले", "{0} certificate(s) found", registerList.size),
                 style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.labelMedium, isHindi = isHindi),
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textSecondary,

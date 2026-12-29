@@ -82,6 +82,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -187,11 +189,11 @@ fun UdiseExportScreen(
                     includeAadhaarLast4 = includeAadhaarLast4
                 )
                 feedback.showSuccess(
-                    if (hi) "UDISE+ CSV सहेजा गया ($count छात्र)" else "Saved UDISE+ CSV ($count students)."
+                    suiteUiFmt(hi, "UDISE+ CSV सहेजा गया ({0} छात्र)", "Saved UDISE+ CSV ({0} students).", count)
                 )
             } else {
                 feedback.showError(
-                    if (hi) "CSV फ़ाइल सहेजी नहीं जा सकी।" else "Unable to save UDISE+ CSV file."
+                    suiteUiStr(hi, "CSV फ़ाइल सहेजी नहीं जा सकी।", "Unable to save UDISE+ CSV file.")
                 )
             }
         }
@@ -199,18 +201,18 @@ fun UdiseExportScreen(
 
     fun startCsvExport(isShare: Boolean) {
         if (scopedStudents.isEmpty()) {
-            feedback.showError(if (hi) "निर्यात के लिए कोई छात्र नहीं मिला।" else "No students in current filter to export.")
+            feedback.showError(suiteUiStr(hi, "निर्यात के लिए कोई छात्र नहीं मिला।", "No students in current filter to export."))
             return
         }
         if (orderedSelectedColumns.isEmpty()) {
-            feedback.showError(if (hi) "कम से कम एक कॉलम चुनें।" else "Select at least one column to export.")
+            feedback.showError(suiteUiStr(hi, "कम से कम एक कॉलम चुनें।", "Select at least one column to export."))
             return
         }
         activeExportJob?.cancel()
         lateinit var jobRef: Job
         jobRef = scope.launch {
             feedback.showLoading(
-                message = if (hi) "UDISE+ शीट तैयार की जा रही है..." else "Preparing UDISE+ CSV...",
+                message = suiteUiStr(hi, "UDISE+ शीट तैयार की जा रही है...", "Preparing UDISE+ CSV..."),
                 progress = 0f,
                 progressLabel = "0 / ${scopedStudents.size}",
                 onCancel = {
@@ -248,7 +250,7 @@ fun UdiseExportScreen(
                         context = context,
                         file = exportFile,
                         mimeType = "text/csv",
-                        chooserTitle = if (hi) "UDISE+ CSV साझा करें" else "Share UDISE+ CSV"
+                        chooserTitle = suiteUiStr(hi, "UDISE+ CSV साझा करें", "Share UDISE+ CSV")
                     )
                 } else {
                     pendingSaveCsvContent = csvText
@@ -257,11 +259,11 @@ fun UdiseExportScreen(
                 }
             } catch (_: CancellationException) {
                 feedback.hideLoading(immediate = true)
-                feedback.showInfo(if (hi) "UDISE+ निर्यात रद्द किया गया।" else "UDISE+ export cancelled.")
+                feedback.showInfo(suiteUiStr(hi, "UDISE+ निर्यात रद्द किया गया।", "UDISE+ export cancelled."))
             } catch (t: Throwable) {
                 CrashReporter.recordNonFatal(t, "udise_export_csv")
                 feedback.hideLoading(immediate = true)
-                feedback.showError(if (hi) "UDISE+ CSV बनाने में त्रुटि हुई।" else "Could not generate UDISE+ CSV.")
+                feedback.showError(suiteUiStr(hi, "UDISE+ CSV बनाने में त्रुटि हुई।", "Could not generate UDISE+ CSV."))
             } finally {
                 if (activeExportJob == jobRef) activeExportJob = null
             }
@@ -276,7 +278,7 @@ fun UdiseExportScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = if (hi) "UDISE+ निर्यात और सत्यापन" else "UDISE+ Export",
+                title = suiteUiStr(hi, "UDISE+ निर्यात और सत्यापन", "UDISE+ Export"),
                 subtitle = "${p10Label(hi, "सत्र", "Session")}: $session",
                 onNavigationClick = onBack,
                 backTestTag = "udise_export_back_btn"
@@ -297,14 +299,10 @@ fun UdiseExportScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyState(
-                        title = if (hi) "अनुमति नहीं है" else "Permission required",
-                        message = if (hi) {
-                            "UDISE+ छात्र डेटा निर्यात केवल स्वामी या छात्र-संपादन अनुमति वाले स्टाफ के लिए उपलब्ध है।"
-                        } else {
-                            "UDISE+ student export is restricted to School Owners or staff with Student Register edit access."
-                        },
+                        title = suiteUiStr(hi, "अनुमति नहीं है", "Permission required"),
+                        message = suiteUiStr(hi, "UDISE+ छात्र डेटा निर्यात केवल स्वामी या छात्र-संपादन अनुमति वाले स्टाफ के लिए उपलब्ध है।", "UDISE+ student export is restricted to School Owners or staff with Student Register edit access."),
                         icon = Icons.Default.Shield,
-                        actionLabel = if (hi) "वापस जाएँ" else "Go Back",
+                        actionLabel = suiteUiStr(hi, "वापस जाएँ", "Go Back"),
                         onAction = onBack,
                         modifier = Modifier.testTag("udise_export_denied_empty")
                     )
@@ -333,7 +331,7 @@ fun UdiseExportScreen(
                         GlassCard(intensity = GlassIntensity.Regular) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
-                                    text = if (hi) "स्कूल का UDISE+ डेटा लोड हो रहा है..." else "Loading school UDISE+ records...",
+                                    text = suiteUiStr(hi, "स्कूल का UDISE+ डेटा लोड हो रहा है...", "Loading school UDISE+ records..."),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.textPrimary
@@ -346,15 +344,11 @@ fun UdiseExportScreen(
                     item {
                         StatusMessageBox(
                             tone = StatusMessageTone.INFO,
-                            title = if (hi) "पूर्ण डेटा लोड नहीं हुआ" else "School UDISE+ details not yet loaded",
-                            message = if (hi) {
-                                "सही सत्यापन के लिए विस्तारित छात्र विवरण पुनः लोड करें।"
-                            } else {
-                                "Reload extended student info so validation reflects the latest records."
-                            },
+                            title = suiteUiStr(hi, "पूर्ण डेटा लोड नहीं हुआ", "School UDISE+ details not yet loaded"),
+                            message = suiteUiStr(hi, "सही सत्यापन के लिए विस्तारित छात्र विवरण पुनः लोड करें।", "Reload extended student info so validation reflects the latest records."),
                             extraContent = {
                                 GlassButton(
-                                    text = if (hi) "पुनः लोड करें" else "Retry Load",
+                                    text = suiteUiStr(hi, "पुनः लोड करें", "Retry Load"),
                                     onClick = { viewModel?.ensureAllStudentInfoLoadedForSchool(activeSchoolDocId, forceRefresh = true) },
                                     variant = GlassButtonVariant.Secondary,
                                     leadingIcon = Icons.Default.Refresh,
@@ -370,7 +364,7 @@ fun UdiseExportScreen(
                     GlassCard(intensity = GlassIntensity.Regular) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
-                                text = if (hi) "निर्यात दायरा चुनें" else "Export Scope",
+                                text = suiteUiStr(hi, "निर्यात दायरा चुनें", "Export Scope"),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.textPrimary
@@ -380,7 +374,7 @@ fun UdiseExportScreen(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 GlassChip(
-                                    label = if (hi) "सभी कक्षाएँ" else "All Classes",
+                                    label = suiteUiStr(hi, "सभी कक्षाएँ", "All Classes"),
                                     selected = selectedClassFilter == null,
                                     onClick = { selectedClassFilter = null },
                                     modifier = Modifier.testTag("udise_scope_all_classes")
@@ -405,13 +399,13 @@ fun UdiseExportScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                                     Text(
-                                        text = if (hi) "TC / गए हुए छात्र शामिल करें" else "Include Left / TC students",
+                                        text = suiteUiStr(hi, "TC / गए हुए छात्र शामिल करें", "Include Left / TC students"),
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Medium,
                                         color = colors.textPrimary
                                     )
                                     Text(
-                                        text = if (hi) "डिफ़ॉल्ट रूप से केवल सक्रिय छात्र निर्यात होते हैं" else "Default exports active students only",
+                                        text = suiteUiStr(hi, "डिफ़ॉल्ट रूप से केवल सक्रिय छात्र निर्यात होते हैं", "Default exports active students only"),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.textSecondary
                                     )
@@ -429,20 +423,20 @@ fun UdiseExportScreen(
                 // Summary KPI Card
                 item {
                     KeyNumberSummaryCard(
-                        title = if (hi) "UDISE+ तैयारी सारांश" else "UDISE+ Readiness Summary",
+                        title = suiteUiStr(hi, "UDISE+ तैयारी सारांश", "UDISE+ Readiness Summary"),
                         keyValue = "${validationReport.readyCount} / ${validationReport.totalStudents}",
-                        keyLabel = if (hi) "सत्यापित व तैयार छात्र" else "Ready for UDISE+ upload",
+                        keyLabel = suiteUiStr(hi, "सत्यापित व तैयार छात्र", "Ready for UDISE+ upload"),
                         details = listOf(
                             SummaryDetailMetric(
-                                label = if (hi) "अधूरे / त्रुटि" else "Incomplete",
+                                label = suiteUiStr(hi, "अधूरे / त्रुटि", "Incomplete"),
                                 value = "${validationReport.incompleteCount}"
                             ),
                             SummaryDetailMetric(
-                                label = if (hi) "डुप्लिकेट PEN" else "Dup. PEN",
+                                label = suiteUiStr(hi, "डुप्लिकेट PEN", "Dup. PEN"),
                                 value = "${validationReport.duplicatePenValues.size}"
                             ),
                             SummaryDetailMetric(
-                                label = if (hi) "डुप्लिकेट APAAR" else "Dup. APAAR",
+                                label = suiteUiStr(hi, "डुप्लिकेट APAAR", "Dup. APAAR"),
                                 value = "${validationReport.duplicateApaarValues.size}"
                             )
                         )
@@ -454,17 +448,13 @@ fun UdiseExportScreen(
                     GlassCard(intensity = GlassIntensity.Regular) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
-                                text = if (hi) "UTF-8 CSV निर्यात (${orderedSelectedColumns.size} कॉलम)" else "UTF-8 CSV Export (${orderedSelectedColumns.size} columns)",
+                                text = suiteUiFmt(hi, "UTF-8 CSV निर्यात ({0} कॉलम)", "UTF-8 CSV Export ({0} columns)", orderedSelectedColumns.size),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.textPrimary
                             )
                             Text(
-                                text = if (hi) {
-                                    "एक्सेल और UDISE+ पोर्टल के लिए UTF-8 BOM के साथ। अधूरे छात्रों में कारण सहित 'UDISE+ Status' कॉलम जुड़ा रहेगा।"
-                                } else {
-                                    "Includes UTF-8 BOM for clean Hindi text in Excel & UDISE+. Incomplete records are marked in the 'UDISE+ Status' column so you can still export partial data."
-                                },
+                                text = suiteUiStr(hi, "एक्सेल और UDISE+ पोर्टल के लिए UTF-8 BOM के साथ। अधूरे छात्रों में कारण सहित 'UDISE+ Status' कॉलम जुड़ा रहेगा।", "Includes UTF-8 BOM for clean Hindi text in Excel & UDISE+. Incomplete records are marked in the 'UDISE+ Status' column so you can still export partial data."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )
@@ -474,7 +464,7 @@ fun UdiseExportScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 GlassButton(
-                                    text = if (hi) "CSV सहेजें" else "Save CSV",
+                                    text = suiteUiStr(hi, "CSV सहेजें", "Save CSV"),
                                     onClick = { startCsvExport(isShare = false) },
                                     enabled = scopedStudents.isNotEmpty() && orderedSelectedColumns.isNotEmpty(),
                                     variant = GlassButtonVariant.Primary,
@@ -482,7 +472,7 @@ fun UdiseExportScreen(
                                     modifier = Modifier.testTag("udise_export_save_csv_btn")
                                 )
                                 GlassButton(
-                                    text = if (hi) "CSV साझा करें" else "Share CSV",
+                                    text = suiteUiStr(hi, "CSV साझा करें", "Share CSV"),
                                     onClick = { startCsvExport(isShare = true) },
                                     enabled = scopedStudents.isNotEmpty() && orderedSelectedColumns.isNotEmpty(),
                                     variant = GlassButtonVariant.Secondary,
@@ -500,16 +490,8 @@ fun UdiseExportScreen(
                         StatusMessageBox(
                             tone = StatusMessageTone.WARNING,
                             icon = Icons.Default.WarningAmber,
-                            title = if (hi) {
-                                "${validationReport.incompleteCount} छात्रों में जानकारी अधूरी या डुप्लिकेट है"
-                            } else {
-                                "${validationReport.incompleteCount} student(s) need attention"
-                            },
-                            message = if (hi) {
-                                "सीधे उस छात्र की 'संपूर्ण जानकारी' टैब खोलने के लिए 'सुधारें' दबाएँ।"
-                            } else {
-                                "Tap 'Fix' on any student below to jump directly to their Complete Info tab."
-                            }
+                            title = suiteUiFmt(hi, "{0} छात्रों में जानकारी अधूरी या डुप्लिकेट है", "{0} student(s) need attention", validationReport.incompleteCount),
+                            message = suiteUiStr(hi, "सीधे उस छात्र की 'संपूर्ण जानकारी' टैब खोलने के लिए 'सुधारें' दबाएँ।", "Tap 'Fix' on any student below to jump directly to their Complete Info tab.")
                         )
                     }
 
@@ -528,11 +510,7 @@ fun UdiseExportScreen(
                     if (validationReport.issues.size > 15 && !showAllIssues) {
                         item {
                             GlassButton(
-                                text = if (hi) {
-                                    "सभी ${validationReport.issues.size} छात्र दिखाएँ"
-                                } else {
-                                    "Show all ${validationReport.issues.size} students"
-                                },
+                                text = suiteUiFmt(hi, "सभी {0} छात्र दिखाएँ", "Show all {0} students", validationReport.issues.size),
                                 onClick = { showAllIssues = true },
                                 variant = GlassButtonVariant.Secondary,
                                 modifier = Modifier
@@ -545,12 +523,8 @@ fun UdiseExportScreen(
                     item {
                         StatusMessageBox(
                             tone = StatusMessageTone.SUCCESS,
-                            title = if (hi) "सभी ${validationReport.totalStudents} छात्र तैयार हैं" else "All ${validationReport.totalStudents} student(s) ready",
-                            message = if (hi) {
-                                "सभी अनिवार्य UDISE+ फ़ील्ड और आईडी सत्यापित हैं।"
-                            } else {
-                                "All 12 mandatory UDISE+ fields and PEN/APAAR checks passed with zero duplicates."
-                            }
+                            title = suiteUiFmt(hi, "सभी {0} छात्र तैयार हैं", "All {0} student(s) ready", validationReport.totalStudents),
+                            message = suiteUiStr(hi, "सभी अनिवार्य UDISE+ फ़ील्ड और आईडी सत्यापित हैं।", "All 12 mandatory UDISE+ fields and PEN/APAAR checks passed with zero duplicates.")
                         )
                     }
                 }
@@ -570,13 +544,13 @@ fun UdiseExportScreen(
                 // Single flat editable column checklist (with Aadhaar last-4 OFF by default & DPDP confirmation)
                 item(key = "udise_columns_header") {
                     CollapsibleGlassSection(
-                        title = if (hi) "निर्यात कॉलम संपादित करें" else "Columns to Export (Flat List)",
+                        title = suiteUiStr(hi, "निर्यात कॉलम संपादित करें", "Columns to Export (Flat List)"),
                         subtitle = if (includeAadhaarLast4) {
                             "${orderedSelectedColumns.size}/${UdiseExportColumn.entries.size} • " +
-                                if (hi) "आधार अंतिम-4 चालू" else "Aadhaar Last-4 ON"
+                                suiteUiStr(hi, "आधार अंतिम-4 चालू", "Aadhaar Last-4 ON")
                         } else {
                             "${orderedSelectedColumns.size}/${UdiseExportColumn.entries.size} • " +
-                                if (hi) "आधार अलग (DPDP)" else "Aadhaar excluded (DPDP)"
+                                suiteUiStr(hi, "आधार अलग (DPDP)", "Aadhaar excluded (DPDP)")
                         },
                         leadingIcon = Icons.Default.TableView,
                         expandedState = showColumnsEditor,
@@ -588,13 +562,13 @@ fun UdiseExportScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             GlassChip(
-                                label = if (hi) "डिफ़ॉल्ट कॉलम" else "Default Columns",
+                                label = suiteUiStr(hi, "डिफ़ॉल्ट कॉलम", "Default Columns"),
                                 selected = selectedColumns == UdiseExportEngine.defaultSelectedColumns(),
                                 onClick = { selectedColumns = UdiseExportEngine.defaultSelectedColumns() },
                                 modifier = Modifier.testTag("udise_cols_default_chip")
                             )
                             GlassChip(
-                                label = if (hi) "सभी (आधार छोड़कर)" else "All Except Aadhaar",
+                                label = suiteUiStr(hi, "सभी (आधार छोड़कर)", "All Except Aadhaar"),
                                 selected = selectedColumns == UdiseExportColumn.entries.filterNot { it.isAadhaarLast4 }.toSet(),
                                 onClick = {
                                     selectedColumns = UdiseExportColumn.entries.filterNot { it.isAadhaarLast4 }.toSet()
@@ -665,26 +639,22 @@ fun UdiseExportScreen(
     if (showAadhaarDpdpDialog) {
         GlassDialog(
             onDismissRequest = { showAadhaarDpdpDialog = false },
-            title = if (hi) "आधार के अंतिम 4 अंक शामिल करें?" else "Include Aadhaar Last 4 Digits?",
+            title = suiteUiStr(hi, "आधार के अंतिम 4 अंक शामिल करें?", "Include Aadhaar Last 4 Digits?"),
             icon = Icons.Default.Shield,
-            confirmLabel = if (hi) "हाँ, शामिल करें" else "Yes, Include",
+            confirmLabel = suiteUiStr(hi, "हाँ, शामिल करें", "Yes, Include"),
             onConfirm = {
                 selectedColumns = selectedColumns + UdiseExportColumn.AADHAAR_LAST_4
                 showAadhaarDpdpDialog = false
             },
-            dismissLabel = if (hi) "रद्द करें" else "Keep Excluded",
+            dismissLabel = suiteUiStr(hi, "रद्द करें", "Keep Excluded"),
             onDismiss = { showAadhaarDpdpDialog = false },
             confirmTestTag = "udise_dpdp_confirm_btn",
             dismissTestTag = "udise_dpdp_cancel_btn"
         ) {
             StatusMessageBox(
                 tone = StatusMessageTone.WARNING,
-                title = if (hi) "गोपनीयता एवं DPDP सूचना" else "Privacy & DPDP Minimisation Notice",
-                message = if (hi) {
-                    "केवल सरकारी UDISE+ पोर्टल अपलोड के लिए आवश्यक होने पर ही अंतिम 4 अंक जोड़ें। ऐप कभी भी पूरा 12-अंकीय आधार सहेजता या निर्यात नहीं करता।"
-                } else {
-                    "Include the last 4 digits only when required for official UDISE+ verification. The app never stores or exports full 12-digit Aadhaar numbers, and this export is logged in the org audit trail."
-                }
+                title = suiteUiStr(hi, "गोपनीयता एवं DPDP सूचना", "Privacy & DPDP Minimisation Notice"),
+                message = suiteUiStr(hi, "केवल सरकारी UDISE+ पोर्टल अपलोड के लिए आवश्यक होने पर ही अंतिम 4 अंक जोड़ें। ऐप कभी भी पूरा 12-अंकीय आधार सहेजता या निर्यात नहीं करता।", "Include the last 4 digits only when required for official UDISE+ verification. The app never stores or exports full 12-digit Aadhaar numbers, and this export is logged in the org audit trail.")
             )
         }
     }
@@ -711,7 +681,7 @@ private fun UdiseValidationIssueRow(
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = student.name.ifBlank { if (isHindi) "अनाम छात्र" else "Unnamed Student" },
+                    text = student.name.ifBlank { suiteUiStr(isHindi, "अनाम छात्र", "Unnamed Student") },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary,
@@ -734,7 +704,7 @@ private fun UdiseValidationIssueRow(
                 )
             }
             GlassButton(
-                text = if (isHindi) "सुधारें" else "Fix",
+                text = suiteUiStr(isHindi, "सुधारें", "Fix"),
                 onClick = onFixClick,
                 variant = GlassButtonVariant.Secondary,
                 leadingIcon = Icons.Default.Build,

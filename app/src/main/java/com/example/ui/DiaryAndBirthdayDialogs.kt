@@ -27,6 +27,7 @@ import com.example.util.BirthdayCardRenderBundle
 import com.example.util.DiaryAndBirthdayPdfGenerator
 import com.example.util.ImageUtils
 import com.example.util.PdfExportHelper
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 internal fun DiaryDeleteEntryDialog(
@@ -53,11 +54,7 @@ internal fun DiaryDeleteEntryDialog(
     ) {
         val formattedEntryDate = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(entry.dateIso, hi)
         Text(
-            text = p10Label(
-                hi,
-                "क्या आप $formattedEntryDate (${entry.className}-${entry.section}) की '${entry.subjectName}' डायरी प्रविष्टि हटाना चाहते हैं? इसका रिकॉर्ड इतिहास में सुरक्षित रहेगा।",
-                "Delete '${entry.subjectName}' diary entry for ${entry.className}-${entry.section} ($formattedEntryDate)? Its audit history will still be kept."
-            ),
+            text = suiteUiFmt(hi, "क्या आप {3} ({1}-{2}) की '{0}' डायरी प्रविष्टि हटाना चाहते हैं? इसका रिकॉर्ड इतिहास में सुरक्षित रहेगा।", "Delete '{0}' diary entry for {1}-{2} ({3})? Its audit history will still be kept.", entry.subjectName, entry.className, entry.section, formattedEntryDate),
             style = MaterialTheme.typography.bodySmall,
             color = colors.textPrimary
         )
@@ -116,7 +113,7 @@ internal fun BirthdayCardPreviewDialog(
     }
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(hi, "जन्मदिन कार्ड: ${item.name}", "Birthday Card: ${item.name}"),
+        title = suiteUiFmt(hi, "जन्मदिन कार्ड: {0}", "Birthday Card: {0}", item.name),
         confirmLabel = p10Label(hi, "इमेज शेयर करें", "Share Image"),
         confirmTestTag = "birthday_card_share_png_btn",
         dismissLabel = p10Label(hi, "बंद करें", "Close"),

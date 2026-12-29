@@ -77,6 +77,7 @@ import com.example.ui.theme.AppTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * TASK M10 + M11 — Driver Link Dialog (Transport screen) + Driver Link & Live Bus Health Diagnostics Card.
@@ -131,11 +132,7 @@ fun BusDriverLinkDialog(
             statusBanner = null
             viewModel.generateDriverLinkCodeForBus(route) { res ->
                 res.onSuccess { rec ->
-                    statusBanner = StatusMessageTone.SUCCESS to p10Label(
-                        isHindi,
-                        "नया ड्राइवर लिंक कोड तैयार है (${rec.code}) — 7 दिन तक 1 बार मान्य।",
-                        "New driver link code created (${rec.code}) — valid 7 days, single use."
-                    )
+                    statusBanner = StatusMessageTone.SUCCESS to suiteUiFmt(isHindi, "नया ड्राइवर लिंक कोड तैयार है ({0}) — 7 दिन तक 1 बार मान्य।", "New driver link code created ({0}) — valid 7 days, single use.", rec.code)
                 }.onFailure { e ->
                     statusBanner = StatusMessageTone.DANGER to (e.message ?: p10Label(
                         isHindi,
@@ -285,7 +282,7 @@ fun BusDriverLinkDialogContent(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "ड्राइवर लिंक • ${route.routeName}", "Driver link • ${route.routeName}"),
+        title = suiteUiFmt(isHindi, "ड्राइवर लिंक • {0}", "Driver link • {0}", route.routeName),
         icon = Icons.Default.DirectionsBus,
         confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
         onConfirm = onDismiss,
@@ -320,11 +317,7 @@ fun BusDriverLinkDialogContent(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 DriverMetaBadge(
-                    text = p10Label(
-                        isHindi,
-                        "जुड़े ड्राइवर: $linkedCount/${BusSummaryContract.MAX_DRIVERS_PER_BUS}",
-                        "Linked drivers: $linkedCount/${BusSummaryContract.MAX_DRIVERS_PER_BUS}"
-                    ),
+                    text = suiteUiFmt(isHindi, "जुड़े ड्राइवर: {0}/{1}", "Linked drivers: {0}/{1}", linkedCount, BusSummaryContract.MAX_DRIVERS_PER_BUS),
                     highlight = linkedCount > 0,
                     modifier = Modifier.testTag("driver_link_count_badge")
                 )
@@ -447,11 +440,7 @@ fun BusDriverLinkDialogContent(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = p10Label(
-                                        isHindi,
-                                        "लिंक ✓  ($maskedTail)",
-                                        "linked ✓  ($maskedTail)"
-                                    ),
+                                    text = suiteUiFmt(isHindi, "लिंक ✓  ({0})", "linked ✓  ({0})", maskedTail),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.textPrimary,
@@ -536,11 +525,7 @@ fun BusDriverLinkDialogContent(
                                 )
                             }
                             Text(
-                                text = p10Label(
-                                    isHindi,
-                                    "वैधता: $expiryText • शेष उपयोग: ${rec.usesLeft}/${rec.maxUses}",
-                                    "Expires: $expiryText • Uses left: ${rec.usesLeft}/${rec.maxUses}"
-                                ),
+                                text = suiteUiFmt(isHindi, "वैधता: {0} • शेष उपयोग: {1}/{2}", "Expires: {0} • Uses left: {1}/{2}", expiryText, rec.usesLeft, rec.maxUses),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )
@@ -661,11 +646,7 @@ fun BusDriverLinkDialogContent(
             isDestructiveConfirm = true
         ) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "क्या आप ड्राइवर ($masked) को '${route.routeName}' से हटाना चाहते हैं? उन्हें तुरंत इस बस का सारांश दिखना बंद हो जाएगा।",
-                    "Remove driver ($masked) from '${route.routeName}'? They will immediately lose read access to this bus summary."
-                ),
+                text = suiteUiFmt(isHindi, "क्या आप ड्राइवर ({0}) को '{1}' से हटाना चाहते हैं? उन्हें तुरंत इस बस का सारांश दिखना बंद हो जाएगा।", "Remove driver ({0}) from '{1}'? They will immediately lose read access to this bus summary.", masked, route.routeName),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textPrimary
             )
@@ -687,11 +668,7 @@ fun BusDriverLinkDialogContent(
             isDestructiveConfirm = true
         ) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "कोड $codeToRevoke रद्द करने के बाद इसका उपयोग नहीं किया जा सकेगा।",
-                    "Once revoked, code $codeToRevoke can no longer be redeemed by any driver."
-                ),
+                text = suiteUiFmt(isHindi, "कोड {0} रद्द करने के बाद इसका उपयोग नहीं किया जा सकेगा।", "Once revoked, code {0} can no longer be redeemed by any driver.", codeToRevoke),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textPrimary
             )

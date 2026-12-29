@@ -73,6 +73,7 @@ import com.example.ui.feedback.LocalFeedbackController
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.AppearancePrefsStore
 import com.example.ui.theme.LocalAppearanceController
+import com.example.ui.theme.UiPatternMiniMockup
 import com.example.util.AppLockController
 import com.example.util.BiometricLockAuthenticator
 import com.example.util.CrashReporter
@@ -82,6 +83,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 // =============================================================================
 // GROUP 7: APPEARANCE & LANGUAGE
@@ -106,12 +109,8 @@ internal fun SettingsAppearanceLanguageGroupContent(
     val hi = uiState.phase10HindiLabels
 
     SectionHeader(
-        title = if (hi) "दिखावट" else "Appearance",
-        subtitle = if (hi) {
-            "डार्क मोड और लिक्विड ग्लास को तुरंत चालू या बंद करें।"
-        } else {
-            "Toggle Dark mode and Liquid glass surfaces instantly."
-        }
+        title = suiteUiStr(hi, "दिखावट", "Appearance"),
+        subtitle = suiteUiStr(hi, "डार्क मोड और लिक्विड ग्लास को तुरंत चालू या बंद करें।", "Toggle Dark mode and Liquid glass surfaces instantly.")
     )
 
     InstitutionModeAndBatchCard(
@@ -156,16 +155,12 @@ internal fun SettingsAppearanceLanguageGroupContent(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AdaptiveTitleText(
-                text = if (hi) "मॉड्यूल कस्टमाइज़ेशन (${activeModules.size}/${com.example.domain.SuiteFeatureModule.entries.size})" else "Custom Active Suite Modules (${activeModules.size}/${com.example.domain.SuiteFeatureModule.entries.size})",
+                text = suiteUiFmt(hi, "मॉड्यूल कस्टमाइज़ेशन ({0}/{1})", "Custom Active Suite Modules ({0}/{1})", activeModules.size, com.example.domain.SuiteFeatureModule.entries.size),
                 style = MaterialTheme.typography.titleSmall,
                 color = AppTheme.colors.primaryAccent
             )
             Text(
-                text = if (hi) {
-                    "अपने स्कूल, एकेडमिक या कोचिंग के अनुसार सक्रिय मॉड्यूल चुनें।"
-                } else {
-                    "Enable or customize modules tailored for your School, Coaching, or Academic setup."
-                },
+                text = suiteUiStr(hi, "अपने स्कूल, एकेडमिक या कोचिंग के अनुसार सक्रिय मॉड्यूल चुनें।", "Enable or customize modules tailored for your School, Coaching, or Academic setup."),
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.textSecondary
             )
@@ -214,12 +209,8 @@ internal fun SettingsAppearanceLanguageGroupContent(
     }
 
     SectionHeader(
-        title = if (hi) "ऐप प्रदर्शन भाषा" else "App Display Language",
-        subtitle = if (hi) {
-            "नेविगेशन बार, सेक्शन होम और मॉड्यूल स्क्रीन के लेबल हिंदी या अंग्रेज़ी में देखें।"
-        } else {
-            "Switch navigation bars, section cards, and module screens between Hindi and English labels."
-        }
+        title = suiteUiStr(hi, "ऐप प्रदर्शन भाषा", "App Display Language"),
+        subtitle = suiteUiStr(hi, "नेविगेशन बार, सेक्शन होम और मॉड्यूल स्क्रीन के लेबल हिंदी या अंग्रेज़ी में देखें।", "Switch navigation bars, section cards, and module screens between Hindi and English labels.")
     )
 
     GlassCard(
@@ -230,17 +221,13 @@ internal fun SettingsAppearanceLanguageGroupContent(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = if (hi) "भाषा चुनें" else "Display Language",
+                text = suiteUiStr(hi, "भाषा चुनें", "Display Language"),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = if (hi) {
-                    "यह सेटिंग केवल इस फ़ोन पर लेबल भाषा बदलती है; आपका स्कूल डेटा सुरक्षित रहता है।"
-                } else {
-                    "Changes label language across navigation and screens on this device without altering your saved school data."
-                },
+                text = suiteUiStr(hi, "यह सेटिंग केवल इस फ़ोन पर लेबल भाषा बदलती है; आपका स्कूल डेटा सुरक्षित रहता है।", "Changes label language across navigation and screens on this device without altering your saved school data."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -305,17 +292,13 @@ internal fun SuiteUiPatternSelectorCard(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = if (isHindi) "सूट UI स्टाइल पैटर्न" else "Suite UI Pattern",
+                text = suiteUiStr(isHindi, "सूट UI स्टाइल पैटर्न", "Suite UI Pattern"),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = colors.primaryAccent
             )
             Text(
-                text = if (isHindi) {
-                    "सभी स्क्रीन और कार्ड के लिए 10 प्रीमियम थीम पैटर्न में से चुनें।"
-                } else {
-                    "Pick from 10 unified themes for cards, borders & radius across all 3 apps."
-                },
+                text = suiteUiStr(isHindi, "सभी स्क्रीन और कार्ड के लिए 10 प्रीमियम थीम पैटर्न में से चुनें।", "Pick from 10 unified themes for cards, borders & radius across all 3 apps."),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
@@ -339,9 +322,13 @@ internal fun SuiteUiPatternSelectorCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary
             )
+            UiPatternMiniMockup(
+                pattern = activePattern,
+                darkMode = colors.isDark
+            )
             if (isOwner && orgId.isNotBlank()) {
                 GlassButton(
-                    text = if (isHindi) "अन्य ऐप्स पर पैटर्न सिंक करें" else "Broadcast Pattern to Parent & Transport",
+                    text = suiteUiStr(isHindi, "अन्य ऐप्स पर पैटर्न सिंक करें", "Broadcast Pattern to Parent & Transport"),
                     variant = GlassButtonVariant.Secondary,
                     onClick = {
                         val policy = offlinePrefs.loadOwnerSuiteControlPolicy(orgId)
@@ -350,8 +337,7 @@ internal fun SuiteUiPatternSelectorCard(
                         scope.launch {
                             liveSync.saveSuitePolicy(orgId, policy, actorName).onSuccess {
                                 feedback.showSuccess(
-                                    if (isHindi) "UI पैटर्न लाइव सिंक हो गया।" else "UI pattern synced across connected apps."
-                                )
+                                    suiteUiStr(isHindi, "UI पैटर्न लाइव सिंक हो गया।", "UI pattern synced across connected apps."))
                             }
                         }
                     },
@@ -460,23 +446,19 @@ internal fun SettingsDataBackupAccountGroupContent(
                 ) {
                     Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Text(
-                        text = if (isHindi) "गोपनीयता और डेटा (DPDP तैयारी)" else "Privacy & Data (DPDP Readiness)",
+                        text = suiteUiStr(isHindi, "गोपनीयता और डेटा (DPDP तैयारी)", "Privacy & Data (DPDP Readiness)"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
                 Text(
-                    text = if (isHindi) {
-                        "स्कूल गोपनीयता सूचना, शिकायत अधिकारी, सहमति रजिस्टर, डेटा अनुरोध, अवधि नियम, छात्र विलोपन व घटना लॉग प्रबंधित करें।"
-                    } else {
-                        "Manage school privacy notice, grievance officer, consent register, data requests, retention rules, erasure & incident log."
-                    },
+                    text = suiteUiStr(isHindi, "स्कूल गोपनीयता सूचना, शिकायत अधिकारी, सहमति रजिस्टर, डेटा अनुरोध, अवधि नियम, छात्र विलोपन व घटना लॉग प्रबंधित करें।", "Manage school privacy notice, grievance officer, consent register, data requests, retention rules, erasure & incident log."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 GlassButton(
-                    text = if (isHindi) "गोपनीयता और डेटा खोलें" else "Open Privacy & Data",
+                    text = suiteUiStr(isHindi, "गोपनीयता और डेटा खोलें", "Open Privacy & Data"),
                     onClick = onOpenPrivacyDataHub,
                     variant = GlassButtonVariant.Primary,
                     leadingIcon = Icons.Default.PrivacyTip,
@@ -489,12 +471,8 @@ internal fun SettingsDataBackupAccountGroupContent(
     }
 
     SectionHeader(
-        title = if (isHindi) "डेटा बैकअप व स्प्रेडशीट आयात/निर्यात" else "Data Backups & Spreadsheet Import/Export",
-        subtitle = if (isHindi) {
-            "JSON ऑफ़लाइन बैकअप, अंक CSV इम्पोर्ट और पूर्ण ZIP/CSV निर्यात अलग-अलग स्पष्ट कार्ड में।"
-        } else {
-            "Clearly separated tools for JSON Offline Backup, Marks CSV Import, and Full ZIP / CSV Export."
-        }
+        title = suiteUiStr(isHindi, "डेटा बैकअप व स्प्रेडशीट आयात/निर्यात", "Data Backups & Spreadsheet Import/Export"),
+        subtitle = suiteUiStr(isHindi, "JSON ऑफ़लाइन बैकअप, अंक CSV इम्पोर्ट और पूर्ण ZIP/CSV निर्यात अलग-अलग स्पष्ट कार्ड में।", "Clearly separated tools for JSON Offline Backup, Marks CSV Import, and Full ZIP / CSV Export.")
     )
 
     // 1. JSON Offline Backup & Restore
@@ -512,7 +490,7 @@ internal fun SettingsDataBackupAccountGroupContent(
                 ) {
                     Icon(Icons.Default.Backup, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Text(
-                        text = if (isHindi) "1. ऑफ़लाइन बैकअप व रीस्टोर (JSON)" else "1. Offline Backup & Restore (JSON)",
+                        text = suiteUiStr(isHindi, "1. ऑफ़लाइन बैकअप व रीस्टोर (JSON)", "1. Offline Backup & Restore (JSON)"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -521,9 +499,9 @@ internal fun SettingsDataBackupAccountGroupContent(
 
                 val lastBackupLabel = if (settings.lastBackupEpochMs > 0L) {
                     val formatted = com.example.ui.design.formatIstDateTime(settings.lastBackupEpochMs, isHindi)
-                    if (isHindi) "अंतिम बैकअप: $formatted" else "Last backup: $formatted"
+                    suiteUiFmt(isHindi, "अंतिम बैकअप: {0}", "Last backup: {0}", formatted)
                 } else {
-                    if (isHindi) "अंतिम बैकअप: अभी तक कोई बैकअप नहीं" else "Last backup: Never backed up yet"
+                    suiteUiStr(isHindi, "अंतिम बैकअप: अभी तक कोई बैकअप नहीं", "Last backup: Never backed up yet")
                 }
 
                 com.example.ui.designsystem.StatusMessageBox(
@@ -533,11 +511,7 @@ internal fun SettingsDataBackupAccountGroupContent(
                         com.example.ui.designsystem.StatusMessageTone.INFO
                     },
                     title = lastBackupLabel,
-                    message = if (isHindi) {
-                        "बैकअप में स्कूल, लोगो, कक्षाएँ, विषय, छात्र, अंक, उपस्थिति और सेटिंग्स शामिल होती हैं।"
-                    } else {
-                        "Backups include schools, logos, classes, subjects, students, marks, attendance, and settings."
-                    },
+                    message = suiteUiStr(isHindi, "बैकअप में स्कूल, लोगो, कक्षाएँ, विषय, छात्र, अंक, उपस्थिति और सेटिंग्स शामिल होती हैं।", "Backups include schools, logos, classes, subjects, students, marks, attendance, and settings."),
                     icon = if (uiState.isBackupOverdue) Icons.Default.WarningAmber else null,
                     cornerRadius = AppTheme.radii.sm,
                     contentPadding = 10.dp
@@ -635,17 +609,13 @@ internal fun SettingsDataBackupAccountGroupContent(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = if (isHindi) "2. अंक CSV इम्पोर्ट व सैंपल टेम्पलेट" else "2. Marks CSV Import & Sample Template",
+                    text = suiteUiStr(isHindi, "2. अंक CSV इम्पोर्ट व सैंपल टेम्पलेट", "2. Marks CSV Import & Sample Template"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = if (isHindi) {
-                        "स्प्रेडशीट (CSV) से छात्रों के परीक्षा अंक इम्पोर्ट करें या सैंपल अंक CSV टेम्पलेट डाउनलोड करें।"
-                    } else {
-                        "Bulk import student exam scores from a CSV spreadsheet, or download the sample Marks CSV template."
-                    },
+                    text = suiteUiStr(isHindi, "स्प्रेडशीट (CSV) से छात्रों के परीक्षा अंक इम्पोर्ट करें या सैंपल अंक CSV टेम्पलेट डाउनलोड करें।", "Bulk import student exam scores from a CSV spreadsheet, or download the sample Marks CSV template."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -665,14 +635,10 @@ internal fun SettingsDataBackupAccountGroupContent(
     // 3. Full ZIP Backup & CSV Export Screen Link
     if (uiState.canUseBackupExport) {
         GlassListItem(
-            headline = if (isHindi) "3. पूर्ण ZIP बैकअप व पठनीय CSV निर्यात" else "3. Full ZIP Backup & Human-Readable CSV Exports",
-            supportingText = if (isHindi) {
-                "backup.json के साथ 10 पठनीय CSV स्प्रेडशीट (छात्र, शुल्क, रोकड़, उपस्थिति, अंक) वाला ZIP बनाएँ या रीस्टोर करें।"
-            } else {
-                "Create or restore a full ZIP archive containing backup.json plus 10 human-readable CSV spreadsheets."
-            },
+            headline = suiteUiStr(isHindi, "3. पूर्ण ZIP बैकअप व पठनीय CSV निर्यात", "3. Full ZIP Backup & Human-Readable CSV Exports"),
+            supportingText = suiteUiStr(isHindi, "backup.json के साथ 10 पठनीय CSV स्प्रेडशीट (छात्र, शुल्क, रोकड़, उपस्थिति, अंक) वाला ZIP बनाएँ या रीस्टोर करें।", "Create or restore a full ZIP archive containing backup.json plus 10 human-readable CSV spreadsheets."),
             overlineText = if (uiState.backupReminderStatus.isOverdue30Days) {
-                if (isHindi) "बैकअप लंबित" else "Backup overdue"
+                suiteUiStr(isHindi, "बैकअप लंबित", "Backup overdue")
             } else null,
             onClick = onOpenZipBackupExport,
             leadingContent = {
@@ -684,7 +650,7 @@ internal fun SettingsDataBackupAccountGroupContent(
             },
             trailingContent = {
                 GlassChip(
-                    label = if (isHindi) "खोलें" else "Open",
+                    label = suiteUiStr(isHindi, "खोलें", "Open"),
                     selected = true,
                     onClick = onOpenZipBackupExport
                 )
@@ -695,12 +661,8 @@ internal fun SettingsDataBackupAccountGroupContent(
 
     // 4. Organisation & Cloud Account Card
     SectionHeader(
-        title = if (isHindi) "संगठन व खाता नियंत्रण" else "Organisation & Account Controls",
-        subtitle = if (isHindi) {
-            "लॉगिन खाता, संगठन बदलें, साइन आउट या संगठन छोड़ें/हटाएँ।"
-        } else {
-            "Signed-in account details, organisation switching, sign out, and organisation membership actions."
-        }
+        title = suiteUiStr(isHindi, "संगठन व खाता नियंत्रण", "Organisation & Account Controls"),
+        subtitle = suiteUiStr(isHindi, "लॉगिन खाता, संगठन बदलें, साइन आउट या संगठन छोड़ें/हटाएँ।", "Signed-in account details, organisation switching, sign out, and organisation membership actions.")
     )
 
     val activeOrg = uiState.activeOrg
@@ -794,28 +756,20 @@ internal fun SettingsDataBackupAccountGroupContent(
             if (confirmLocalWipeOnSignOut) {
                 GlassDialog(
                     onDismissRequest = { confirmLocalWipeOnSignOut = false },
-                    title = if (isHindi) "लोकल डेटा मिटने की चेतावनी" else "Local Phone Data Will Be Cleared",
-                    subtitle = if (isHindi) {
-                        "इस फ़ोन पर अभी ${localMigrationSummary.studentCount} अपलोड न हुए छात्र रिकॉर्ड हैं। साइन आउट करने पर स्थानीय ऑफ़लाइन डेटा साफ़ हो जाएगा।"
-                    } else {
-                        "This phone still has ${localMigrationSummary.studentCount} un-uploaded local student record(s). Signing out clears local offline tables on this device."
-                    },
-                    confirmLabel = if (isHindi) "फिर भी साइन आउट करें" else "Sign Out & Clear",
+                    title = suiteUiStr(isHindi, "लोकल डेटा मिटने की चेतावनी", "Local Phone Data Will Be Cleared"),
+                    subtitle = suiteUiFmt(isHindi, "इस फ़ोन पर अभी {0} अपलोड न हुए छात्र रिकॉर्ड हैं। साइन आउट करने पर स्थानीय ऑफ़लाइन डेटा साफ़ हो जाएगा।", "This phone still has {0} un-uploaded local student record(s). Signing out clears local offline tables on this device.", localMigrationSummary.studentCount),
+                    confirmLabel = suiteUiStr(isHindi, "फिर भी साइन आउट करें", "Sign Out & Clear"),
                     isDestructiveConfirm = true,
                     confirmTestTag = "confirm_sign_out_wipe_button",
                     onConfirm = {
                         confirmLocalWipeOnSignOut = false
                         onSignOut()
                     },
-                    dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+                    dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
                     onDismiss = { confirmLocalWipeOnSignOut = false }
                 ) {
                     Text(
-                        text = if (isHindi) {
-                            "सलाह: पहले 'Upload This Phone's Data' या बैकअप एक्सपोर्ट पूरा करें।"
-                        } else {
-                            "Tip: Cancel and run 'Upload This Phone's Data' or export a backup first if you still need this local data."
-                        },
+                        text = suiteUiStr(isHindi, "सलाह: पहले 'Upload This Phone's Data' या बैकअप एक्सपोर्ट पूरा करें।", "Tip: Cancel and run 'Upload This Phone's Data' or export a backup first if you still need this local data."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -891,12 +845,8 @@ internal fun SettingsDataBackupAccountGroupContent(
 
     // 5. Subscription, Remove Ads & Privacy Choices
     SectionHeader(
-        title = if (isHindi) "सदस्यता, विज्ञापन-मुक्त पास व गोपनीयता" else "Subscription, Ad-Free Pass & Privacy Choices",
-        subtitle = if (isHindi) {
-            "स्कूल के लिए विज्ञापन हटाएँ या गोपनीयता विकल्प देखें।"
-        } else {
-            "Manage ad-free plans for this school or review privacy and ad consent settings."
-        }
+        title = suiteUiStr(isHindi, "सदस्यता, विज्ञापन-मुक्त पास व गोपनीयता", "Subscription, Ad-Free Pass & Privacy Choices"),
+        subtitle = suiteUiStr(isHindi, "स्कूल के लिए विज्ञापन हटाएँ या गोपनीयता विकल्प देखें।", "Manage ad-free plans for this school or review privacy and ad consent settings.")
     )
 
     RemoveAdsForEveryoneCard(
@@ -962,12 +912,8 @@ internal fun SettingsDataBackupAccountGroupContent(
 
     // 6. Security & Crash Diagnostics (App Lock + Privacy-Safe Crashlytics)
     SectionHeader(
-        title = if (isHindi) "सुरक्षा और क्रैश रिपोर्ट" else "Security & Crash Diagnostics",
-        subtitle = if (isHindi) {
-            "इस फ़ोन पर वैकल्पिक ऐप लॉक (फ़िंगरप्रिंट/पिन) और गोपनीयता-सुरक्षित क्रैश रिपोर्ट।"
-        } else {
-            "Optional device-local App Lock (fingerprint / phone PIN) and privacy-safe crash diagnostics."
-        }
+        title = suiteUiStr(isHindi, "सुरक्षा और क्रैश रिपोर्ट", "Security & Crash Diagnostics"),
+        subtitle = suiteUiStr(isHindi, "इस फ़ोन पर वैकल्पिक ऐप लॉक (फ़िंगरप्रिंट/पिन) और गोपनीयता-सुरक्षित क्रैश रिपोर्ट।", "Optional device-local App Lock (fingerprint / phone PIN) and privacy-safe crash diagnostics.")
     )
 
     SettingsSecurityAndCrashDiagnosticsCard(
@@ -1029,22 +975,18 @@ internal fun SettingsDataBackupAccountGroupContent(
                         tint = MaterialTheme.colorScheme.primary
                     )
                     AdaptiveTitleText(
-                        text = if (isHindi) "क्रैश रिपोर्ट परीक्षण (केवल डीबग)" else "Crash Reporting Verification (Debug Only)",
+                        text = suiteUiStr(isHindi, "क्रैश रिपोर्ट परीक्षण (केवल डीबग)", "Crash Reporting Verification (Debug Only)"),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
                 Text(
-                    text = if (isHindi) {
-                        "Firebase Crashlytics सत्यापन के लिए परीक्षण क्रैश ट्रिगर करें। केवल डीबग बिल्ड में उपलब्ध।"
-                    } else {
-                        "Trigger a controlled test crash to verify Firebase Crashlytics symbolication and privacy-safe scrubbing. Available in debug builds only."
-                    },
+                    text = suiteUiStr(isHindi, "Firebase Crashlytics सत्यापन के लिए परीक्षण क्रैश ट्रिगर करें। केवल डीबग बिल्ड में उपलब्ध।", "Trigger a controlled test crash to verify Firebase Crashlytics symbolication and privacy-safe scrubbing. Available in debug builds only."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 GlassButton(
-                    text = if (isHindi) "टेस्ट क्रैश" else "Test crash",
+                    text = suiteUiStr(isHindi, "टेस्ट क्रैश", "Test crash"),
                     onClick = { showDebugTestCrashConfirm = true },
                     variant = GlassButtonVariant.Secondary,
                     isDestructive = true,
@@ -1106,23 +1048,19 @@ internal fun SettingsDataBackupAccountGroupContent(
     if (showDebugTestCrashConfirm) {
         GlassDialog(
             onDismissRequest = { showDebugTestCrashConfirm = false },
-            title = if (isHindi) "टेस्ट क्रैश ट्रिगर करें?" else "Trigger Test Crash?",
-            confirmLabel = if (isHindi) "क्रैश ट्रिगर करें" else "Trigger Crash Now",
+            title = suiteUiStr(isHindi, "टेस्ट क्रैश ट्रिगर करें?", "Trigger Test Crash?"),
+            confirmLabel = suiteUiStr(isHindi, "क्रैश ट्रिगर करें", "Trigger Crash Now"),
             onConfirm = {
                 showDebugTestCrashConfirm = false
                 CrashReporter.triggerDebugTestCrash()
             },
             isDestructiveConfirm = true,
-            dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+            dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
             onDismiss = { showDebugTestCrashConfirm = false },
             modifier = Modifier.testTag("settings_debug_test_crash_confirm_dialog")
         ) {
             Text(
-                text = if (isHindi) {
-                    "यह तुरंत एक परीक्षण RuntimeException फेंकेगा ताकि आप क्रैश हैंडलर और Crashlytics की जाँच कर सकें। कोई भी स्कूल डेटा शामिल नहीं है।"
-                } else {
-                    "This immediately throws a synthetic RuntimeException to verify the crash handler and Firebase Crashlytics pipeline. Zero school or personal data is included."
-                },
+                text = suiteUiStr(isHindi, "यह तुरंत एक परीक्षण RuntimeException फेंकेगा ताकि आप क्रैश हैंडलर और Crashlytics की जाँच कर सकें। कोई भी स्कूल डेटा शामिल नहीं है।", "This immediately throws a synthetic RuntimeException to verify the crash handler and Firebase Crashlytics pipeline. Zero school or personal data is included."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = AppTheme.colors.textSecondary
             )
@@ -1176,31 +1114,23 @@ internal fun SettingsDataBackupAccountGroupContent(
     pendingImport?.let { backup ->
         GlassDialog(
             onDismissRequest = { viewModel?.cancelPendingBackupImport() },
-            title = if (isHindi) "क्लाउड संगठन में बैकअप मर्ज करें" else "Merge Backup Into Cloud",
-            confirmLabel = if (isHindi) "क्लाउड में मर्ज करें" else "Merge Into Cloud",
+            title = suiteUiStr(isHindi, "क्लाउड संगठन में बैकअप मर्ज करें", "Merge Backup Into Cloud"),
+            confirmLabel = suiteUiStr(isHindi, "क्लाउड में मर्ज करें", "Merge Into Cloud"),
             onConfirm = { viewModel?.confirmBackupImport(replaceAll = false) },
             isDestructiveConfirm = false,
-            dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+            dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
             onDismiss = { viewModel?.cancelPendingBackupImport() },
             modifier = Modifier.testTag("merge_cloud_backup_dialog")
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val schoolNames = backup.schools.joinToString(", ") { it.name }.ifEmpty { "None" }
                 Text(
-                    text = if (isHindi) {
-                        "बैकअप में ${backup.schools.size} स्कूल ($schoolNames), ${backup.students.size} छात्र, ${backup.marks.size} अंक प्रविष्टियाँ और ${backup.subjects.size} विषय शामिल हैं।"
-                    } else {
-                        "Backup contains ${backup.schools.size} school(s) ($schoolNames), ${backup.students.size} student(s), ${backup.marks.size} mark entries, and ${backup.subjects.size} subjects."
-                    },
+                    text = suiteUiFmt(isHindi, "बैकअप में {0} स्कूल ({1}), {2} छात्र, {3} अंक प्रविष्टियाँ और {4} विषय शामिल हैं।", "Backup contains {0} school(s) ({1}), {2} student(s), {3} mark entries, and {4} subjects.", backup.schools.size, schoolNames, backup.students.size, backup.marks.size, backup.subjects.size),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.textPrimary
                 )
                 Text(
-                    text = if (isHindi) {
-                        "यह बैकअप को आपके सक्रिय Cloud Firestore संगठन में मर्ज करता है। समान स्कूल नाम व प्रवेश संख्या वाले मौजूदा रिकॉर्ड सुरक्षित रूप से अपडेट होते हैं और अन्य क्लाउड डेटा बना रहता है।"
-                    } else {
-                        "This merges the backup into your active Cloud Firestore organisation. Existing records with matching school names and Admission Nos. are merged safely without wiping other cloud data."
-                    },
+                    text = suiteUiStr(isHindi, "यह बैकअप को आपके सक्रिय Cloud Firestore संगठन में मर्ज करता है। समान स्कूल नाम व प्रवेश संख्या वाले मौजूदा रिकॉर्ड सुरक्षित रूप से अपडेट होते हैं और अन्य क्लाउड डेटा बना रहता है।", "This merges the backup into your active Cloud Firestore organisation. Existing records with matching school names and Admission Nos. are merged safely without wiping other cloud data."),
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.textSecondary
                 )

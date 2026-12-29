@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.example.domain.OrgPlanStatusSnapshot
 import com.example.domain.SchoolPlanState
 import com.example.domain.SchoolPlanTier
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * Pure label resolver for the top-bar plan badge.
@@ -40,14 +41,14 @@ fun formatPlanBadgeLabel(
     isHindi: Boolean
 ): String {
     if (planStatus.state == SchoolPlanState.TRIAL_7D) {
-        return if (isHindi) "ट्रायल" else "Trial"
+        return suiteUiStr(isHindi, "ट्रायल", "Trial")
     }
     return when (planStatus.currentPlan) {
-        SchoolPlanTier.AARAMBH -> if (isHindi) "मुफ़्त" else "Free"
-        SchoolPlanTier.VIKAS -> if (isHindi) "विकास" else "Growth"
-        SchoolPlanTier.UNNATI -> if (isHindi) "उन्नति" else "Advance"
-        SchoolPlanTier.SHIKHAR -> if (isHindi) "शिखर" else "Peak"
-        SchoolPlanTier.ASEEM -> if (isHindi) "असीम" else "Unlimited"
+        SchoolPlanTier.AARAMBH -> suiteUiStr(isHindi, "मुफ़्त", "Free")
+        SchoolPlanTier.VIKAS -> suiteUiStr(isHindi, "विकास", "Growth")
+        SchoolPlanTier.UNNATI -> suiteUiStr(isHindi, "उन्नति", "Advance")
+        SchoolPlanTier.SHIKHAR -> suiteUiStr(isHindi, "शिखर", "Peak")
+        SchoolPlanTier.ASEEM -> suiteUiStr(isHindi, "असीम", "Unlimited")
     }
 }
 

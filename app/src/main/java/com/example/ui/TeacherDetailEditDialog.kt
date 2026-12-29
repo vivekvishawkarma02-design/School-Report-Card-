@@ -56,6 +56,8 @@ import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AppTheme
 import com.example.util.ImageUtils
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -107,7 +109,7 @@ internal fun TeacherDetailEditDialog(
             if (encoded != null) {
                 photoBase64 = encoded
             } else {
-                errorMsg = if (isHindi) "चुनी हुई फ़ोटो लोड नहीं हो सकी।" else "Could not load selected image."
+                errorMsg = suiteUiStr(isHindi, "चुनी हुई फ़ोटो लोड नहीं हो सकी।", "Could not load selected image.")
             }
         }
     }
@@ -125,16 +127,16 @@ internal fun TeacherDetailEditDialog(
     GlassDialog(
         onDismissRequest = onDismiss,
         title = when {
-            !canEdit -> if (isHindi) "शिक्षक विवरण" else "Teacher Details"
-            isNew -> if (isHindi) "शिक्षक जोड़ें (बिना लॉगिन)" else "Add Teacher (No Login)"
-            else -> if (isHindi) "शिक्षक संपादित करें" else "Edit Teacher"
+            !canEdit -> suiteUiStr(isHindi, "शिक्षक विवरण", "Teacher Details")
+            isNew -> suiteUiStr(isHindi, "शिक्षक जोड़ें (बिना लॉगिन)", "Add Teacher (No Login)")
+            else -> suiteUiStr(isHindi, "शिक्षक संपादित करें", "Edit Teacher")
         },
         confirmLabel = if (!canEdit) {
-            if (isHindi) "बंद करें" else "Close"
+            suiteUiStr(isHindi, "बंद करें", "Close")
         } else if (isNew) {
-            if (isHindi) "शिक्षक जोड़ें" else "Add Teacher"
+            suiteUiStr(isHindi, "शिक्षक जोड़ें", "Add Teacher")
         } else {
-            if (isHindi) "बदलाव सेव करें" else "Save Changes"
+            suiteUiStr(isHindi, "बदलाव सेव करें", "Save Changes")
         },
         onConfirm = {
             if (!canEdit) {
@@ -142,7 +144,7 @@ internal fun TeacherDetailEditDialog(
                 return@GlassDialog
             }
             if (name.trim().isEmpty()) {
-                errorMsg = if (isHindi) "कृपया शिक्षक का नाम दर्ज करें।" else "Please enter the teacher's name."
+                errorMsg = suiteUiStr(isHindi, "कृपया शिक्षक का नाम दर्ज करें।", "Please enter the teacher's name.")
                 return@GlassDialog
             }
             errorMsg = null
@@ -162,7 +164,7 @@ internal fun TeacherDetailEditDialog(
                 )
             )
         },
-        dismissLabel = if (canEdit) (if (isHindi) "रद्द" else "Cancel") else null,
+        dismissLabel = if (canEdit) (suiteUiStr(isHindi, "रद्द", "Cancel")) else null,
         onDismiss = if (canEdit) onDismiss else null,
         confirmTestTag = "teacher_save_button"
     ) {
@@ -179,9 +181,9 @@ internal fun TeacherDetailEditDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs + 2.dp)) {
                     GlassButton(
                         text = if (photoBase64.isBlank()) {
-                            if (isHindi) "फ़ोटो जोड़ें" else "Add Photo"
+                            suiteUiStr(isHindi, "फ़ोटो जोड़ें", "Add Photo")
                         } else {
-                            if (isHindi) "फ़ोटो बदलें" else "Change Photo"
+                            suiteUiStr(isHindi, "फ़ोटो बदलें", "Change Photo")
                         },
                         onClick = {
                             photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -192,7 +194,7 @@ internal fun TeacherDetailEditDialog(
                     )
                     if (photoBase64.isNotBlank()) {
                         GlassButton(
-                            text = if (isHindi) "फ़ोटो हटाएँ" else "Remove photo",
+                            text = suiteUiStr(isHindi, "फ़ोटो हटाएँ", "Remove photo"),
                             onClick = { photoBase64 = "" },
                             variant = GlassButtonVariant.Text,
                             isDestructive = true
@@ -211,7 +213,7 @@ internal fun TeacherDetailEditDialog(
                 }
             },
             readOnly = !canEdit,
-            label = if (isHindi) "पूरा नाम *" else "Full Name *",
+            label = suiteUiStr(isHindi, "पूरा नाम *", "Full Name *"),
             singleLine = true,
             modifier = Modifier.testTag("teacher_name_input")
         )
@@ -223,7 +225,7 @@ internal fun TeacherDetailEditDialog(
                         value = mobile,
                         onValueChange = { if (canEdit) mobile = it },
                         readOnly = !canEdit,
-                        label = if (isHindi) "मोबाइल" else "Mobile",
+                        label = suiteUiStr(isHindi, "मोबाइल", "Mobile"),
                         singleLine = true,
                         modifier = Modifier.testTag("teacher_mobile_input")
                     )
@@ -231,7 +233,7 @@ internal fun TeacherDetailEditDialog(
                         value = email,
                         onValueChange = { if (canEdit) email = it },
                         readOnly = !canEdit,
-                        label = if (isHindi) "ई-मेल" else "E-mail",
+                        label = suiteUiStr(isHindi, "ई-मेल", "E-mail"),
                         singleLine = true,
                         modifier = Modifier.testTag("teacher_email_input")
                     )
@@ -243,7 +245,7 @@ internal fun TeacherDetailEditDialog(
                             value = mobile,
                             onValueChange = { if (canEdit) mobile = it },
                             readOnly = !canEdit,
-                            label = if (isHindi) "मोबाइल" else "Mobile",
+                            label = suiteUiStr(isHindi, "मोबाइल", "Mobile"),
                             singleLine = true,
                             modifier = Modifier.testTag("teacher_mobile_input")
                         )
@@ -253,7 +255,7 @@ internal fun TeacherDetailEditDialog(
                             value = email,
                             onValueChange = { if (canEdit) email = it },
                             readOnly = !canEdit,
-                            label = if (isHindi) "ई-मेल" else "E-mail",
+                            label = suiteUiStr(isHindi, "ई-मेल", "E-mail"),
                             singleLine = true,
                             modifier = Modifier.testTag("teacher_email_input")
                         )
@@ -263,7 +265,7 @@ internal fun TeacherDetailEditDialog(
         }
 
         Text(
-            text = if (isHindi) "कार्यरत स्कूल (एक या अधिक)" else "Schools They Work In (one or many)",
+            text = suiteUiStr(isHindi, "कार्यरत स्कूल (एक या अधिक)", "Schools They Work In (one or many)"),
             style = MaterialTheme.typography.titleSmall,
             color = colors.primaryAccent
         )
@@ -297,7 +299,7 @@ internal fun TeacherDetailEditDialog(
         }
 
         Text(
-            text = if (isHindi) "पढ़ाए जाने वाले विषय" else "Subjects They Can Teach",
+            text = suiteUiStr(isHindi, "पढ़ाए जाने वाले विषय", "Subjects They Can Teach"),
             style = MaterialTheme.typography.titleSmall,
             color = colors.primaryAccent
         )
@@ -332,12 +334,12 @@ internal fun TeacherDetailEditDialog(
                     GlassTextField(
                         value = customSubjectInput,
                         onValueChange = { customSubjectInput = it },
-                        label = if (isHindi) "कस्टम विषय जोड़ें" else "Add custom subject",
+                        label = suiteUiStr(isHindi, "कस्टम विषय जोड़ें", "Add custom subject"),
                         singleLine = true
                     )
                 }
                 GlassButton(
-                    text = if (isHindi) "जोड़ें" else "Add",
+                    text = suiteUiStr(isHindi, "जोड़ें", "Add"),
                     variant = GlassButtonVariant.Secondary,
                     onClick = {
                         val clean = customSubjectInput.trim()
@@ -351,12 +353,12 @@ internal fun TeacherDetailEditDialog(
         }
 
         Text(
-            text = if (isHindi) "पीरियड सीमाएँ" else "Period Limits",
+            text = suiteUiStr(isHindi, "पीरियड सीमाएँ", "Period Limits"),
             style = MaterialTheme.typography.titleSmall,
             color = colors.primaryAccent
         )
         StepperRow(
-            label = if (isHindi) "अधिकतम पीरियड / दिन" else "Max periods per day",
+            label = suiteUiStr(isHindi, "अधिकतम पीरियड / दिन", "Max periods per day"),
             value = maxPerDay,
             min = 1,
             max = 16,
@@ -366,7 +368,7 @@ internal fun TeacherDetailEditDialog(
             isHindi = isHindi
         )
         StepperRow(
-            label = if (isHindi) "लगातार अधिकतम पीरियड" else "Max consecutive periods",
+            label = suiteUiStr(isHindi, "लगातार अधिकतम पीरियड", "Max consecutive periods"),
             value = maxConsecutive,
             min = 1,
             max = 10,
@@ -377,7 +379,7 @@ internal fun TeacherDetailEditDialog(
         )
 
         Text(
-            text = if (isHindi) "साप्ताहिक अवकाश दिन" else "Weekly Off Day(s)",
+            text = suiteUiStr(isHindi, "साप्ताहिक अवकाश दिन", "Weekly Off Day(s)"),
             style = MaterialTheme.typography.titleSmall,
             color = colors.primaryAccent
         )
@@ -401,7 +403,7 @@ internal fun TeacherDetailEditDialog(
 
         if (canEdit && linkableMembers.isNotEmpty()) {
             val memberOptions = listOf(
-                if (isHindi) "कोई लिंक्ड लॉगिन नहीं (केवल टाइमटेबल)" else "No linked login (timetable only)"
+                suiteUiStr(isHindi, "कोई लिंक्ड लॉगिन नहीं (केवल टाइमटेबल)", "No linked login (timetable only)")
             ) + linkableMembers.map { "${it.name.ifBlank { it.email }} (${it.orgRole.shortLabel})" }
             val currentMemberLabel = if (linkedMemberUid.isBlank()) {
                 memberOptions.first()
@@ -410,7 +412,7 @@ internal fun TeacherDetailEditDialog(
                 if (m != null) "${m.name.ifBlank { m.email }} (${m.orgRole.shortLabel})" else "Linked UID: $linkedMemberUid"
             }
             CompactDropdownSelector(
-                label = if (isHindi) "लिंक्ड मेंबर लॉगिन" else "Linked Member Login",
+                label = suiteUiStr(isHindi, "लिंक्ड मेंबर लॉगिन", "Linked Member Login"),
                 selectedValue = currentMemberLabel,
                 options = memberOptions,
                 onSelect = { chosen ->
@@ -435,15 +437,15 @@ internal fun TeacherDetailEditDialog(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    if (isHindi) "सक्रिय शिक्षक" else "Active Teacher",
+                    suiteUiStr(isHindi, "सक्रिय शिक्षक", "Active Teacher"),
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.textPrimary
                 )
                 Text(
                     text = if (active) {
-                        if (isHindi) "कक्षा-विषय असाइनमेंट के लिए उपलब्ध" else "Available for class-subject assignments"
+                        suiteUiStr(isHindi, "कक्षा-विषय असाइनमेंट के लिए उपलब्ध", "Available for class-subject assignments")
                     } else {
-                        if (isHindi) "निष्क्रिय (पुराने रिकॉर्ड सुरक्षित)" else "Inactive (kept for historical records)"
+                        suiteUiStr(isHindi, "निष्क्रिय (पुराने रिकॉर्ड सुरक्षित)", "Inactive (kept for historical records)")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
@@ -463,7 +465,7 @@ internal fun TeacherDetailEditDialog(
         if (!isNew && isOwner) {
             HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.6f))
             GlassButton(
-                text = if (isHindi) "स्टाफ़ आईडी कार्ड प्रिंट करें" else "Print Staff ID Card",
+                text = suiteUiStr(isHindi, "स्टाफ़ आईडी कार्ड प्रिंट करें", "Print Staff ID Card"),
                 onClick = onPrintStaffIdCard,
                 variant = GlassButtonVariant.Secondary,
                 leadingIcon = Icons.Default.Badge,
@@ -477,9 +479,9 @@ internal fun TeacherDetailEditDialog(
             HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.6f))
             GlassButton(
                 text = if (isAdmin) {
-                    if (isHindi) "हटाएँ / निष्क्रिय करें" else "Delete / Deactivate"
+                    suiteUiStr(isHindi, "हटाएँ / निष्क्रिय करें", "Delete / Deactivate")
                 } else {
-                    if (isHindi) "केवल Owner" else "Owner Only"
+                    suiteUiStr(isHindi, "केवल Owner", "Owner Only")
                 },
                 onClick = onDelete,
                 enabled = isAdmin,
@@ -538,7 +540,7 @@ internal fun StepperRow(
             ) {
                 Icon(
                     Icons.Default.Remove,
-                    contentDescription = if (isHindi) "$label घटाएँ" else "Decrease $label"
+                    contentDescription = suiteUiFmt(isHindi, "{0} घटाएँ", "Decrease {0}", label)
                 )
             }
             Text(
@@ -557,7 +559,7 @@ internal fun StepperRow(
             ) {
                 Icon(
                     Icons.Default.Add,
-                    contentDescription = if (isHindi) "$label बढ़ाएँ" else "Increase $label"
+                    contentDescription = suiteUiFmt(isHindi, "{0} बढ़ाएँ", "Increase {0}", label)
                 )
             }
         }

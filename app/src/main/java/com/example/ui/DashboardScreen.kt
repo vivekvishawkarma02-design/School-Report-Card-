@@ -70,6 +70,7 @@ import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.GlassBackdropCanvas
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.example.domain.i18n.suiteUiStr
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -477,7 +478,7 @@ fun DashboardScreen(
                         item(key = "home_updated_just_now") {
                             AnimatedVisibility(visible = showUpdatedJustNow) {
                                 Text(
-                                    text = if (isHindi) "अभी अपडेट हुआ" else "Updated just now",
+                                    text = suiteUiStr(isHindi, "अभी अपडेट हुआ", "Updated just now"),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center,

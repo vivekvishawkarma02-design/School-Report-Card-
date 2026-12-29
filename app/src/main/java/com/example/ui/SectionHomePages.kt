@@ -57,6 +57,7 @@ import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.SectionHeader
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 fun SectionHomePage(
@@ -174,11 +175,7 @@ fun SectionHomePage(
                     item(key = "section_empty_${section.id}") {
                         EmptyState(
                             icon = Icons.Outlined.Lock,
-                            title = p10Label(
-                                isHindi,
-                                "इस अनुभाग में कोई मॉड्यूल उपलब्ध नहीं है",
-                                "No modules available in $sectionTitle"
-                            ),
+                            title = suiteUiFmt(isHindi, "इस अनुभाग में कोई मॉड्यूल उपलब्ध नहीं है", "No modules available in {0}", sectionTitle),
                             message = p10Label(
                                 isHindi,
                                 "यदि आपको इस अनुभाग की आवश्यकता है तो अपने संगठन स्वामी से अनुमति मांगें।",
@@ -464,11 +461,7 @@ fun MyExamDutiesScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = p10Label(isHindi, "मेरी परीक्षा ड्यूटी", "My Exam Duties"),
-                subtitle = p10Label(
-                    isHindi,
-                    "${duties.size} कक्ष निरीक्षक ड्यूटी",
-                    "${duties.size} invigilator duty slot(s)"
-                ),
+                subtitle = suiteUiFmt(isHindi, "{0} कक्ष निरीक्षक ड्यूटी", "{0} invigilator duty slot(s)", duties.size),
                 onNavigationClick = onBack,
                 applyStatusBarInsets = false,
                 modifier = Modifier.testTag("my_exam_duties_top_bar")
@@ -510,11 +503,7 @@ fun MyExamDutiesScreen(
                         item(key = "upcoming_header") {
                             SectionHeader(
                                 title = p10Label(isHindi, "आगामी परीक्षा ड्यूटी", "Upcoming Duties"),
-                                subtitle = p10Label(
-                                    isHindi,
-                                    "${upcomingDuties.size} ड्यूटी शेष",
-                                    "${upcomingDuties.size} scheduled"
-                                ),
+                                subtitle = suiteUiFmt(isHindi, "{0} ड्यूटी शेष", "{0} scheduled", upcomingDuties.size),
                                 leadingIcon = Icons.Default.AssignmentInd
                             )
                         }

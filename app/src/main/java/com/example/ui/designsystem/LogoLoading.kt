@@ -59,6 +59,7 @@ import com.example.R
 import com.example.ui.design.DesignTokens
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.LocalMotionConfig
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * Semantics property exposing the active visual mode of [LogoLoadingMark] for automated tests:
@@ -272,16 +273,12 @@ fun LogoLoadingCard(
     progress: Float? = null,
     progressLabel: String? = null,
     isTakingLonger: Boolean = false,
-    takingLongerText: String = if (isHindi) {
-        "इसमें सामान्य से थोड़ा ज़्यादा समय लग रहा है…"
-    } else {
-        "This is taking a little longer than usual…"
-    },
-    cancelLabel: String = if (isHindi) "रद्द करें" else "Cancel",
+    takingLongerText: String = suiteUiStr(isHindi, "इसमें सामान्य से थोड़ा ज़्यादा समय लग रहा है…", "This is taking a little longer than usual…"),
+    cancelLabel: String = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
     onCancel: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val a11yPrefix = if (isHindi) "लोड हो रहा है" else "Loading"
+    val a11yPrefix = suiteUiStr(isHindi, "लोड हो रहा है", "Loading")
     val fullA11y = buildString {
         append(a11yPrefix)
         if (message.isNotBlank()) {
@@ -379,7 +376,7 @@ fun LogoLoadingInline(
     size: Dp = 24.dp,
     progress: Float? = null,
     isHindi: Boolean = false,
-    contentDescription: String? = if (isHindi) "लोड हो रहा है" else "Loading"
+    contentDescription: String? = suiteUiStr(isHindi, "लोड हो रहा है", "Loading")
 ) {
     LogoLoadingMark(
         size = size,
@@ -402,7 +399,7 @@ fun LogoLoadingFullScreen(
     modifier: Modifier = Modifier
 ) {
     val colors = AppTheme.colors
-    val a11yPrefix = if (isHindi) "लोड हो रहा है" else "Loading"
+    val a11yPrefix = suiteUiStr(isHindi, "लोड हो रहा है", "Loading")
     GlassBackdropCanvas(
         modifier = modifier
             .fillMaxSize()

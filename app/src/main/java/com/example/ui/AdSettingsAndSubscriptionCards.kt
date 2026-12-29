@@ -51,6 +51,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Organisation-level subscription entry card shown in Settings.
@@ -142,24 +143,16 @@ fun RemoveAdsForEveryoneCard(
                 val capStr = planStatus.chipLimitLabel(isHindi)
                 val tierStr = planStatus.currentPlan.displayName(isHindi)
                 val stateStr = planStatus.state.badgeLabel(isHindi)
-                val childSummary = p10Label(
-                    isHindi,
-                    "$tierStr ($stateStr) • सक्रिय बच्चे: ${planStatus.activeChildCount}/$capStr",
-                    "$tierStr ($stateStr) • Active children: ${planStatus.activeChildCount}/$capStr"
-                )
+                val childSummary = suiteUiFmt(isHindi, "{0} ({1}) • सक्रिय बच्चे: {2}/{3}", "{0} ({1}) • Active children: {2}/{3}", tierStr, stateStr, planStatus.activeChildCount, capStr)
                 if (effectiveSubscription.status == OrgSubscriptionStatus.ACTIVE && dateLabel.isNotBlank()) {
-                    "$childSummary • ${p10Label(isHindi, "अगला नवीनीकरण: $dateLabel", "Next renewal: $dateLabel")}"
+                    "$childSummary • ${suiteUiFmt(isHindi, "अगला नवीनीकरण: {0}", "Next renewal: {0}", dateLabel)}"
                 } else {
                     childSummary
                 }
             } else {
                 when (effectiveSubscription.status) {
                     OrgSubscriptionStatus.ACTIVE -> if (dateLabel.isNotBlank()) {
-                        p10Label(
-                            isHindi,
-                            "सब्सक्रिप्शन सक्रिय • अगला नवीनीकरण: $dateLabel",
-                            "Subscription active • Next renewal: $dateLabel"
-                        )
+                        suiteUiFmt(isHindi, "सब्सक्रिप्शन सक्रिय • अगला नवीनीकरण: {0}", "Subscription active • Next renewal: {0}", dateLabel)
                     } else {
                         p10Label(isHindi, "सब्सक्रिप्शन सक्रिय — पूरा स्कूल विज्ञापन-रहित है।", "Subscription active — your school is ad-free.")
                     }
@@ -174,11 +167,7 @@ fun RemoveAdsForEveryoneCard(
                         "Account on hold — fix payment in Google Play; ads remain off."
                     )
                     OrgSubscriptionStatus.CANCELLED_ACTIVE -> if (dateLabel.isNotBlank()) {
-                        p10Label(
-                            isHindi,
-                            "रद्द किया गया • $dateLabel तक विज्ञापन-रहित चालू रहेगा।",
-                            "Cancelled • Ad-free remains valid until $dateLabel."
-                        )
+                        suiteUiFmt(isHindi, "रद्द किया गया • {0} तक विज्ञापन-रहित चालू रहेगा।", "Cancelled • Ad-free remains valid until {0}.", dateLabel)
                     } else {
                         p10Label(
                             isHindi,

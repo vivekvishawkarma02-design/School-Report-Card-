@@ -85,6 +85,8 @@ import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.SectionHeader
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 data class SignatureEditorTarget(
     val schoolDocId: String,
@@ -164,21 +166,17 @@ fun SignaturesScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = if (hi) "हस्ताक्षर और स्कूल मुहर" else "Signatures & School Seal",
-                subtitle = if (hi) {
-                    "${selectedSchool.name} • एक बार अपलोड करें, हर दस्तावेज़ पर छापें"
-                } else {
-                    "${selectedSchool.name} • Upload once, print on every document"
-                },
+                title = suiteUiStr(hi, "हस्ताक्षर और स्कूल मुहर", "Signatures & School Seal"),
+                subtitle = suiteUiFmt(hi, "{0} • एक बार अपलोड करें, हर दस्तावेज़ पर छापें", "{0} • Upload once, print on every document", selectedSchool.name),
                 navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
                 onNavigationClick = onBack,
-                navigationContentDescription = if (hi) "वापस" else "Back",
+                navigationContentDescription = suiteUiStr(hi, "वापस", "Back"),
                 actions = {
                     StatusChip(
                         label = if (canManage) {
-                            if (hi) "स्वामी" else "Owner"
+                            suiteUiStr(hi, "स्वामी", "Owner")
                         } else {
-                            if (hi) "केवल प्रिंट" else "Print Only"
+                            suiteUiStr(hi, "केवल प्रिंट", "Print Only")
                         },
                         tone = if (canManage) StatusTone.SUCCESS else StatusTone.NEUTRAL
                     )
@@ -194,8 +192,8 @@ fun SignaturesScreen(
             GlassScrollableTabStrip(
                 selectedTabIndex = selectedTab,
                 tabs = listOf(
-                    (if (hi) "हस्ताक्षर व मुहर (${activeSignaturesForSelected.size})" else "Signatures & Seal (${activeSignaturesForSelected.size})") to "signatures_tab_slots",
-                    (if (hi) "प्रिंट नियम (8)" else "Print Rules (8)") to "signatures_tab_rules"
+                    (suiteUiFmt(hi, "हस्ताक्षर व मुहर ({0})", "Signatures & Seal ({0})", activeSignaturesForSelected.size)) to "signatures_tab_slots",
+                    (suiteUiStr(hi, "प्रिंट नियम (8)", "Print Rules (8)")) to "signatures_tab_rules"
                 ),
                 onSelectTab = { selectedTab = it },
                 modifier = Modifier
@@ -236,20 +234,16 @@ fun SignaturesScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = if (canManage) {
-                                        if (hi) "स्वामी नियंत्रण सक्रिय" else "Owner Controls Active"
+                                        suiteUiStr(hi, "स्वामी नियंत्रण सक्रिय", "Owner Controls Active")
                                     } else {
-                                        if (hi) "केवल स्कूल स्वामी बदल सकते हैं" else "Read-Only: Owner Only"
+                                        suiteUiStr(hi, "केवल स्कूल स्वामी बदल सकते हैं", "Read-Only: Owner Only")
                                     },
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.textPrimary
                                 )
                                 Text(
-                                    text = if (hi) {
-                                        "केवल स्कूल स्वामी ही हस्ताक्षर या स्कूल मुहर जोड़, बदल या निष्क्रिय कर सकते हैं। पुराने जारी दस्तावेज़ (रसीद, प्रमाणपत्र) अपनी जारी तिथि वाले संस्करण का ही उपयोग करते हैं।"
-                                    } else {
-                                        "Only the school Owner can add, replace, or deactivate signatures and seals. Reprinting an old receipt or certificate automatically uses the signature version that applied on its date."
-                                    },
+                                    text = suiteUiStr(hi, "केवल स्कूल स्वामी ही हस्ताक्षर या स्कूल मुहर जोड़, बदल या निष्क्रिय कर सकते हैं। पुराने जारी दस्तावेज़ (रसीद, प्रमाणपत्र) अपनी जारी तिथि वाले संस्करण का ही उपयोग करते हैं।", "Only the school Owner can add, replace, or deactivate signatures and seals. Reprinting an old receipt or certificate automatically uses the signature version that applied on its date."),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )
@@ -268,7 +262,7 @@ fun SignaturesScreen(
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
-                                    text = if (hi) "स्कूल शाखा चुनें (प्रत्येक स्कूल का अपना सेट है)" else "Select School Branch (Each school has its own set)",
+                                    text = suiteUiStr(hi, "स्कूल शाखा चुनें (प्रत्येक स्कूल का अपना सेट है)", "Select School Branch (Each school has its own set)"),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.textPrimary
@@ -300,14 +294,10 @@ fun SignaturesScreen(
                     val activeSigCount = activeSignaturesForSelected.count { it.slot != SignatureSlot.SCHOOL_SEAL }
                     val historicalVersionsCount = schoolSignaturesForSelected.size
                     KeyNumberSummaryCard(
-                        title = if (hi) "${selectedSchool.name} • हस्ताक्षर सारांश" else "${selectedSchool.name} • Signature Summary",
+                        title = suiteUiFmt(hi, "{0} • हस्ताक्षर सारांश", "{0} • Signature Summary", selectedSchool.name),
                         keyValue = "$activeSigCount + $activeSealCount",
-                        keyLabel = if (hi) "सक्रिय हस्ताक्षर + मुहर" else "Active Signatures + Seal",
-                        subtitle = if (hi) {
-                            "कुल संस्करण (इतिहास सहित): $historicalVersionsCount • अधिकतम आकार: ≤ 80 KB PNG"
-                        } else {
-                            "Total versions kept for historical reprints: $historicalVersionsCount • Max size: ≤ 80 KB PNG"
-                        },
+                        keyLabel = suiteUiStr(hi, "सक्रिय हस्ताक्षर + मुहर", "Active Signatures + Seal"),
+                        subtitle = suiteUiFmt(hi, "कुल संस्करण (इतिहास सहित): {0} • अधिकतम आकार: ≤ 80 KB PNG", "Total versions kept for historical reprints: {0} • Max size: ≤ 80 KB PNG", historicalVersionsCount),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("signatures_summary_card")
@@ -317,12 +307,8 @@ fun SignaturesScreen(
                 if (selectedTab == 0) {
                     item(key = "core_slots_header") {
                         SectionHeader(
-                            title = if (hi) "मुख्य हस्ताक्षर और स्कूल मुहर" else "Official Signatures & School Seal",
-                            subtitle = if (hi) {
-                                "कैमरा/गैलरी से अपलोड करें या उंगली से बनाएं। सफेद पृष्ठभूमि स्वतः पारदर्शी हो जाती है।"
-                            } else {
-                                "Upload from camera/gallery or draw with your finger. Auto background removal creates a transparent PNG."
-                            }
+                            title = suiteUiStr(hi, "मुख्य हस्ताक्षर और स्कूल मुहर", "Official Signatures & School Seal"),
+                            subtitle = suiteUiStr(hi, "कैमरा/गैलरी से अपलोड करें या उंगली से बनाएं। सफेद पृष्ठभूमि स्वतः पारदर्शी हो जाती है।", "Upload from camera/gallery or draw with your finger. Auto background removal creates a transparent PNG.")
                         )
                     }
 
@@ -345,7 +331,7 @@ fun SignaturesScreen(
                         SignatureSlotCard(
                             slot = slot,
                             title = if (hi) slot.labelHi else slot.labelEn,
-                            subtitle = if (hi) "दस्तावेज़ हस्ताक्षर स्लॉट" else "Document Signature Slot",
+                            subtitle = suiteUiStr(hi, "दस्तावेज़ हस्ताक्षर स्लॉट", "Document Signature Slot"),
                             activeVersion = activeVer,
                             totalVersionsCount = versionCount,
                             canManage = canManage,
@@ -366,16 +352,8 @@ fun SignaturesScreen(
 
                     item(key = "class_teachers_section") {
                         CollapsibleGlassSection(
-                            title = if (hi) {
-                                "कक्षा शिक्षक हस्ताक्षर (${teachersForSchool.size} शिक्षक)"
-                            } else {
-                                "Class Teacher Signatures (${teachersForSchool.size} Teachers)"
-                            },
-                            subtitle = if (hi) {
-                                "प्रत्येक शिक्षक प्रोफ़ाइल से जुड़ा एक हस्ताक्षर (रिपोर्ट कार्ड और टीसी के लिए)"
-                            } else {
-                                "Linked to each teacher profile by teacherId (printed on Report Cards & optional on TC)"
-                            },
+                            title = suiteUiFmt(hi, "कक्षा शिक्षक हस्ताक्षर ({0} शिक्षक)", "Class Teacher Signatures ({0} Teachers)", teachersForSchool.size),
+                            subtitle = suiteUiStr(hi, "प्रत्येक शिक्षक प्रोफ़ाइल से जुड़ा एक हस्ताक्षर (रिपोर्ट कार्ड और टीसी के लिए)", "Linked to each teacher profile by teacherId (printed on Report Cards & optional on TC)"),
                             initiallyExpanded = true,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -384,11 +362,7 @@ fun SignaturesScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 if (teachersForSchool.isEmpty()) {
                                     Text(
-                                        text = if (hi) {
-                                            "इस स्कूल में अभी कोई शिक्षक प्रोफ़ाइल नहीं है। आप एक सामान्य कक्षा शिक्षक हस्ताक्षर भी अपलोड कर सकते हैं।"
-                                        } else {
-                                            "No teacher profiles found for this school yet. You can still upload a fallback Class Teacher signature below."
-                                        },
+                                        text = suiteUiStr(hi, "इस स्कूल में अभी कोई शिक्षक प्रोफ़ाइल नहीं है। आप एक सामान्य कक्षा शिक्षक हस्ताक्षर भी अपलोड कर सकते हैं।", "No teacher profiles found for this school yet. You can still upload a fallback Class Teacher signature below."),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.textSecondary
                                     )
@@ -403,8 +377,8 @@ fun SignaturesScreen(
                                 )
                                 SignatureSlotCard(
                                     slot = SignatureSlot.CLASS_TEACHER,
-                                    title = if (hi) "सामान्य कक्षा शिक्षक (डिफ़ॉल्ट)" else "Default Class Teacher (Fallback)",
-                                    subtitle = if (hi) "जब किसी कक्षा का विशिष्ट शिक्षक निर्धारित न हो" else "Used when a class has no assigned teacher signature",
+                                    title = suiteUiStr(hi, "सामान्य कक्षा शिक्षक (डिफ़ॉल्ट)", "Default Class Teacher (Fallback)"),
+                                    subtitle = suiteUiStr(hi, "जब किसी कक्षा का विशिष्ट शिक्षक निर्धारित न हो", "Used when a class has no assigned teacher signature"),
                                     activeVersion = genericTeacherVer,
                                     totalVersionsCount = schoolSignaturesForSelected.count {
                                         it.slot == SignatureSlot.CLASS_TEACHER && it.teacherId.isBlank()
@@ -474,16 +448,8 @@ fun SignaturesScreen(
                                 .distinct()
                         }
                         CollapsibleGlassSection(
-                            title = if (hi) {
-                                "कस्टम हस्ताक्षर स्लॉट (${customLabels.size})"
-                            } else {
-                                "Custom Signature Slots (${customLabels.size})"
-                            },
-                            subtitle = if (hi) {
-                                "स्वामी द्वारा परिभाषित पद (जैसे 'Accountant', 'Hostel Warden')"
-                            } else {
-                                "Owner-defined signature roles (for example, 'Accountant', 'Coordinator')"
-                            },
+                            title = suiteUiFmt(hi, "कस्टम हस्ताक्षर स्लॉट ({0})", "Custom Signature Slots ({0})", customLabels.size),
+                            subtitle = suiteUiStr(hi, "स्वामी द्वारा परिभाषित पद (जैसे 'Accountant', 'Hostel Warden')", "Owner-defined signature roles (for example, 'Accountant', 'Coordinator')"),
                             initiallyExpanded = true,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -492,11 +458,7 @@ fun SignaturesScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 if (customLabels.isEmpty()) {
                                     Text(
-                                        text = if (hi) {
-                                            "अभी कोई कस्टम हस्ताक्षर स्लॉट नहीं जोड़ा गया है (उदाहरण: 'Accountant')।"
-                                        } else {
-                                            "No custom signature slot added yet (for example, 'Accountant')."
-                                        },
+                                        text = suiteUiStr(hi, "अभी कोई कस्टम हस्ताक्षर स्लॉट नहीं जोड़ा गया है (उदाहरण: 'Accountant')।", "No custom signature slot added yet (for example, 'Accountant')."),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.textSecondary
                                     )
@@ -513,7 +475,7 @@ fun SignaturesScreen(
                                     SignatureSlotCard(
                                         slot = SignatureSlot.CUSTOM,
                                         title = customLabel,
-                                        subtitle = if (hi) "कस्टम हस्ताक्षर स्लॉट" else "Custom Signature Slot",
+                                        subtitle = suiteUiStr(hi, "कस्टम हस्ताक्षर स्लॉट", "Custom Signature Slot"),
                                         activeVersion = activeCustomVer,
                                         totalVersionsCount = schoolSignaturesForSelected.count {
                                             it.slot == SignatureSlot.CUSTOM && it.label.equals(customLabel, ignoreCase = true)
@@ -535,7 +497,7 @@ fun SignaturesScreen(
 
                                 if (canManage) {
                                     GlassButton(
-                                        text = if (hi) "+ नया कस्टम स्लॉट जोड़ें (जैसे Accountant)" else "+ Add Custom Slot (e.g. Accountant)",
+                                        text = suiteUiStr(hi, "+ नया कस्टम स्लॉट जोड़ें (जैसे Accountant)", "+ Add Custom Slot (e.g. Accountant)"),
                                         onClick = {
                                             customSlotDraftLabel = "Accountant"
                                             showAddCustomSlotDialog = true
@@ -553,12 +515,8 @@ fun SignaturesScreen(
                 } else {
                     item(key = "print_rules_header") {
                         SectionHeader(
-                            title = if (hi) "दस्तावेज़ प्रिंट नियम (${selectedSchool.name})" else "Document Print Rules (${selectedSchool.name})",
-                            subtitle = if (hi) {
-                                "चुनें कि किस दस्तावेज़ पर कौन-से हस्ताक्षर और मुहर छपेंगे। खाली स्लॉट पर नाम के साथ खाली लाइन छपेगी।"
-                            } else {
-                                "Configure which signature slots and school seal print on each document type. If a configured slot has no uploaded image, a clean blank labelled line is printed for hand signing."
-                            }
+                            title = suiteUiFmt(hi, "दस्तावेज़ प्रिंट नियम ({0})", "Document Print Rules ({0})", selectedSchool.name),
+                            subtitle = suiteUiStr(hi, "चुनें कि किस दस्तावेज़ पर कौन-से हस्ताक्षर और मुहर छपेंगे। खाली स्लॉट पर नाम के साथ खाली लाइन छपेगी।", "Configure which signature slots and school seal print on each document type. If a configured slot has no uploaded image, a clean blank labelled line is printed for hand signing.")
                         )
                     }
 
@@ -581,7 +539,7 @@ fun SignaturesScreen(
                     if (canManage) {
                         item(key = "reset_default_rules") {
                             GlassButton(
-                                text = if (hi) "डिफ़ॉल्ट प्रिंट नियम पुनर्स्थापित करें" else "Reset Print Rules to Sensible Defaults",
+                                text = suiteUiStr(hi, "डिफ़ॉल्ट प्रिंट नियम पुनर्स्थापित करें", "Reset Print Rules to Sensible Defaults"),
                                 onClick = {
                                     viewModel?.saveSchoolSignaturePrintRules(
                                         SchoolSignaturePrintConfig(schoolId = selectedSchoolDocId)
@@ -606,8 +564,8 @@ fun SignaturesScreen(
     if (showAddCustomSlotDialog) {
         GlassDialog(
             onDismissRequest = { showAddCustomSlotDialog = false },
-            title = if (hi) "कस्टम हस्ताक्षर स्लॉट जोड़ें" else "Add Custom Signature Slot",
-            confirmLabel = if (hi) "हस्ताक्षर अपलोड करें" else "Continue to Upload",
+            title = suiteUiStr(hi, "कस्टम हस्ताक्षर स्लॉट जोड़ें", "Add Custom Signature Slot"),
+            confirmLabel = suiteUiStr(hi, "हस्ताक्षर अपलोड करें", "Continue to Upload"),
             onConfirm = {
                 val cleanLabel = customSlotDraftLabel.trim().ifBlank { "Accountant" }
                 showAddCustomSlotDialog = false
@@ -617,23 +575,19 @@ fun SignaturesScreen(
                     initialLabel = cleanLabel
                 )
             },
-            dismissLabel = if (hi) "रद्द करें" else "Cancel",
+            dismissLabel = suiteUiStr(hi, "रद्द करें", "Cancel"),
             onDismiss = { showAddCustomSlotDialog = false },
             confirmTestTag = "custom_slot_dialog_continue_button"
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = if (hi) {
-                        "पद का नाम दर्ज करें जो दस्तावेज़ पर हस्ताक्षर लाइन के नीचे छपेगा (जैसे Accountant, Bursar, Coordinator):"
-                    } else {
-                        "Enter the role label to print below the signature line (for example: Accountant, Bursar, Hostel Warden):"
-                    },
+                    text = suiteUiStr(hi, "पद का नाम दर्ज करें जो दस्तावेज़ पर हस्ताक्षर लाइन के नीचे छपेगा (जैसे Accountant, Bursar, Coordinator):", "Enter the role label to print below the signature line (for example: Accountant, Bursar, Hostel Warden):"),
                     style = MaterialTheme.typography.bodySmall
                 )
                 GlassTextField(
                     value = customSlotDraftLabel,
                     onValueChange = { customSlotDraftLabel = it.take(60) },
-                    label = if (hi) "कस्टम पद नाम" else "Custom Role Label",
+                    label = suiteUiStr(hi, "कस्टम पद नाम", "Custom Role Label"),
                     placeholder = "Accountant",
                     singleLine = true,
                     modifier = Modifier
@@ -647,23 +601,19 @@ fun SignaturesScreen(
     confirmDeactivateTarget?.let { targetVer ->
         GlassDialog(
             onDismissRequest = { confirmDeactivateTarget = null },
-            title = if (hi) "हस्ताक्षर निष्क्रिय करें?" else "Deactivate Signature Version?",
-            confirmLabel = if (hi) "निष्क्रिय करें" else "Deactivate",
+            title = suiteUiStr(hi, "हस्ताक्षर निष्क्रिय करें?", "Deactivate Signature Version?"),
+            confirmLabel = suiteUiStr(hi, "निष्क्रिय करें", "Deactivate"),
             onConfirm = {
                 viewModel?.deactivateSchoolSignature(version = targetVer)
                 confirmDeactivateTarget = null
             },
-            dismissLabel = if (hi) "रद्द करें" else "Cancel",
+            dismissLabel = suiteUiStr(hi, "रद्द करें", "Cancel"),
             onDismiss = { confirmDeactivateTarget = null },
             isDestructiveConfirm = true,
             confirmTestTag = "confirm_deactivate_signature_button"
         ) {
             Text(
-                text = if (hi) {
-                    "यह संस्करण नए दस्तावेज़ों पर नहीं छपेगा (जब तक नया अपलोड न किया जाए, खाली लाइन छपेगी)। पुराने इतिहास के लिए यह रिकॉर्ड सुरक्षित रहेगा।"
-                } else {
-                    "This version will stop printing on new documents (a blank labelled line will print instead until a new version is uploaded). The version record remains archived in history."
-                },
+                text = suiteUiStr(hi, "यह संस्करण नए दस्तावेज़ों पर नहीं छपेगा (जब तक नया अपलोड न किया जाए, खाली लाइन छपेगी)। पुराने इतिहास के लिए यह रिकॉर्ड सुरक्षित रहेगा।", "This version will stop printing on new documents (a blank labelled line will print instead until a new version is uploaded). The version record remains archived in history."),
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -754,22 +704,14 @@ private fun SignatureSlotCard(
                     Spacer(modifier = Modifier.height(4.dp))
                     if (activeVersion != null) {
                         Text(
-                            text = if (isHindi) {
-                                "सक्रिय • प्रभावी: ${activeVersion.effectiveFrom} • ${activeVersion.widthPx}×${activeVersion.heightPx} px (v$totalVersionsCount)"
-                            } else {
-                                "Active • Effective: ${activeVersion.effectiveFrom} • ${activeVersion.widthPx}×${activeVersion.heightPx} px (v$totalVersionsCount)"
-                            },
+                            text = suiteUiFmt(isHindi, "सक्रिय • प्रभावी: {0} • {1}×{2} px (v{3})", "Active • Effective: {0} • {1}×{2} px (v{3})", activeVersion.effectiveFrom, activeVersion.widthPx, activeVersion.heightPx, totalVersionsCount),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.primaryAccent,
                             fontWeight = FontWeight.SemiBold
                         )
                     } else {
                         Text(
-                            text = if (isHindi) {
-                                "खाली स्लॉट — दस्तावेज़ पर हाथ से हस्ताक्षर के लिए खाली लाइन छपेगी"
-                            } else {
-                                "Empty slot — prints a clean blank labelled line for hand signing"
-                            },
+                            text = suiteUiStr(isHindi, "खाली स्लॉट — दस्तावेज़ पर हाथ से हस्ताक्षर के लिए खाली लाइन छपेगी", "Empty slot — prints a clean blank labelled line for hand signing"),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textSecondary
                         )
@@ -783,9 +725,9 @@ private fun SignatureSlotCard(
                         AdaptiveActionItem(
                             id = "upload",
                             label = if (activeVersion == null) {
-                                if (isHindi) "अपलोड / बनाएं" else "Upload / Draw"
+                                suiteUiStr(isHindi, "अपलोड / बनाएं", "Upload / Draw")
                             } else {
-                                if (isHindi) "बदलें (नया संस्करण)" else "Replace (New Version)"
+                                suiteUiStr(isHindi, "बदलें (नया संस्करण)", "Replace (New Version)")
                             },
                             icon = if (activeVersion == null) Icons.Default.Upload else Icons.Default.Edit,
                             testTag = "${testTagPrefix}_upload_button",
@@ -797,7 +739,7 @@ private fun SignatureSlotCard(
                         add(
                             AdaptiveActionItem(
                                 id = "deactivate",
-                                label = if (isHindi) "निष्क्रिय करें" else "Deactivate",
+                                label = suiteUiStr(isHindi, "निष्क्रिय करें", "Deactivate"),
                                 icon = Icons.Default.DeleteOutline,
                                 testTag = "${testTagPrefix}_deactivate_button",
                                 variant = GlassButtonVariant.Secondary,
@@ -914,7 +856,7 @@ private fun DocumentPrintRuleCard(
             }
 
             Text(
-                text = if (isHindi) "छपने वाले स्लॉट चुनें:" else "Slots printed on this document:",
+                text = suiteUiStr(isHindi, "छपने वाले स्लॉट चुनें:", "Slots printed on this document:"),
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.textSecondary
             )
@@ -957,11 +899,7 @@ private fun DocumentPrintRuleCard(
             if (docType == SignatureDocumentType.TRANSFER_CERTIFICATE) {
                 HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.6f))
                 Text(
-                    text = if (isHindi) {
-                        "स्थानांतरण प्रमाणपत्र (TC) विशेष मुहर व कक्षा शिक्षक सेटिंग्स"
-                    } else {
-                        "Transfer Certificate (TC) Seal Placement & Class Teacher Options"
-                    },
+                    text = suiteUiStr(isHindi, "स्थानांतरण प्रमाणपत्र (TC) विशेष मुहर व कक्षा शिक्षक सेटिंग्स", "Transfer Certificate (TC) Seal Placement & Class Teacher Options"),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.primaryAccent
@@ -973,7 +911,7 @@ private fun DocumentPrintRuleCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = if (isHindi) "TC पर कक्षा शिक्षक हस्ताक्षर शामिल करें" else "Include Class Teacher signature on TC",
+                        text = suiteUiStr(isHindi, "TC पर कक्षा शिक्षक हस्ताक्षर शामिल करें", "Include Class Teacher signature on TC"),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textPrimary,
                         modifier = Modifier.weight(1f)
@@ -1003,7 +941,7 @@ private fun DocumentPrintRuleCard(
                 }
 
                 Text(
-                    text = if (isHindi) "प्रधानाचार्य हस्ताक्षर के पास स्कूल मुहर की स्थिति:" else "School Seal Position (beside Principal signature):",
+                    text = suiteUiStr(isHindi, "प्रधानाचार्य हस्ताक्षर के पास स्कूल मुहर की स्थिति:", "School Seal Position (beside Principal signature):"),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary
                 )
@@ -1026,7 +964,7 @@ private fun DocumentPrintRuleCard(
                 }
 
                 Text(
-                    text = if (isHindi) "TC पर स्कूल मुहर का आकार:" else "School Seal Size on TC:",
+                    text = suiteUiStr(isHindi, "TC पर स्कूल मुहर का आकार:", "School Seal Size on TC:"),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary
                 )

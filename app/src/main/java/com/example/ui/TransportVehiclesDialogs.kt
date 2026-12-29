@@ -58,6 +58,7 @@ import com.example.util.ImageUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -350,11 +351,7 @@ internal fun TransportExpenseEditorDialog(
             ) {
                 Column(modifier = Modifier.padding(spacing.sm), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "${formatIndianRupees(approvalLimitRs)} से अधिक खर्च के लिए स्वामी स्वीकृति चुनें:",
-                            "Expense above ${formatIndianRupees(approvalLimitRs)} requires Owner approval:"
-                        ),
+                        text = suiteUiFmt(isHindi, "{0} से अधिक खर्च के लिए स्वामी स्वीकृति चुनें:", "Expense above {0} requires Owner approval:", formatIndianRupees(approvalLimitRs)),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = colors.warningMoneyDue
@@ -412,7 +409,7 @@ internal fun CancelTransportExpenseDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "खर्च रद्द करें (${formatIndianRupees(entry.amount)})", "Cancel Expense (${formatIndianRupees(entry.amount)})?"),
+        title = suiteUiFmt(isHindi, "खर्च रद्द करें ({0})", "Cancel Expense ({0})?", formatIndianRupees(entry.amount)),
         confirmLabel = p10Label(isHindi, "खर्च रद्द करें", "Cancel Entry"),
         onConfirm = { onConfirmCancel(reason) { errMsg = it } },
         dismissLabel = p10Label(isHindi, "बंद करें", "Close"),

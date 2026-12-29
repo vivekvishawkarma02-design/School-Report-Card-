@@ -84,6 +84,7 @@ import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.theme.AppTheme
 import java.util.UUID
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -635,11 +636,7 @@ internal fun ConcessionAndCheckoutCard(
                         horizontalArrangement = Arrangement.spacedBy(spacing.sm)
                     ) {
                         Text(
-                            p10Label(
-                                isHindi,
-                                "घटाई गई छूट (${concessionRemark.ifBlank { autoRemarkFallback }}):",
-                                "Less Concession (${concessionRemark.ifBlank { autoRemarkFallback }}):"
-                            ),
+                            suiteUiFmt(isHindi, "घटाई गई छूट ({0}):", "Less Concession ({0}):", concessionRemark.ifBlank { autoRemarkFallback }),
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.positiveAmount,
                             modifier = Modifier.weight(1f)
@@ -910,11 +907,7 @@ internal fun FeeReceiptPreviewBottomSheet(
     }
     AppBottomSheet(
         onDismissRequest = onDismiss,
-        title = p10Label(
-            isHindi,
-            "शुल्क रसीद ${receipt.receiptNumber}",
-            "Fee Receipt ${receipt.receiptNumber}"
-        ),
+        title = suiteUiFmt(isHindi, "शुल्क रसीद {0}", "Fee Receipt {0}", receipt.receiptNumber),
         isHindi = isHindi,
         primaryLabel = p10Label(isHindi, "A5 रसीद पीडीएफ़ प्रिंट या शेयर करें", "Print / Share A5 Receipt PDF"),
         onPrimaryClick = {
@@ -1022,7 +1015,7 @@ internal fun FeeReceiptPreviewBottomSheet(
             )
             verifyCode?.let { code ->
                 StatusChip(
-                    label = p10Label(isHindi, "सत्यापन कोड: $code", "Verify Code: $code"),
+                    label = suiteUiFmt(isHindi, "सत्यापन कोड: {0}", "Verify Code: {0}", code),
                     tone = StatusTone.INFO,
                     leadingIcon = Icons.Default.QrCode2,
                     isHindi = isHindi,
@@ -1047,7 +1040,7 @@ internal fun CancelFeeReceiptDialog(
 
     AppDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "रसीद रद्द करें ${target.receiptNumber}", "Cancel Receipt ${target.receiptNumber}"),
+        title = suiteUiFmt(isHindi, "रसीद रद्द करें {0}", "Cancel Receipt {0}", target.receiptNumber),
         confirmLabel = p10Label(isHindi, "रद्द करने की पुष्टि करें", "Confirm Cancel"),
         dismissLabel = p10Label(isHindi, "रसीद रखें", "Keep Receipt"),
         destructive = true,
@@ -1076,11 +1069,7 @@ internal fun CancelFeeReceiptDialog(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "रसीद ${target.receiptNumber} (${formatIndianRupees(target.amountPaid)}) रजिस्टर व ऑडिट लॉग में रद्द दिखेगी, और इसके शुल्क मद फिर से बकाया हो जाएँगे।",
-                    "Receipt ${target.receiptNumber} (${formatIndianRupees(target.amountPaid)}) will stay visible as CANCELLED in the register and audit log, and its fee cells will become DUE again so you can issue a corrected receipt."
-                ),
+                text = suiteUiFmt(isHindi, "रसीद {0} ({1}) रजिस्टर व ऑडिट लॉग में रद्द दिखेगी, और इसके शुल्क मद फिर से बकाया हो जाएँगे।", "Receipt {0} ({1}) will stay visible as CANCELLED in the register and audit log, and its fee cells will become DUE again so you can issue a corrected receipt.", target.receiptNumber, formatIndianRupees(target.amountPaid)),
                 style = MaterialTheme.typography.bodySmall,
                 color = errorColors.content,
                 modifier = Modifier.padding(DesignTokens.Spacing.md)
@@ -1115,11 +1104,7 @@ internal fun FeeWhatsAppSentDialog(
 ) {
     ConfirmDialog(
         title = p10Label(isHindi, "WhatsApp पर भेजा गया?", "Sent on WhatsApp?"),
-        message = p10Label(
-            isHindi,
-            "क्या आपने $studentName के अभिभावक ($e164) को $msgTypeLabel संदेश भेज दिया? तिथि व समय दर्ज करने के लिए 'हाँ, भेजा' दबाएँ।",
-            "Did you send the $msgTypeLabel message to $studentName's guardian ($e164)? Tap 'Yes, Mark Sent' to record the date and time."
-        ),
+        message = suiteUiFmt(isHindi, "क्या आपने {1} के अभिभावक ({2}) को {0} संदेश भेज दिया? तिथि व समय दर्ज करने के लिए 'हाँ, भेजा' दबाएँ।", "Did you send the {0} message to {1}'s guardian ({2})? Tap 'Yes, Mark Sent' to record the date and time.", msgTypeLabel, studentName, e164),
         confirmLabel = p10Label(isHindi, "हाँ, भेजा", "Yes, Mark Sent"),
         dismissLabel = p10Label(isHindi, "नहीं भेजा", "Not Sent"),
         isHindi = isHindi,

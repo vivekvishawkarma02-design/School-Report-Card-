@@ -95,6 +95,8 @@ import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 fun TeachersAndAssignmentsScreen(
@@ -152,18 +154,14 @@ fun TeachersAndAssignmentsScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = p10Label(uiState.phase10HindiLabels, "शिक्षक व असाइनमेंट", "Teachers & Assignments"),
-                subtitle = p10Label(
-                    uiState.phase10HindiLabels,
-                    "${uiState.teachers.count { it.active }} सक्रिय शिक्षक",
-                    "${uiState.teachers.count { it.active }} active teacher(s)"
-                ),
+                subtitle = suiteUiFmt(uiState.phase10HindiLabels, "{0} सक्रिय शिक्षक", "{0} active teacher(s)", uiState.teachers.count { it.active }),
                 onNavigationClick = onBack,
                 backTestTag = "teachers_back_button",
                 applyStatusBarInsets = false,
                 actions = {
                     if (!canEdit) {
                         StatusChip(
-                            label = if (uiState.phase10HindiLabels) "केवल देखें" else "View only",
+                            label = suiteUiStr(uiState.phase10HindiLabels, "केवल देखें", "View only"),
                             tone = StatusTone.NEUTRAL,
                             leadingIcon = Icons.Default.Visibility,
                             modifier = Modifier.padding(end = DesignTokens.Spacing.xs)
@@ -403,7 +401,7 @@ private fun TeachersDirectoryTab(
                             )
                             if (uiState.isOwner && uiState.teachers.isNotEmpty()) {
                                 GlassButton(
-                                    text = if (isHindi) "स्टाफ़ आईडी कार्ड" else "Staff ID Cards",
+                                    text = suiteUiStr(isHindi, "स्टाफ़ आईडी कार्ड", "Staff ID Cards"),
                                     onClick = { showStaffIdCardSelection = true },
                                     variant = GlassButtonVariant.Secondary,
                                     leadingIcon = Icons.Default.Badge,
@@ -438,7 +436,7 @@ private fun TeachersDirectoryTab(
                             )
                             if (uiState.isOwner && uiState.teachers.isNotEmpty()) {
                                 GlassButton(
-                                    text = if (isHindi) "स्टाफ़ आईडी कार्ड" else "Staff ID Cards",
+                                    text = suiteUiStr(isHindi, "स्टाफ़ आईडी कार्ड", "Staff ID Cards"),
                                     onClick = { showStaffIdCardSelection = true },
                                     variant = GlassButtonVariant.Secondary,
                                     leadingIcon = Icons.Default.Badge,

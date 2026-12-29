@@ -74,6 +74,7 @@ import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.rememberCountUpOnce
+import com.example.domain.i18n.suiteUiFmt
 
 // ============================================================================
 // 4. TEACHER "TODAY" HERO SECTION (Big Take Attendance CTA + Pending Marks + Leave Status)
@@ -116,17 +117,9 @@ fun TeacherTodayHeroSection(
                     )
                     teacherData.classAttendanceTargets.forEach { target ->
                         val statusSub = if (target.alreadyTakenToday) {
-                            p10Label(
-                                isHindi,
-                                "हाज़िरी हो चुकी • ${target.presentCount}/${target.studentCount} उपस्थित",
-                                "Taken • ${target.presentCount}/${target.studentCount} present"
-                            )
+                            suiteUiFmt(isHindi, "हाज़िरी हो चुकी • {0}/{1} उपस्थित", "Taken • {0}/{1} present", target.presentCount, target.studentCount)
                         } else {
-                            p10Label(
-                                isHindi,
-                                "अभी हाज़िरी बाकी (${target.studentCount} छात्र)",
-                                "Not taken yet (${target.studentCount} students)"
-                            )
+                            suiteUiFmt(isHindi, "अभी हाज़िरी बाकी ({0} छात्र)", "Not taken yet ({0} students)", target.studentCount)
                         }
                         val ctaTint = if (target.alreadyTakenToday) {
                             colors.positiveAmountContainer
@@ -164,11 +157,7 @@ fun TeacherTodayHeroSection(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     AdaptiveTitleText(
-                                        text = p10Label(
-                                            isHindi,
-                                            "हाज़िरी लें — कक्षा ${target.className}-${target.section}",
-                                            "Take Attendance — Class ${target.className}-${target.section}"
-                                        ),
+                                        text = suiteUiFmt(isHindi, "हाज़िरी लें — कक्षा {0}-{1}", "Take Attendance — Class {0}-{1}", target.className, target.section),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = colors.textPrimary,
@@ -323,18 +312,18 @@ fun TeacherTodayHeroSection(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         LeaveCountChip(
-                            label = p10Label(isHindi, "लंबित: ${teacherData.leaveStatus.pendingCount}", "Pending: ${teacherData.leaveStatus.pendingCount}"),
+                            label = suiteUiFmt(isHindi, "लंबित: {0}", "Pending: {0}", teacherData.leaveStatus.pendingCount),
                             bg = colors.warningMoneyDueContainer,
                             fg = colors.onWarningContainer
                         )
                         LeaveCountChip(
-                            label = p10Label(isHindi, "स्वीकृत: ${teacherData.leaveStatus.approvedCount}", "Approved: ${teacherData.leaveStatus.approvedCount}"),
+                            label = suiteUiFmt(isHindi, "स्वीकृत: {0}", "Approved: {0}", teacherData.leaveStatus.approvedCount),
                             bg = colors.positiveAmountContainer,
                             fg = colors.onSuccessContainer
                         )
                         if (teacherData.leaveStatus.rejectedCount > 0) {
                             LeaveCountChip(
-                                label = p10Label(isHindi, "अस्वीकृत: ${teacherData.leaveStatus.rejectedCount}", "Rejected: ${teacherData.leaveStatus.rejectedCount}"),
+                                label = suiteUiFmt(isHindi, "अस्वीकृत: {0}", "Rejected: {0}", teacherData.leaveStatus.rejectedCount),
                                 bg = colors.negativeAmountContainer,
                                 fg = colors.onDangerContainer
                             )
@@ -451,11 +440,7 @@ fun FeeClerkTodayHeroSection(
 
                 if (searchQuery.isBlank()) {
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "सक्रिय छात्र: ${feeClerkData.totalActiveStudentsInSchool} • नाम, एडमिशन नं. या मोबाइल के आखिरी 4 अंक लिखें।",
-                            "${feeClerkData.totalActiveStudentsInSchool} active students • Search by name, admission no., or mobile digits."
-                        ),
+                        text = suiteUiFmt(isHindi, "सक्रिय छात्र: {0} • नाम, एडमिशन नं. या मोबाइल के आखिरी 4 अंक लिखें।", "{0} active students • Search by name, admission no., or mobile digits.", feeClerkData.totalActiveStudentsInSchool),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
@@ -530,11 +515,7 @@ fun FeeClerkTodayHeroSection(
                 TodayMetricTile(
                     title = p10Label(isHindi, "आज की कुल वसूली", "Today's Collection"),
                     bigValue = formatRs(animatedRs),
-                    subtitle = p10Label(
-                        isHindi,
-                        "${feeClerkData.todayReceiptCount} रसीद आज",
-                        "${feeClerkData.todayReceiptCount} receipt(s) today"
-                    ),
+                    subtitle = suiteUiFmt(isHindi, "{0} रसीद आज", "{0} receipt(s) today", feeClerkData.todayReceiptCount),
                     icon = Icons.Filled.AccountBalanceWallet,
                     accentColor = colors.positiveAmount,
                     containerTint = null,
@@ -548,11 +529,7 @@ fun FeeClerkTodayHeroSection(
                     title = p10Label(isHindi, "भेजने बाकी बकाया", "Unsent Dues Queue"),
                     bigValue = animatedQueue.toString(),
                     subtitle = if (feeClerkData.unsentDuesQueueCount > 0) {
-                        p10Label(
-                            isHindi,
-                            "कुल ${formatRs(feeClerkData.unsentDuesTotalRs)} • व्हाट्सऐप भेजें",
-                            "${formatRs(feeClerkData.unsentDuesTotalRs)} due • Send now"
-                        )
+                        suiteUiFmt(isHindi, "कुल {0} • व्हाट्सऐप भेजें", "{0} due • Send now", formatRs(feeClerkData.unsentDuesTotalRs))
                     } else {
                         p10Label(isHindi, "सभी रिमाइंडर भेजे गए", "All reminders sent")
                     },

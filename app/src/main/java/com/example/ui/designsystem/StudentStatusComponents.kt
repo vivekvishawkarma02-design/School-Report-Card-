@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.StudentEntity
 import com.example.domain.SchoolCertificateRecord
 import com.example.domain.StudentLifecycle
+import com.example.domain.i18n.suiteUiStr
 
 enum class StudentStatusChipKind {
     TC_ISSUED,
@@ -171,7 +172,7 @@ fun StudentNameWithStatus(
         } else if (showActiveBadge) {
             val cs = MaterialTheme.colorScheme
             StatusPillSurface(
-                label = if (isHindi) "सक्रिय" else "Active",
+                label = suiteUiStr(isHindi, "सक्रिय", "Active"),
                 backgroundColor = cs.primaryContainer,
                 contentColor = cs.onPrimaryContainer,
                 borderColor = cs.primary.copy(alpha = 0.4f),

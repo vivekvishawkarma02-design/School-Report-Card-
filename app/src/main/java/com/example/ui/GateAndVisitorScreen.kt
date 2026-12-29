@@ -96,6 +96,7 @@ import com.example.ui.design.EmptyState as DesignEmptyState
 import com.example.ui.design.formatIstTimeHhMm12h
 import com.example.ui.theme.AppTheme
 import com.example.util.ImageUtils
+import com.example.domain.i18n.suiteUiFmt
 
 // =============================================================================
 // GATE PASS, DAILY GATE REGISTER & VISITOR REGISTER SCREEN
@@ -193,11 +194,7 @@ fun GateAndVisitorScreen(
                     "गेट पास, पिकअप व आगंतुक रजिस्टर",
                     "Gate Pass, Pickup & Visitor"
                 ),
-                subtitle = p10Label(
-                    hi,
-                    "$schoolName • आज गेट पास: ${todaySummary.todayEarlyLeavesCount}, आगंतुक: ${todaySummary.todayVisitorsTotal}",
-                    "$schoolName • Leaves: ${todaySummary.todayEarlyLeavesCount} • Visitors: ${todaySummary.todayVisitorsTotal}"
-                ),
+                subtitle = suiteUiFmt(hi, "{0} • आज गेट पास: {1}, आगंतुक: {2}", "{0} • Leaves: {1} • Visitors: {2}", schoolName, todaySummary.todayEarlyLeavesCount, todaySummary.todayVisitorsTotal),
                 onNavigationClick = onBack,
                 backTestTag = "phase19_gate_back_btn"
             )
@@ -479,11 +476,7 @@ private fun IssueEarlyLeavePassTab(
                 }
 
                 Text(
-                    text = p10Label(
-                        hi,
-                        "छात्र चुनें (${classStudents.size}):",
-                        "Select Student (${classStudents.size}):"
-                    ),
+                    text = suiteUiFmt(hi, "छात्र चुनें ({0}):", "Select Student ({0}):", classStudents.size),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary
@@ -602,11 +595,7 @@ private fun IssueEarlyLeavePassTab(
                     verticalArrangement = Arrangement.spacedBy(spacing.xs)
                 ) {
                     GlassChip(
-                        label = p10Label(
-                            hi,
-                            "अधिकृत सूची (${authorizedListForStudent.size})",
-                            "Authorised List (${authorizedListForStudent.size})"
-                        ),
+                        label = suiteUiFmt(hi, "अधिकृत सूची ({0})", "Authorised List ({0})", authorizedListForStudent.size),
                         selected = useAuthorizedList,
                         onClick = { useAuthorizedList = true },
                         modifier = Modifier.testTag("gate_pass_mode_authorized")

@@ -86,6 +86,7 @@ import com.example.ui.theme.calmEnterOnce
 import com.example.util.PdfExportHelper
 import java.io.File
 import java.util.Locale
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -395,11 +396,7 @@ fun BulkStudentImportScreen(
                             modifier = Modifier.testTag("phase14_import_progress")
                         ) {
                             Text(
-                                text = p10Label(
-                                    hi,
-                                    "छात्र सहेजे जा रहे हैं: ${prog.completedRows} / ${prog.totalRows} (बैच ${prog.currentBatch}/${prog.totalBatches})",
-                                    "Saving students: ${prog.completedRows} / ${prog.totalRows} (Batch ${prog.currentBatch}/${prog.totalBatches})"
-                                ),
+                                text = suiteUiFmt(hi, "छात्र सहेजे जा रहे हैं: {0} / {1} (बैच {2}/{3})", "Saving students: {0} / {1} (Batch {2}/{3})", prog.completedRows, prog.totalRows, prog.currentBatch, prog.totalBatches),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.textPrimary
@@ -442,7 +439,7 @@ fun BulkStudentImportScreen(
                             } else {
                                 p10Label(hi, "इम्पोर्ट रिपोर्ट तैयार", "Import Result Report")
                             },
-                            keyValue = p10Label(hi, "+${rep.addedCount} जोड़े गए", "+${rep.addedCount} added"),
+                            keyValue = suiteUiFmt(hi, "+{0} जोड़े गए", "+{0} added", rep.addedCount),
                             leadingIcon = if (rep.hasChunkFailures) Icons.Default.Warning else Icons.Default.CheckCircle,
                             details = buildList {
                                 add(SummaryDetailMetric(p10Label(hi, "अपडेट", "Updated"), rep.updatedCount.toString()))
@@ -469,11 +466,7 @@ fun BulkStudentImportScreen(
                                             color = colors.negativeAmount
                                         )
                                         GlassButton(
-                                            text = p10Label(
-                                                hi,
-                                                "केवल विफल ${rep.failedRowNumbers.size} पंक्तियाँ पुनः प्रयास करें",
-                                                "Retry failed rows only (${rep.failedRowNumbers.size})"
-                                            ),
+                                            text = suiteUiFmt(hi, "केवल विफल {0} पंक्तियाँ पुनः प्रयास करें", "Retry failed rows only ({0})", rep.failedRowNumbers.size),
                                             leadingIcon = Icons.Default.Refresh,
                                             variant = GlassButtonVariant.Primary,
                                             enabled = !isCommitting,
@@ -674,7 +667,7 @@ fun BulkStudentImportScreen(
                     item(key = "preview_summary") {
                         KeyNumberSummaryCard(
                             title = p10Label(hi, "पूर्वावलोकन सारांश", "Preview Summary"),
-                            keyValue = p10Label(hi, "${summary.addCount + summary.updateCount} तैयार", "${summary.addCount + summary.updateCount} ready"),
+                            keyValue = suiteUiFmt(hi, "{0} तैयार", "{0} ready", summary.addCount + summary.updateCount),
                             details = buildList {
                                 add(SummaryDetailMetric(p10Label(hi, "जोड़ें", "Add"), summary.addCount.toString()))
                                 add(SummaryDetailMetric(p10Label(hi, "अपडेट", "Update"), summary.updateCount.toString()))
@@ -743,11 +736,7 @@ fun BulkStudentImportScreen(
                                     }
                                 }
                                 GlassButton(
-                                    text = p10Label(
-                                        hi,
-                                        "${summary.addCount + summary.updateCount} वैध छात्र इम्पोर्ट करें",
-                                        "Import ${summary.addCount + summary.updateCount} Valid Student(s)"
-                                    ),
+                                    text = suiteUiFmt(hi, "{0} वैध छात्र इम्पोर्ट करें", "Import {0} Valid Student(s)", summary.addCount + summary.updateCount),
                                     onClick = {
                                         val totalActionable = summary.addCount + summary.updateCount
                                         isCommitting = true
@@ -821,11 +810,7 @@ fun BulkStudentImportScreen(
                             storedName = log.actorName,
                             deletedUserUids = uiState.deletedUserUids
                         )
-                        val countSummary = if (hi) {
-                            "${log.session} • +${log.addedCount} जोड़े, ${log.updatedCount} अपडेट, ${log.skippedCount} छोड़े, ${log.errorCount} त्रुटि"
-                        } else {
-                            "${log.session} • +${log.addedCount} added, ${log.updatedCount} updated, ${log.skippedCount} skipped, ${log.errorCount} errors"
-                        }
+                        val countSummary = suiteUiFmt(hi, "{0} • +{1} जोड़े, {2} अपडेट, {3} छोड़े, {4} त्रुटि", "{0} • +{1} added, {2} updated, {3} skipped, {4} errors", log.session, log.addedCount, log.updatedCount, log.skippedCount, log.errorCount)
                         GlassListItem(
                             headline = log.fileName,
                             supportingText = "$countSummary\n$dt • $actorLabel",

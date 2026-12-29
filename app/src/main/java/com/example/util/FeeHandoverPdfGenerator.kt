@@ -10,6 +10,8 @@ import com.example.data.SchoolEntity
 import com.example.domain.FeeHandoverReport
 import java.io.File
 import java.io.FileOutputStream
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Offline A4 Portrait PDF generator for Fee Head-wise & Cashier Handover Report (D4-A Part 1).
@@ -72,7 +74,7 @@ object FeeHandoverPdfGenerator {
                     page = doc.startPage(PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, pageNo).create())
                     canvas = page.canvas
                     y = MARGIN
-                    val contText = if (isHindi) "फीस मद-वार व कैशियर हैंडओवर (जारी)" else "Fee Head-wise & Cashier Handover (Cont.)"
+                    val contText = suiteUiStr(isHindi, "फीस मद-वार व कैशियर हैंडओवर (जारी)", "Fee Head-wise & Cashier Handover (Cont.)")
                     canvas.drawText(contText, MARGIN, y + 10f, sectionPaint)
                     y += 22f
                 }
@@ -95,13 +97,9 @@ object FeeHandoverPdfGenerator {
                 Paint().apply { color = bannerInk; strokeWidth = 0.8f; style = Paint.Style.STROKE }
             )
             val bannerTitle = if (report.isReconciled) {
-                if (isHindi) "मिलान सही: मद-वार = माध्यम-वार = कैशियर-वार" else "RECONCILED OK: Head-wise = Mode-wise = Cashier-wise"
+                suiteUiStr(isHindi, "मिलान सही: मद-वार = माध्यम-वार = कैशियर-वार", "RECONCILED OK: Head-wise = Mode-wise = Cashier-wise")
             } else {
-                if (isHindi) {
-                    "चेतावनी: ${report.mismatchCount} मिलान अंतर मिला! कृपया तुरंत जाँचें।"
-                } else {
-                    "WARNING: ${report.mismatchCount} reconciliation mismatch(es) detected! Verify immediately."
-                }
+                suiteUiFmt(isHindi, "चेतावनी: {0} मिलान अंतर मिला! कृपया तुरंत जाँचें।", "WARNING: {0} reconciliation mismatch(es) detected! Verify immediately.", report.mismatchCount)
             }
             val headRs = PdfTypographyAndMoneyHelper.money(report.headTotalPaise / 100L)
             val modeRs = PdfTypographyAndMoneyHelper.money(report.modeTotalPaise / 100L)
@@ -116,21 +114,21 @@ object FeeHandoverPdfGenerator {
             // Section 1: Head-wise Breakdown
             newPageIfNeeded(38f)
             canvas.drawText(
-                if (isHindi) "1. मद-वार संग्रह (Head-wise Collection)" else "1. Head-wise Collection",
+                suiteUiStr(isHindi, "1. मद-वार संग्रह (Head-wise Collection)", "1. Head-wise Collection"),
                 MARGIN, y + 11f, sectionPaint
             )
             y += 16f
             canvas.drawRect(MARGIN, y, MARGIN + CONTENT_W, y + 19f, fillPaint)
             canvas.drawRect(MARGIN, y, MARGIN + CONTENT_W, y + 19f, borderPaint)
-            canvas.drawText(if (isHindi) "फीस मद" else "Fee Head", MARGIN + 6f, y + 13f, labelBoldPaint)
-            canvas.drawText(if (isHindi) "पंक्तियाँ" else "Lines", MARGIN + CONTENT_W - 115f, y + 13f, numBoldPaint)
-            canvas.drawText(if (isHindi) "राशि (₹)" else "Amount (₹)", MARGIN + CONTENT_W - 6f, y + 13f, numBoldPaint)
+            canvas.drawText(suiteUiStr(isHindi, "फीस मद", "Fee Head"), MARGIN + 6f, y + 13f, labelBoldPaint)
+            canvas.drawText(suiteUiStr(isHindi, "पंक्तियाँ", "Lines"), MARGIN + CONTENT_W - 115f, y + 13f, numBoldPaint)
+            canvas.drawText(suiteUiStr(isHindi, "राशि (₹)", "Amount (₹)"), MARGIN + CONTENT_W - 6f, y + 13f, numBoldPaint)
             y += 19f
 
             if (report.headRows.isEmpty()) {
                 newPageIfNeeded(20f)
                 canvas.drawRect(MARGIN, y, MARGIN + CONTENT_W, y + 18f, borderPaint)
-                canvas.drawText(if (isHindi) "कोई सक्रिय रसीद नहीं" else "No active receipts", MARGIN + 6f, y + 12.5f, metaPaint)
+                canvas.drawText(suiteUiStr(isHindi, "कोई सक्रिय रसीद नहीं", "No active receipts"), MARGIN + 6f, y + 12.5f, metaPaint)
                 y += 18f
             } else {
                 for (row in report.headRows) {
@@ -145,22 +143,22 @@ object FeeHandoverPdfGenerator {
             newPageIfNeeded(20f)
             canvas.drawRect(MARGIN, y, MARGIN + CONTENT_W, y + 19f, fillPaint)
             canvas.drawRect(MARGIN, y, MARGIN + CONTENT_W, y + 19f, borderPaint)
-            canvas.drawText(if (isHindi) "कुल (मद-वार)" else "Total (Head-wise)", MARGIN + 6f, y + 13f, labelBoldPaint)
+            canvas.drawText(suiteUiStr(isHindi, "कुल (मद-वार)", "Total (Head-wise)"), MARGIN + 6f, y + 13f, labelBoldPaint)
             canvas.drawText(PdfTypographyAndMoneyHelper.money(report.headTotalPaise / 100L), MARGIN + CONTENT_W - 6f, y + 13f, numBoldPaint)
             y += 28f
 
             // Section 2: Mode-wise Breakdown
             newPageIfNeeded(38f)
             canvas.drawText(
-                if (isHindi) "2. भुगतान माध्यम-वार (Mode-wise)" else "2. Payment Mode-wise Breakdown",
+                suiteUiStr(isHindi, "2. भुगतान माध्यम-वार (Mode-wise)", "2. Payment Mode-wise Breakdown"),
                 MARGIN, y + 11f, sectionPaint
             )
             y += 16f
             canvas.drawRect(MARGIN, y, MARGIN + CONTENT_W, y + 19f, fillPaint)
             canvas.drawRect(MARGIN, y, MARGIN + CONTENT_W, y + 19f, borderPaint)
-            canvas.drawText(if (isHindi) "माध्यम" else "Mode", MARGIN + 6f, y + 13f, labelBoldPaint)
-            canvas.drawText(if (isHindi) "रसीदें" else "Receipts", MARGIN + CONTENT_W - 115f, y + 13f, numBoldPaint)
-            canvas.drawText(if (isHindi) "राशि (₹)" else "Amount (₹)", MARGIN + CONTENT_W - 6f, y + 13f, numBoldPaint)
+            canvas.drawText(suiteUiStr(isHindi, "माध्यम", "Mode"), MARGIN + 6f, y + 13f, labelBoldPaint)
+            canvas.drawText(suiteUiStr(isHindi, "रसीदें", "Receipts"), MARGIN + CONTENT_W - 115f, y + 13f, numBoldPaint)
+            canvas.drawText(suiteUiStr(isHindi, "राशि (₹)", "Amount (₹)"), MARGIN + CONTENT_W - 6f, y + 13f, numBoldPaint)
             y += 19f
             for (row in report.modeRows) {
                 newPageIfNeeded(18f)
@@ -173,23 +171,23 @@ object FeeHandoverPdfGenerator {
             newPageIfNeeded(20f)
             canvas.drawRect(MARGIN, y, MARGIN + CONTENT_W, y + 19f, fillPaint)
             canvas.drawRect(MARGIN, y, MARGIN + CONTENT_W, y + 19f, borderPaint)
-            canvas.drawText(if (isHindi) "कुल (माध्यम-वार)" else "Total (Mode-wise)", MARGIN + 6f, y + 13f, labelBoldPaint)
+            canvas.drawText(suiteUiStr(isHindi, "कुल (माध्यम-वार)", "Total (Mode-wise)"), MARGIN + 6f, y + 13f, labelBoldPaint)
             canvas.drawText(PdfTypographyAndMoneyHelper.money(report.modeTotalPaise / 100L), MARGIN + CONTENT_W - 6f, y + 13f, numBoldPaint)
             y += 28f
 
             // Section 3: Cashier Handover Breakdown
             newPageIfNeeded(38f)
             canvas.drawText(
-                if (isHindi) "3. कैशियर हैंडओवर (Cashier Handover)" else "3. Cashier-wise Handover",
+                suiteUiStr(isHindi, "3. कैशियर हैंडओवर (Cashier Handover)", "3. Cashier-wise Handover"),
                 MARGIN, y + 11f, sectionPaint
             )
             y += 16f
             canvas.drawRect(MARGIN, y, MARGIN + CONTENT_W, y + 19f, fillPaint)
             canvas.drawRect(MARGIN, y, MARGIN + CONTENT_W, y + 19f, borderPaint)
-            canvas.drawText(if (isHindi) "कैशियर" else "Cashier", MARGIN + 6f, y + 13f, labelBoldPaint)
-            canvas.drawText(if (isHindi) "नकद" else "Cash", MARGIN + CONTENT_W - 190f, y + 13f, numBoldPaint)
-            canvas.drawText(if (isHindi) "अन्य" else "Non-Cash", MARGIN + CONTENT_W - 105f, y + 13f, numBoldPaint)
-            canvas.drawText(if (isHindi) "कुल (₹)" else "Total (₹)", MARGIN + CONTENT_W - 6f, y + 13f, numBoldPaint)
+            canvas.drawText(suiteUiStr(isHindi, "कैशियर", "Cashier"), MARGIN + 6f, y + 13f, labelBoldPaint)
+            canvas.drawText(suiteUiStr(isHindi, "नकद", "Cash"), MARGIN + CONTENT_W - 190f, y + 13f, numBoldPaint)
+            canvas.drawText(suiteUiStr(isHindi, "अन्य", "Non-Cash"), MARGIN + CONTENT_W - 105f, y + 13f, numBoldPaint)
+            canvas.drawText(suiteUiStr(isHindi, "कुल (₹)", "Total (₹)"), MARGIN + CONTENT_W - 6f, y + 13f, numBoldPaint)
             y += 19f
             for (row in report.cashierRows) {
                 newPageIfNeeded(18f)
@@ -203,7 +201,7 @@ object FeeHandoverPdfGenerator {
             newPageIfNeeded(20f)
             canvas.drawRect(MARGIN, y, MARGIN + CONTENT_W, y + 19f, fillPaint)
             canvas.drawRect(MARGIN, y, MARGIN + CONTENT_W, y + 19f, borderPaint)
-            canvas.drawText(if (isHindi) "कुल (कैशियर-वार)" else "Total (Cashier-wise)", MARGIN + 6f, y + 13f, labelBoldPaint)
+            canvas.drawText(suiteUiStr(isHindi, "कुल (कैशियर-वार)", "Total (Cashier-wise)"), MARGIN + 6f, y + 13f, labelBoldPaint)
             canvas.drawText(PdfTypographyAndMoneyHelper.money(report.cashierTotalPaise / 100L), MARGIN + CONTENT_W - 6f, y + 13f, numBoldPaint)
             y += 28f
 
@@ -212,7 +210,7 @@ object FeeHandoverPdfGenerator {
                 newPageIfNeeded(38f)
                 val warnTitlePaint = PdfTypographyAndMoneyHelper.paint(context, 9.5f, bold = true, color = WARN_INK)
                 canvas.drawText(
-                    if (isHindi) "रसीद मद-आवंटन अंतर (${report.allocationMismatches.size}):" else "Receipt Line-Allocation Mismatches (${report.allocationMismatches.size}):",
+                    suiteUiFmt(isHindi, "रसीद मद-आवंटन अंतर ({0}):", "Receipt Line-Allocation Mismatches ({0}):", report.allocationMismatches.size),
                     MARGIN, y + 11f, warnTitlePaint
                 )
                 y += 16f
@@ -229,11 +227,7 @@ object FeeHandoverPdfGenerator {
             if (report.cancelledReceipts.isNotEmpty()) {
                 newPageIfNeeded(38f)
                 canvas.drawText(
-                    if (isHindi) {
-                        "4. रद्द रसीदें (कुल में शामिल नहीं — ${report.cancelledReceipts.size})"
-                    } else {
-                        "4. Cancelled Receipts (Excluded from Totals — ${report.cancelledReceipts.size})"
-                    },
+                    suiteUiFmt(isHindi, "4. रद्द रसीदें (कुल में शामिल नहीं — {0})", "4. Cancelled Receipts (Excluded from Totals — {0})", report.cancelledReceipts.size),
                     MARGIN, y + 11f, sectionPaint
                 )
                 y += 16f
@@ -252,8 +246,8 @@ object FeeHandoverPdfGenerator {
             val sigLinePaint = Paint().apply { color = INK_SECONDARY; strokeWidth = 0.7f }
             canvas.drawLine(MARGIN + 10f, y + 24f, MARGIN + 165f, y + 24f, sigLinePaint)
             canvas.drawLine(MARGIN + CONTENT_W - 165f, y + 24f, MARGIN + CONTENT_W - 10f, y + 24f, sigLinePaint)
-            canvas.drawText(if (isHindi) "कैशियर हस्ताक्षर" else "Cashier Signature", MARGIN + 40f, y + 36f, metaPaint)
-            canvas.drawText(if (isHindi) "लेखापाल / प्राचार्य हस्ताक्षर" else "Accountant / Principal", MARGIN + CONTENT_W - 150f, y + 36f, metaPaint)
+            canvas.drawText(suiteUiStr(isHindi, "कैशियर हस्ताक्षर", "Cashier Signature"), MARGIN + 40f, y + 36f, metaPaint)
+            canvas.drawText(suiteUiStr(isHindi, "लेखापाल / प्राचार्य हस्ताक्षर", "Accountant / Principal"), MARGIN + CONTENT_W - 150f, y + 36f, metaPaint)
 
             drawFooter(canvas, context, pageNo, isHindi)
             doc.finishPage(page)
@@ -286,7 +280,7 @@ object FeeHandoverPdfGenerator {
             canvas.drawText(PdfTypographyAndMoneyHelper.fitText(sub, addrPaint, CONTENT_W), cx, y + 8f, addrPaint)
             y += 12f
         }
-        val title = if (isHindi) "फीस मद-वार एवं कैशियर हैंडओवर रिपोर्ट" else "Fee Head-wise & Cashier Handover Report"
+        val title = suiteUiStr(isHindi, "फीस मद-वार एवं कैशियर हैंडओवर रिपोर्ट", "Fee Head-wise & Cashier Handover Report")
         canvas.drawText(title, cx, y + 11f, titlePaint)
         y += 15f
         val fromDisp = PdfTypographyAndMoneyHelper.istDateFromIso(report.startDateIso)
@@ -305,10 +299,10 @@ object FeeHandoverPdfGenerator {
         val stamp = PdfTypographyAndMoneyHelper.istDateTime(System.currentTimeMillis())
         canvas.drawLine(MARGIN, PAGE_H - 30f, MARGIN + CONTENT_W, PAGE_H - 30f, Paint().apply { color = BORDER_COLOR; strokeWidth = 0.6f })
         canvas.drawText(
-            if (isHindi) "जनरेट समय (IST): $stamp" else "Generated (IST): $stamp",
+            suiteUiFmt(isHindi, "जनरेट समय (IST): {0}", "Generated (IST): {0}", stamp),
             MARGIN, PAGE_H - 18f, footerPaint
         )
-        val pageLabel = if (isHindi) "पृष्ठ $pageNo" else "Page $pageNo"
+        val pageLabel = suiteUiFmt(isHindi, "पृष्ठ {0}", "Page {0}", pageNo)
         val pPaint = PdfTypographyAndMoneyHelper.paint(context, 7.2f, bold = false, color = INK_SECONDARY, align = Paint.Align.RIGHT)
         canvas.drawText(pageLabel, MARGIN + CONTENT_W, PAGE_H - 18f, pPaint)
     }

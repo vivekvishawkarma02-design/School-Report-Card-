@@ -75,6 +75,7 @@ import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.theme.AppTheme
 import com.example.util.AdmitCardStudentItem
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -110,11 +111,7 @@ internal fun ExamInvigilatorDutiesTab(
                         onClick = { groupByTeacher = false }
                     )
                     GlassChip(
-                        label = p10Label(
-                            isHindi,
-                            "शिक्षक अनुसार (${duties.map { it.teacherId }.distinct().size})",
-                            "By Teacher (${duties.map { it.teacherId }.distinct().size})"
-                        ),
+                        label = suiteUiFmt(isHindi, "शिक्षक अनुसार ({0})", "By Teacher ({0})", duties.map { it.teacherId }.distinct().size),
                         selected = groupByTeacher,
                         onClick = { groupByTeacher = true }
                     )
@@ -217,7 +214,7 @@ internal fun ExamInvigilatorDutiesTab(
                                 modifier = Modifier.weight(1f)
                             )
                             StatusChip(
-                                label = p10Label(isHindi, "${list.size} ड्यूटी", "${list.size} duties"),
+                                label = suiteUiFmt(isHindi, "{0} ड्यूटी", "{0} duties", list.size),
                                 tone = StatusTone.INFO,
                                 isHindi = isHindi
                             )
@@ -402,11 +399,7 @@ internal fun ExamAdmitCardsTab(
                     EmptyState(
                         icon = Icons.Default.Badge,
                         title = p10Label(isHindi, "कोई पात्र छात्र नहीं", "No eligible students"),
-                        message = p10Label(
-                            isHindi,
-                            "कक्षा $selectedClass में कोई सक्रिय छात्र नहीं मिला।",
-                            "No active students found in Class $selectedClass."
-                        ),
+                        message = suiteUiFmt(isHindi, "कक्षा {0} में कोई सक्रिय छात्र नहीं मिला।", "No active students found in Class {0}.", selectedClass),
                         isHindi = isHindi
                     )
                 }
@@ -461,11 +454,7 @@ internal fun ExamAdmitCardsTab(
                                         label = if (el.isOverriddenByAdmin) {
                                             p10Label(isHindi, "स्वामी अनुमति द्वारा स्वीकृत", "Allowed via Override")
                                         } else {
-                                            p10Label(
-                                                isHindi,
-                                                "बकाया ${formatIndianRupees(el.totalFeeDueRs)} > ${formatIndianRupees(exam.withholdAdmitCardAboveDuesRs)}",
-                                                "Dues ${formatIndianRupees(el.totalFeeDueRs)} > ${formatIndianRupees(exam.withholdAdmitCardAboveDuesRs)}"
-                                            )
+                                            suiteUiFmt(isHindi, "बकाया {0} > {1}", "Dues {0} > {1}", formatIndianRupees(el.totalFeeDueRs), formatIndianRupees(exam.withholdAdmitCardAboveDuesRs))
                                         },
                                         tone = if (el.isOverriddenByAdmin) StatusTone.SUCCESS else StatusTone.ERROR,
                                         isHindi = isHindi
@@ -490,16 +479,12 @@ internal fun ExamAdmitCardsTab(
         }
 
         StickyGlassActionBar(
-            summaryText = p10Label(isHindi, "कक्षा $selectedClass तैयार", "Class $selectedClass Ready"),
+            summaryText = suiteUiFmt(isHindi, "कक्षा {0} तैयार", "Class {0} Ready", selectedClass),
             summaryValue = "${printable.size}/${eligibilities.size}",
             applyNavigationBarInsets = false
         ) {
             com.example.ui.design.PrimaryButton(
-                text = p10Label(
-                    isHindi,
-                    "कक्षा $selectedClass प्रवेश पत्र PDF (${printable.size}/${eligibilities.size})",
-                    "Print Class $selectedClass Admit Cards (${printable.size}/${eligibilities.size})"
-                ),
+                text = suiteUiFmt(isHindi, "कक्षा {0} प्रवेश पत्र PDF ({1}/{2})", "Print Class {0} Admit Cards ({1}/{2})", selectedClass, printable.size, eligibilities.size),
                 onClick = {
                     val items = printable.map { el ->
                         AdmitCardStudentItem(
@@ -533,7 +518,7 @@ internal fun CreateExamDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "नई परीक्षा बनाएँ ($session)", "Create Exam ($session)"),
+        title = suiteUiFmt(isHindi, "नई परीक्षा बनाएँ ({0})", "Create Exam ({0})", session),
         confirmLabel = p10Label(isHindi, "बनाएँ", "Create"),
         onConfirm = { onSave(selectedType, customTitle) },
         dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
@@ -669,11 +654,7 @@ internal fun AddExamPaperDialog(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = p10Label(
-                                isHindi,
-                                "अभी पूर्ण न हुए अध्याय: $incompleteChapters (केवल जानकारी हेतु)",
-                                "Chapters not completed yet: $incompleteChapters (info only)"
-                            ),
+                            text = suiteUiFmt(isHindi, "अभी पूर्ण न हुए अध्याय: {0} (केवल जानकारी हेतु)", "Chapters not completed yet: {0} (info only)", incompleteChapters),
                             style = MaterialTheme.typography.bodySmall,
                             color = hintColors.content
                         )

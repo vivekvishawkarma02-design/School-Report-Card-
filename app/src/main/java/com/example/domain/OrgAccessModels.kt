@@ -1,5 +1,8 @@
 package com.example.domain
 
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
+
 /**
  * Phase 2 Multi-Tenant Organisation Roles, Per-Module Access Control, and Safety Rules.
  * Pure Kotlin domain logic with zero Android/Firebase dependencies for direct JUnit testing.
@@ -651,25 +654,13 @@ object OrgAccessEvaluator {
         isHindi: Boolean = false
     ): String? {
         if (!isOwner(actor)) {
-            return if (isHindi) {
-                "केवल स्कूल मालिक (Owner) ही संस्थान को डिलीट कर सकता है।"
-            } else {
-                "Only the Owner can delete the organisation."
-            }
+            return suiteUiStr(isHindi, "केवल स्कूल मालिक (Owner) ही संस्थान को डिलीट कर सकता है।", "Only the Owner can delete the organisation.")
         }
         if (!backupExported) {
-            return if (isHindi) {
-                "संस्थान डिलीट करने से पहले कृपया JSON बैकअप सेव करें।"
-            } else {
-                "Please export a JSON backup first before deleting the organisation."
-            }
+            return suiteUiStr(isHindi, "संस्थान डिलीट करने से पहले कृपया JSON बैकअप सेव करें।", "Please export a JSON backup first before deleting the organisation.")
         }
         if (normalizeOrgCode(typedCode) != normalizeOrgCode(expectedOrgCode)) {
-            return if (isHindi) {
-                "लिखा गया संस्थान कोड '$expectedOrgCode' से मेल नहीं खाता।"
-            } else {
-                "Typed organisation code does not match '$expectedOrgCode'."
-            }
+            return suiteUiFmt(isHindi, "लिखा गया संस्थान कोड '{0}' से मेल नहीं खाता।", "Typed organisation code does not match '{0}'.", expectedOrgCode)
         }
         return null
     }

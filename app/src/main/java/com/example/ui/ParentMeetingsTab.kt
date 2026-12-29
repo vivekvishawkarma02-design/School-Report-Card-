@@ -64,6 +64,7 @@ import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import com.example.util.WhatsAppIntentLauncher
 import java.util.Locale
+import com.example.domain.i18n.suiteUiFmt
 
 // =============================================================================
 // TAB 3: PARENT MEETINGS (PTM)
@@ -174,11 +175,7 @@ internal fun ParentMeetingsPtmTab(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         AdaptiveTitleText(
-                            text = p10Label(
-                                hi,
-                                "अभिभावक बैठकें (${schoolMeetings.size})",
-                                "Parent-Teacher Meetings (${schoolMeetings.size})"
-                            ),
+                            text = suiteUiFmt(hi, "अभिभावक बैठकें ({0})", "Parent-Teacher Meetings ({0})", schoolMeetings.size),
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.textPrimary
                         )
@@ -334,11 +331,7 @@ internal fun ParentMeetingsPtmTab(
                             verticalArrangement = Arrangement.spacedBy(spacing.xs)
                         ) {
                             Text(
-                                text = p10Label(
-                                    hi,
-                                    "स्मार्ट सुझाव (${ptmSuggestions.size}): कम परीक्षा अंक, कम उपस्थिति (<75%) और टिप्पणियों से",
-                                    "Smart Suggestions (${ptmSuggestions.size}): Weak students from Result Analysis, low attendance (<75%), & remarks"
-                                ),
+                                text = suiteUiFmt(hi, "स्मार्ट सुझाव ({0}): कम परीक्षा अंक, कम उपस्थिति (<75%) और टिप्पणियों से", "Smart Suggestions ({0}): Weak students from Result Analysis, low attendance (<75%), & remarks", ptmSuggestions.size),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.warningMoneyDue
@@ -390,14 +383,14 @@ internal fun ParentMeetingsPtmTab(
                                 actions = listOf(
                                     AdaptiveActionItem(
                                         id = "ptm_sel_suggested",
-                                        label = p10Label(hi, "सभी सुझाए गए चुनें", "Select Suggested (${ptmSuggestions.size})"),
+                                        label = suiteUiFmt(hi, "सभी सुझाए गए चुनें", "Select Suggested ({0})", ptmSuggestions.size),
                                         onClick = {
                                             selectedStudentIdsForNewPtm = ptmSuggestions.map { it.studentId }.toSet()
                                         }
                                     ),
                                     AdaptiveActionItem(
                                         id = "ptm_sel_all",
-                                        label = p10Label(hi, "पूरी कक्षा चुनें", "Select All (${classStudentsForPtm.size})"),
+                                        label = suiteUiFmt(hi, "पूरी कक्षा चुनें", "Select All ({0})", classStudentsForPtm.size),
                                         onClick = {
                                             selectedStudentIdsForNewPtm = classStudentsForPtm.map { uiState.resolveStudentDocKey(it) }.toSet()
                                         }
@@ -409,11 +402,7 @@ internal fun ParentMeetingsPtmTab(
                     }
 
                     Text(
-                        text = p10Label(
-                            hi,
-                            "बुलाए जाने वाले छात्र (${selectedStudentIdsForNewPtm.size} चयनित):",
-                            "Students to be Called (${selectedStudentIdsForNewPtm.size} selected):"
-                        ),
+                        text = suiteUiFmt(hi, "बुलाए जाने वाले छात्र ({0} चयनित):", "Students to be Called ({0} selected):", selectedStudentIdsForNewPtm.size),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.textPrimary
@@ -440,11 +429,7 @@ internal fun ParentMeetingsPtmTab(
                     }
 
                     GlassButton(
-                        text = p10Label(
-                            hi,
-                            "PTM सहेजें (${selectedStudentIdsForNewPtm.size} छात्र)",
-                            "Save PTM (${selectedStudentIdsForNewPtm.size} Students Called)"
-                        ),
+                        text = suiteUiFmt(hi, "PTM सहेजें ({0} छात्र)", "Save PTM ({0} Students Called)", selectedStudentIdsForNewPtm.size),
                         onClick = {
                             val chosenStudents = classStudentsForPtm.filter { uiState.resolveStudentDocKey(it) in selectedStudentIdsForNewPtm }
                             if (chosenStudents.isEmpty()) {

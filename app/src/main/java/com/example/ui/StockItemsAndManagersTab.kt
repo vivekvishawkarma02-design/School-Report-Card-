@@ -65,6 +65,7 @@ import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -114,7 +115,7 @@ fun StockItemsTabContent(
                 title = p10Label(isHindi, "स्टॉक मूल्यांकन (लागत)", "Stock Valuation (Cost)"),
                 keyValue = StockMoneyFormat.formatCurrency(totalValuation),
                 isWarning = lowCount > 0,
-                badgeText = if (lowCount > 0) p10Label(isHindi, "$lowCount कम स्टॉक", "$lowCount Low") else null,
+                badgeText = if (lowCount > 0) suiteUiFmt(isHindi, "{0} कम स्टॉक", "{0} Low", lowCount) else null,
                 details = listOf(
                     SummaryDetailMetric(
                         label = p10Label(isHindi, "कुल वस्तुएँ", "Items"),
@@ -139,11 +140,7 @@ fun StockItemsTabContent(
                     tone = StatusMessageTone.WARNING,
                     icon = Icons.Default.Warning,
                     title = p10Label(isHindi, "कम स्टॉक चेतावनी", "Low Stock Alert"),
-                    message = p10Label(
-                        isHindi,
-                        "$lowCount वस्तुएँ न्यूनतम स्तर पर या उससे नीचे हैं।",
-                        "$lowCount item(s) are at or below their reorder level."
-                    ),
+                    message = suiteUiFmt(isHindi, "{0} वस्तुएँ न्यूनतम स्तर पर या उससे नीचे हैं।", "{0} item(s) are at or below their reorder level.", lowCount),
                     extraContent = {
                         GlassChip(
                             label = if (lowStockOnly) p10Label(isHindi, "सभी दिखाएँ", "Show All")
@@ -318,20 +315,12 @@ private fun StockUnifiedItemCard(
                 verticalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
                 StatusChip(
-                    text = p10Label(
-                        isHindi,
-                        "आवक +${summary.totalIn} • जावक -${summary.totalOut}",
-                        "In +${summary.totalIn} • Out -${summary.totalOut}"
-                    ),
+                    text = suiteUiFmt(isHindi, "आवक +{0} • जावक -{1}", "In +{0} • Out -{1}", summary.totalIn, summary.totalOut),
                     tone = StatusMessageTone.NEUTRAL
                 )
                 if (summary.weightedAvgCostPaise > 0L) {
                     StatusChip(
-                        text = p10Label(
-                            isHindi,
-                            "औसत लागत ${StockMoneyFormat.formatCurrency(summary.weightedAvgCostPaise)}",
-                            "Avg Cost ${StockMoneyFormat.formatCurrency(summary.weightedAvgCostPaise)}"
-                        ),
+                        text = suiteUiFmt(isHindi, "औसत लागत {0}", "Avg Cost {0}", StockMoneyFormat.formatCurrency(summary.weightedAvgCostPaise)),
                         tone = StatusMessageTone.INFO
                     )
                 }

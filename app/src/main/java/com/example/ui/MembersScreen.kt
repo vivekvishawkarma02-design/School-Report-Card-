@@ -107,6 +107,8 @@ import com.example.ui.theme.calmEnterOnce
 import java.util.Locale
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 internal enum class MembersDirectoryFilter {
     ALL,
@@ -243,7 +245,7 @@ fun MembersScreen(
                                     ) {
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                            contentDescription = if (isHindi) "वापस जाएँ" else "Back",
+                                            contentDescription = suiteUiStr(isHindi, "वापस जाएँ", "Back"),
                                             tint = colors.primaryAccent
                                         )
                                     }
@@ -256,7 +258,7 @@ fun MembersScreen(
                                         maxLines = 2
                                     )
                                     val transportSummary = if (transportMemberCount > 0) {
-                                        if (isHindi) " • $transportMemberCount ट्रांसपोर्ट" else " • $transportMemberCount transport"
+                                        suiteUiFmt(isHindi, " • {0} ट्रांसपोर्ट", " • {0} transport", transportMemberCount)
                                     } else ""
                                     Text(
                                         text = "${com.example.ui.designsystem.SchoolIdentityLabels.labelledOrganisationName(uiState.activeOrg, isHindi)} • @$displayOrgCode • ${uiState.orgMembers.size} ${if (isHindi) "सक्रिय सदस्य" else "active member(s)"}$transportSummary",
@@ -346,8 +348,8 @@ fun MembersScreen(
                                 GlassTextField(
                                     value = memberSearchQuery,
                                     onValueChange = { memberSearchQuery = it },
-                                    label = if (isHindi) "स्टाफ या सदस्य खोजें" else "Search staff or members",
-                                    placeholder = if (isHindi) "नाम, ईमेल या भूमिका..." else "Name, email, or role...",
+                                    label = suiteUiStr(isHindi, "स्टाफ या सदस्य खोजें", "Search staff or members"),
+                                    placeholder = suiteUiStr(isHindi, "नाम, ईमेल या भूमिका...", "Name, email, or role..."),
                                     singleLine = true,
                                     leadingIcon = Icons.Default.Search,
                                     trailingIcon = if (memberSearchQuery.isNotBlank()) {
@@ -358,7 +360,7 @@ fun MembersScreen(
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.Close,
-                                                    contentDescription = if (isHindi) "साफ़ करें" else "Clear search"
+                                                    contentDescription = suiteUiStr(isHindi, "साफ़ करें", "Clear search")
                                                 )
                                             }
                                         }
@@ -382,15 +384,11 @@ fun MembersScreen(
                                 item(key = "members_filter_empty") {
                                     EmptyStatePanel(
                                         icon = Icons.Default.People,
-                                        title = if (isHindi) "इस फ़िल्टर में कोई सदस्य नहीं" else "No members in this filter",
+                                        title = suiteUiStr(isHindi, "इस फ़िल्टर में कोई सदस्य नहीं", "No members in this filter"),
                                         message = if (directoryFilter == MembersDirectoryFilter.TRANSPORT) {
-                                            if (isHindi) {
-                                                "अभी कोई ड्राइवर या हेल्पर जोड़ा नहीं गया है। जॉइन रिक्वेस्ट स्वीकार करते समय Driver या Helper चुनें।"
-                                            } else {
-                                                "No drivers or helpers added yet. Approve a join request or create an invite code with Driver or Helper role."
-                                            }
+                                            suiteUiStr(isHindi, "अभी कोई ड्राइवर या हेल्पर जोड़ा नहीं गया है। जॉइन रिक्वेस्ट स्वीकार करते समय Driver या Helper चुनें।", "No drivers or helpers added yet. Approve a join request or create an invite code with Driver or Helper role.")
                                         } else {
-                                            if (isHindi) "कोई स्टाफ सदस्य नहीं मिला।" else "No school staff members found."
+                                            suiteUiStr(isHindi, "कोई स्टाफ सदस्य नहीं मिला।", "No school staff members found.")
                                         }
                                     )
                                 }
@@ -750,19 +748,19 @@ internal fun MembersDirectoryFilterBar(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         GlassChip(
-            label = if (isHindi) "सभी ($totalCount)" else "All ($totalCount)",
+            label = suiteUiFmt(isHindi, "सभी ({0})", "All ({0})", totalCount),
             selected = selectedFilter == MembersDirectoryFilter.ALL,
             onClick = { onSelectFilter(MembersDirectoryFilter.ALL) },
             modifier = Modifier.testTag("members_filter_all")
         )
         GlassChip(
-            label = if (isHindi) "स्कूल स्टाफ ($staffCount)" else "School Staff ($staffCount)",
+            label = suiteUiFmt(isHindi, "स्कूल स्टाफ ({0})", "School Staff ({0})", staffCount),
             selected = selectedFilter == MembersDirectoryFilter.STAFF,
             onClick = { onSelectFilter(MembersDirectoryFilter.STAFF) },
             modifier = Modifier.testTag("members_filter_staff")
         )
         GlassChip(
-            label = if (isHindi) "ट्रांसपोर्ट (ड्राइवर/हेल्पर) ($transportCount)" else "Transport (Driver/Helper) ($transportCount)",
+            label = suiteUiFmt(isHindi, "ट्रांसपोर्ट (ड्राइवर/हेल्पर) ({0})", "Transport (Driver/Helper) ({0})", transportCount),
             selected = selectedFilter == MembersDirectoryFilter.TRANSPORT,
             onClick = { onSelectFilter(MembersDirectoryFilter.TRANSPORT) },
             modifier = Modifier.testTag("members_filter_transport")
@@ -792,13 +790,13 @@ internal fun MemberCard(
     val lastActiveMs = member.lastActiveAt?.toDate()?.time ?: 0L
     val isRecentlyOnline = lastActiveMs > 0L && (System.currentTimeMillis() - lastActiveMs) < 5 * 60_000L
     val lastActiveText = when {
-        isRecentlyOnline -> if (isHindi) "अभी ऑनलाइन" else "Online now"
+        isRecentlyOnline -> suiteUiStr(isHindi, "अभी ऑनलाइन", "Online now")
         lastActiveMs > 0L -> if (isHindi) {
             "अंतिम सक्रिय ${com.example.ui.design.formatIstDateTime(lastActiveMs, isHindi = true)}"
         } else {
             "Last active ${com.example.ui.design.formatIstDateTime(lastActiveMs, isHindi = false)}"
         }
-        else -> if (isHindi) "हाल ही में जुड़े" else "Joined recently"
+        else -> suiteUiStr(isHindi, "हाल ही में जुड़े", "Joined recently")
     }
     val schoolsLabel = if (member.orgRole == OrgRole.OWNER || member.allSchools) {
         "All schools"
@@ -862,11 +860,7 @@ internal fun MemberCard(
             }
 
             if (isTransportOnly) {
-                val busCountText = if (isHindi) {
-                    "केवल School Transport ऐप • लिंक्ड बसें: $linkedBusCount"
-                } else {
-                    "School Transport app only • Linked buses: $linkedBusCount"
-                }
+                val busCountText = suiteUiFmt(isHindi, "केवल School Transport ऐप • लिंक्ड बसें: {0}", "School Transport app only • Linked buses: {0}", linkedBusCount)
                 Text(
                     text = busCountText,
                     style = MaterialTheme.typography.bodySmall,
@@ -881,7 +875,7 @@ internal fun MemberCard(
                 )
                 if (linkedBusCount > 0) {
                     Text(
-                        text = if (isHindi) "लिंक्ड बसें: $linkedBusCount" else "Linked buses: $linkedBusCount",
+                        text = suiteUiFmt(isHindi, "लिंक्ड बसें: {0}", "Linked buses: {0}", linkedBusCount),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.primaryAccent,
                         modifier = Modifier.testTag("member_linked_buses_${member.uid}")
@@ -931,7 +925,7 @@ internal fun MemberCard(
                         ) {
                             Icon(
                                 Icons.Default.DeleteOutline,
-                                contentDescription = if (isHindi) "सदस्य हटाएँ" else "Remove member",
+                                contentDescription = suiteUiStr(isHindi, "सदस्य हटाएँ", "Remove member"),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }

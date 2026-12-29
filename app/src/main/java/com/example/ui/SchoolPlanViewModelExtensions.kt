@@ -12,6 +12,8 @@ import com.example.domain.SchoolPlanState
 import com.example.domain.SchoolPlanTier
 import com.example.domain.StudentAddLimitCheckResult
 import kotlinx.coroutines.launch
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * N7: Owner plan document fetch (1-shot), active-child count refresh (uses loaded active school
@@ -119,8 +121,7 @@ fun SchoolViewModel.refreshSchoolPlanAndActiveCount(
 
             if (notifyFeedback) {
                 feedbackController.showInfo(
-                    if (isHindi) "सक्रिय छात्रों की गिनती अपडेट हुई: $totalCount"
-                    else "Active child count refreshed: $totalCount"
+                    suiteUiFmt(isHindi, "सक्रिय छात्रों की गिनती अपडेट हुई: {0}", "Active child count refreshed: {0}", totalCount)
                 )
             }
         } finally {
@@ -154,7 +155,7 @@ fun SchoolViewModel.formatStudentLimitBlockedMessage(
     isHindi: Boolean
 ): String {
     val limitText = if (result.isUnlimitedDisplay) {
-        if (isHindi) "असीमित" else "Unlimited"
+        suiteUiStr(isHindi, "असीमित", "Unlimited")
     } else {
         result.currentLimit.toString()
     }

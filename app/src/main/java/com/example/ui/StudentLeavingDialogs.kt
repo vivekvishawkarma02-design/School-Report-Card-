@@ -45,6 +45,8 @@ import com.example.ui.design.formatIstDateDdMmmYyyy
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassTextField
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * M7 PART 3 — Dues warning dialog shown BEFORE issuing a Transfer Certificate when the student
@@ -76,12 +78,12 @@ fun LeavingDuesWarningDialog(
     GlassDialog(
         onDismissRequest = onDismiss,
         icon = Icons.Default.WarningAmber,
-        title = if (isHindi) "TC से पहले बकाया शुल्क जाँचें" else "Pending Dues Before TC",
+        title = suiteUiStr(isHindi, "TC से पहले बकाया शुल्क जाँचें", "Pending Dues Before TC"),
         subtitle = "${student.name} (${student.className}-${student.section} • ${student.admNo})",
         confirmLabel = if (showOverrideForm) {
-            if (isHindi) "बकाया के साथ आगे बढ़ें" else "Proceed with Dues"
+            suiteUiStr(isHindi, "बकाया के साथ आगे बढ़ें", "Proceed with Dues")
         } else {
-            if (isHindi) "अभी शुल्क जमा करें" else "Collect Now"
+            suiteUiStr(isHindi, "अभी शुल्क जमा करें", "Collect Now")
         },
         isDestructiveConfirm = showOverrideForm,
         confirmTestTag = if (showOverrideForm) "leaving_dues_proceed_confirm_button" else "leaving_dues_collect_now_button",
@@ -91,17 +93,13 @@ fun LeavingDuesWarningDialog(
             } else {
                 val trimmed = overrideReason.trim()
                 if (trimmed.length < 3) {
-                    localError = if (isHindi) {
-                        "कृपया बकाया के साथ TC जारी करने का कारण दर्ज करें (कम से कम 3 अक्षर)।"
-                    } else {
-                        "Please enter a reason for issuing TC with pending dues (at least 3 characters)."
-                    }
+                    localError = suiteUiStr(isHindi, "कृपया बकाया के साथ TC जारी करने का कारण दर्ज करें (कम से कम 3 अक्षर)।", "Please enter a reason for issuing TC with pending dues (at least 3 characters).")
                 } else {
                     onProceedAnyway(trimmed, customWording.trim())
                 }
             }
         },
-        dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+        dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
         dismissTestTag = "leaving_dues_dismiss_button",
         onDismiss = onDismiss
     ) {
@@ -118,21 +116,13 @@ fun LeavingDuesWarningDialog(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = if (isHindi) {
-                        "कुल बकाया: ${formatIndianRupees(duesSummary.totalRemainingDueRs)}"
-                    } else {
-                        "Total Pending Due: ${formatIndianRupees(duesSummary.totalRemainingDueRs)}"
-                    },
+                    text = suiteUiFmt(isHindi, "कुल बकाया: {0}", "Total Pending Due: {0}", formatIndianRupees(duesSummary.totalRemainingDueRs)),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = cs.onErrorContainer
                 )
                 Text(
-                    text = if (isHindi) {
-                        "TC पर स्वचालित रूप से दर्ज होगा: \"${duesSummary.computedTcDuesWording}\""
-                    } else {
-                        "TC will state: \"${duesSummary.computedTcDuesWording}\""
-                    },
+                    text = suiteUiFmt(isHindi, "TC पर स्वचालित रूप से दर्ज होगा: \"{0}\"", "TC will state: \"{0}\"", duesSummary.computedTcDuesWording),
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.onErrorContainer
                 )
@@ -142,7 +132,7 @@ fun LeavingDuesWarningDialog(
         if (duesSummary.itemisedLines.isNotEmpty()) {
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = if (isHindi) "बकाया विवरण:" else "Itemised breakdown:",
+                text = suiteUiStr(isHindi, "बकाया विवरण:", "Itemised breakdown:"),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = cs.onSurfaceVariant
@@ -176,16 +166,8 @@ fun LeavingDuesWarningDialog(
             com.example.ui.designsystem.StatusMessageBox(
                 tone = com.example.ui.designsystem.StatusMessageTone.INFO,
                 icon = Icons.Default.AccountBalanceWallet,
-                title = if (isHindi) {
-                    "वापसी देय: ${formatIndianRupees(duesSummary.refundableCautionDueRs)}"
-                } else {
-                    "Refund due: ${formatIndianRupees(duesSummary.refundableCautionDueRs)}"
-                },
-                message = if (isHindi) {
-                    "छात्र द्वारा जमा की गई वापसी योग्य जमानत — विद्यालय छोड़ने के समय अलग से लौटाएं।"
-                } else {
-                    "Refundable caution deposit paid by student — settle refund separately at leaving."
-                },
+                title = suiteUiFmt(isHindi, "वापसी देय: {0}", "Refund due: {0}", formatIndianRupees(duesSummary.refundableCautionDueRs)),
+                message = suiteUiStr(isHindi, "छात्र द्वारा जमा की गई वापसी योग्य जमानत — विद्यालय छोड़ने के समय अलग से लौटाएं।", "Refundable caution deposit paid by student — settle refund separately at leaving."),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("leaving_refundable_caution_banner")
@@ -203,7 +185,7 @@ fun LeavingDuesWarningDialog(
                         .testTag("leaving_dues_proceed_anyway_toggle")
                 ) {
                     Text(
-                        text = if (isHindi) "फिर भी आगे बढ़ें (केवल संस्था स्वामी)" else "Proceed Anyway (Owner Only)"
+                        text = suiteUiStr(isHindi, "फिर भी आगे बढ़ें (केवल संस्था स्वामी)", "Proceed Anyway (Owner Only)")
                     )
                 }
             } else {
@@ -214,11 +196,7 @@ fun LeavingDuesWarningDialog(
                         overrideReason = it
                         localError = null
                     },
-                    label = if (isHindi) {
-                        "बकाया के साथ TC देने का कारण (अनिवार्य)"
-                    } else {
-                        "Reason to proceed with dues (required)"
-                    },
+                    label = suiteUiStr(isHindi, "बकाया के साथ TC देने का कारण (अनिवार्य)", "Reason to proceed with dues (required)"),
                     singleLine = false,
                     modifier = Modifier.testTag("leaving_dues_override_reason_input")
                 )
@@ -226,11 +204,7 @@ fun LeavingDuesWarningDialog(
                 GlassTextField(
                     value = customWording,
                     onValueChange = { customWording = it },
-                    label = if (isHindi) {
-                        "TC पर शुल्क स्थिति (बकाया रहते हुए 'बकाया रहित' नहीं लिखा जा सकता)"
-                    } else {
-                        "TC dues wording (cannot be set to Cleared while due > ₹0)"
-                    },
+                    label = suiteUiStr(isHindi, "TC पर शुल्क स्थिति (बकाया रहते हुए 'बकाया रहित' नहीं लिखा जा सकता)", "TC dues wording (cannot be set to Cleared while due > ₹0)"),
                     singleLine = true,
                     modifier = Modifier.testTag("leaving_dues_custom_wording_input")
                 )
@@ -249,7 +223,7 @@ fun LeavingDuesWarningDialog(
                         .defaultMinSize(minHeight = 48.dp)
                         .testTag("leaving_dues_collect_secondary_button")
                 ) {
-                    Text(text = if (isHindi) "अभी शुल्क जमा करें" else "Collect Fee Now Instead")
+                    Text(text = suiteUiStr(isHindi, "अभी शुल्क जमा करें", "Collect Fee Now Instead"))
                 }
             }
         }
@@ -285,19 +259,11 @@ fun LeaveSchoolConfirmDialog(
         buildList {
             if (issueTc) {
                 add(
-                    if (isHindi) {
-                        "ट्रांसफर सर्टिफिकेट (TC) जारी होगा — शुल्क स्थिति: \"$tcDuesWording\""
-                    } else {
-                        "Transfer Certificate (TC) will be issued — Dues: \"$tcDuesWording\""
-                    }
+                    suiteUiFmt(isHindi, "ट्रांसफर सर्टिफिकेट (TC) जारी होगा — शुल्क स्थिति: \"{0}\"", "Transfer Certificate (TC) will be issued — Dues: \"{0}\"", tcDuesWording)
                 )
             }
             add(
-                if (isHindi) {
-                    "छात्र को विद्यालय छोड़ने की स्थिति में चिह्नित किया जाएगा और सक्रिय सूचियों, उपस्थिति व नए शुल्क से हटाया जाएगा (पुरानी रसीदें सुरक्षित रहेंगी)।"
-                } else {
-                    "Student will be marked Left and hidden from active lists; attendance & new fee collection will be blocked (past receipts stay readable)."
-                }
+                suiteUiStr(isHindi, "छात्र को विद्यालय छोड़ने की स्थिति में चिह्नित किया जाएगा और सक्रिय सूचियों, उपस्थिति व नए शुल्क से हटाया जाएगा (पुरानी रसीदें सुरक्षित रहेंगी)।", "Student will be marked Left and hidden from active lists; attendance & new fee collection will be blocked (past receipts stay readable).")
             )
             if (student.usesTransport || student.transportRouteName.isNotBlank()) {
                 add(
@@ -316,11 +282,7 @@ fun LeaveSchoolConfirmDialog(
                 }
             )
             add(
-                if (isHindi) {
-                    "सभी बदलाव एक ही चरण में सुरक्षित होंगे और ऑडिट लॉग में दर्ज होंगे।"
-                } else {
-                    "All updates commit in ONE atomic step and are recorded in the audit log."
-                }
+                suiteUiStr(isHindi, "सभी बदलाव एक ही चरण में सुरक्षित होंगे और ऑडिट लॉग में दर्ज होंगे।", "All updates commit in ONE atomic step and are recorded in the audit log.")
             )
         }
     }
@@ -329,15 +291,15 @@ fun LeaveSchoolConfirmDialog(
         onDismissRequest = onDismiss,
         icon = Icons.Default.PersonOff,
         title = if (issueTc) {
-            if (isHindi) "TC जारी करें और छात्र को विद्यालय छोड़ना चिह्नित करें?" else "Issue TC & Leave School?"
+            suiteUiStr(isHindi, "TC जारी करें और छात्र को विद्यालय छोड़ना चिह्नित करें?", "Issue TC & Leave School?")
         } else {
-            if (isHindi) "छात्र को विद्यालय छोड़ना चिह्नित करें?" else "Mark Student as Left School?"
+            suiteUiStr(isHindi, "छात्र को विद्यालय छोड़ना चिह्नित करें?", "Mark Student as Left School?")
         },
         subtitle = "${student.name} (${student.className}-${student.section} • ${student.admNo})",
         confirmLabel = if (issueTc) {
-            if (isHindi) "हाँ, TC जारी करें" else "Confirm & Issue TC"
+            suiteUiStr(isHindi, "हाँ, TC जारी करें", "Confirm & Issue TC")
         } else {
-            if (isHindi) "हाँ, छोड़ना चिह्नित करें" else "Confirm Leave School"
+            suiteUiStr(isHindi, "हाँ, छोड़ना चिह्नित करें", "Confirm Leave School")
         },
         isDestructiveConfirm = true,
         confirmTestTag = "leave_school_confirm_button",
@@ -345,16 +307,16 @@ fun LeaveSchoolConfirmDialog(
             val d = dateIso.trim()
             val r = reason.trim()
             if (d.length < 10) {
-                errorText = if (isHindi) "कृपया सही तिथि चुनें।" else "Please select a valid date."
+                errorText = suiteUiStr(isHindi, "कृपया सही तिथि चुनें।", "Please select a valid date.")
                 return@GlassDialog
             }
             if (r.length < 3) {
-                errorText = if (isHindi) "कृपया छोड़ने का कारण दर्ज करें (कम से कम 3 अक्षर)।" else "Please enter a leaving reason (at least 3 characters)."
+                errorText = suiteUiStr(isHindi, "कृपया छोड़ने का कारण दर्ज करें (कम से कम 3 अक्षर)।", "Please enter a leaving reason (at least 3 characters).")
                 return@GlassDialog
             }
             onConfirm(d, r)
         },
-        dismissLabel = if (isHindi) "वापस" else "Cancel",
+        dismissLabel = suiteUiStr(isHindi, "वापस", "Cancel"),
         dismissTestTag = "leave_school_cancel_button",
         onDismiss = onDismiss
     ) {
@@ -384,16 +346,8 @@ fun LeaveSchoolConfirmDialog(
             com.example.ui.designsystem.StatusMessageBox(
                 tone = com.example.ui.designsystem.StatusMessageTone.INFO,
                 icon = Icons.Default.AccountBalanceWallet,
-                title = if (isHindi) {
-                    "वापसी देय: ${formatIndianRupees(refundableCautionDueRs)}"
-                } else {
-                    "Refund due: ${formatIndianRupees(refundableCautionDueRs)}"
-                },
-                message = if (isHindi) {
-                    "छात्र द्वारा जमा की गई वापसी योग्य जमानत — विद्यालय छोड़ते समय अलग से लौटाएं।"
-                } else {
-                    "Refundable caution deposit paid — settle refund separately at leaving."
-                },
+                title = suiteUiFmt(isHindi, "वापसी देय: {0}", "Refund due: {0}", formatIndianRupees(refundableCautionDueRs)),
+                message = suiteUiStr(isHindi, "छात्र द्वारा जमा की गई वापसी योग्य जमानत — विद्यालय छोड़ते समय अलग से लौटाएं।", "Refundable caution deposit paid — settle refund separately at leaving."),
                 modifier = Modifier.testTag("leave_school_refund_due_banner")
             )
         }
@@ -403,11 +357,7 @@ fun LeaveSchoolConfirmDialog(
             com.example.ui.designsystem.StatusMessageBox(
                 tone = com.example.ui.designsystem.StatusMessageTone.WARNING,
                 icon = Icons.Default.WarningAmber,
-                title = if (isHindi) {
-                    "लौटाने योग्य मूल दस्तावेज़ (${originalDocumentsToReturn.size})"
-                } else {
-                    "Documents to Return (${originalDocumentsToReturn.size})"
-                },
+                title = suiteUiFmt(isHindi, "लौटाने योग्य मूल दस्तावेज़ ({0})", "Documents to Return ({0})", originalDocumentsToReturn.size),
                 message = if (isHindi) {
                     "विद्यालय के पास रखे मूल दस्तावेज़ छात्र/अभिभावक को लौटाएं: ${originalDocumentsToReturn.joinToString(", ")}"
                 } else {
@@ -441,7 +391,7 @@ fun LeaveSchoolConfirmDialog(
             com.example.ui.designsystem.StatusMessageBox(
                 tone = com.example.ui.designsystem.StatusMessageTone.WARNING,
                 icon = Icons.Default.WarningAmber,
-                title = if (isHindi) "पुस्तकालय बकाया / पुस्तक चेतावनी (गैर-अवरोधक)" else "Library No-Dues Warning (Non-blocking)",
+                title = suiteUiStr(isHindi, "पुस्तकालय बकाया / पुस्तक चेतावनी (गैर-अवरोधक)", "Library No-Dues Warning (Non-blocking)"),
                 message = msgText,
                 modifier = Modifier.testTag("leave_school_library_warning_banner")
             )
@@ -455,7 +405,7 @@ fun LeaveSchoolConfirmDialog(
                     dateIso = it
                     errorText = null
                 },
-                label = if (isHindi) "छोड़ने की तिथि" else "Leaving Date",
+                label = suiteUiStr(isHindi, "छोड़ने की तिथि", "Leaving Date"),
                 isHindi = isHindi,
                 required = true,
                 allowClear = false,
@@ -468,7 +418,7 @@ fun LeaveSchoolConfirmDialog(
                     reason = it
                     errorText = null
                 },
-                label = if (isHindi) "छोड़ने का कारण (अनिवार्य)" else "Reason for leaving (required)",
+                label = suiteUiStr(isHindi, "छोड़ने का कारण (अनिवार्य)", "Reason for leaving (required)"),
                 singleLine = false,
                 modifier = Modifier.testTag("leave_school_reason_input")
             )
@@ -501,20 +451,16 @@ fun TcCancelChecklistDialog(
     GlassDialog(
         onDismissRequest = onDismiss,
         icon = Icons.Default.CheckCircle,
-        title = if (isHindi) "TC रद्द हुआ — छात्र पुनः सक्रिय हैं" else "TC Cancelled — Student Restored",
+        title = suiteUiStr(isHindi, "TC रद्द हुआ — छात्र पुनः सक्रिय हैं", "TC Cancelled — Student Restored"),
         subtitle = "${cert.certificateNumber} • ${cert.studentName}",
-        confirmLabel = if (isHindi) "ठीक है" else "Done",
+        confirmLabel = suiteUiStr(isHindi, "ठीक है", "Done"),
         confirmTestTag = "tc_cancel_checklist_done_button",
         onConfirm = onDismiss,
         dismissLabel = null,
         onDismiss = onDismiss
     ) {
         Text(
-            text = if (isHindi) {
-                "TC रजिस्टर में 'रद्द' स्थिति में सुरक्षित है और छात्र अब पुनः सक्रिय हैं। सुरक्षा के लिए परिवहन और अधिकृत पिकअप स्वतः चालू नहीं किए गए हैं:"
-            } else {
-                "The TC remains marked Cancelled (serial preserved) and the student is ACTIVE again. For safety, transport and pickup persons were NOT restored automatically:"
-            },
+            text = suiteUiStr(isHindi, "TC रजिस्टर में 'रद्द' स्थिति में सुरक्षित है और छात्र अब पुनः सक्रिय हैं। सुरक्षा के लिए परिवहन और अधिकृत पिकअप स्वतः चालू नहीं किए गए हैं:", "The TC remains marked Cancelled (serial preserved) and the student is ACTIVE again. For safety, transport and pickup persons were NOT restored automatically:"),
             style = MaterialTheme.typography.bodySmall,
             color = cs.onSurfaceVariant
         )
@@ -539,8 +485,7 @@ fun TcCancelChecklistDialog(
                         "• Re-assign transport? (Previous: ${checklist.previousRouteLabel.ifBlank { "Yes" }})"
                     }
                 } else {
-                    if (isHindi) "• क्या परिवहन फिर से असाइन करना है? (पहले परिवहन नहीं था)"
-                    else "• Re-assign transport? (No previous transport)"
+                    suiteUiStr(isHindi, "• क्या परिवहन फिर से असाइन करना है? (पहले परिवहन नहीं था)", "• Re-assign transport? (No previous transport)")
                 }
                 Text(
                     text = transportLine,
@@ -549,11 +494,7 @@ fun TcCancelChecklistDialog(
                     color = cs.onSecondaryContainer
                 )
 
-                val pickupLine = if (isHindi) {
-                    "• क्या अधिकृत पिकअप व्यक्ति फिर से जोड़ने हैं? (${checklist.closedPickupCount} बंद किए गए थे)"
-                } else {
-                    "• Re-add pickup persons? (${checklist.closedPickupCount} closed when left)"
-                }
+                val pickupLine = suiteUiFmt(isHindi, "• क्या अधिकृत पिकअप व्यक्ति फिर से जोड़ने हैं? ({0} बंद किए गए थे)", "• Re-add pickup persons? ({0} closed when left)", checklist.closedPickupCount)
                 Text(
                     text = pickupLine,
                     style = MaterialTheme.typography.bodySmall,
@@ -575,7 +516,7 @@ fun TcCancelChecklistDialog(
                     .defaultMinSize(minHeight = 48.dp)
                     .testTag("tc_cancel_checklist_transport_button")
             ) {
-                Text(if (isHindi) "परिवहन असाइनमेंट खोलें" else "Open Transport Assignment")
+                Text(suiteUiStr(isHindi, "परिवहन असाइनमेंट खोलें", "Open Transport Assignment"))
             }
         }
         if (onOpenPickups != null && checklist.closedPickupCount > 0) {
@@ -590,7 +531,7 @@ fun TcCancelChecklistDialog(
                     .defaultMinSize(minHeight = 48.dp)
                     .testTag("tc_cancel_checklist_pickups_button")
             ) {
-                Text(if (isHindi) "अधिकृत पिकअप सूची खोलें" else "Review Pickup Persons")
+                Text(suiteUiStr(isHindi, "अधिकृत पिकअप सूची खोलें", "Review Pickup Persons"))
             }
         }
     }
@@ -637,32 +578,24 @@ fun ReadmitStudentDialog(
     GlassDialog(
         onDismissRequest = onDismiss,
         icon = Icons.Default.PersonAdd,
-        title = if (isHindi) "छात्र का पुनः प्रवेश" else "Re-admit Left Student",
+        title = suiteUiStr(isHindi, "छात्र का पुनः प्रवेश", "Re-admit Left Student"),
         subtitle = "${student.name} (${student.admNo})",
-        confirmLabel = if (isHindi) "पुनः प्रवेश करें" else "Confirm Re-admission",
+        confirmLabel = suiteUiStr(isHindi, "पुनः प्रवेश करें", "Confirm Re-admission"),
         confirmEnabled = planLimitBlockedMessage == null,
         confirmTestTag = "readmit_confirm_button",
         onConfirm = {
             if (reason.trim().length < 3) {
-                localError = if (isHindi) {
-                    "कृपया पुनः प्रवेश का कारण दर्ज करें (कम से कम 3 अक्षर)।"
-                } else {
-                    "Please enter a reason for re-admission (at least 3 characters)."
-                }
+                localError = suiteUiStr(isHindi, "कृपया पुनः प्रवेश का कारण दर्ज करें (कम से कम 3 अक्षर)।", "Please enter a reason for re-admission (at least 3 characters).")
                 return@GlassDialog
             }
             onConfirm(selectedSession, selectedClass, selectedSection.trim().ifBlank { "A" }, reason.trim())
         },
-        dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+        dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
         dismissTestTag = "readmit_cancel_button",
         onDismiss = onDismiss
     ) {
         Text(
-            text = if (isHindi) {
-                "पुनः प्रवेश से छात्र पुनः ACTIVE होंगे। पिछला शुल्क बकाया, रसीदें और Leaving इतिहास सुरक्षित रहेगा।"
-            } else {
-                "Re-admission restores the student to ACTIVE in the chosen session and class while preserving all fee dues, receipts, and leaving history."
-            },
+            text = suiteUiStr(isHindi, "पुनः प्रवेश से छात्र पुनः ACTIVE होंगे। पिछला शुल्क बकाया, रसीदें और Leaving इतिहास सुरक्षित रहेगा।", "Re-admission restores the student to ACTIVE in the chosen session and class while preserving all fee dues, receipts, and leaving history."),
             style = MaterialTheme.typography.bodySmall,
             color = cs.onSurfaceVariant
         )
@@ -702,7 +635,7 @@ fun ReadmitStudentDialog(
                                 .defaultMinSize(minHeight = 48.dp)
                                 .testTag("readmit_upgrade_plan_button")
                         ) {
-                            Text(if (isHindi) "प्लान अपग्रेड करें" else "Upgrade Plan")
+                            Text(suiteUiStr(isHindi, "प्लान अपग्रेड करें", "Upgrade Plan"))
                         }
                     }
                 }
@@ -711,7 +644,7 @@ fun ReadmitStudentDialog(
 
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = if (isHindi) "सत्र चुनें" else "Target Session",
+            text = suiteUiStr(isHindi, "सत्र चुनें", "Target Session"),
             style = MaterialTheme.typography.labelMedium,
             color = cs.onSurfaceVariant
         )
@@ -730,7 +663,7 @@ fun ReadmitStudentDialog(
 
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = if (isHindi) "कक्षा चुनें" else "Target Class",
+            text = suiteUiStr(isHindi, "कक्षा चुनें", "Target Class"),
             style = MaterialTheme.typography.labelMedium,
             color = cs.onSurfaceVariant
         )
@@ -751,7 +684,7 @@ fun ReadmitStudentDialog(
         GlassTextField(
             value = selectedSection,
             onValueChange = { selectedSection = it.take(6).uppercase() },
-            label = if (isHindi) "सेक्शन (जैसे A)" else "Section (e.g. A)",
+            label = suiteUiStr(isHindi, "सेक्शन (जैसे A)", "Section (e.g. A)"),
             singleLine = true,
             modifier = Modifier.testTag("readmit_section_input")
         )
@@ -763,7 +696,7 @@ fun ReadmitStudentDialog(
                 reason = it
                 localError = null
             },
-            label = if (isHindi) "पुनः प्रवेश का कारण (अनिवार्य)" else "Reason for re-admission (required)",
+            label = suiteUiStr(isHindi, "पुनः प्रवेश का कारण (अनिवार्य)", "Reason for re-admission (required)"),
             singleLine = false,
             modifier = Modifier.testTag("readmit_reason_input")
         )
@@ -794,12 +727,12 @@ fun BonafideWarningConfirmDialog(
     GlassDialog(
         onDismissRequest = onDismiss,
         icon = Icons.Default.WarningAmber,
-        title = if (isHindi) "बोनाफाइड प्रमाण पत्र चेतावनी" else "Bonafide Certificate Warning",
+        title = suiteUiStr(isHindi, "बोनाफाइड प्रमाण पत्र चेतावनी", "Bonafide Certificate Warning"),
         subtitle = "${student.name} (${student.admNo})",
-        confirmLabel = if (isHindi) "फिर भी बोनाफाइड जारी करें" else "Issue Bonafide Anyway",
+        confirmLabel = suiteUiStr(isHindi, "फिर भी बोनाफाइड जारी करें", "Issue Bonafide Anyway"),
         confirmTestTag = "bonafide_warning_confirm_button",
         onConfirm = onConfirm,
-        dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+        dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
         dismissTestTag = "bonafide_warning_cancel_button",
         onDismiss = onDismiss
     ) {
@@ -813,11 +746,7 @@ fun BonafideWarningConfirmDialog(
                 ) {
                     val formattedBonafideDate = formatIstDateDdMmmYyyy(warning.existingBonafideDateIso)
                     Text(
-                        text = if (isHindi) {
-                            "• इस सत्र में पहले ही बोनाफाइड (${warning.existingBonafideNumber}) दिनांक $formattedBonafideDate को जारी हो चुका है।"
-                        } else {
-                            "• A Bonafide certificate (${warning.existingBonafideNumber}) was already issued on $formattedBonafideDate in this session."
-                        },
+                        text = suiteUiFmt(isHindi, "• इस सत्र में पहले ही बोनाफाइड ({0}) दिनांक {1} को जारी हो चुका है।", "• A Bonafide certificate ({0}) was already issued on {1} in this session.", warning.existingBonafideNumber, formattedBonafideDate),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(10.dp)
                     )
@@ -842,11 +771,7 @@ fun BonafideWarningConfirmDialog(
                 }
             }
             Text(
-                text = if (isHindi) {
-                    "नोट: बोनाफाइड प्रमाण पत्र से छात्र की सक्रिय स्थिति नहीं बदलती।"
-                } else {
-                    "Note: Issuing a Bonafide certificate never removes or deactivates a student."
-                },
+                text = suiteUiStr(isHindi, "नोट: बोनाफाइड प्रमाण पत्र से छात्र की सक्रिय स्थिति नहीं बदलती।", "Note: Issuing a Bonafide certificate never removes or deactivates a student."),
                 style = MaterialTheme.typography.bodySmall,
                 color = cs.onSurfaceVariant
             )

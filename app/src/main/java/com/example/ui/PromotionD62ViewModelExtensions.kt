@@ -16,6 +16,7 @@ import com.example.domain.StudentPromotionDraft
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * TASK D6-2 — ViewModel extensions for:
@@ -138,11 +139,7 @@ fun SchoolViewModel.applyParentRepairPlan(
         withContext(Dispatchers.Main) {
             res.onSuccess { exec ->
                 val hi = state.phase10HindiLabels
-                val msg = if (hi) {
-                    "मरम्मत पूरी: ${exec.succeededCount} सफल, ${exec.failedCount} विफल।"
-                } else {
-                    "Repair finished: ${exec.succeededCount} succeeded, ${exec.failedCount} failed."
-                }
+                val msg = suiteUiFmt(hi, "मरम्मत पूरी: {0} सफल, {1} विफल।", "Repair finished: {0} succeeded, {1} failed.", exec.succeededCount, exec.failedCount)
                 emitMessage(msg)
             }.onFailure { err ->
                 emitMessage(err.message ?: "Repair failed.")
@@ -168,11 +165,7 @@ fun SchoolViewModel.undoLastParentRepairRun(
         withContext(Dispatchers.Main) {
             res.onSuccess { exec ->
                 val hi = state.phase10HindiLabels
-                val msg = if (hi) {
-                    "पिछली मरम्मत वापस ली गई: ${exec.restoredCount} बहाल, ${exec.failedCount} विफल।"
-                } else {
-                    "Last repair undone: ${exec.restoredCount} restored, ${exec.failedCount} failed."
-                }
+                val msg = suiteUiFmt(hi, "पिछली मरम्मत वापस ली गई: {0} बहाल, {1} विफल।", "Last repair undone: {0} restored, {1} failed.", exec.restoredCount, exec.failedCount)
                 emitMessage(msg)
             }.onFailure { err ->
                 emitMessage(err.message ?: "Undo failed.")
@@ -210,8 +203,7 @@ internal fun SchoolViewModel.launchAuxCarryAfterPromotion(
                 if (!exec.skippedFlagOff && exec.writtenOpsCount > 0) {
                     val hi = state.phase10HindiLabels
                     emitMessage(
-                        if (hi) "छात्र सहायक डेटा आगे बढ़ाया गया (${exec.writtenOpsCount} रिकॉर्ड)।"
-                        else "Student auxiliary data carried forward (${exec.writtenOpsCount} records)."
+                        suiteUiFmt(hi, "छात्र सहायक डेटा आगे बढ़ाया गया ({0} रिकॉर्ड)।", "Student auxiliary data carried forward ({0} records).", exec.writtenOpsCount)
                     )
                 }
             }.onFailure { err ->

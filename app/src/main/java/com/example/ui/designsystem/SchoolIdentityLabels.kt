@@ -2,6 +2,8 @@ package com.example.ui.designsystem
 
 import com.example.data.SchoolEntity
 import com.example.data.cloud.CloudOrganisation
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Single shared source of truth for displaying School names vs Organisation names across the UI.
@@ -16,19 +18,19 @@ object SchoolIdentityLabels {
         schoolDisplayName(school?.name, isHindi)
 
     fun schoolDisplayName(rawName: String?, isHindi: Boolean = false): String =
-        rawName?.trim()?.takeIf { it.isNotEmpty() } ?: if (isHindi) "स्कूल" else "School"
+        rawName?.trim()?.takeIf { it.isNotEmpty() } ?: suiteUiStr(isHindi, "स्कूल", "School")
 
     fun organisationDisplayName(org: CloudOrganisation?, isHindi: Boolean = false): String =
         organisationDisplayName(org?.name, isHindi)
 
     fun organisationDisplayName(rawOrgName: String?, isHindi: Boolean = false): String =
-        rawOrgName?.trim()?.takeIf { it.isNotEmpty() } ?: if (isHindi) "संगठन" else "Organisation"
+        rawOrgName?.trim()?.takeIf { it.isNotEmpty() } ?: suiteUiStr(isHindi, "संगठन", "Organisation")
 
     fun labelledOrganisationName(org: CloudOrganisation?, isHindi: Boolean = false): String =
         labelledOrganisationName(org?.name, isHindi)
 
     fun labelledOrganisationName(rawOrgName: String?, isHindi: Boolean = false): String {
-        val prefix = if (isHindi) "संगठन" else "Organisation"
+        val prefix = suiteUiStr(isHindi, "संगठन", "Organisation")
         return "$prefix: ${organisationDisplayName(rawOrgName, isHindi)}"
     }
 
@@ -36,7 +38,7 @@ object SchoolIdentityLabels {
         labelledSchoolName(school?.name, isHindi)
 
     fun labelledSchoolName(rawSchoolName: String?, isHindi: Boolean = false): String {
-        val prefix = if (isHindi) "स्कूल" else "School"
+        val prefix = suiteUiStr(isHindi, "स्कूल", "School")
         return "$prefix: ${schoolDisplayName(rawSchoolName, isHindi)}"
     }
 
@@ -54,7 +56,7 @@ object SchoolIdentityLabels {
         val schoolLabel = schoolDisplayName(rawSchoolName, isHindi)
         val cleanSession = session.trim()
         return if (cleanSession.isNotEmpty()) {
-            val sessionPart = if (isHindi) "सत्र $cleanSession" else "Session $cleanSession"
+            val sessionPart = suiteUiFmt(isHindi, "सत्र {0}", "Session {0}", cleanSession)
             "$schoolLabel • $sessionPart"
         } else {
             schoolLabel

@@ -84,6 +84,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.example.BuildConfig
+import com.example.domain.i18n.suiteUiStr
 
 val DialogActionRowTransparentKey = SemanticsPropertyKey<Boolean>("DialogActionRowTransparent")
 val DialogSingleSurfaceKey = SemanticsPropertyKey<Boolean>("DialogSingleSurface")
@@ -551,7 +552,7 @@ fun ConfirmDialog(
     dismissOnConfirm: Boolean = false,
     dismissBeforeAction: Boolean = false
 ) {
-    val resolvedDismiss = dismissLabel ?: if (isHindi) "रद्द करें" else "Cancel"
+    val resolvedDismiss = dismissLabel ?: suiteUiStr(isHindi, "रद्द करें", "Cancel")
     val errorColors = semanticColorsFor(StatusTone.ERROR)
 
     AppDialog(

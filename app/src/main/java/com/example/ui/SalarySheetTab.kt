@@ -60,6 +60,7 @@ import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.theme.AppTheme
 import java.util.Locale
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -299,11 +300,7 @@ internal fun MonthlySalarySheetTab(
                                 "No staff salary profiles found yet. Import teachers or add staff in the Staff Setup tab first."
                             )
                         } else {
-                            p10Label(
-                                isHindi,
-                                "$selectedYearMonth के लिए वेतन पत्रक तैयार करने हेतु नीचे 'उपस्थिति से वेतन गणना करें' दबाएँ।",
-                                "Tap 'Pull Attendance & Compute' below to generate the salary sheet for $selectedYearMonth."
-                            )
+                            suiteUiFmt(isHindi, "{0} के लिए वेतन पत्रक तैयार करने हेतु नीचे 'उपस्थिति से वेतन गणना करें' दबाएँ।", "Tap 'Pull Attendance & Compute' below to generate the salary sheet for {0}.", selectedYearMonth)
                         },
                         actionLabel = if (profilesCount == 0) p10Label(isHindi, "स्टाफ सेटअप खोलें", "Open Staff Setup") else null,
                         onAction = if (profilesCount == 0) onGoToSetupClick else null
@@ -478,11 +475,7 @@ private fun StaffMonthlySalaryCard(
                     maxLines = 2
                 )
                 Text(
-                    text = p10Label(
-                        isHindi,
-                        "${record.designation} • मूल ${com.example.ui.design.formatIndianRupees(record.basicSalaryRs)} + भत्ते ${com.example.ui.design.formatIndianRupees(record.totalAllowancesRs)}",
-                        "${record.designation} • Basic ${com.example.ui.design.formatIndianRupees(record.basicSalaryRs)} + Allowances ${com.example.ui.design.formatIndianRupees(record.totalAllowancesRs)}"
-                    ),
+                    text = suiteUiFmt(isHindi, "{0} • मूल {1} + भत्ते {2}", "{0} • Basic {1} + Allowances {2}", record.designation, com.example.ui.design.formatIndianRupees(record.basicSalaryRs), com.example.ui.design.formatIndianRupees(record.totalAllowancesRs)),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )
@@ -510,11 +503,7 @@ private fun StaffMonthlySalaryCard(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "उपस्थिति: उपस्थित ${record.presentDays} • अनुपस्थित ${record.absentDays} • छुट्टी ${record.onLeaveDays} (मुफ्त ${record.freeLeavesApplied}) • हाफ-डे ${record.halfDays} • देरी ${record.lateDays} • कटौती योग्य दिन: ${record.unpaidAbsenceDays}",
-                    "Attendance: P ${record.presentDays} • A ${record.absentDays} • Leave ${record.onLeaveDays} (Free ${record.freeLeavesApplied}) • Half ${record.halfDays} • Late ${record.lateDays} • Unpaid Days: ${record.unpaidAbsenceDays}"
-                ),
+                text = suiteUiFmt(isHindi, "उपस्थिति: उपस्थित {0} • अनुपस्थित {1} • छुट्टी {2} (मुफ्त {3}) • हाफ-डे {4} • देरी {5} • कटौती योग्य दिन: {6}", "Attendance: P {0} • A {1} • Leave {2} (Free {3}) • Half {4} • Late {5} • Unpaid Days: {6}", record.presentDays, record.absentDays, record.onLeaveDays, record.freeLeavesApplied, record.halfDays, record.lateDays, record.unpaidAbsenceDays),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
                 modifier = Modifier.padding(spacing.sm)
@@ -522,11 +511,7 @@ private fun StaffMonthlySalaryCard(
         }
 
         Text(
-            text = p10Label(
-                isHindi,
-                "कुल: ${com.example.ui.design.formatIndianRupees(record.grossEarningsRs)}  |  उपस्थिति कटौती: -${com.example.ui.design.formatIndianRupees(record.attendanceDeductionRs)}  |  निश्चित कटौती: -${com.example.ui.design.formatIndianRupees(record.totalFixedDeductionsRs)}  |  अग्रिम: -${com.example.ui.design.formatIndianRupees(record.advanceDeductionRs)}",
-                "Gross: ${com.example.ui.design.formatIndianRupees(record.grossEarningsRs)}  |  Att. Ded: -${com.example.ui.design.formatIndianRupees(record.attendanceDeductionRs)}  |  Fixed Ded: -${com.example.ui.design.formatIndianRupees(record.totalFixedDeductionsRs)}  |  Advance Ded: -${com.example.ui.design.formatIndianRupees(record.advanceDeductionRs)}"
-            ),
+            text = suiteUiFmt(isHindi, "कुल: {0}  |  उपस्थिति कटौती: -{1}  |  निश्चित कटौती: -{2}  |  अग्रिम: -{3}", "Gross: {0}  |  Att. Ded: -{1}  |  Fixed Ded: -{2}  |  Advance Ded: -{3}", com.example.ui.design.formatIndianRupees(record.grossEarningsRs), com.example.ui.design.formatIndianRupees(record.attendanceDeductionRs), com.example.ui.design.formatIndianRupees(record.totalFixedDeductionsRs), com.example.ui.design.formatIndianRupees(record.advanceDeductionRs)),
             style = MaterialTheme.typography.bodySmall,
             color = colors.textPrimary
         )
@@ -534,11 +519,7 @@ private fun StaffMonthlySalaryCard(
         if (record.manualAdjustmentRs != 0) {
             val signedAmt = com.example.ui.design.formatIndianRupees(record.manualAdjustmentRs, showPlusSign = true)
             Text(
-                text = p10Label(
-                    isHindi,
-                    "हस्त समायोजन: $signedAmt • कारण: ${record.adjustmentRemark}",
-                    "Manual Adjustment: $signedAmt • Remark: ${record.adjustmentRemark}"
-                ),
+                text = suiteUiFmt(isHindi, "हस्त समायोजन: {0} • कारण: {1}", "Manual Adjustment: {0} • Remark: {1}", signedAmt, record.adjustmentRemark),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.primaryAccent
@@ -547,11 +528,7 @@ private fun StaffMonthlySalaryCard(
 
         if (record.lastLockOverrideReason.isNotBlank()) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "लॉक के बाद संशोधन कारण: ${record.lastLockOverrideReason}",
-                    "Post-lock change reason: ${record.lastLockOverrideReason}"
-                ),
+                text = suiteUiFmt(isHindi, "लॉक के बाद संशोधन कारण: {0}", "Post-lock change reason: {0}", record.lastLockOverrideReason),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.negativeAmount
             )
@@ -562,11 +539,7 @@ private fun StaffMonthlySalaryCard(
             if (tight) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "शुद्ध देय वेतन: ${com.example.ui.design.formatIndianRupees(record.netPayableRs)}",
-                            "Net Salary: ${com.example.ui.design.formatIndianRupees(record.netPayableRs)}"
-                        ),
+                        text = suiteUiFmt(isHindi, "शुद्ध देय वेतन: {0}", "Net Salary: {0}", com.example.ui.design.formatIndianRupees(record.netPayableRs)),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = colors.primaryAccent,
@@ -587,11 +560,7 @@ private fun StaffMonthlySalaryCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "शुद्ध देय वेतन: ${com.example.ui.design.formatIndianRupees(record.netPayableRs)}",
-                            "Net Salary: ${com.example.ui.design.formatIndianRupees(record.netPayableRs)}"
-                        ),
+                        text = suiteUiFmt(isHindi, "शुद्ध देय वेतन: {0}", "Net Salary: {0}", com.example.ui.design.formatIndianRupees(record.netPayableRs)),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = colors.primaryAccent,

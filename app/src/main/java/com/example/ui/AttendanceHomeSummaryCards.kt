@@ -51,6 +51,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Class Teacher Home Card:
@@ -109,7 +110,7 @@ fun ClassTeacherAttendanceHomeCard(
                 fun SectionInfo(infoModifier: Modifier) {
                     Column(modifier = infoModifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         AdaptiveTitleText(
-                            text = p10Label(isHindi, "कक्षा ${card.className}-${card.section}", "Class ${card.className}-${card.section}"),
+                            text = suiteUiFmt(isHindi, "कक्षा {0}-{1}", "Class {0}-{1}", card.className, card.section),
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.textPrimary
                         )
@@ -143,11 +144,7 @@ fun ClassTeacherAttendanceHomeCard(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = p10Label(
-                                            isHindi,
-                                            "ली गई • ${card.presentEquivalent} उप. / ${card.absentCount} अनु. (${card.presentPercent}%)",
-                                            "Taken • ${card.presentEquivalent} P / ${card.absentCount} A (${card.presentPercent}%)"
-                                        ),
+                                        text = suiteUiFmt(isHindi, "ली गई • {0} उप. / {1} अनु. ({2}%)", "Taken • {0} P / {1} A ({2}%)", card.presentEquivalent, card.absentCount, card.presentPercent),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = colors.positiveAmount,
                                         fontWeight = FontWeight.SemiBold
@@ -166,11 +163,7 @@ fun ClassTeacherAttendanceHomeCard(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = p10Label(
-                                            isHindi,
-                                            "अभी नहीं ली गई • ${card.totalStudents} छात्र",
-                                            "Not taken yet • ${card.totalStudents} student(s)"
-                                        ),
+                                        text = suiteUiFmt(isHindi, "अभी नहीं ली गई • {0} छात्र", "Not taken yet • {0} student(s)", card.totalStudents),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = colors.negativeAmount,
                                         fontWeight = FontWeight.SemiBold
@@ -356,11 +349,7 @@ fun AdminStudentAttendanceSummaryCard(
                             is DayCalendarStatus.NonWorking -> ds.reasonTitle
                             is DayCalendarStatus.Working -> {
                                 val halfTag = if (ds.isHalfWorkingDay) p10Label(isHindi, " • हाफ डे", " • Half Day") else ""
-                                p10Label(
-                                    isHindi,
-                                    "ली गई कक्षाएँ: ${summary.sectionsTaken}/${summary.totalSections}$halfTag",
-                                    "Sections taken: ${summary.sectionsTaken}/${summary.totalSections}$halfTag"
-                                )
+                                suiteUiFmt(isHindi, "ली गई कक्षाएँ: {0}/{1}{2}", "Sections taken: {0}/{1}{2}", summary.sectionsTaken, summary.totalSections, halfTag)
                             }
                         }
                         Text(
@@ -372,12 +361,12 @@ fun AdminStudentAttendanceSummaryCard(
 
                     if (!isHoliday && summary.sectionsTaken > 0) {
                         StatusChip(
-                            label = p10Label(isHindi, "${summary.presentPercent}% उप.", "${summary.presentPercent}% Present"),
+                            label = suiteUiFmt(isHindi, "{0}% उप.", "{0}% Present", summary.presentPercent),
                             tone = StatusTone.SUCCESS
                         )
                     } else if (!isHoliday) {
                         StatusChip(
-                            label = p10Label(isHindi, "0/${summary.totalSections} ली गई", "0/${summary.totalSections} Taken"),
+                            label = suiteUiFmt(isHindi, "0/{0} ली गई", "0/{0} Taken", summary.totalSections),
                             tone = StatusTone.ERROR
                         )
                     } else {

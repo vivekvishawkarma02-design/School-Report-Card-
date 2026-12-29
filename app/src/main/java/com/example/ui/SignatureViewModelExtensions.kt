@@ -10,6 +10,8 @@ import com.example.domain.SignatureEngine
 import com.example.domain.SignatureProcessedImageResult
 import com.example.domain.SignatureSlot
 import com.example.util.friendlyFirestoreErrorMessage
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * ViewModel extension actions for uploading, replacing, deactivating,
@@ -32,27 +34,19 @@ fun SchoolViewModel.uploadOrReplaceSchoolSignature(
     val state = uiState.value
     val isHindi = state.phase10HindiLabels
     if (!state.canManageSignatures) {
-        val msg = if (isHindi) {
-            "केवल ओनर ही हस्ताक्षर या मुहर जोड़ या बदल सकते हैं।"
-        } else {
-            "Only the Owner can add or replace signatures and seals."
-        }
+        val msg = suiteUiStr(isHindi, "केवल ओनर ही हस्ताक्षर या मुहर जोड़ या बदल सकते हैं।", "Only the Owner can add or replace signatures and seals.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     if (schoolDocId.isBlank()) {
-        val msg = if (isHindi) "कृपया पहले स्कूल चुनें।" else "Please select a school first."
+        val msg = suiteUiStr(isHindi, "कृपया पहले स्कूल चुनें।", "Please select a school first.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     if (slot == SignatureSlot.CLASS_TEACHER && teacherId.trim().isBlank()) {
-        val msg = if (isHindi) {
-            "कक्षा अध्यापक हस्ताक्षर के लिए शिक्षक चुनना आवश्यक है।"
-        } else {
-            "Please select a teacher profile for the Class Teacher signature."
-        }
+        val msg = suiteUiStr(isHindi, "कक्षा अध्यापक हस्ताक्षर के लिए शिक्षक चुनना आवश्यक है।", "Please select a teacher profile for the Class Teacher signature.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -104,7 +98,7 @@ fun SchoolViewModel.uploadOrReplaceSchoolSignature(
 
     val actor = state.currentMember?.toAccessProfile()
     if (actor == null) {
-        val msg = if (isHindi) "सदस्य प्रोफ़ाइल उपलब्ध नहीं है।" else "Member profile not loaded."
+        val msg = suiteUiStr(isHindi, "सदस्य प्रोफ़ाइल उपलब्ध नहीं है।", "Member profile not loaded.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -127,11 +121,9 @@ fun SchoolViewModel.uploadOrReplaceSchoolSignature(
     )
     res.onSuccess { created ->
         val msg = if (previousActive.isEmpty()) {
-            if (isHindi) "'${created.label}' सहेजा गया (${created.effectiveFrom} से लागू)"
-            else "Saved '${created.label}' (effective from ${created.effectiveFrom})"
+            suiteUiFmt(isHindi, "'{0}' सहेजा गया ({1} से लागू)", "Saved '{0}' (effective from {1})", created.label, created.effectiveFrom)
         } else {
-            if (isHindi) "'${created.label}' का नया संस्करण सहेजा गया (पुराने दस्तावेज़ों पर पुराना हस्ताक्षर सुरक्षित रहेगा)"
-            else "Replaced '${created.label}' with new version (older documents keep the previous version)"
+            suiteUiFmt(isHindi, "'{0}' का नया संस्करण सहेजा गया (पुराने दस्तावेज़ों पर पुराना हस्ताक्षर सुरक्षित रहेगा)", "Replaced '{0}' with new version (older documents keep the previous version)", created.label)
         }
         emitMessage(msg)
         onResult(true, null)
@@ -153,11 +145,7 @@ fun SchoolViewModel.deactivateSchoolSignature(
     val state = uiState.value
     val isHindi = state.phase10HindiLabels
     if (!state.canManageSignatures) {
-        val msg = if (isHindi) {
-            "केवल ओनर ही हस्ताक्षर या मुहर निष्क्रिय कर सकते हैं।"
-        } else {
-            "Only the Owner can deactivate signatures and seals."
-        }
+        val msg = suiteUiStr(isHindi, "केवल ओनर ही हस्ताक्षर या मुहर निष्क्रिय कर सकते हैं।", "Only the Owner can deactivate signatures and seals.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -168,7 +156,7 @@ fun SchoolViewModel.deactivateSchoolSignature(
     }
     val actor = state.currentMember?.toAccessProfile()
     if (actor == null) {
-        val msg = if (isHindi) "सदस्य प्रोफ़ाइल उपलब्ध नहीं है।" else "Member profile not loaded."
+        val msg = suiteUiStr(isHindi, "सदस्य प्रोफ़ाइल उपलब्ध नहीं है।", "Member profile not loaded.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -181,7 +169,7 @@ fun SchoolViewModel.deactivateSchoolSignature(
         actorName = actorName
     )
         .onSuccess {
-            val msg = if (isHindi) "'${version.label}' निष्क्रिय किया गया।" else "Deactivated '${version.label}'."
+            val msg = suiteUiFmt(isHindi, "'{0}' निष्क्रिय किया गया।", "Deactivated '{0}'.", version.label)
             emitMessage(msg)
             onResult(true, null)
         }
@@ -203,24 +191,20 @@ fun SchoolViewModel.saveSchoolSignaturePrintRules(
     val state = uiState.value
     val isHindi = state.phase10HindiLabels
     if (!state.canManageSignatures) {
-        val msg = if (isHindi) {
-            "केवल ओनर ही प्रिंट नियम बदल सकते हैं।"
-        } else {
-            "Only the Owner can update signature print rules."
-        }
+        val msg = suiteUiStr(isHindi, "केवल ओनर ही प्रिंट नियम बदल सकते हैं।", "Only the Owner can update signature print rules.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     if (config.schoolId.isBlank()) {
-        val msg = if (isHindi) "कृपया पहले स्कूल चुनें।" else "Please select a school first."
+        val msg = suiteUiStr(isHindi, "कृपया पहले स्कूल चुनें।", "Please select a school first.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     val actor = state.currentMember?.toAccessProfile()
     if (actor == null) {
-        val msg = if (isHindi) "सदस्य प्रोफ़ाइल उपलब्ध नहीं है।" else "Member profile not loaded."
+        val msg = suiteUiStr(isHindi, "सदस्य प्रोफ़ाइल उपलब्ध नहीं है।", "Member profile not loaded.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -232,7 +216,7 @@ fun SchoolViewModel.saveSchoolSignaturePrintRules(
         actor = actor,
         actorName = actorName
     ).onSuccess {
-        val msg = if (isHindi) "हस्ताक्षर और मुहर के प्रिंट नियम सहेजे गए।" else "Saved signature & seal print rules."
+        val msg = suiteUiStr(isHindi, "हस्ताक्षर और मुहर के प्रिंट नियम सहेजे गए।", "Saved signature & seal print rules.")
         emitMessage(msg)
         onResult(true, null)
     }.onFailure { err ->

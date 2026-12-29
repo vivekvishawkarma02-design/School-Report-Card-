@@ -90,6 +90,7 @@ import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -269,8 +270,8 @@ fun EnquiryScreen(
             GlassScrollableTabStrip(
                 selectedTabIndex = selectedTab.coerceIn(0, 1),
                 tabs = listOf(
-                    p10Label(isHindi, "आज का फॉलो-अप (${followUpRows.size})", "Follow Up Today (${followUpRows.size})") to "enquiry_tab_followup",
-                    p10Label(isHindi, "सभी पूछताछ (${allSchoolEnquiries.size})", "All Enquiries (${allSchoolEnquiries.size})") to "enquiry_tab_all"
+                    suiteUiFmt(isHindi, "आज का फॉलो-अप ({0})", "Follow Up Today ({0})", followUpRows.size) to "enquiry_tab_followup",
+                    suiteUiFmt(isHindi, "सभी पूछताछ ({0})", "All Enquiries ({0})", allSchoolEnquiries.size) to "enquiry_tab_all"
                 ),
                 onSelectTab = { selectedTab = it }
             )
@@ -289,7 +290,7 @@ fun EnquiryScreen(
                     leadingIcon = AppIcons.Enquiry,
                     isWarning = monthlySummary.overdueCount > 0,
                     badgeText = if (monthlySummary.overdueCount > 0) {
-                        p10Label(isHindi, "${monthlySummary.overdueCount} देरी", "${monthlySummary.overdueCount} Overdue")
+                        suiteUiFmt(isHindi, "{0} देरी", "{0} Overdue", monthlySummary.overdueCount)
                     } else null,
                     details = listOf(
                         SummaryDetailMetric(
@@ -516,11 +517,7 @@ fun EnquiryScreen(
                 )
             }
             Text(
-                text = p10Label(
-                    isHindi,
-                    "${enq.childName} (अभिभावक: ${enq.guardianName}) को Student Register में जोड़ें और लिंक सुरक्षित रखें।",
-                    "Creates ${enq.childName} (Guardian: ${enq.guardianName}) in Student Register and keeps the link."
-                ),
+                text = suiteUiFmt(isHindi, "{0} (अभिभावक: {1}) को Student Register में जोड़ें और लिंक सुरक्षित रखें।", "Creates {0} (Guardian: {1}) in Student Register and keeps the link.", enq.childName, enq.guardianName),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
@@ -605,7 +602,7 @@ private fun EnquiryCard(
         urgencyBadge?.urgency == FollowUpUrgency.OVERDUE -> Triple(
             colors.negativeAmountContainer,
             colors.negativeAmount,
-            p10Label(isHindi, "${urgencyBadge.daysOverdue} दिन देरी", "Overdue ${urgencyBadge.daysOverdue}d")
+            suiteUiFmt(isHindi, "{0} दिन देरी", "Overdue {0}d", urgencyBadge.daysOverdue)
         )
         urgencyBadge?.urgency == FollowUpUrgency.DUE_TODAY -> Triple(
             colors.warningMoneyDueContainer,
@@ -751,11 +748,7 @@ private fun EnquiryCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "Student Register से जुड़ा • Adm No: ${enquiry.convertedStudentAdmNo}",
-                            "Linked in Student Register • Adm No: ${enquiry.convertedStudentAdmNo}"
-                        ),
+                        text = suiteUiFmt(isHindi, "Student Register से जुड़ा • Adm No: {0}", "Linked in Student Register • Adm No: {0}", enquiry.convertedStudentAdmNo),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = colors.positiveAmount

@@ -109,15 +109,12 @@ fun SchoolAppTheme(
     }
 
     val resolvedHaptics = hapticsEnabled ?: appearanceSettings?.vibrationFeedback ?: true
+    val archSpec = remember(resolvedPattern) { architectureSpecFor(resolvedPattern) }
+    val archPalette = remember(archSpec, resolvedDark) { resolvedArchitecturePalette(archSpec, resolvedDark) }
     val resolvedRadii = remember(resolvedPattern) { radiiForPattern(resolvedPattern) }
-    val patternShapes = remember(resolvedRadii) {
-        Shapes(
-            small = RoundedCornerShape(resolvedRadii.sm),
-            medium = RoundedCornerShape(resolvedRadii.md),
-            large = RoundedCornerShape(resolvedRadii.lg),
-            extraLarge = RoundedCornerShape(resolvedRadii.xl)
-        )
-    }
+    val resolvedSpacing = remember(archSpec) { spacingForArchitecture(archSpec) }
+    val patternShapes = remember(archSpec) { shapesForArchitecture(archSpec) }
+    val resolvedTypography = remember(archSpec) { typographyForArchitecture(archSpec) }
 
     val semanticColors = remember(resolvedDark, resolvedPattern) {
         semanticColorsForPattern(resolvedDark, resolvedPattern)
@@ -126,40 +123,27 @@ fun SchoolAppTheme(
         overrideReduceMotion = reduceMotion,
         isLowRamDevice = capability.isLowRamDevice
     )
-    val baseScheme = if (resolvedDark) DarkColorScheme else LightColorScheme
-    val colorScheme = remember(baseScheme, resolvedDark, resolvedPattern) {
-        if (resolvedPattern == SuiteUiPattern.AURORA_GLASS) {
-            baseScheme
-        } else {
-            val accent = Color(if (resolvedDark) resolvedPattern.darkPrimaryHex else resolvedPattern.lightPrimaryHex)
-            val surf = Color(if (resolvedDark) resolvedPattern.darkSurfaceHex else resolvedPattern.lightSurfaceHex)
-            val subtle = Color(if (resolvedDark) resolvedPattern.darkSubtleHex else resolvedPattern.lightSubtleHex)
-            val border = Color(if (resolvedDark) resolvedPattern.darkBorderHex else resolvedPattern.lightBorderHex)
-            baseScheme.copy(
-                primary = accent,
-                background = subtle,
-                surface = surf,
-                surfaceVariant = subtle,
-                outlineVariant = border.copy(alpha = 0.55f)
-            )
-        }
+    val colorScheme = remember(archSpec, resolvedDark) {
+        colorSchemeForArchitecture(archSpec, resolvedDark)
     }
 
     CompositionLocalProvider(
-        LocalAppSpacing provides AppSpacing(),
+        LocalAppSpacing provides resolvedSpacing,
         LocalAppRadii provides resolvedRadii,
         LocalAppElevation provides AppElevation(),
         LocalAppBlurTokens provides AppBlurTokens(),
         LocalAppSemanticColors provides semanticColors,
         LocalGlassStyle provides glassStyle,
         LocalSuiteUiPattern provides resolvedPattern,
+        LocalThemeArchitecture provides archSpec,
+        LocalArchitecturePalette provides archPalette,
         LocalMotionConfig provides motionConfig,
         com.example.ui.design.LocalIsLowRamDevice provides capability.isLowRamDevice,
         com.example.ui.design.LocalHapticsEnabled provides resolvedHaptics
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = AppTypography,
+            typography = resolvedTypography,
             shapes = patternShapes
         ) {
             CompositionLocalProvider(LocalIndication provides CalmFlatPressIndication) {

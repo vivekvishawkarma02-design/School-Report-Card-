@@ -40,6 +40,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 enum class HomeOnboardingStepId {
     ADD_LOGO,
@@ -180,11 +181,7 @@ fun HomeOnboardingChecklistCard(
                 size = 54.dp,
                 strokeWidth = 5.dp,
                 tone = StatusTone.INFO,
-                description = p10Label(
-                    isHindi,
-                    "${state.totalCount} में से ${state.completedCount} चरण पूर्ण",
-                    "${state.completedCount} of ${state.totalCount} setup steps complete"
-                ),
+                description = suiteUiFmt(isHindi, "{1} में से {0} चरण पूर्ण", "{0} of {1} setup steps complete", state.completedCount, state.totalCount),
                 isHindi = isHindi
             )
             Column(
@@ -197,11 +194,7 @@ fun HomeOnboardingChecklistCard(
                     color = colors.textPrimary
                 )
                 StatusChip(
-                    label = p10Label(
-                        isHindi,
-                        "${state.undoneSteps.size} चरण बाकी",
-                        "${state.undoneSteps.size} remaining"
-                    ),
+                    label = suiteUiFmt(isHindi, "{0} चरण बाकी", "{0} remaining", state.undoneSteps.size),
                     tone = StatusTone.INFO
                 )
             }

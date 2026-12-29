@@ -72,6 +72,7 @@ import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassBackdropCanvas
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Lightweight UI summary item for listing each school under an organisation on the School Plan screen.
@@ -604,11 +605,7 @@ fun SchoolSubscriptionScreen(
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             val baseCalling = com.example.domain.AiCallingAndSubscriptionEngine.computeSubscriptionQuote(0)
                             Text(
-                                text = p10Label(
-                                    isHindi,
-                                    "AI फ़ीस कॉलिंग ऐड-ऑन: ₹${baseCalling.monthlyPriceInr}/माह (${baseCalling.minDailyCalls}–${baseCalling.maxDailyCalls} कॉल/दिन) · प्रत्येक अतिरिक्त +10 कॉल/दिन स्लैब: +₹${com.example.domain.AiCallingAndSubscriptionEngine.EXTRA_SLAB_PRICE_INR}/माह।",
-                                    "AI Fee Calling Add-On: ₹${baseCalling.monthlyPriceInr}/mo (${baseCalling.minDailyCalls}–${baseCalling.maxDailyCalls} calls/day) · Each extra +10 calls/day slab: +₹${com.example.domain.AiCallingAndSubscriptionEngine.EXTRA_SLAB_PRICE_INR}/mo."
-                                ),
+                                text = suiteUiFmt(isHindi, "AI फ़ीस कॉलिंग ऐड-ऑन: ₹{0}/माह ({1}–{2} कॉल/दिन) · प्रत्येक अतिरिक्त +10 कॉल/दिन स्लैब: +₹{3}/माह।", "AI Fee Calling Add-On: ₹{0}/mo ({1}–{2} calls/day) · Each extra +10 calls/day slab: +₹{3}/mo.", baseCalling.monthlyPriceInr, baseCalling.minDailyCalls, baseCalling.maxDailyCalls, com.example.domain.AiCallingAndSubscriptionEngine.EXTRA_SLAB_PRICE_INR),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textPrimary
                             )

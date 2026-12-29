@@ -28,6 +28,8 @@ import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Owner-only Home warning banner shown when active children reach >= 90% of the plan cap
@@ -57,17 +59,9 @@ fun HomePlanLimitBanner(
 
     val body = if (isOver) {
         val note = stringResource(if (isHindi) R.string.school_plan_over_limit_note_hi else R.string.school_plan_over_limit_note_en)
-        p10Label(
-            isHindi,
-            "$planName प्लान में सक्रिय बच्चे: ${planStatus.activeChildCount}/$limitText। $note ($nextPlanName सुझावित)",
-            "Active children in $planName: ${planStatus.activeChildCount}/$limitText. $note (Suggested: $nextPlanName)"
-        )
+        suiteUiFmt(isHindi, "{0} प्लान में सक्रिय बच्चे: {1}/{2}। {3} ({4} सुझावित)", "Active children in {0}: {1}/{2}. {3} (Suggested: {4})", planName, planStatus.activeChildCount, limitText, note, nextPlanName)
     } else {
-        p10Label(
-            isHindi,
-            "$planName प्लान सीमा के पास: ${planStatus.activeChildCount}/$limitText सक्रिय बच्चे। नए दाखिले रोकने से बचने के लिए प्लान देखें।",
-            "Approaching $planName limit: ${planStatus.activeChildCount}/$limitText active children. Review plans before new admissions fill up."
-        )
+        suiteUiFmt(isHindi, "{0} प्लान सीमा के पास: {1}/{2} सक्रिय बच्चे। नए दाखिले रोकने से बचने के लिए प्लान देखें।", "Approaching {0} limit: {1}/{2} active children. Review plans before new admissions fill up.", planName, planStatus.activeChildCount, limitText)
     }
 
     GlassCard(
@@ -130,7 +124,7 @@ fun StudentPlanLimitBlockedBanner(
     if (limitCheck.allowed) return
     val colors = AppTheme.colors
     val limitText = if (limitCheck.isUnlimitedDisplay) {
-        if (isHindi) "असीमित" else "Unlimited"
+        suiteUiStr(isHindi, "असीमित", "Unlimited")
     } else {
         limitCheck.currentLimit.toString()
     }
@@ -155,11 +149,7 @@ fun StudentPlanLimitBlockedBanner(
                 modifier = Modifier.size(18.dp)
             )
             Text(
-                text = p10Label(
-                    isHindi,
-                    "नया छात्र जोड़ना रुका है (${limitCheck.activeCount}/$limitText)",
-                    "Adding new student paused (${limitCheck.activeCount}/$limitText)"
-                ),
+                text = suiteUiFmt(isHindi, "नया छात्र जोड़ना रुका है ({0}/{1})", "Adding new student paused ({0}/{1})", limitCheck.activeCount, limitText),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = colors.negativeAmount,
@@ -211,7 +201,7 @@ fun BulkImportPlanLimitPreviewBanner(
     if (evaluation.rowsOverLimit <= 0) return
     val colors = AppTheme.colors
     val limitText = if (evaluation.isUnlimitedDisplay) {
-        if (isHindi) "असीमित" else "Unlimited"
+        suiteUiStr(isHindi, "असीमित", "Unlimited")
     } else {
         evaluation.currentLimit.toString()
     }
@@ -236,11 +226,7 @@ fun BulkImportPlanLimitPreviewBanner(
                 modifier = Modifier.size(20.dp)
             )
             Text(
-                text = p10Label(
-                    isHindi,
-                    "${evaluation.rowsOverLimit} पंक्तियाँ वर्तमान प्लान सीमा से अधिक हैं",
-                    "${evaluation.rowsOverLimit} rows exceed current plan limit"
-                ),
+                text = suiteUiFmt(isHindi, "{0} पंक्तियाँ वर्तमान प्लान सीमा से अधिक हैं", "{0} rows exceed current plan limit", evaluation.rowsOverLimit),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = colors.textPrimary,
@@ -248,11 +234,7 @@ fun BulkImportPlanLimitPreviewBanner(
             )
         }
         Text(
-            text = p10Label(
-                isHindi,
-                "वर्तमान सक्रिय बच्चे: ${evaluation.activeCount}/$limitText (अधिकतम ${evaluation.allowedNewAdditions} नए छात्र जुड़ सकते हैं)। मौजूदा छात्रों के UPDATE हमेशा मान्य रहेंगे — केवल अतिरिक्त ADD पंक्तियाँ छोड़ें या $nextPlanName पर अपग्रेड करें।",
-                "Current active children: ${evaluation.activeCount}/$limitText (up to ${evaluation.allowedNewAdditions} new additions fit). Existing UPDATE rows stay allowed — skip extra ADD rows or upgrade to $nextPlanName."
-            ),
+            text = suiteUiFmt(isHindi, "वर्तमान सक्रिय बच्चे: {0}/{1} (अधिकतम {2} नए छात्र जुड़ सकते हैं)। मौजूदा छात्रों के UPDATE हमेशा मान्य रहेंगे — केवल अतिरिक्त ADD पंक्तियाँ छोड़ें या {3} पर अपग्रेड करें।", "Current active children: {0}/{1} (up to {2} new additions fit). Existing UPDATE rows stay allowed — skip extra ADD rows or upgrade to {3}.", evaluation.activeCount, limitText, evaluation.allowedNewAdditions, nextPlanName),
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary
         )

@@ -57,6 +57,8 @@ import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.feedback.LocalFeedbackController
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * TASK Q1-c: Per-School ID Card Templates, Orientation, Duplex, Privacy & Print Settings Card.
@@ -85,8 +87,7 @@ fun SettingsIdCardConfigurationCard(
         onSettingsSaved(clean)
         if (showMessage) {
             feedback.showSuccess(
-                if (isHindi) "आईडी कार्ड टेम्पलेट और प्रिंट सेटिंग्स सहेजी गईं।"
-                else "ID Card template and print settings saved."
+                suiteUiStr(isHindi, "आईडी कार्ड टेम्पलेट और प्रिंट सेटिंग्स सहेजी गईं।", "ID Card template and print settings saved.")
             )
         }
     }
@@ -107,19 +108,17 @@ fun SettingsIdCardConfigurationCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.Badge,
-                    contentDescription = if (isHindi) "आईडी कार्ड सेटिंग्स" else "ID Card Settings",
+                    contentDescription = suiteUiStr(isHindi, "आईडी कार्ड सेटिंग्स", "ID Card Settings"),
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isHindi) "छात्र और स्टाफ़ आईडी कार्ड सेटअप (CR80)"
-                        else "Student & Staff ID Card Setup (CR80)",
+                        text = suiteUiStr(isHindi, "छात्र और स्टाफ़ आईडी कार्ड सेटअप (CR80)", "Student & Staff ID Card Setup (CR80)"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (isHindi) "CR80 आकार (85.6 × 54 मिमी), A4 क्रॉप मार्क, डुप्लेक्स (आगे/पीछे) और गोपनीयता टॉगल"
-                        else "CR80 size (85.6 × 54 mm), A4 crop marks, duplex front/back & privacy toggles",
+                        text = suiteUiStr(isHindi, "CR80 आकार (85.6 × 54 मिमी), A4 क्रॉप मार्क, डुप्लेक्स (आगे/पीछे) और गोपनीयता टॉगल", "CR80 size (85.6 × 54 mm), A4 crop marks, duplex front/back & privacy toggles"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -146,8 +145,7 @@ fun SettingsIdCardConfigurationCard(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = if (isHindi) "केवल स्कूल ओनर आईडी कार्ड टेम्पलेट बदल सकते हैं या कार्ड प्रिंट कर सकते हैं।"
-                            else "Only the School Owner can modify ID card templates or print ID cards.",
+                            text = suiteUiStr(isHindi, "केवल स्कूल ओनर आईडी कार्ड टेम्पलेट बदल सकते हैं या कार्ड प्रिंट कर सकते हैं।", "Only the School Owner can modify ID card templates or print ID cards."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
@@ -157,7 +155,7 @@ fun SettingsIdCardConfigurationCard(
 
             // 1. Template Selection (Classic, Modern Band, Minimal)
             Text(
-                text = if (isHindi) "1. कार्ड टेम्पलेट" else "1. Card Template",
+                text = suiteUiStr(isHindi, "1. कार्ड टेम्पलेट", "1. Card Template"),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold
             )
@@ -179,7 +177,7 @@ fun SettingsIdCardConfigurationCard(
 
             // 2. Orientation (Portrait 2x4=8/A4 vs Landscape 2x5=10/A4)
             Text(
-                text = if (isHindi) "2. ओरिएंटेशन और प्रति A4 कार्ड संख्या" else "2. Orientation & Cards per A4 Sheet",
+                text = suiteUiStr(isHindi, "2. ओरिएंटेशन और प्रति A4 कार्ड संख्या", "2. Orientation & Cards per A4 Sheet"),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold
             )
@@ -189,9 +187,9 @@ fun SettingsIdCardConfigurationCard(
             ) {
                 IdCardOrientation.entries.forEach { orientation ->
                     val label = if (orientation == IdCardOrientation.PORTRAIT) {
-                        if (isHindi) "पोर्ट्रेट (54×85.6 मिमी • 8/A4)" else "Portrait (54×85.6 mm • 8/A4)"
+                        suiteUiStr(isHindi, "पोर्ट्रेट (54×85.6 मिमी • 8/A4)", "Portrait (54×85.6 mm • 8/A4)")
                     } else {
-                        if (isHindi) "लैंडस्केप (85.6×54 मिमी • 10/A4)" else "Landscape (85.6×54 mm • 10/A4)"
+                        suiteUiStr(isHindi, "लैंडस्केप (85.6×54 मिमी • 10/A4)", "Landscape (85.6×54 mm • 10/A4)")
                     }
                     GlassChip(
                         label = label,
@@ -206,7 +204,7 @@ fun SettingsIdCardConfigurationCard(
 
             // 3. Paper Mode & Duplex Side Mode
             Text(
-                text = if (isHindi) "3. पेपर मोड और दोनों तरफ प्रिंटिंग" else "3. Paper Mode & Front/Back Duplex Printing",
+                text = suiteUiStr(isHindi, "3. पेपर मोड और दोनों तरफ प्रिंटिंग", "3. Paper Mode & Front/Back Duplex Printing"),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold
             )
@@ -215,7 +213,7 @@ fun SettingsIdCardConfigurationCard(
                 verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.xs)
             ) {
                 GlassChip(
-                    label = if (isHindi) "A4 शीट + क्रॉप मार्क" else "A4 Sheet + Crop Marks",
+                    label = suiteUiStr(isHindi, "A4 शीट + क्रॉप मार्क", "A4 Sheet + Crop Marks"),
                     selected = draft.paperMode == IdCardPaperMode.A4_GRID_WITH_CROP_MARKS,
                     onClick = {
                         if (isOwner) persistUpdate(draft.copy(paperMode = IdCardPaperMode.A4_GRID_WITH_CROP_MARKS))
@@ -223,7 +221,7 @@ fun SettingsIdCardConfigurationCard(
                     modifier = Modifier.testTag("id_card_paper_mode_chip_A4_GRID_WITH_CROP_MARKS")
                 )
                 GlassChip(
-                    label = if (isHindi) "सिंगल कार्ड प्रिंटर" else "Single Card Printer (CR80)",
+                    label = suiteUiStr(isHindi, "सिंगल कार्ड प्रिंटर", "Single Card Printer (CR80)"),
                     selected = draft.paperMode == IdCardPaperMode.SINGLE_CARD_CR80,
                     onClick = {
                         if (isOwner) persistUpdate(draft.copy(paperMode = IdCardPaperMode.SINGLE_CARD_CR80))
@@ -237,7 +235,7 @@ fun SettingsIdCardConfigurationCard(
                 verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.xs)
             ) {
                 GlassChip(
-                    label = if (isHindi) "आगे + पीछे (दोनों तरफ)" else "Front + Back (Duplex)",
+                    label = suiteUiStr(isHindi, "आगे + पीछे (दोनों तरफ)", "Front + Back (Duplex)"),
                     selected = draft.sideMode == IdCardSideMode.FRONT_AND_BACK_DUPLEX,
                     onClick = {
                         if (isOwner) persistUpdate(draft.copy(sideMode = IdCardSideMode.FRONT_AND_BACK_DUPLEX))
@@ -245,7 +243,7 @@ fun SettingsIdCardConfigurationCard(
                     modifier = Modifier.testTag("id_card_side_mode_chip_FRONT_AND_BACK_DUPLEX")
                 )
                 GlassChip(
-                    label = if (isHindi) "केवल आगे" else "Front Only",
+                    label = suiteUiStr(isHindi, "केवल आगे", "Front Only"),
                     selected = draft.sideMode == IdCardSideMode.FRONT_ONLY,
                     onClick = {
                         if (isOwner) persistUpdate(draft.copy(sideMode = IdCardSideMode.FRONT_ONLY))
@@ -258,8 +256,7 @@ fun SettingsIdCardConfigurationCard(
                 draft.paperMode == IdCardPaperMode.A4_GRID_WITH_CROP_MARKS
             ) {
                 Text(
-                    text = if (isHindi) "डुप्लेक्स मिररिंग (पीछे के पेज का क्रम):"
-                    else "Duplex Back-Page Mirroring Order:",
+                    text = suiteUiStr(isHindi, "डुप्लेक्स मिररिंग (पीछे के पेज का क्रम):", "Duplex Back-Page Mirroring Order:"),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -268,7 +265,7 @@ fun SettingsIdCardConfigurationCard(
                     verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.xs)
                 ) {
                     GlassChip(
-                        label = if (isHindi) "लंबे किनारे पर पलटें" else "Flip on Long Edge",
+                        label = suiteUiStr(isHindi, "लंबे किनारे पर पलटें", "Flip on Long Edge"),
                         selected = draft.duplexFlipEdge == IdCardDuplexFlipEdge.LONG_EDGE,
                         onClick = {
                             if (isOwner) persistUpdate(draft.copy(duplexFlipEdge = IdCardDuplexFlipEdge.LONG_EDGE))
@@ -276,7 +273,7 @@ fun SettingsIdCardConfigurationCard(
                         modifier = Modifier.testTag("id_card_flip_edge_chip_LONG_EDGE")
                     )
                     GlassChip(
-                        label = if (isHindi) "छोटे किनारे पर पलटें" else "Flip on Short Edge",
+                        label = suiteUiStr(isHindi, "छोटे किनारे पर पलटें", "Flip on Short Edge"),
                         selected = draft.duplexFlipEdge == IdCardDuplexFlipEdge.SHORT_EDGE,
                         onClick = {
                             if (isOwner) persistUpdate(draft.copy(duplexFlipEdge = IdCardDuplexFlipEdge.SHORT_EDGE))
@@ -288,8 +285,7 @@ fun SettingsIdCardConfigurationCard(
 
             // 4. Photo Shape & Brand Accent Color
             Text(
-                text = if (isHindi) "4. फ़ोटो आकार और ब्रांड रंग"
-                else "4. Photo Shape & Brand Accent Colour",
+                text = suiteUiStr(isHindi, "4. फ़ोटो आकार और ब्रांड रंग", "4. Photo Shape & Brand Accent Colour"),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold
             )
@@ -298,7 +294,7 @@ fun SettingsIdCardConfigurationCard(
                 verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.xs)
             ) {
                 GlassChip(
-                    label = if (isHindi) "गोल कोने" else "Rounded Photo",
+                    label = suiteUiStr(isHindi, "गोल कोने", "Rounded Photo"),
                     selected = draft.photoShape == IdCardPhotoShape.ROUNDED,
                     onClick = {
                         if (isOwner) persistUpdate(draft.copy(photoShape = IdCardPhotoShape.ROUNDED))
@@ -306,7 +302,7 @@ fun SettingsIdCardConfigurationCard(
                     modifier = Modifier.testTag("id_card_photo_shape_chip_ROUNDED")
                 )
                 GlassChip(
-                    label = if (isHindi) "चौकोर" else "Square Photo",
+                    label = suiteUiStr(isHindi, "चौकोर", "Square Photo"),
                     selected = draft.photoShape == IdCardPhotoShape.SQUARE,
                     onClick = {
                         if (isOwner) persistUpdate(draft.copy(photoShape = IdCardPhotoShape.SQUARE))
@@ -367,16 +363,14 @@ fun SettingsIdCardConfigurationCard(
 
             // 5. Field Visibility & Privacy Toggles
             Text(
-                text = if (isHindi) "5. कार्ड पर दिखने वाले फ़ील्ड और गोपनीयता"
-                else "5. Visible Fields & Privacy Toggles",
+                text = suiteUiStr(isHindi, "5. कार्ड पर दिखने वाले फ़ील्ड और गोपनीयता", "5. Visible Fields & Privacy Toggles"),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold
             )
 
             IdCardSettingToggleRow(
-                title = if (isHindi) "पिता / अभिभावक का नाम दिखाएं" else "Show Father / Guardian Name",
-                subtitle = if (isHindi) "छात्र कार्ड के सामने पिता/अभिभावक का नाम प्रिंट करें"
-                else "Print father or guardian name on the front of student cards",
+                title = suiteUiStr(isHindi, "पिता / अभिभावक का नाम दिखाएं", "Show Father / Guardian Name"),
+                subtitle = suiteUiStr(isHindi, "छात्र कार्ड के सामने पिता/अभिभावक का नाम प्रिंट करें", "Print father or guardian name on the front of student cards"),
                 checked = draft.showFatherGuardianName,
                 enabled = isOwner,
                 testTag = "id_card_toggle_father_name",
@@ -384,9 +378,8 @@ fun SettingsIdCardConfigurationCard(
             )
 
             IdCardSettingToggleRow(
-                title = if (isHindi) "जन्म तिथि दिखाएं" else "Show Date of Birth (DOB)",
-                subtitle = if (isHindi) "सामने की तरफ जन्म तिथि फ़ील्ड प्रिंट करें"
-                else "Include Date of Birth on the front of the card",
+                title = suiteUiStr(isHindi, "जन्म तिथि दिखाएं", "Show Date of Birth (DOB)"),
+                subtitle = suiteUiStr(isHindi, "सामने की तरफ जन्म तिथि फ़ील्ड प्रिंट करें", "Include Date of Birth on the front of the card"),
                 checked = draft.showDob,
                 enabled = isOwner,
                 testTag = "id_card_toggle_dob",
@@ -394,10 +387,8 @@ fun SettingsIdCardConfigurationCard(
             )
 
             IdCardSettingToggleRow(
-                title = if (isHindi) "छात्र मोबाइल नंबर सामने दिखाएं (डिफ़ॉल्ट बंद)"
-                else "Show Student Mobile on Front (Default OFF)",
-                subtitle = if (isHindi) "गोपनीयता के लिए डिफ़ॉल्ट रूप से बंद; आपातकालीन नंबर पीछे रहता है"
-                else "Off by default for student privacy; emergency numbers stay on the back",
+                title = suiteUiStr(isHindi, "छात्र मोबाइल नंबर सामने दिखाएं (डिफ़ॉल्ट बंद)", "Show Student Mobile on Front (Default OFF)"),
+                subtitle = suiteUiStr(isHindi, "गोपनीयता के लिए डिफ़ॉल्ट रूप से बंद; आपातकालीन नंबर पीछे रहता है", "Off by default for student privacy; emergency numbers stay on the back"),
                 checked = draft.showStudentMobile,
                 enabled = isOwner,
                 testTag = "id_card_toggle_student_mobile",
@@ -405,10 +396,8 @@ fun SettingsIdCardConfigurationCard(
             )
 
             IdCardSettingToggleRow(
-                title = if (isHindi) "स्टाफ़ मोबाइल नंबर सामने दिखाएं (डिफ़ॉल्ट बंद)"
-                else "Show Staff Mobile on Front (Default OFF)",
-                subtitle = if (isHindi) "स्टाफ़ की गोपनीयता के लिए डिफ़ॉल्ट रूप से बंद"
-                else "Off by default for teacher/staff privacy on the front card face",
+                title = suiteUiStr(isHindi, "स्टाफ़ मोबाइल नंबर सामने दिखाएं (डिफ़ॉल्ट बंद)", "Show Staff Mobile on Front (Default OFF)"),
+                subtitle = suiteUiStr(isHindi, "स्टाफ़ की गोपनीयता के लिए डिफ़ॉल्ट रूप से बंद", "Off by default for teacher/staff privacy on the front card face"),
                 checked = draft.showStaffMobile,
                 enabled = isOwner,
                 testTag = "id_card_toggle_staff_mobile",
@@ -416,10 +405,8 @@ fun SettingsIdCardConfigurationCard(
             )
 
             IdCardSettingToggleRow(
-                title = if (isHindi) "ब्लड ग्रुप दिखाएं (यदि दर्ज हो)"
-                else "Show Blood Group (Only when recorded)",
-                subtitle = if (isHindi) "केवल तभी प्रिंट होगा जब ब्लड ग्रुप मौजूद हो"
-                else "Prints only if a valid blood group value exists for the person",
+                title = suiteUiStr(isHindi, "ब्लड ग्रुप दिखाएं (यदि दर्ज हो)", "Show Blood Group (Only when recorded)"),
+                subtitle = suiteUiStr(isHindi, "केवल तभी प्रिंट होगा जब ब्लड ग्रुप मौजूद हो", "Prints only if a valid blood group value exists for the person"),
                 checked = draft.showBloodGroupIfPresent,
                 enabled = isOwner,
                 testTag = "id_card_toggle_blood_group",
@@ -427,10 +414,8 @@ fun SettingsIdCardConfigurationCard(
             )
 
             IdCardSettingToggleRow(
-                title = if (isHindi) "पीछे की तरफ घर का पता दिखाएं"
-                else "Show Residential Address on Back",
-                subtitle = if (isHindi) "कार्ड के पीछे छात्र/स्टाफ़ का पता प्रिंट करें"
-                else "Print student/holder address on the back of the card",
+                title = suiteUiStr(isHindi, "पीछे की तरफ घर का पता दिखाएं", "Show Residential Address on Back"),
+                subtitle = suiteUiStr(isHindi, "कार्ड के पीछे छात्र/स्टाफ़ का पता प्रिंट करें", "Print student/holder address on the back of the card"),
                 checked = draft.showBackStudentAddress,
                 enabled = isOwner,
                 testTag = "id_card_toggle_back_address",
@@ -438,10 +423,8 @@ fun SettingsIdCardConfigurationCard(
             )
 
             IdCardSettingToggleRow(
-                title = if (isHindi) "पीछे आपातकालीन फ़ोन नंबर दिखाएं"
-                else "Show Emergency Contact Phones on Back",
-                subtitle = if (isHindi) "अभिभावक और स्कूल कार्यालय का आपातकालीन नंबर"
-                else "Print guardian and school office emergency contact phone numbers",
+                title = suiteUiStr(isHindi, "पीछे आपातकालीन फ़ोन नंबर दिखाएं", "Show Emergency Contact Phones on Back"),
+                subtitle = suiteUiStr(isHindi, "अभिभावक और स्कूल कार्यालय का आपातकालीन नंबर", "Print guardian and school office emergency contact phone numbers"),
                 checked = draft.showBackEmergencyPhones,
                 enabled = isOwner,
                 testTag = "id_card_toggle_back_emergency",
@@ -449,10 +432,8 @@ fun SettingsIdCardConfigurationCard(
             )
 
             IdCardSettingToggleRow(
-                title = if (isHindi) "पीछे 'मिलने पर लौटाएं' पंक्ति दिखाएं"
-                else "Show 'If found please return to…' Line on Back",
-                subtitle = if (isHindi) "हिंदी और अंग्रेज़ी में वापसी संदेश"
-                else "Bilingual Hindi + English return line with school campus address",
+                title = suiteUiStr(isHindi, "पीछे 'मिलने पर लौटाएं' पंक्ति दिखाएं", "Show 'If found please return to…' Line on Back"),
+                subtitle = suiteUiStr(isHindi, "हिंदी और अंग्रेज़ी में वापसी संदेश", "Bilingual Hindi + English return line with school campus address"),
                 checked = draft.showBackReturnLine,
                 enabled = isOwner,
                 testTag = "id_card_toggle_back_return",
@@ -460,10 +441,8 @@ fun SettingsIdCardConfigurationCard(
             )
 
             IdCardSettingToggleRow(
-                title = if (isHindi) "प्रिंसिपल/ओनर हस्ताक्षर और मुहर दिखाएं"
-                else "Show Principal / Owner Signature & Seal",
-                subtitle = if (isHindi) "स्कूल प्रोफ़ाइल में सहेजे गए हस्ताक्षर प्रिंट करें"
-                else "Print configured Principal/Director signature image on cards",
+                title = suiteUiStr(isHindi, "प्रिंसिपल/ओनर हस्ताक्षर और मुहर दिखाएं", "Show Principal / Owner Signature & Seal"),
+                subtitle = suiteUiStr(isHindi, "स्कूल प्रोफ़ाइल में सहेजे गए हस्ताक्षर प्रिंट करें", "Print configured Principal/Director signature image on cards"),
                 checked = draft.showPrincipalSignature,
                 enabled = isOwner,
                 testTag = "id_card_toggle_signature",
@@ -471,10 +450,8 @@ fun SettingsIdCardConfigurationCard(
             )
 
             IdCardSettingToggleRow(
-                title = if (isHindi) "A4 शीट पर कटिंग क्रॉप मार्क दिखाएं"
-                else "Show Corner Crop Marks on A4 Sheets",
-                subtitle = if (isHindi) "सटीक CR80 कटिंग के लिए कोनों पर गाइड लाइन"
-                else "Print trim lines around each CR80 slot on A4 sheets",
+                title = suiteUiStr(isHindi, "A4 शीट पर कटिंग क्रॉप मार्क दिखाएं", "Show Corner Crop Marks on A4 Sheets"),
+                subtitle = suiteUiStr(isHindi, "सटीक CR80 कटिंग के लिए कोनों पर गाइड लाइन", "Print trim lines around each CR80 slot on A4 sheets"),
                 checked = draft.showCropMarksOnA4,
                 enabled = isOwner,
                 testTag = "id_card_toggle_crop_marks",
@@ -482,10 +459,8 @@ fun SettingsIdCardConfigurationCard(
             )
 
             IdCardSettingToggleRow(
-                title = if (isHindi) "पीछे स्कूल ईमेल दिखाएं"
-                else "Show School Email on Back",
-                subtitle = if (isHindi) "वापसी पते के साथ स्कूल का ईमेल पता प्रिंट करें"
-                else "Include configured school office email in the back address line",
+                title = suiteUiStr(isHindi, "पीछे स्कूल ईमेल दिखाएं", "Show School Email on Back"),
+                subtitle = suiteUiStr(isHindi, "वापसी पते के साथ स्कूल का ईमेल पता प्रिंट करें", "Include configured school office email in the back address line"),
                 checked = draft.showBackSchoolEmail,
                 enabled = isOwner,
                 testTag = "id_card_toggle_back_email",
@@ -515,15 +490,13 @@ fun SettingsIdCardConfigurationCard(
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (isHindi) "QR कोड ज़ोन (ट्रांसपोर्ट के साथ आएगा)"
-                            else "QR Code Zone (Coming with Transport)",
+                            text = suiteUiStr(isHindi, "QR कोड ज़ोन (ट्रांसपोर्ट के साथ आएगा)", "QR Code Zone (Coming with Transport)"),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = if (isHindi) "कार्ड लेआउट में स्थान सुरक्षित है; ट्रांसपोर्ट मॉड्यूल के साथ सक्रिय होगा।"
-                            else "Layout space is reserved; QR token printing will activate in the Transport module.",
+                            text = suiteUiStr(isHindi, "कार्ड लेआउट में स्थान सुरक्षित है; ट्रांसपोर्ट मॉड्यूल के साथ सक्रिय होगा।", "Layout space is reserved; QR token printing will activate in the Transport module."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -550,8 +523,7 @@ fun SettingsIdCardConfigurationCard(
                 onValueChange = {
                     if (isOwner) draft = draft.copy(schoolTagline = it)
                 },
-                label = if (isHindi) "कार्ड हेडर टैगलाइन / मोटो (वैकल्पिक, अधिकतम 80 अक्षर)"
-                else "Header Tagline / Motto (Optional, blank prints address & phone)",
+                label = suiteUiStr(isHindi, "कार्ड हेडर टैगलाइन / मोटो (वैकल्पिक, अधिकतम 80 अक्षर)", "Header Tagline / Motto (Optional, blank prints address & phone)"),
                 enabled = isOwner,
                 singleLine = true,
                 modifier = Modifier
@@ -564,8 +536,7 @@ fun SettingsIdCardConfigurationCard(
                 onValueChange = {
                     if (isOwner) draft = draft.copy(validityTextOverride = it)
                 },
-                label = if (isHindi) "वैधता टेक्स्ट (खाली छोड़ने पर 'Session $session')"
-                else "Validity Text (Blank uses 'Session $session')",
+                label = suiteUiFmt(isHindi, "वैधता टेक्स्ट (खाली छोड़ने पर 'Session {0}')", "Validity Text (Blank uses 'Session {0}')", session),
                 enabled = isOwner,
                 singleLine = true,
                 modifier = Modifier
@@ -578,8 +549,7 @@ fun SettingsIdCardConfigurationCard(
                 onValueChange = {
                     if (isOwner) draft = draft.copy(backInstructionsText = it)
                 },
-                label = if (isHindi) "पीछे के संक्षिप्त निर्देश (अधिकतम 160 अक्षर)"
-                else "Short Back-Side Instructions (Max 160 chars)",
+                label = suiteUiStr(isHindi, "पीछे के संक्षिप्त निर्देश (अधिकतम 160 अक्षर)", "Short Back-Side Instructions (Max 160 chars)"),
                 enabled = isOwner,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -588,7 +558,7 @@ fun SettingsIdCardConfigurationCard(
 
             if (isOwner) {
                 GlassButton(
-                    text = if (isHindi) "आईडी कार्ड सेटिंग्स सहेजें" else "Save ID Card Settings",
+                    text = suiteUiStr(isHindi, "आईडी कार्ड सेटिंग्स सहेजें", "Save ID Card Settings"),
                     leadingIcon = Icons.Default.CheckCircle,
                     onClick = { persistUpdate(draft, showMessage = true) },
                     modifier = Modifier

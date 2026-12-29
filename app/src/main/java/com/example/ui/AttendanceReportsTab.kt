@@ -67,6 +67,7 @@ import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.CollapsibleGlassSection
 import com.example.ui.designsystem.GlassChip
 import java.util.Locale
+import com.example.domain.i18n.suiteUiFmt
 
 private val REPORT_MONTH_LABELS = listOf(
     "January", "February", "March", "April", "May", "June",
@@ -200,7 +201,7 @@ fun AttendanceReportsTab(
                         )
                         StatCard(
                             value = animLowCount.toString(),
-                            label = p10Label(isHindi, "< $lowThreshold% उपस्थिति", "Below $lowThreshold%"),
+                            label = suiteUiFmt(isHindi, "< {0}% उपस्थिति", "Below {0}%", lowThreshold),
                             trendText = if (lowRows.isEmpty()) p10Label(isHindi, "सब ठीक", "On track") else p10Label(isHindi, "ध्यान दें", "Review"),
                             trendTone = if (lowRows.isEmpty()) StatusTone.SUCCESS else StatusTone.ERROR,
                             icon = Icons.Filled.WarningAmber,
@@ -224,7 +225,7 @@ fun AttendanceReportsTab(
                         )
                         StatCard(
                             value = animLowCount.toString(),
-                            label = p10Label(isHindi, "< $lowThreshold% उपस्थिति", "Below $lowThreshold%"),
+                            label = suiteUiFmt(isHindi, "< {0}% उपस्थिति", "Below {0}%", lowThreshold),
                             trendText = if (lowRows.isEmpty()) p10Label(isHindi, "सब ठीक", "On track") else p10Label(isHindi, "ध्यान दें", "Review"),
                             trendTone = if (lowRows.isEmpty()) StatusTone.SUCCESS else StatusTone.ERROR,
                             icon = Icons.Filled.WarningAmber,
@@ -279,11 +280,7 @@ fun AttendanceReportsTab(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = p10Label(
-                        isHindi,
-                        "कक्षा $selectedClassName-$normSec • 31 दिन, अवकाश चिह्न, P/A/L/Lt/H कोड, छात्र व दैनिक योग।",
-                        "Class $selectedClassName-$normSec • Up to 31 days across, shaded holidays, P/A/L/Lt/H codes, per-student and per-day totals, paginated for 50+ students."
-                    ),
+                    text = suiteUiFmt(isHindi, "कक्षा {0}-{1} • 31 दिन, अवकाश चिह्न, P/A/L/Lt/H कोड, छात्र व दैनिक योग।", "Class {0}-{1} • Up to 31 days across, shaded holidays, P/A/L/Lt/H codes, per-student and per-day totals, paginated for 50+ students.", selectedClassName, normSec),
                     style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -432,7 +429,7 @@ fun AttendanceReportsTab(
                 ) {
                     Icon(Icons.Filled.WarningAmber, contentDescription = null, tint = errorPalette.content)
                     AdaptiveTitleText(
-                        text = p10Label(isHindi, "4. कम उपस्थिति सूची (< $lowThreshold%)", "4. Low Attendance List (< $lowThreshold%)"),
+                        text = suiteUiFmt(isHindi, "4. कम उपस्थिति सूची (< {0}%)", "4. Low Attendance List (< {0}%)", lowThreshold),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -469,11 +466,7 @@ fun AttendanceReportsTab(
                 }
 
                 StatusChip(
-                    label = p10Label(
-                        isHindi,
-                        "${formatIstDateDdMmmYyyy(summaryStart)} से ${formatIstDateDdMmmYyyy(summaryEnd)} तक ${lowRows.size} छात्र $lowThreshold% से कम",
-                        "${lowRows.size} student(s) below $lowThreshold% (${formatIstDateDdMmmYyyy(summaryStart)} – ${formatIstDateDdMmmYyyy(summaryEnd)})"
-                    ),
+                    label = suiteUiFmt(isHindi, "{2} से {3} तक {0} छात्र {1}% से कम", "{0} student(s) below {1}% ({2} – {3})", lowRows.size, lowThreshold, formatIstDateDdMmmYyyy(summaryStart), formatIstDateDdMmmYyyy(summaryEnd)),
                     tone = if (lowRows.isNotEmpty()) StatusTone.ERROR else StatusTone.SUCCESS,
                     leadingIcon = if (lowRows.isNotEmpty()) Icons.Filled.WarningAmber else Icons.Filled.CheckCircle,
                     isHindi = isHindi
@@ -557,11 +550,7 @@ fun AttendanceReportsTab(
                     EmptyState(
                         icon = Icons.Filled.CheckCircle,
                         title = p10Label(isHindi, "सभी छात्र लक्ष्य से ऊपर", "All Students Meet Threshold"),
-                        message = p10Label(
-                            isHindi,
-                            "चयनित अवधि में कोई छात्र $lowThreshold% से कम उपस्थिति में नहीं है।",
-                            "No students are below $lowThreshold% attendance in the selected date range."
-                        ),
+                        message = suiteUiFmt(isHindi, "चयनित अवधि में कोई छात्र {0}% से कम उपस्थिति में नहीं है।", "No students are below {0}% attendance in the selected date range.", lowThreshold),
                         isHindi = isHindi
                     )
                 } else {
@@ -629,11 +618,7 @@ fun AttendanceReportsTab(
                     }
                     if (lowRows.size > 25) {
                         Text(
-                            text = p10Label(
-                                isHindi,
-                                "पहले 25 / ${lowRows.size} छात्र दिख रहे हैं। पूरी सूची के लिए PDF या CSV निर्यात करें।",
-                                "Showing first 25 of ${lowRows.size}. Export PDF or CSV for the full list."
-                            ),
+                            text = suiteUiFmt(isHindi, "पहले 25 / {0} छात्र दिख रहे हैं। पूरी सूची के लिए PDF या CSV निर्यात करें।", "Showing first 25 of {0}. Export PDF or CSV for the full list.", lowRows.size),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

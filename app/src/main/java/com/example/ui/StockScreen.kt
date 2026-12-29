@@ -39,6 +39,7 @@ import com.example.ui.designsystem.GlassScrollableTabStrip
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.theme.AppTheme
 import com.example.util.PdfExportHelper
+import com.example.domain.i18n.suiteUiFmt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -109,9 +110,9 @@ fun StockScreen(
     var returnOrDamageTarget by remember { mutableStateOf<Pair<StockTransactionType, StockUnifiedItemSummary>?>(null) }
 
     val tabs = listOf(
-        p10Label(isHindi, "वस्तुएँ (${summaries.size})", "Items (${summaries.size})"),
+        suiteUiFmt(isHindi, "वस्तुएँ ({0})", "Items ({0})", summaries.size),
         p10Label(isHindi, "जारी / बिक्री", "Issue / Sell"),
-        p10Label(isHindi, "खाता (${schoolTransactions.size})", "Ledger (${schoolTransactions.size})"),
+        suiteUiFmt(isHindi, "खाता ({0})", "Ledger ({0})", schoolTransactions.size),
         p10Label(isHindi, "रिपोर्ट", "Reports")
     )
 

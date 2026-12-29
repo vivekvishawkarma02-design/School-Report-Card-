@@ -53,6 +53,8 @@ import com.example.util.CompactQrEncoder
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Round 4 ERP Command Studio (Tab 7 inside SuiteCommunityAndAiModal):
@@ -234,15 +236,15 @@ internal fun SuiteErpCommandStudioTab(
                     )
                 }
                 SuiteErpHealthMeterRow(
-                    label = if (isHindi) "शुल्क स्थिति स्पष्ट" else "Fee Accounts Clear",
+                    label = suiteUiStr(isHindi, "शुल्क स्थिति स्पष्ट", "Fee Accounts Clear"),
                     percent = healthSummary.collectionRatePct,
                 )
                 SuiteErpHealthMeterRow(
-                    label = if (isHindi) "नियमित उपस्थिति" else "Healthy Attendance",
+                    label = suiteUiStr(isHindi, "नियमित उपस्थिति", "Healthy Attendance"),
                     percent = healthSummary.healthyAttendancePct,
                 )
                 SuiteErpHealthMeterRow(
-                    label = if (isHindi) "परीक्षा अंक कवरेज" else "Exam Marks Coverage",
+                    label = suiteUiStr(isHindi, "परीक्षा अंक कवरेज", "Exam Marks Coverage"),
                     percent = healthSummary.marksCoveragePct,
                 )
             }
@@ -252,11 +254,11 @@ internal fun SuiteErpCommandStudioTab(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             listOf(
-                if (isHindi) "फ़ीस रिमाइंडर (${duesRows.size})" else "Fee Reminders (${duesRows.size})",
-                if (isHindi) "उपस्थिति जोखिम (${attendanceRisks.size})" else "Attendance Risk (${attendanceRisks.size})",
-                if (isHindi) "टेस्ट विश्लेषण" else "Test Snapshot",
-                if (isHindi) "PTM स्लॉट" else "PTM Slots",
-                if (isHindi) "गेट पास जाँच" else "Gate Pass",
+                suiteUiFmt(isHindi, "फ़ीस रिमाइंडर ({0})", "Fee Reminders ({0})", duesRows.size),
+                suiteUiFmt(isHindi, "उपस्थिति जोखिम ({0})", "Attendance Risk ({0})", attendanceRisks.size),
+                suiteUiStr(isHindi, "टेस्ट विश्लेषण", "Test Snapshot"),
+                suiteUiStr(isHindi, "PTM स्लॉट", "PTM Slots"),
+                suiteUiStr(isHindi, "गेट पास जाँच", "Gate Pass"),
             ).forEachIndexed { idx, label ->
                 GlassChip(
                     label = label,
@@ -280,7 +282,7 @@ internal fun SuiteErpCommandStudioTab(
                 GlassTextField(
                     value = feesSearchQuery,
                     onValueChange = { feesSearchQuery = it.take(40) },
-                    label = if (isHindi) "छात्र या प्रवेश नं. खोजें" else "Search defaulter (name / adm no.)",
+                    label = suiteUiStr(isHindi, "छात्र या प्रवेश नं. खोजें", "Search defaulter (name / adm no.)"),
                     leadingIcon = Icons.Default.Search,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -303,7 +305,7 @@ internal fun SuiteErpCommandStudioTab(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (isHindi) "ऑनलाइन UPI भुगतान प्रमाण कतार (${paymentProofs.size})" else "Online UPI Payment Proofs (${paymentProofs.size})",
+                                    text = suiteUiFmt(isHindi, "ऑनलाइन UPI भुगतान प्रमाण कतार ({0})", "Online UPI Payment Proofs ({0})", paymentProofs.size),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary,
@@ -324,18 +326,18 @@ internal fun SuiteErpCommandStudioTab(
                                     )
                                     if (proof.verifiedInLedger) {
                                         StatusChip(
-                                            label = if (isHindi) "मिलान ✓" else "Matched ✓",
+                                            label = suiteUiStr(isHindi, "मिलान ✓", "Matched ✓"),
                                             tone = StatusTone.SUCCESS,
                                             leadingIcon = Icons.Default.CheckCircle
                                         )
                                     } else if (proof.refId in verifiedProofRefs) {
                                         StatusChip(
-                                            label = if (isHindi) "दर्ज (पुष्टि नहीं)" else "Recorded",
+                                            label = suiteUiStr(isHindi, "दर्ज (पुष्टि नहीं)", "Recorded"),
                                             tone = StatusTone.INFO
                                         )
                                     } else {
                                         GlassChip(
-                                            label = if (isHindi) "दर्ज करें" else "Record",
+                                            label = suiteUiStr(isHindi, "दर्ज करें", "Record"),
                                             selected = false,
                                             onClick = {
                                                 val matchedStu = activeStudents.firstOrNull {
@@ -346,10 +348,10 @@ internal fun SuiteErpCommandStudioTab(
                                                 val cleanVpa = upiId.trim()
                                                 when {
                                                     proof.amountRupees <= 0 -> feedback.showError(
-                                                        if (isHindi) "प्रमाण संदेश में सही राशि (₹) नहीं मिली — मैनुअल फ़ीस डेस्क से दर्ज करें।" else "No valid rupee amount found in proof — record manually via Fee Desk."
+                                                        suiteUiStr(isHindi, "प्रमाण संदेश में सही राशि (₹) नहीं मिली — मैनुअल फ़ीस डेस्क से दर्ज करें।", "No valid rupee amount found in proof — record manually via Fee Desk.")
                                                     )
                                                     stuDocId.isBlank() || !com.example.domain.UpiPaymentEngine.isValidUpiVpa(cleanVpa) -> feedback.showError(
-                                                        if (isHindi) "दर्ज करने से पहले छात्र मिलान और मान्य स्कूल UPI आईडी सेट करें।" else "Link student and configure a valid school UPI ID before recording."
+                                                        suiteUiStr(isHindi, "दर्ज करने से पहले छात्र मिलान और मान्य स्कूल UPI आईडी सेट करें।", "Link student and configure a valid school UPI ID before recording.")
                                                     )
                                                     else -> {
                                                         val amountPaise = proof.amountRupees * 100L
@@ -365,7 +367,7 @@ internal fun SuiteErpCommandStudioTab(
                                                             ).onSuccess { resultStatus ->
                                                                 verifiedProofRefs = verifiedProofRefs + proof.refId
                                                                 feedback.showSuccess(
-                                                                    if (isHindi) "सूचना दर्ज ($resultStatus) — यह बैंक से भुगतान की पुष्टि नहीं है।" else "Recorded ($resultStatus) — this is not bank payment confirmation."
+                                                                    suiteUiFmt(isHindi, "सूचना दर्ज ({0}) — यह बैंक से भुगतान की पुष्टि नहीं है।", "Recorded ({0}) — this is not bank payment confirmation.", resultStatus)
                                                                 )
                                                             }.onFailure { err ->
                                                                 feedback.showError(
@@ -396,13 +398,13 @@ internal fun SuiteErpCommandStudioTab(
                         )
                     }
                     StatusChip(
-                        label = if (isHindi) "कुल बकाया: ₹$totalRecoverable" else "Total: ₹$totalRecoverable",
+                        label = suiteUiFmt(isHindi, "कुल बकाया: ₹{0}", "Total: ₹{0}", totalRecoverable),
                         tone = if (totalRecoverable > 0) StatusTone.WARNING else StatusTone.SUCCESS,
                     )
                 }
                 if (filteredDues.isEmpty()) {
                     Text(
-                        text = if (isHindi) "इस फ़िल्टर में कोई बकाया छात्र नहीं मिला।" else "No students with pending dues match this filter.",
+                        text = suiteUiStr(isHindi, "इस फ़िल्टर में कोई बकाया छात्र नहीं मिला।", "No students with pending dues match this filter."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -445,7 +447,7 @@ internal fun SuiteErpCommandStudioTab(
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 GlassChip(
-                                    label = if (isHindi) "रिमाइंडर शेयर" else "Share Reminder",
+                                    label = suiteUiStr(isHindi, "रिमाइंडर शेयर", "Share Reminder"),
                                     selected = false,
                                     leadingIcon = Icons.Default.Share,
                                     onClick = {
@@ -486,14 +488,14 @@ internal fun SuiteErpCommandStudioTab(
                 GlassTextField(
                     value = riskSearchQuery,
                     onValueChange = { riskSearchQuery = it.take(40) },
-                    label = if (isHindi) "छात्र या कक्षा खोजें" else "Filter risk list (student / class)",
+                    label = suiteUiStr(isHindi, "छात्र या कक्षा खोजें", "Filter risk list (student / class)"),
                     leadingIcon = Icons.Default.Search,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (filteredRisks.isEmpty()) {
                     Text(
-                        text = if (isHindi) "सभी अंकित छात्र 85% या अधिक उपस्थिति पर हैं।" else "No attendance risk alerts yet (all marked students >= 85% or sheets not synced).",
+                        text = suiteUiStr(isHindi, "सभी अंकित छात्र 85% या अधिक उपस्थिति पर हैं।", "No attendance risk alerts yet (all marked students >= 85% or sheets not synced)."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -533,7 +535,7 @@ internal fun SuiteErpCommandStudioTab(
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             GlassChip(
-                                label = if (isHindi) "अभिभावक सूचना भेजें" else "Share Advisory",
+                                label = suiteUiStr(isHindi, "अभिभावक सूचना भेजें", "Share Advisory"),
                                 selected = false,
                                 leadingIcon = Icons.Default.Share,
                                 onClick = {
@@ -553,7 +555,7 @@ internal fun SuiteErpCommandStudioTab(
             2 -> {
                 if (testSnapshot.totalStudentsScored == 0) {
                     Text(
-                        text = if (isHindi) "विश्लेषण के लिए अभी अंक दर्ज नहीं किए गए हैं।" else "No marks recorded yet for this session to summarize.",
+                        text = suiteUiStr(isHindi, "विश्लेषण के लिए अभी अंक दर्ज नहीं किए गए हैं।", "No marks recorded yet for this session to summarize."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -563,19 +565,19 @@ internal fun SuiteErpCommandStudioTab(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         StatusChip(
-                            label = if (isHindi) "छात्र: ${testSnapshot.totalStudentsScored}" else "Scored: ${testSnapshot.totalStudentsScored}",
+                            label = suiteUiFmt(isHindi, "छात्र: {0}", "Scored: {0}", testSnapshot.totalStudentsScored),
                             tone = StatusTone.INFO,
                         )
                         testSnapshot.weakestSubject?.let { w ->
                             StatusChip(
-                                label = if (isHindi) "फोकस: ${w.subjectName}" else "Weakest: ${w.subjectName}",
+                                label = suiteUiFmt(isHindi, "फोकस: {0}", "Weakest: {0}", w.subjectName),
                                 tone = StatusTone.WARNING,
                             )
                         }
                     }
                     if (testSnapshot.subjects.isNotEmpty()) {
                         Text(
-                            text = if (isHindi) "विषय-वार औसत प्रदर्शन" else "Subject-Wise Average Performance",
+                            text = suiteUiStr(isHindi, "विषय-वार औसत प्रदर्शन", "Subject-Wise Average Performance"),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
@@ -589,7 +591,7 @@ internal fun SuiteErpCommandStudioTab(
                     }
                     if (scoreBands.any { it.count > 0 }) {
                         Text(
-                            text = if (isHindi) "अंक बैंड वितरण" else "Score Band Distribution",
+                            text = suiteUiStr(isHindi, "अंक बैंड वितरण", "Score Band Distribution"),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
@@ -609,7 +611,7 @@ internal fun SuiteErpCommandStudioTab(
                         )
                     }
                     GlassChip(
-                        label = if (isHindi) "विश्लेषण शेयर करें" else "Share Snapshot",
+                        label = suiteUiStr(isHindi, "विश्लेषण शेयर करें", "Share Snapshot"),
                         selected = false,
                         leadingIcon = Icons.Default.Share,
                         onClick = {
@@ -633,13 +635,13 @@ internal fun SuiteErpCommandStudioTab(
                 GlassTextField(
                     value = ptmDateIso,
                     onValueChange = { ptmDateIso = it.take(16) },
-                    label = if (isHindi) "PTM बैठक तिथि" else "PTM Meeting Date",
+                    label = suiteUiStr(isHindi, "PTM बैठक तिथि", "PTM Meeting Date"),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 GlassTextField(
                     value = ptmVenue,
                     onValueChange = { ptmVenue = it.take(40) },
-                    label = if (isHindi) "स्थान / बैच" else "Room / Batch / Venue",
+                    label = suiteUiStr(isHindi, "स्थान / बैच", "Room / Batch / Venue"),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 FlowRow(
@@ -685,14 +687,14 @@ internal fun SuiteErpCommandStudioTab(
                     )
                 }
                 GlassChip(
-                    label = if (isHindi) "Parent App पर प्रकाशित करें" else "Publish PTM Notice to Parent App",
+                    label = suiteUiStr(isHindi, "Parent App पर प्रकाशित करें", "Publish PTM Notice to Parent App"),
                     selected = true,
                     leadingIcon = Icons.Default.CalendarMonth,
                     onClick = {
                         val resource = SuiteStudyResource(
                             id = UUID.randomUUID().toString().take(10),
                             kind = SuiteStudyResourceKind.STUDY_CARD,
-                            title = if (isHindi) "PTM समय-सारिणी ($ptmDateIso)" else "PTM Slot Schedule ($ptmDateIso)",
+                            title = suiteUiFmt(isHindi, "PTM समय-सारिणी ({0})", "PTM Slot Schedule ({0})", ptmDateIso),
                             subjectOrRoute = ptmVenue.ifBlank { "PTM" },
                             targetAudience = SuiteTargetAudience.PARENT,
                             body = previewNotice,
@@ -706,7 +708,7 @@ internal fun SuiteErpCommandStudioTab(
                             liveSyncRepo.publishStudyResource(orgId, resource)
                                 .onSuccess {
                                     feedback.showSuccess(
-                                        if (isHindi) "PTM स्लॉट सूचना Parent App के लिए प्रकाशित हुई!" else "PTM schedule published to Parent App!"
+                                        suiteUiStr(isHindi, "PTM स्लॉट सूचना Parent App के लिए प्रकाशित हुई!", "PTM schedule published to Parent App!")
                                     )
                                 }
                                 .onFailure { err ->
@@ -730,14 +732,14 @@ internal fun SuiteErpCommandStudioTab(
                         gateSearchQuery = it.take(40)
                         selectedPassStudentIdx = 0
                     },
-                    label = if (isHindi) "गेट पास छात्र खोजें" else "Search Gate Pass student",
+                    label = suiteUiStr(isHindi, "गेट पास छात्र खोजें", "Search Gate Pass student"),
                     leadingIcon = Icons.Default.Search,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (filteredGateStudents.isEmpty()) {
                     Text(
-                        text = if (isHindi) "गेट पास सत्यापन के लिए कोई छात्र नहीं है।" else "No matching students found for Campus Gate Passes.",
+                        text = suiteUiStr(isHindi, "गेट पास सत्यापन के लिए कोई छात्र नहीं है।", "No matching students found for Campus Gate Passes."),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 } else {
@@ -791,15 +793,11 @@ internal fun SuiteErpCommandStudioTab(
                                 )
                             }
                             Text(
-                                text = if (isHindi) {
-                                    "आज ($todayIso) का सत्यापन कोड जो Parent App डिजिटल पास से मेल खाता है।"
-                                } else {
-                                    "Daily verification QR & code ($todayIso) matching Parent App Digital Gate Pass."
-                                },
+                                text = suiteUiFmt(isHindi, "आज ({0}) का सत्यापन कोड जो Parent App डिजिटल पास से मेल खाता है।", "Daily verification QR & code ({0}) matching Parent App Digital Gate Pass.", todayIso),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                             GlassChip(
-                                label = if (isHindi) "गेट पास शेयर करें" else "Share Gate Pass",
+                                label = suiteUiStr(isHindi, "गेट पास शेयर करें", "Share Gate Pass"),
                                 selected = false,
                                 leadingIcon = Icons.Default.Share,
                                 onClick = {

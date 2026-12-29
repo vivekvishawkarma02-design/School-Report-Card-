@@ -85,6 +85,7 @@ import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
 import com.example.util.PdfExportHelper
 import java.util.Locale
+import com.example.domain.i18n.suiteUiFmt
 
 private enum class SessionPromotionTab(val hi: String, val en: String) {
     WIZARD("नया सत्र शुरू करें", "Start New Session"),
@@ -280,11 +281,7 @@ fun SessionPromotionScreen(
                                     borderOverride = BorderStroke(1.dp, colors.negativeAmount.copy(alpha = 0.45f))
                                 ) {
                                     AdaptiveTitleText(
-                                        text = p10Label(
-                                            hi,
-                                            "अधूरा सत्र प्रारंभ मिला: ${inProgress.fromSession} → ${inProgress.toSession} (${inProgress.completedBatches}/${inProgress.totalBatches} बैच)",
-                                            "Incomplete session start found: ${inProgress.fromSession} → ${inProgress.toSession} (${inProgress.completedBatches}/${inProgress.totalBatches} batches)"
-                                        ),
+                                        text = suiteUiFmt(hi, "अधूरा सत्र प्रारंभ मिला: {0} → {1} ({2}/{3} बैच)", "Incomplete session start found: {0} → {1} ({2}/{3} batches)", inProgress.fromSession, inProgress.toSession, inProgress.completedBatches, inProgress.totalBatches),
                                         style = MaterialTheme.typography.titleSmall,
                                         color = colors.negativeAmount
                                     )
@@ -324,17 +321,9 @@ fun SessionPromotionScreen(
                         if (summaryRec != null) {
                             item(key = "applied_summary") {
                                 KeyNumberSummaryCard(
-                                    title = p10Label(
-                                        hi,
-                                        "नया सत्र ${summaryRec.toSession} सफलतापूर्वक शुरू हो गया!",
-                                        "New session ${summaryRec.toSession} started successfully!"
-                                    ),
+                                    title = suiteUiFmt(hi, "नया सत्र {0} सफलतापूर्वक शुरू हो गया!", "New session {0} started successfully!", summaryRec.toSession),
                                     keyValue = "${summaryRec.promotedCount + summaryRec.gracePromotedCount} ${p10Label(hi, "प्रमोटेड", "promoted")}",
-                                    keyLabel = p10Label(
-                                        hi,
-                                        "पिछले सत्र का बकाया आगे बढ़ाया गया: ${formatIndianRupees(summaryRec.totalDuesCarriedForwardRs)}",
-                                        "Previous session dues carried forward: ${formatIndianRupees(summaryRec.totalDuesCarriedForwardRs)}"
-                                    ),
+                                    keyLabel = suiteUiFmt(hi, "पिछले सत्र का बकाया आगे बढ़ाया गया: {0}", "Previous session dues carried forward: {0}", formatIndianRupees(summaryRec.totalDuesCarriedForwardRs)),
                                     leadingIcon = Icons.Default.CheckCircle,
                                     details = listOf(
                                         SummaryDetailMetric(p10Label(hi, "ग्रेस", "Grace"), summaryRec.gracePromotedCount.toString()),
@@ -401,11 +390,7 @@ fun SessionPromotionScreen(
                                         tintOverride = colors.secondaryContainer.copy(alpha = 0.65f)
                                     ) {
                                         AdaptiveTitleText(
-                                            text = p10Label(
-                                                hi,
-                                                "सत्र ${latestCompleted.toSession} वापस लें (${undoCheck.daysRemaining} दिन शेष — केवल संस्था स्वामी)",
-                                                "Undo session ${latestCompleted.toSession} start (${undoCheck.daysRemaining}d left — Owner only)"
-                                            ),
+                                            text = suiteUiFmt(hi, "सत्र {0} वापस लें ({1} दिन शेष — केवल संस्था स्वामी)", "Undo session {0} start ({1}d left — Owner only)", latestCompleted.toSession, undoCheck.daysRemaining),
                                             style = MaterialTheme.typography.titleSmall,
                                             color = colors.textPrimary
                                         )
@@ -459,11 +444,7 @@ fun SessionPromotionScreen(
                                         color = colors.textPrimary
                                     )
                                     Text(
-                                        text = p10Label(
-                                            hi,
-                                            "पुराने सत्र ($fromSession) के सभी अंक, उपस्थिति, शुल्क और रसीदें पूरी तरह सुरक्षित और देखने योग्य रहेंगी।",
-                                            "All marks, attendance, fees, and receipts from $fromSession remain untouched and fully viewable."
-                                        ),
+                                        text = suiteUiFmt(hi, "पुराने सत्र ({0}) के सभी अंक, उपस्थिति, शुल्क और रसीदें पूरी तरह सुरक्षित और देखने योग्य रहेंगी।", "All marks, attendance, fees, and receipts from {0} remain untouched and fully viewable.", fromSession),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.textSecondary
                                     )
@@ -510,7 +491,7 @@ fun SessionPromotionScreen(
                             2 -> item(key = "wizard_step_2") {
                                 GlassCard(intensity = GlassIntensity.Regular) {
                                     AdaptiveTitleText(
-                                        text = p10Label(hi, "चरण 2: पिछले सत्र से क्या कॉपी करें?", "Step 2: Copy Structure From $fromSession"),
+                                        text = suiteUiFmt(hi, "चरण 2: पिछले सत्र से क्या कॉपी करें?", "Step 2: Copy Structure From {0}", fromSession),
                                         style = MaterialTheme.typography.titleMedium,
                                         color = colors.textPrimary
                                     )
@@ -537,7 +518,7 @@ fun SessionPromotionScreen(
                                     CopyCheckboxRow(
                                         checked = copyOptions.copySchoolCalendar,
                                         onCheckedChange = { copyOptions = copyOptions.copy(copySchoolCalendar = it) },
-                                        label = p10Label(hi, "स्कूल कैलेंडर टेम्पलेट (${editableHolidays.size} छुट्टियाँ संपादन योग्य)", "School calendar template (${editableHolidays.size} holidays editable)")
+                                        label = suiteUiFmt(hi, "स्कूल कैलेंडर टेम्पलेट ({0} छुट्टियाँ संपादन योग्य)", "School calendar template ({0} holidays editable)", editableHolidays.size)
                                     )
                                     CopyCheckboxRow(
                                         checked = copyOptions.copyTransportRoutes,
@@ -600,11 +581,7 @@ fun SessionPromotionScreen(
                                             color = colors.textPrimary
                                         )
                                         Text(
-                                            text = p10Label(
-                                                hi,
-                                                "रिपोर्ट कार्ड के समान नियम (हर विषय ≥ ${uiState.settings.passPercent}%) से निर्णय तैयार है।",
-                                                "Proposed decisions use the exact report card pass rule (>= ${uiState.settings.passPercent}% in each subject)."
-                                            ),
+                                            text = suiteUiFmt(hi, "रिपोर्ट कार्ड के समान नियम (हर विषय ≥ {0}%) से निर्णय तैयार है।", "Proposed decisions use the exact report card pass rule (>= {0}% in each subject).", uiState.settings.passPercent),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = colors.textSecondary
                                         )
@@ -648,17 +625,9 @@ fun SessionPromotionScreen(
                                                 val res = PromotionEngine.applyBulkPromoteAllPassed(drafts, effectiveClassOrder)
                                                 drafts = PromotionEngine.assignSectionsAndRollNumbers(res.updatedDrafts, rollMode)
                                                 bulkExceptionsBanner = if (res.exceptions.isNotEmpty()) {
-                                                    p10Label(
-                                                        hi,
-                                                        "${res.promotedCount + res.passedOutCount} उत्तीर्ण छात्र तैयार। ${res.exceptions.size} अपवाद (जाँच/रोके गए/छोड़े गए) ऊपर दिखाए गए हैं।",
-                                                        "${res.promotedCount + res.passedOutCount} passed students confirmed. ${res.exceptions.size} exception(s) listed first below."
-                                                    )
+                                                    suiteUiFmt(hi, "{0} उत्तीर्ण छात्र तैयार। {1} अपवाद (जाँच/रोके गए/छोड़े गए) ऊपर दिखाए गए हैं।", "{0} passed students confirmed. {1} exception(s) listed first below.", res.promotedCount + res.passedOutCount, res.exceptions.size)
                                                 } else {
-                                                    p10Label(
-                                                        hi,
-                                                        "सभी ${res.promotedCount + res.passedOutCount} उत्तीर्ण छात्र प्रमोट करने के लिए तैयार हैं।",
-                                                        "All ${res.promotedCount + res.passedOutCount} passed students confirmed with no exceptions."
-                                                    )
+                                                    suiteUiFmt(hi, "सभी {0} उत्तीर्ण छात्र प्रमोट करने के लिए तैयार हैं।", "All {0} passed students confirmed with no exceptions.", res.promotedCount + res.passedOutCount)
                                                 }
                                             },
                                             variant = GlassButtonVariant.Primary,
@@ -697,11 +666,7 @@ fun SessionPromotionScreen(
                                         EmptyState(
                                             icon = AppIcons.Promotion,
                                             title = p10Label(hi, "कोई छात्र नहीं", "No Students Found"),
-                                            message = p10Label(
-                                                hi,
-                                                "सत्र $fromSession में कोई छात्र नहीं मिला।",
-                                                "No students found in session $fromSession."
-                                            )
+                                            message = suiteUiFmt(hi, "सत्र {0} में कोई छात्र नहीं मिला।", "No students found in session {0}.", fromSession)
                                         )
                                     }
                                 } else {
@@ -764,11 +729,7 @@ fun SessionPromotionScreen(
                                 KeyNumberSummaryCard(
                                     title = p10Label(hi, "चरण 4: पूर्वावलोकन और पुष्टि", "Step 4: Final Preview & Confirm"),
                                     subtitle = "$fromSession → $newSessionName (${formatIstDateDdMmmYyyy(startDateIso)} – ${formatIstDateDdMmmYyyy(endDateIso)})",
-                                    keyLabel = p10Label(
-                                        hi,
-                                        "नए सत्र में आगे बढ़ाया जाने वाला कुल बकाया शुल्क",
-                                        "Total unpaid dues carried forward to $newSessionName"
-                                    ),
+                                    keyLabel = suiteUiFmt(hi, "नए सत्र में आगे बढ़ाया जाने वाला कुल बकाया शुल्क", "Total unpaid dues carried forward to {0}", newSessionName),
                                     keyValue = formatIndianRupees(totalCarryDue),
                                     leadingIcon = AppIcons.Promotion,
                                     isWarning = unresolved > 0,
@@ -791,11 +752,7 @@ fun SessionPromotionScreen(
                                         )
                                         if (unresolved > 0) {
                                             Text(
-                                                text = p10Label(
-                                                    hi,
-                                                    "$unresolved छात्र अभी भी 'जाँच आवश्यक' में हैं। कृपया चरण 3 में निर्णय चुनें।",
-                                                    "$unresolved student(s) are still marked 'Needs Review'. Please choose a decision in Step 3."
-                                                ),
+                                                text = suiteUiFmt(hi, "{0} छात्र अभी भी 'जाँच आवश्यक' में हैं। कृपया चरण 3 में निर्णय चुनें।", "{0} student(s) are still marked 'Needs Review'. Please choose a decision in Step 3.", unresolved),
                                                 color = colors.negativeAmount,
                                                 fontWeight = FontWeight.SemiBold,
                                                 style = MaterialTheme.typography.bodySmall
@@ -947,11 +904,7 @@ fun SessionPromotionScreen(
                     ) {
                         item(key = "class_order_intro") {
                             Text(
-                                text = p10Label(
-                                    hi,
-                                    "प्रमोशन का कक्षा क्रम संपादित करें। अंतिम कक्षा के छात्र 'उत्तीर्ण / पूर्व छात्र' बन जाते हैं।",
-                                    "Edit promotion class order for ${activeSchool.name}. The last class promotes to Passed Out / Alumni."
-                                ),
+                                text = suiteUiFmt(hi, "प्रमोशन का कक्षा क्रम संपादित करें। अंतिम कक्षा के छात्र 'उत्तीर्ण / पूर्व छात्र' बन जाते हैं।", "Edit promotion class order for {0}. The last class promotes to Passed Out / Alumni.", activeSchool.name),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )

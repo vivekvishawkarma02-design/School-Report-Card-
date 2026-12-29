@@ -89,6 +89,7 @@ import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import com.example.util.WhatsAppIntentLauncher
+import com.example.domain.i18n.suiteUiFmt
 
 // =============================================================================
 // SEND QUEUE & SCHOOL NOTICE MAKER TAB (UI-M3 Batch 2 Split)
@@ -297,13 +298,13 @@ fun FeeSendQueueAndNoticesTab(
                 verticalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
                 GlassChip(
-                    label = p10Label(isHindi, "भेजें कतार ($pendingCount/$sentCount)", "Send Queue ($pendingCount/$sentCount)"),
+                    label = suiteUiFmt(isHindi, "भेजें कतार ({0}/{1})", "Send Queue ({0}/{1})", pendingCount, sentCount),
                     selected = !showNoticesMode,
                     onClick = { showNoticesMode = false },
                     modifier = Modifier.testTag("phase9_mode_send_queue")
                 )
                 GlassChip(
-                    label = p10Label(isHindi, "सूचना निर्माता (${schoolNotices.size})", "Notice Maker (${schoolNotices.size})"),
+                    label = suiteUiFmt(isHindi, "सूचना निर्माता ({0})", "Notice Maker ({0})", schoolNotices.size),
                     selected = showNoticesMode,
                     onClick = { showNoticesMode = true },
                     modifier = Modifier.testTag("phase9_mode_notice_maker")
@@ -322,7 +323,7 @@ fun FeeSendQueueAndNoticesTab(
                     ),
                     leadingIcon = Icons.AutoMirrored.Filled.Send,
                     keyLabel = p10Label(isHindi, "लंबित रिमाइंडर", "Pending Reminders"),
-                    keyValue = p10Label(isHindi, "$pendingCount लंबित", "$pendingCount Pending"),
+                    keyValue = suiteUiFmt(isHindi, "{0} लंबित", "{0} Pending", pendingCount),
                     isWarning = pendingCount > 0,
                     details = listOf(
                         SummaryDetailMetric(p10Label(isHindi, "कुल", "Total"), "$totalMatchingCount"),
@@ -358,17 +359,9 @@ fun FeeSendQueueAndNoticesTab(
                                 val hasPaused = bulkQueueState?.hasResumableProgress == true
                                 PrimaryButton(
                                     text = if (hasPaused) {
-                                        p10Label(
-                                            isHindi,
-                                            "कतार फिर शुरू करें (${bulkQueueState?.progressLabel(isHindi)})",
-                                            "Resume Queue (${bulkQueueState?.progressLabel(isHindi)})"
-                                        )
+                                        suiteUiFmt(isHindi, "कतार फिर शुरू करें ({0})", "Resume Queue ({0})", bulkQueueState?.progressLabel(isHindi))
                                     } else {
-                                        p10Label(
-                                            isHindi,
-                                            "गाइडेड कतार (${displayedQueueRows.count { !it.isSent }})",
-                                            "Guided Queue (${displayedQueueRows.count { !it.isSent }})"
-                                        )
+                                        suiteUiFmt(isHindi, "गाइडेड कतार ({0})", "Guided Queue ({0})", displayedQueueRows.count { !it.isSent })
                                     },
                                     leadingIcon = Icons.AutoMirrored.Filled.Send,
                                     isHindi = isHindi,
@@ -605,11 +598,7 @@ fun FeeSendQueueAndNoticesTab(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = p10Label(
-                                        isHindi,
-                                        "अभिभावक: ${row.guardianName} • बकाया: ${formatIndianRupees(row.dueAmount)} (${row.dueMonthsSummary})",
-                                        "Guardian: ${row.guardianName} • Due: ${formatIndianRupees(row.dueAmount)} (${row.dueMonthsSummary})"
-                                    ),
+                                    text = suiteUiFmt(isHindi, "अभिभावक: {0} • बकाया: {1} ({2})", "Guardian: {0} • Due: {1} ({2})", row.guardianName, formatIndianRupees(row.dueAmount), row.dueMonthsSummary),
                                     style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = isHindi),
                                     fontWeight = FontWeight.SemiBold,
                                     color = semanticColorsFor(StatusTone.ERROR).content
@@ -618,11 +607,7 @@ fun FeeSendQueueAndNoticesTab(
                             if (row.isSent && row.sentLog != null) {
                                 val sentStr = formatIstDateTime(row.sentLog.sentAtMs, isHindi)
                                 StatusChip(
-                                    label = p10Label(
-                                        isHindi,
-                                        "भेजा $sentStr",
-                                        "Sent $sentStr"
-                                    ),
+                                    label = suiteUiFmt(isHindi, "भेजा {0}", "Sent {0}", sentStr),
                                     tone = StatusTone.SUCCESS,
                                     leadingIcon = Icons.Default.CheckCircle,
                                     isHindi = isHindi
@@ -676,11 +661,7 @@ fun FeeSendQueueAndNoticesTab(
                                 onClick = {
                                     WhatsAppIntentLauncher.copyToClipboard(context, "Fee Reminder", row.messageText)
                                     viewModel.emitMessage(
-                                        p10Label(
-                                            isHindi,
-                                            "${row.student.name} के लिए संदेश कॉपी हुआ",
-                                            "Copied message for ${row.student.name}"
-                                        )
+                                        suiteUiFmt(isHindi, "{0} के लिए संदेश कॉपी हुआ", "Copied message for {0}", row.student.name)
                                     )
                                 }
                             )
@@ -927,7 +908,7 @@ fun FeeSendQueueAndNoticesTab(
             item {
                 InfoCard {
                     AdaptiveTitleText(
-                        text = p10Label(isHindi, "पिछली सूचनाओं का इतिहास (${schoolNotices.size})", "Past Notices History (${schoolNotices.size})"),
+                        text = suiteUiFmt(isHindi, "पिछली सूचनाओं का इतिहास ({0})", "Past Notices History ({0})", schoolNotices.size),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -993,7 +974,7 @@ fun FeeSendQueueAndNoticesTab(
                                             onClick = {
                                                 WhatsAppIntentLauncher.copyToClipboard(context, notice.title, fullText)
                                                 viewModel.emitMessage(
-                                                    p10Label(isHindi, "'${notice.title}' कॉपी हुआ", "Copied '${notice.title}'")
+                                                    suiteUiFmt(isHindi, "'{0}' कॉपी हुआ", "Copied '{0}'", notice.title)
                                                 )
                                             }
                                         )
@@ -1060,11 +1041,7 @@ fun FeeSendQueueAndNoticesTab(
             }
         ) {
             Text(
-                p10Label(
-                    isHindi,
-                    "क्या आपने ${row.student.name} के लिए ${row.guardianName} ($e164) को WhatsApp शुल्क रिमाइंडर भेज दिया है?",
-                    "Did you send the WhatsApp fee reminder to ${row.guardianName} ($e164) for ${row.student.name}? Mark as Sent to record the date and time."
-                ),
+                suiteUiFmt(isHindi, "क्या आपने {2} के लिए {0} ({1}) को WhatsApp शुल्क रिमाइंडर भेज दिया है?", "Did you send the WhatsApp fee reminder to {0} ({1}) for {2}? Mark as Sent to record the date and time.", row.guardianName, e164, row.student.name),
                 style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = isHindi)
             )
         }

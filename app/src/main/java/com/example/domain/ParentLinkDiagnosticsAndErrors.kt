@@ -8,6 +8,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Every Firestore operation in the Parent-linking flow (Main App + diagnostic checks).
@@ -654,17 +656,13 @@ object ParentLinkCardStateResolver {
         timeZone: TimeZone = TimeZone.getDefault()
     ): String {
         if (updatedAtMs <= 0L) {
-            return if (isHindi) "अंतिम सिंक: अभी तक सिंक नहीं हुआ" else "Last synced: Never synced"
+            return suiteUiStr(isHindi, "अंतिम सिंक: अभी तक सिंक नहीं हुआ", "Last synced: Never synced")
         }
         val sdf = SimpleDateFormat("dd MMM yyyy, h:mm a", Locale.ENGLISH).apply {
             this.timeZone = timeZone
         }
         val formatted = sdf.format(Date(updatedAtMs))
-        return if (isHindi) {
-            "अंतिम सिंक: $formatted"
-        } else {
-            "Last synced: $formatted"
-        }
+        return suiteUiFmt(isHindi, "अंतिम सिंक: {0}", "Last synced: {0}", formatted)
     }
 
     /**
@@ -790,15 +788,11 @@ data class ParentLinkSelfTestReport(
      * Generates a privacy-safe text report with all IDs masked to first 4 chars and zero PII.
      */
     fun toPrivacySafeText(isHindi: Boolean): String {
-        val header = if (isHindi) {
-            "अभिभावक-लिंक जाँच रिपोर्ट (गोपनीयता-सुरक्षित)"
-        } else {
-            "Parent Link Self-Test Report (Privacy-Safe)"
-        }
+        val header = suiteUiStr(isHindi, "अभिभावक-लिंक जाँच रिपोर्ट (गोपनीयता-सुरक्षित)", "Parent Link Self-Test Report (Privacy-Safe)")
         val statusLine = when {
-            isRunning -> if (isHindi) "स्थिति: जाँच चल रही है…" else "Status: RUNNING…"
-            allPassedOrSkipped -> if (isHindi) "स्थिति: सभी चरण सफल (ALL PASSED)" else "Status: ALL PASSED"
-            else -> if (isHindi) "स्थिति: विफलता मिली (FAILED)" else "Status: FAILED"
+            isRunning -> suiteUiStr(isHindi, "स्थिति: जाँच चल रही है…", "Status: RUNNING…")
+            allPassedOrSkipped -> suiteUiStr(isHindi, "स्थिति: सभी चरण सफल (ALL PASSED)", "Status: ALL PASSED")
+            else -> suiteUiStr(isHindi, "स्थिति: विफलता मिली (FAILED)", "Status: FAILED")
         }
         val sb = StringBuilder()
         sb.appendLine("=== $header ===")

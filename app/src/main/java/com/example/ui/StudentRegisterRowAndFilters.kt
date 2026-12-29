@@ -89,6 +89,8 @@ import com.example.ui.designsystem.SchoolIdentityLabels
 import com.example.ui.designsystem.StudentNameWithStatus
 import com.example.ui.designsystem.statusBarAndCutoutTopInsets
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 fun StudentRegisterHeader(
@@ -140,13 +142,13 @@ fun StudentRegisterHeader(
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = if (isHindi) "वापस" else "Back",
+                        contentDescription = suiteUiStr(isHindi, "वापस", "Back"),
                         tint = colors.primaryAccent
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     AdaptiveTitleText(
-                        text = if (isHindi) "छात्र रजिस्टर" else "Student Register",
+                        text = suiteUiStr(isHindi, "छात्र रजिस्टर", "Student Register"),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary,
@@ -178,9 +180,9 @@ fun StudentRegisterHeader(
                     if (isOwner) {
                         GlassButton(
                             text = if (idCardSelectionMode && selectedIdCardsCount > 0) {
-                                if (isHindi) "आईडी कार्ड ($selectedIdCardsCount)" else "ID Cards ($selectedIdCardsCount)"
+                                suiteUiFmt(isHindi, "आईडी कार्ड ({0})", "ID Cards ({0})", selectedIdCardsCount)
                             } else {
-                                if (isHindi) "आईडी कार्ड" else "ID Cards"
+                                suiteUiStr(isHindi, "आईडी कार्ड", "ID Cards")
                             },
                             onClick = onPrintIdCards,
                             variant = GlassButtonVariant.Secondary,
@@ -192,7 +194,7 @@ fun StudentRegisterHeader(
                     }
                     if (canEditRegister) {
                         GlassButton(
-                            text = if (isHindi) "छात्र जोड़ें" else "Add Student",
+                            text = suiteUiStr(isHindi, "छात्र जोड़ें", "Add Student"),
                             onClick = onAddStudent,
                             variant = GlassButtonVariant.Primary,
                             leadingIcon = Icons.Filled.PersonAdd,
@@ -408,11 +410,7 @@ internal fun StudentRegisterCard(
                         nameColor = colors.textPrimary
                     )
                     Text(
-                        text = if (isHindi) {
-                            "कक्षा ${student.className}-${student.section} • रोल ${student.rollNo} • प्रवेश ${student.admNo}"
-                        } else {
-                            "Class ${student.className}-${student.section} • Roll ${student.rollNo} • Adm ${student.admNo}"
-                        },
+                        text = suiteUiFmt(isHindi, "कक्षा {0}-{1} • रोल {2} • प्रवेश {3}", "Class {0}-{1} • Roll {2} • Adm {3}", student.className, student.section, student.rollNo, student.admNo),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.primaryAccent,
@@ -435,9 +433,9 @@ internal fun StudentRegisterCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 val mobilesText = buildList {
-                    if (student.mobile.isNotBlank()) add(if (isHindi) "अभिभावक: ${student.mobile}" else "Guardian: ${student.mobile}")
-                    if (student.secondMobile.isNotBlank()) add(if (isHindi) "वैकल्पिक: ${student.secondMobile}" else "Alt: ${student.secondMobile}")
-                }.joinToString(" • ").ifBlank { if (isHindi) "मोबाइल दर्ज नहीं" else "No mobile recorded" }
+                    if (student.mobile.isNotBlank()) add(suiteUiFmt(isHindi, "अभिभावक: {0}", "Guardian: {0}", student.mobile))
+                    if (student.secondMobile.isNotBlank()) add(suiteUiFmt(isHindi, "वैकल्पिक: {0}", "Alt: {0}", student.secondMobile))
+                }.joinToString(" • ").ifBlank { suiteUiStr(isHindi, "मोबाइल दर्ज नहीं", "No mobile recorded") }
                 Text(
                     text = mobilesText,
                     style = MaterialTheme.typography.bodySmall,
@@ -459,11 +457,7 @@ internal fun StudentRegisterCard(
                             label = if (isPaid) {
                                 p10Label(isHindi, "फीस पूर्ण", "Fees Paid")
                             } else {
-                                p10Label(
-                                    isHindi,
-                                    "बकाया ${formatIndianRupees(feeRemainingDue)}",
-                                    "Due ${formatIndianRupees(feeRemainingDue)}"
-                                )
+                                suiteUiFmt(isHindi, "बकाया {0}", "Due {0}", formatIndianRupees(feeRemainingDue))
                             },
                             tone = if (isPaid) StatusTone.SUCCESS else StatusTone.WARNING,
                             leadingIcon = if (isPaid) Icons.Filled.CheckCircle else Icons.Filled.AccountBalanceWallet,
@@ -479,17 +473,9 @@ internal fun StudentRegisterCard(
                         val isUdiseComplete = udiseComp.isCompleteForUdise
                         StatusChip(
                             label = if (isUdiseComplete) {
-                                p10Label(
-                                    isHindi,
-                                    "UDISE+ पूर्ण (${udiseComp.filledCount}/${udiseComp.totalRequiredCount})",
-                                    "UDISE+ Complete (${udiseComp.filledCount}/${udiseComp.totalRequiredCount})"
-                                )
+                                suiteUiFmt(isHindi, "UDISE+ पूर्ण ({0}/{1})", "UDISE+ Complete ({0}/{1})", udiseComp.filledCount, udiseComp.totalRequiredCount)
                             } else {
-                                p10Label(
-                                    isHindi,
-                                    "UDISE+ अधूरा (${udiseComp.filledCount}/${udiseComp.totalRequiredCount})",
-                                    "UDISE+ Incomplete (${udiseComp.filledCount}/${udiseComp.totalRequiredCount})"
-                                )
+                                suiteUiFmt(isHindi, "UDISE+ अधूरा ({0}/{1})", "UDISE+ Incomplete ({0}/{1})", udiseComp.filledCount, udiseComp.totalRequiredCount)
                             },
                             tone = if (isUdiseComplete) StatusTone.INFO else StatusTone.WARNING,
                             leadingIcon = if (isUdiseComplete) Icons.Filled.CheckCircle else Icons.Filled.WarningAmber,
@@ -579,9 +565,9 @@ internal fun StudentRegisterCard(
                 ) {
                     Text(
                         text = if (detailsExpanded) {
-                            if (isHindi) "विवरण छिपाएँ" else "Hide details"
+                            suiteUiStr(isHindi, "विवरण छिपाएँ", "Hide details")
                         } else {
-                            if (isHindi) "अधिक विवरण" else "More details"
+                            suiteUiStr(isHindi, "अधिक विवरण", "More details")
                         },
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
@@ -612,11 +598,11 @@ internal fun StudentRegisterCard(
                         ) {
                             if (student.dob.isNotBlank() || student.admissionDate.isNotBlank()) {
                                 val dobPart = student.dob.takeIf { it.isNotBlank() }?.let {
-                                    val label = if (isHindi) "जन्म तिथि" else "DOB"
+                                    val label = suiteUiStr(isHindi, "जन्म तिथि", "DOB")
                                     "$label: ${formatIstDateDdMmmYyyy(it)}"
                                 }
                                 val admPart = student.admissionDate.takeIf { it.isNotBlank() }?.let {
-                                    val label = if (isHindi) "प्रवेश तिथि" else "Adm Date"
+                                    val label = suiteUiStr(isHindi, "प्रवेश तिथि", "Adm Date")
                                     "$label: ${formatIstDateDdMmmYyyy(it)}"
                                 }
                                 Text(
@@ -652,7 +638,7 @@ internal fun StudentRegisterCard(
                                 val trExtra = buildList {
                                     if (stopLabel.isNotBlank()) add("${if (isHindi) "स्टॉप" else "Stop"}: $stopLabel")
                                     if (monthRange.isNotBlank()) add("${if (isHindi) "अवधि" else "Months"}: $monthRange")
-                                    if (student.transportFeeOverridden) add(if (isHindi) "कस्टम शुल्क" else "Overridden")
+                                    if (student.transportFeeOverridden) add(suiteUiStr(isHindi, "कस्टम शुल्क", "Overridden"))
                                 }.joinToString(" • ")
                                 if (trExtra.isNotBlank()) {
                                     Text(
@@ -683,10 +669,10 @@ internal fun StudentRegisterCard(
                                     )
                                     Text(
                                         text = if (siblings.isNotEmpty()) {
-                                            val prefix = if (isHindi) "भाई-बहन" else "Siblings"
+                                            val prefix = suiteUiStr(isHindi, "भाई-बहन", "Siblings")
                                             "$prefix: ${siblings.joinToString(", ") { "${it.name} (${it.className}-${it.section})" }}"
                                         } else {
-                                            val prefix = if (isHindi) "परिवार समूह" else "Family Group"
+                                            val prefix = suiteUiStr(isHindi, "परिवार समूह", "Family Group")
                                             "$prefix: ${student.siblingGroupId}"
                                         },
                                         style = MaterialTheme.typography.bodySmall,
@@ -709,7 +695,7 @@ internal fun StudentRegisterCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 GlassButton(
-                    text = if (isHindi) "प्रोफ़ाइल" else "Profile",
+                    text = suiteUiStr(isHindi, "प्रोफ़ाइल", "Profile"),
                     onClick = onOpenProfile,
                     variant = GlassButtonVariant.Primary,
                     leadingIcon = Icons.Filled.Person,
@@ -719,7 +705,7 @@ internal fun StudentRegisterCard(
                 )
                 if (canViewFees) {
                     GlassButton(
-                        text = if (isHindi) "फीस" else "Fees",
+                        text = suiteUiStr(isHindi, "फीस", "Fees"),
                         onClick = onOpenFees,
                         variant = GlassButtonVariant.Secondary,
                         leadingIcon = Icons.Filled.AccountBalanceWallet,
@@ -729,7 +715,7 @@ internal fun StudentRegisterCard(
                     )
                 } else if (showEditInPrimaryRow) {
                     GlassButton(
-                        text = if (isHindi) "संपादित करें" else "Edit",
+                        text = suiteUiStr(isHindi, "संपादित करें", "Edit"),
                         onClick = onEditStudent,
                         variant = GlassButtonVariant.Secondary,
                         leadingIcon = Icons.Filled.Edit,
@@ -739,7 +725,7 @@ internal fun StudentRegisterCard(
                     )
                 }
                 GlassButton(
-                    text = if (isHindi) "अधिक" else "More",
+                    text = suiteUiStr(isHindi, "अधिक", "More"),
                     onClick = { showMoreSheet = true },
                     variant = GlassButtonVariant.Secondary,
                     leadingIcon = Icons.Filled.MoreHoriz,
@@ -758,11 +744,7 @@ internal fun StudentRegisterCard(
             isHindi = isHindi
         ) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "कक्षा ${student.className}-${student.section} • रोल ${student.rollNo} • प्रवेश ${student.admNo}",
-                    "Class ${student.className}-${student.section} • Roll ${student.rollNo} • Adm ${student.admNo}"
-                ),
+                text = suiteUiFmt(isHindi, "कक्षा {0}-{1} • रोल {2} • प्रवेश {3}", "Class {0}-{1} • Roll {2} • Adm {3}", student.className, student.section, student.rollNo, student.admNo),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -773,10 +755,10 @@ internal fun StudentRegisterCard(
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
             ) {
             if (canEditRegister) {
-                StudentActionSheetGroupHeader(if (isHindi) "छात्र प्रबंधन" else "Student")
+                StudentActionSheetGroupHeader(suiteUiStr(isHindi, "छात्र प्रबंधन", "Student"))
                 if (!showEditInPrimaryRow) {
                     StudentActionSheetRow(
-                        label = if (isHindi) "विवरण संपादित करें" else "Edit Student",
+                        label = suiteUiStr(isHindi, "विवरण संपादित करें", "Edit Student"),
                         icon = Icons.Filled.Edit,
                         testTag = "register_edit_${student.admNo}",
                         onClick = {
@@ -786,7 +768,7 @@ internal fun StudentRegisterCard(
                     )
                 }
                 StudentActionSheetRow(
-                    label = if (isHindi) "कक्षा / सेक्शन बदलें" else "Class / Sec",
+                    label = suiteUiStr(isHindi, "कक्षा / सेक्शन बदलें", "Class / Sec"),
                     icon = Icons.Filled.SwapHoriz,
                     testTag = "register_change_class_${student.admNo}",
                     onClick = {
@@ -795,7 +777,7 @@ internal fun StudentRegisterCard(
                     }
                 )
                 StudentActionSheetRow(
-                    label = if (isHindi) "भाई-बहन लिंक करें" else "Siblings",
+                    label = suiteUiStr(isHindi, "भाई-बहन लिंक करें", "Siblings"),
                     icon = Icons.Filled.FamilyRestroom,
                     testTag = "register_siblings_${student.admNo}",
                     onClick = {
@@ -805,9 +787,9 @@ internal fun StudentRegisterCard(
                 )
             }
 
-            StudentActionSheetGroupHeader(if (isHindi) "दस्तावेज़ और PDF" else "Documents")
+            StudentActionSheetGroupHeader(suiteUiStr(isHindi, "दस्तावेज़ और PDF", "Documents"))
             StudentActionSheetRow(
-                label = if (isHindi) "प्रवेश फ़ॉर्म PDF" else "Admission Form PDF",
+                label = suiteUiStr(isHindi, "प्रवेश फ़ॉर्म PDF", "Admission Form PDF"),
                 icon = Icons.Filled.PictureAsPdf,
                 testTag = "register_adm_pdf_${student.admNo}",
                 onClick = {
@@ -817,7 +799,7 @@ internal fun StudentRegisterCard(
             )
             if (isOwner) {
                 StudentActionSheetRow(
-                    label = if (isHindi) "आईडी कार्ड PDF" else "ID Card PDF",
+                    label = suiteUiStr(isHindi, "आईडी कार्ड PDF", "ID Card PDF"),
                     icon = Icons.Filled.Badge,
                     testTag = "register_id_pdf_${student.admNo}",
                     onClick = {
@@ -828,7 +810,7 @@ internal fun StudentRegisterCard(
             }
             if (canViewCertificates) {
                 StudentActionSheetRow(
-                    label = if (isHindi) "प्रमाणपत्र (TC व बोनाफाइड)" else "Certificates (TC / Bonafide)",
+                    label = suiteUiStr(isHindi, "प्रमाणपत्र (TC व बोनाफाइड)", "Certificates (TC / Bonafide)"),
                     icon = Icons.Filled.PictureAsPdf,
                     testTag = "register_open_certs_${student.admNo}",
                     onClick = {
@@ -838,9 +820,9 @@ internal fun StudentRegisterCard(
                 )
             }
 
-            StudentActionSheetGroupHeader(if (isHindi) "इतिहास और रिकॉर्ड" else "History & Records")
+            StudentActionSheetGroupHeader(suiteUiStr(isHindi, "इतिहास और रिकॉर्ड", "History & Records"))
             StudentActionSheetRow(
-                label = if (isHindi) "सत्र इतिहास" else "Session History",
+                label = suiteUiStr(isHindi, "सत्र इतिहास", "Session History"),
                 icon = Icons.Filled.School,
                 testTag = "register_history_${student.admNo}",
                 onClick = {
@@ -849,7 +831,7 @@ internal fun StudentRegisterCard(
                 }
             )
             StudentActionSheetRow(
-                label = if (isHindi) "अधिकृत पिकअप ($authorizedPickupsCount)" else "Authorised Pickups ($authorizedPickupsCount)",
+                label = suiteUiFmt(isHindi, "अधिकृत पिकअप ({0})", "Authorised Pickups ({0})", authorizedPickupsCount),
                 icon = Icons.Filled.Badge,
                 testTag = "register_pickups_${student.admNo}",
                 onClick = {
@@ -859,7 +841,7 @@ internal fun StudentRegisterCard(
             )
             if (canViewCoScholastic) {
                 StudentActionSheetRow(
-                    label = if (isHindi) "सह-शैक्षिक" else "Co-Scholastic",
+                    label = suiteUiStr(isHindi, "सह-शैक्षिक", "Co-Scholastic"),
                     icon = Icons.Filled.FactCheck,
                     testTag = "register_coscholastic_${student.admNo}",
                     onClick = {
@@ -870,7 +852,7 @@ internal fun StudentRegisterCard(
             }
             if (canViewRemarksForStudent) {
                 StudentActionSheetRow(
-                    label = if (isHindi) "टिप्पणियाँ ($remarksCount)" else "Remarks ($remarksCount)",
+                    label = suiteUiFmt(isHindi, "टिप्पणियाँ ({0})", "Remarks ({0})", remarksCount),
                     icon = Icons.Filled.Edit,
                     testTag = "register_remarks_${student.admNo}",
                     onClick = {
@@ -884,13 +866,13 @@ internal fun StudentRegisterCard(
                 (isArchived && isAdmin) ||
                 (canEditRegister && isAdmin && !isArchived)
             if (hasStatusActions) {
-                StudentActionSheetGroupHeader(if (isHindi) "स्थिति" else "Status")
+                StudentActionSheetGroupHeader(suiteUiStr(isHindi, "स्थिति", "Status"))
                 if (canEditRegister && isOwner && !isArchived) {
                     StudentActionSheetRow(
                         label = if (isActive) {
-                            if (isHindi) "विद्यालय छोड़ा चिह्नित करें" else "Mark Left"
+                            suiteUiStr(isHindi, "विद्यालय छोड़ा चिह्नित करें", "Mark Left")
                         } else {
-                            if (isHindi) "पुनः प्रवेश" else "Re-admit"
+                            suiteUiStr(isHindi, "पुनः प्रवेश", "Re-admit")
                         },
                         icon = if (isActive) Icons.Filled.ExitToApp else Icons.Filled.CheckCircle,
                         testTag = "register_status_${student.admNo}",
@@ -902,7 +884,7 @@ internal fun StudentRegisterCard(
                 }
                 if (isArchived && isAdmin) {
                     StudentActionSheetRow(
-                        label = if (isHindi) "सक्रिय में पुनर्स्थापित करें" else "Restore to Active",
+                        label = suiteUiStr(isHindi, "सक्रिय में पुनर्स्थापित करें", "Restore to Active"),
                         icon = Icons.Filled.RestoreFromTrash,
                         testTag = "register_restore_${student.admNo}",
                         onClick = {
@@ -913,7 +895,7 @@ internal fun StudentRegisterCard(
                 }
                 if (canEditRegister && isAdmin && !isArchived) {
                     StudentActionSheetRow(
-                        label = if (isHindi) "आर्काइव / हटाएँ" else "Archive / Delete",
+                        label = suiteUiStr(isHindi, "आर्काइव / हटाएँ", "Archive / Delete"),
                         icon = Icons.Filled.DeleteOutline,
                         isDestructive = true,
                         testTag = "register_delete_${student.admNo}",

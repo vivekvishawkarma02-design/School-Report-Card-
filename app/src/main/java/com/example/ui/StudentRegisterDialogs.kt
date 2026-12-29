@@ -48,6 +48,7 @@ import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StudentRegisterTransportSection(
@@ -199,11 +200,7 @@ internal fun StudentRegisterTransportSection(
                         ) {
                             Column(modifier = Modifier.padding(spacing.sm)) {
                                 Text(
-                                    text = p10Label(
-                                        isHindi,
-                                        "⚠ रूट '${pickedRoute.routeName}' की सीटें (${pickedRoute.seatCapacity}) भर चुकी हैं।",
-                                        "⚠ Seats on '${pickedRoute.routeName}' (${pickedRoute.seatCapacity}) are full."
-                                    ),
+                                    text = suiteUiFmt(isHindi, "⚠ रूट '{0}' की सीटें ({1}) भर चुकी हैं।", "⚠ Seats on '{0}' ({1}) are full.", pickedRoute.routeName, pickedRoute.seatCapacity),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.negativeAmount,
                                     fontWeight = FontWeight.SemiBold
@@ -339,11 +336,7 @@ internal fun StudentRegisterTransportSection(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = p10Label(
-                                    isHindi,
-                                    "स्वचालित फीस: ${formatIndianRupees(computedFee)}/माह",
-                                    "Route/Stop Rate: ${formatIndianRupees(computedFee)}/mo"
-                                ),
+                                text = suiteUiFmt(isHindi, "स्वचालित फीस: {0}/माह", "Route/Stop Rate: {0}/mo", formatIndianRupees(computedFee)),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.primaryAccent
@@ -362,11 +355,7 @@ internal fun StudentRegisterTransportSection(
                     }
                     if (feeOverridden) {
                         GlassButton(
-                            text = p10Label(
-                                isHindi,
-                                "रूट फीस (${formatIndianRupees(computedFee)}) पर रीसेट करें",
-                                "Reset to Route Fee (${formatIndianRupees(computedFee)})"
-                            ),
+                            text = suiteUiFmt(isHindi, "रूट फीस ({0}) पर रीसेट करें", "Reset to Route Fee ({0})", formatIndianRupees(computedFee)),
                             variant = GlassButtonVariant.Secondary,
                             onClick = onResetToRouteFee,
                             modifier = Modifier

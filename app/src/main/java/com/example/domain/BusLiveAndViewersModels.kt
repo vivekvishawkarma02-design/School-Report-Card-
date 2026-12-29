@@ -4,6 +4,8 @@ import com.example.data.StudentEntity
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.Locale
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * TASK M11 — Live bus location backend (`busViewers` + `busLive` diagnostics).
@@ -170,18 +172,18 @@ data class BusLiveSnapshot(
         isRunning && updatedAtMs > 0L && (nowMs - updatedAtMs) > BusLiveContract.STALE_AFTER_MS
 
     fun formatAge(nowMs: Long = System.currentTimeMillis(), isHindi: Boolean): String {
-        if (updatedAtMs <= 0L) return if (isHindi) "अज्ञात" else "Unknown"
+        if (updatedAtMs <= 0L) return suiteUiStr(isHindi, "अज्ञात", "Unknown")
         val deltaSec = ((nowMs - updatedAtMs).coerceAtLeast(0L) / 1000L)
         return when {
-            deltaSec < 60L -> if (isHindi) "${deltaSec} सेकंड पहले" else "${deltaSec}s ago"
+            deltaSec < 60L -> suiteUiFmt(isHindi, "{0} सेकंड पहले", "{0}s ago", deltaSec)
             deltaSec < 3600L -> {
                 val mins = deltaSec / 60L
-                if (isHindi) "$mins मिनट पहले" else "${mins}m ago"
+                suiteUiFmt(isHindi, "{0} मिनट पहले", "{0}m ago", mins)
             }
             else -> {
                 val hrs = deltaSec / 3600L
                 val remMins = (deltaSec % 3600L) / 60L
-                if (isHindi) "${hrs} घंटे ${remMins} मिनट पहले" else "${hrs}h ${remMins}m ago"
+                suiteUiFmt(isHindi, "{0} घंटे {1} मिनट पहले", "{0}h {1}m ago", hrs, remMins)
             }
         }
     }

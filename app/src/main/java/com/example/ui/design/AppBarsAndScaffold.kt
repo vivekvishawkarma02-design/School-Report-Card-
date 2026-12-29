@@ -46,6 +46,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.domain.OrgPlanStatusSnapshot
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Consistent top app bar with school/screen title on the left, optional compact top-right plan badge,
@@ -99,7 +101,7 @@ fun AppTopBar(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = if (isHindi) "वापस जाएँ" else "Navigate back"
+                        contentDescription = suiteUiStr(isHindi, "वापस जाएँ", "Navigate back")
                     )
                 }
             } else {
@@ -163,17 +165,13 @@ fun AppTopBar(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Notifications,
-                                contentDescription = if (isHindi) {
-                                    "सूचनाएँ ($notificationCount)"
-                                } else {
-                                    "Notifications ($notificationCount)"
-                                }
+                                contentDescription = suiteUiFmt(isHindi, "सूचनाएँ ({0})", "Notifications ({0})", notificationCount)
                             )
                         }
                     } else {
                         Icon(
                             imageVector = Icons.Default.Notifications,
-                            contentDescription = if (isHindi) "सूचनाएँ" else "Notifications"
+                            contentDescription = suiteUiStr(isHindi, "सूचनाएँ", "Notifications")
                         )
                     }
                 }

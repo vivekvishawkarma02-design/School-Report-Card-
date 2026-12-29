@@ -73,6 +73,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.example.domain.i18n.suiteUiFmt
 
 private enum class VehiclesTabSection(val labelEn: String, val labelHi: String) {
     ALL("All", "सभी"),
@@ -401,7 +402,7 @@ internal fun TransportVehiclesTab(
                         }
                         if (canEditTransport) {
                             GlassButton(
-                                text = p10Label(isHindi, "श्रेणियाँ (${transportSettings.expenseCategories.size})", "Categories (${transportSettings.expenseCategories.size})"),
+                                text = suiteUiFmt(isHindi, "श्रेणियाँ ({0})", "Categories ({0})", transportSettings.expenseCategories.size),
                                 onClick = { showCategoriesDialog = true },
                                 variant = GlassButtonVariant.Secondary,
                                 leadingIcon = Icons.Default.Category
@@ -503,7 +504,7 @@ internal fun TransportVehiclesTab(
                 KeyNumberSummaryCard(
                     title = p10Label(isHindi, "मासिक आय बनाम खर्च सारांश", "Monthly Income vs Expense P&L"),
                     keyValue = if (netPos) "+${formatIndianRupees(monthlyReport.netProfitOrLossRs)}" else "-${formatIndianRupees(-monthlyReport.netProfitOrLossRs)}",
-                    keyLabel = p10Label(isHindi, "शुद्ध लाभ/हानि ($summaryMonthCode)", "Net P/L ($summaryMonthCode)"),
+                    keyLabel = suiteUiFmt(isHindi, "शुद्ध लाभ/हानि ({0})", "Net P/L ({0})", summaryMonthCode),
                     leadingIcon = Icons.Default.DirectionsBus,
                     isWarning = !netPos,
                     keyColor = if (netPos) colors.positiveAmount else colors.negativeAmount,

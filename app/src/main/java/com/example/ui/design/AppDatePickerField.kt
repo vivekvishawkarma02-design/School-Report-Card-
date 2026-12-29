@@ -41,6 +41,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import com.example.domain.i18n.suiteUiStr
 
 private val HINDI_FULL_MONTHS = arrayOf(
     "जनवरी",
@@ -159,7 +160,7 @@ fun AppDatePickerField(
         !enabled -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
         else -> MaterialTheme.colorScheme.outline
     }
-    val resolvedPlaceholder = placeholder ?: if (isHindi) "तारीख चुनें" else "Select date"
+    val resolvedPlaceholder = placeholder ?: suiteUiStr(isHindi, "तारीख चुनें", "Select date")
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -188,7 +189,7 @@ fun AppDatePickerField(
                 .clickable(
                     enabled = enabled,
                     role = Role.Button,
-                    onClickLabel = if (isHindi) "तारीख चुनें" else "Choose date"
+                    onClickLabel = suiteUiStr(isHindi, "तारीख चुनें", "Choose date")
                 ) { showPicker = true }
                 .then(if (fieldTestTag != null) Modifier.testTag(fieldTestTag) else Modifier)
         ) {
@@ -227,7 +228,7 @@ fun AppDatePickerField(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = if (isHindi) "तारीख साफ़ करें" else "Clear date",
+                            contentDescription = suiteUiStr(isHindi, "तारीख साफ़ करें", "Clear date"),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
@@ -266,7 +267,7 @@ fun AppDatePickerField(
                     },
                     modifier = Modifier.testTag("app_date_picker_confirm")
                 ) {
-                    Text(if (isHindi) "चुनें" else "Select")
+                    Text(suiteUiStr(isHindi, "चुनें", "Select"))
                 }
             },
             dismissButton = {
@@ -274,7 +275,7 @@ fun AppDatePickerField(
                     onClick = { showPicker = false },
                     modifier = Modifier.testTag("app_date_picker_cancel")
                 ) {
-                    Text(if (isHindi) "रद्द करें" else "Cancel")
+                    Text(suiteUiStr(isHindi, "रद्द करें", "Cancel"))
                 }
             }
         ) {

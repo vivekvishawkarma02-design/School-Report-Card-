@@ -35,6 +35,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * ORG-CODE-2 — Owner-only card in Members & Access for creating and displaying an optional
@@ -196,11 +197,7 @@ fun OrgCodeAliasCard(
                 onCreateAlias { result ->
                     isCreating = false
                     result.onFailure { err ->
-                        errorMessage = err.message ?: if (isHindi) {
-                            "छोटा स्कूल कोड नहीं बन सका। कृपया पुनः प्रयास करें।"
-                        } else {
-                            "Could not create a short school code. Please try again."
-                        }
+                        errorMessage = err.message ?: suiteUiStr(isHindi, "छोटा स्कूल कोड नहीं बन सका। कृपया पुनः प्रयास करें।", "Could not create a short school code. Please try again.")
                     }
                 }
             }

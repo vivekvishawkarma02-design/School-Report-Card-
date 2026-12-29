@@ -16,6 +16,8 @@ import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * TASK S1: Signatures and School Seal domain models, validation, image processing,
@@ -341,19 +343,19 @@ data class ResolvedDocumentSignatures(
 
     fun summaryLine(isHindi: Boolean = false): String {
         if (!printEnabled) {
-            return if (isHindi) "हस्ताक्षर व मुहर: बंद (OFF)" else "Signatures & Seal: OFF"
+            return suiteUiStr(isHindi, "हस्ताक्षर व मुहर: बंद (OFF)", "Signatures & Seal: OFF")
         }
         if (items.isEmpty()) {
-            return if (isHindi) "कोई हस्ताक्षर स्लॉट चयनित नहीं" else "No signature slots selected"
+            return suiteUiStr(isHindi, "कोई हस्ताक्षर स्लॉट चयनित नहीं", "No signature slots selected")
         }
         val parts = items.map { item ->
             if (item.version != null) {
                 item.displayLabel
             } else {
-                if (isHindi) "${item.displayLabel} (खाली लाइन)" else "${item.displayLabel} (blank line)"
+                suiteUiFmt(isHindi, "{0} (खाली लाइन)", "{0} (blank line)", item.displayLabel)
             }
         }
-        val prefix = if (isHindi) "प्रिंट होंगे: " else "Will print: "
+        val prefix = suiteUiStr(isHindi, "प्रिंट होंगे: ", "Will print: ")
         return prefix + parts.joinToString(", ")
     }
 }

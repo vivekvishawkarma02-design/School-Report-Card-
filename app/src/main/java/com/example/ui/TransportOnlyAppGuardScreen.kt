@@ -43,6 +43,7 @@ import com.example.ui.designsystem.GlassBackdropCanvas
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * Full-screen guard displayed when an active DRIVER or HELPER opens the main School Report Card app.
@@ -62,34 +63,22 @@ fun TransportOnlyAppGuardScreen(
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val displaySchool = schoolName.trim().ifBlank {
-        if (isHindi) "आपके स्कूल" else "your school"
+        suiteUiStr(isHindi, "आपके स्कूल", "your school")
     }
     val roleLabelEn = if (role == OrgRole.HELPER) "Helper" else "Driver"
     val roleLabelHi = if (role == OrgRole.HELPER) "हेल्पर" else "ड्राइवर"
 
-    val titleText = if (isHindi) {
-        "School Transport ऐप का उपयोग करें"
-    } else {
-        "Use the School Transport App"
-    }
+    val titleText = suiteUiStr(isHindi, "School Transport ऐप का उपयोग करें", "Use the School Transport App")
     val primaryMessage = if (isHindi) {
         "आप $displaySchool के $roleLabelHi हैं। कृपया School Transport ऐप का उपयोग करें।"
     } else {
         "You are a $roleLabelEn of $displaySchool. Please use the School Transport app."
     }
-    val secondaryMessage = if (isHindi) {
-        "यह मुख्य School Report Card ऐप केवल स्कूल स्टाफ और शिक्षकों के लिए है। अपनी बस, लाइव ट्रिप और छात्र बोर्डिंग के लिए School Transport ऐप खोलें।"
-    } else {
-        "This main School Report Card app is for school office staff and teachers. Open the School Transport app for your bus route, live trips, and student boarding."
-    }
+    val secondaryMessage = suiteUiStr(isHindi, "यह मुख्य School Report Card ऐप केवल स्कूल स्टाफ और शिक्षकों के लिए है। अपनी बस, लाइव ट्रिप और छात्र बोर्डिंग के लिए School Transport ऐप खोलें।", "This main School Report Card app is for school office staff and teachers. Open the School Transport app for your bus route, live trips, and student boarding.")
     val appBadgeTitle = "School Transport"
-    val appBadgeSubtitle = if (isHindi) {
-        "बस ड्राइवर और हेल्पर ऐप"
-    } else {
-        "Official Bus Driver & Helper App"
-    }
-    val signOutLabel = if (isHindi) "साइन आउट करें" else "Sign Out"
-    val switchOrgLabel = if (isHindi) "दूसरा संस्थान चुनें" else "Switch Organisation"
+    val appBadgeSubtitle = suiteUiStr(isHindi, "बस ड्राइवर और हेल्पर ऐप", "Official Bus Driver & Helper App")
+    val signOutLabel = suiteUiStr(isHindi, "साइन आउट करें", "Sign Out")
+    val switchOrgLabel = suiteUiStr(isHindi, "दूसरा संस्थान चुनें", "Switch Organisation")
 
     GlassBackdropCanvas(
         modifier = modifier

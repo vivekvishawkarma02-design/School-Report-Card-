@@ -69,6 +69,7 @@ import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Full-screen Owner-only "Choose Transport Plan" screen.
@@ -230,11 +231,7 @@ fun ChooseTransportPlanScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)) {
                             SlotStepperRow(
                                 title = p10Label(isHindi, "बस पेड स्लॉट", "Bus paid slots"),
-                                subtitle = p10Label(
-                                    isHindi,
-                                    "अनुमानित ${formatIndianRupees(pricing.safeBusPriceRs.toLong())}/माह (GST सहित)",
-                                    "Estimate ${formatIndianRupees(pricing.safeBusPriceRs.toLong())}/month (GST incl.)"
-                                ),
+                                subtitle = suiteUiFmt(isHindi, "अनुमानित {0}/माह (GST सहित)", "Estimate {0}/month (GST incl.)", formatIndianRupees(pricing.safeBusPriceRs.toLong())),
                                 count = busSlots,
                                 onDecrement = { if (busSlots > 0) busSlots-- },
                                 onIncrement = { if (busSlots < TransportPlanConstants.MAX_PAID_SLOTS) busSlots++ },
@@ -248,11 +245,7 @@ fun ChooseTransportPlanScreen(
 
                             SlotStepperRow(
                                 title = p10Label(isHindi, "वैन पेड स्लॉट", "Van paid slots"),
-                                subtitle = p10Label(
-                                    isHindi,
-                                    "अनुमानित ${formatIndianRupees(pricing.safeVanPriceRs.toLong())}/माह (GST सहित)",
-                                    "Estimate ${formatIndianRupees(pricing.safeVanPriceRs.toLong())}/month (GST incl.)"
-                                ),
+                                subtitle = suiteUiFmt(isHindi, "अनुमानित {0}/माह (GST सहित)", "Estimate {0}/month (GST incl.)", formatIndianRupees(pricing.safeVanPriceRs.toLong())),
                                 count = vanSlots,
                                 onDecrement = { if (vanSlots > 0) vanSlots-- },
                                 onIncrement = { if (vanSlots < TransportPlanConstants.MAX_PAID_SLOTS) vanSlots++ },
@@ -330,11 +323,7 @@ fun ChooseTransportPlanScreen(
                             val busUnitFmt = formatIndianRupees(pricing.safeBusPriceRs.toLong())
                             val vanUnitFmt = formatIndianRupees(pricing.safeVanPriceRs.toLong())
                             Text(
-                                text = p10Label(
-                                    isHindi,
-                                    "${formatIndianRupees(monthlyEstimateRs.toLong())}/माह × $months माह ($busSlots बस × $busUnitFmt + $vanSlots वैन × $vanUnitFmt)। अंतिम बिलिंग ऐप टीम द्वारा कन्फ़र्म की जाएगी।",
-                                    "${formatIndianRupees(monthlyEstimateRs.toLong())}/month × $months month(s) ($busSlots bus × $busUnitFmt + $vanSlots van × $vanUnitFmt). Display estimate only."
-                                ),
+                                text = suiteUiFmt(isHindi, "{0}/माह × {1} माह ({2} बस × {3} + {4} वैन × {5})। अंतिम बिलिंग ऐप टीम द्वारा कन्फ़र्म की जाएगी।", "{0}/month × {1} month(s) ({2} bus × {3} + {4} van × {5}). Display estimate only.", formatIndianRupees(monthlyEstimateRs.toLong()), months, busSlots, busUnitFmt, vanSlots, vanUnitFmt),
                                 color = colors.textSecondary
                             )
                         }
@@ -344,11 +333,7 @@ fun ChooseTransportPlanScreen(
                     if (demotedVehicles.isNotEmpty()) {
                         val names = demotedVehicles.joinToString(", ") { it.displayName.ifBlank { it.busKey } }
                         StatusMessageBox(
-                            message = p10Label(
-                                isHindi,
-                                "स्लॉट कम करने पर ये वाहन GPS व विज्ञापन-मुक्त श्रेणी से हटकर फ़्री/सीमा से बाहर हो जाएँगे: $names",
-                                "Reducing slots will move these vehicles off live GPS & ad-free: $names"
-                            ),
+                            message = suiteUiFmt(isHindi, "स्लॉट कम करने पर ये वाहन GPS व विज्ञापन-मुक्त श्रेणी से हटकर फ़्री/सीमा से बाहर हो जाएँगे: {0}", "Reducing slots will move these vehicles off live GPS & ad-free: {0}", names),
                             tone = StatusMessageTone.WARNING,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -513,11 +498,7 @@ fun ChooseTransportPlanScreen(
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
             ) {
                 Text(
-                    text = p10Label(
-                        isHindi,
-                        "• बस स्लॉट: $busSlots\n• वैन स्लॉट: $vanSlots\n• अवधि: $months माह\n• अनुमानित राशि: ${formatIndianRupees(totalEstimateRs)} (जीएसटी सहित)\n• संपर्क नंबर: $phoneText",
-                        "• Bus slots: $busSlots\n• Van slots: $vanSlots\n• Duration: $months month(s)\n• Estimate: ${formatIndianRupees(totalEstimateRs)} (GST incl.)\n• Phone: $phoneText"
-                    ),
+                    text = suiteUiFmt(isHindi, "• बस स्लॉट: {0}\n• वैन स्लॉट: {1}\n• अवधि: {2} माह\n• अनुमानित राशि: {3} (जीएसटी सहित)\n• संपर्क नंबर: {4}", "• Bus slots: {0}\n• Van slots: {1}\n• Duration: {2} month(s)\n• Estimate: {3} (GST incl.)\n• Phone: {4}", busSlots, vanSlots, months, formatIndianRupees(totalEstimateRs), phoneText),
                     style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodyMedium, isHindi),
                     color = colors.textPrimary
                 )
@@ -588,7 +569,7 @@ private fun SlotStepperRow(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Remove,
-                        contentDescription = p10Label(isHindi, "कम करें $title", "Decrease $title"),
+                        contentDescription = suiteUiFmt(isHindi, "कम करें {0}", "Decrease {0}", title),
                         tint = if (count > 0) colors.textPrimary else colors.textSecondary.copy(alpha = 0.4f)
                     )
                 }
@@ -616,7 +597,7 @@ private fun SlotStepperRow(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
-                        contentDescription = p10Label(isHindi, "बढ़ाएँ $title", "Increase $title"),
+                        contentDescription = suiteUiFmt(isHindi, "बढ़ाएँ {0}", "Increase {0}", title),
                         tint = if (count < TransportPlanConstants.MAX_PAID_SLOTS) {
                             MaterialTheme.colorScheme.onPrimaryContainer
                         } else {

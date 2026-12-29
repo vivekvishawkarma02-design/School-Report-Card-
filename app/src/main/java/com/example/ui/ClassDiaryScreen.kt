@@ -94,6 +94,7 @@ import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import com.example.util.ImageUtils
+import com.example.domain.i18n.suiteUiFmt
 
 // =============================================================================
 // CLASS DIARY SCREEN
@@ -601,11 +602,7 @@ fun ClassDiaryScreen(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text(
-                                            text = p10Label(
-                                                hi,
-                                                "आप केवल अपनी आवंटित कक्षा और विषय ($selectedClass-$selectedSection • $selectedSubject) के लिए डायरी लिख सकते हैं।",
-                                                "You have view-only access for $selectedClass-$selectedSection ($selectedSubject). Assigned teachers or the Owner can write entries."
-                                            ),
+                                            text = suiteUiFmt(hi, "आप केवल अपनी आवंटित कक्षा और विषय ({0}-{1} • {2}) के लिए डायरी लिख सकते हैं।", "You have view-only access for {0}-{1} ({2}). Assigned teachers or the Owner can write entries.", selectedClass, selectedSection, selectedSubject),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = colors.warningMoneyDue,
                                             modifier = Modifier.padding(10.dp)
@@ -744,9 +741,9 @@ fun ClassDiaryScreen(
                                     val appFeedback = com.example.ui.design.LocalAppFeedbackHost.current
                                     PrimaryButton(
                                         text = if (editingEntryId != null) {
-                                            p10Label(hi, "$selectedSubject डायरी अपडेट करें", "Update $selectedSubject Entry")
+                                            suiteUiFmt(hi, "{0} डायरी अपडेट करें", "Update {0} Entry", selectedSubject)
                                         } else {
-                                            p10Label(hi, "$selectedSubject डायरी सेव करें", "Save $selectedSubject Entry")
+                                            suiteUiFmt(hi, "{0} डायरी सेव करें", "Save {0} Entry", selectedSubject)
                                         },
                                         onClick = {
                                             viewModel.saveClassDiaryEntry(
@@ -807,11 +804,7 @@ fun ClassDiaryScreen(
                                 borderOverride = BorderStroke(1.dp, infoPalette.border)
                             ) {
                                 AdaptiveTitleText(
-                                    text = p10Label(
-                                        hi,
-                                        "व्हाट्सएप समूह संदेश ($selectedClass-$selectedSection • ${entriesForClassDate.size} विषय)",
-                                        "Class WhatsApp Message ($selectedClass-$selectedSection • ${entriesForClassDate.size} subject(s))"
-                                    ),
+                                    text = suiteUiFmt(hi, "व्हाट्सएप समूह संदेश ({0}-{1} • {2} विषय)", "Class WhatsApp Message ({0}-{1} • {2} subject(s))", selectedClass, selectedSection, entriesForClassDate.size),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = colors.textPrimary
                                 )

@@ -60,6 +60,7 @@ import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 internal fun StaffSalarySetupTab(
@@ -157,11 +158,7 @@ internal fun StaffSalarySetupTab(
                             }
                         }
                         Text(
-                            text = p10Label(
-                                isHindi,
-                                "मूल: ${com.example.ui.design.formatIndianRupees(prof.basicMonthlySalaryRs)}  |  भत्ते: +${com.example.ui.design.formatIndianRupees(prof.totalAllowancesRs)}  |  कटौती: -${com.example.ui.design.formatIndianRupees(prof.totalFixedDeductionsRs)}  |  कुल: ${com.example.ui.design.formatIndianRupees(prof.grossMonthlySalaryRs)}",
-                                "Basic: ${com.example.ui.design.formatIndianRupees(prof.basicMonthlySalaryRs)}  |  Allowances: +${com.example.ui.design.formatIndianRupees(prof.totalAllowancesRs)}  |  Fixed Deductions: -${com.example.ui.design.formatIndianRupees(prof.totalFixedDeductionsRs)}  |  Gross: ${com.example.ui.design.formatIndianRupees(prof.grossMonthlySalaryRs)}"
-                            ),
+                            text = suiteUiFmt(isHindi, "मूल: {0}  |  भत्ते: +{1}  |  कटौती: -{2}  |  कुल: {3}", "Basic: {0}  |  Allowances: +{1}  |  Fixed Deductions: -{2}  |  Gross: {3}", com.example.ui.design.formatIndianRupees(prof.basicMonthlySalaryRs), com.example.ui.design.formatIndianRupees(prof.totalAllowancesRs), com.example.ui.design.formatIndianRupees(prof.totalFixedDeductionsRs), com.example.ui.design.formatIndianRupees(prof.grossMonthlySalaryRs)),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.textPrimary
@@ -181,7 +178,7 @@ internal fun StaffSalarySetupTab(
                     ) {
                         if (isOwner && profiles.isNotEmpty()) {
                             GlassButton(
-                                text = p10Label(isHindi, "स्टाफ़ आईडी कार्ड प्रिंट करें (${profiles.size})", "Staff ID Cards (${profiles.size})"),
+                                text = suiteUiFmt(isHindi, "स्टाफ़ आईडी कार्ड प्रिंट करें ({0})", "Staff ID Cards ({0})", profiles.size),
                                 onClick = onOpenStaffIdCards,
                                 leadingIcon = Icons.Filled.Badge,
                                 variant = GlassButtonVariant.Secondary,
@@ -414,7 +411,7 @@ internal fun SalaryRulesAndAuditTab(
 
             item {
                 AdaptiveTitleText(
-                    text = p10Label(isHindi, "वेतन ऑडिट लॉग (${auditLogs.size})", "Salary Audit Log (${auditLogs.size})"),
+                    text = suiteUiFmt(isHindi, "वेतन ऑडिट लॉग ({0})", "Salary Audit Log ({0})", auditLogs.size),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary

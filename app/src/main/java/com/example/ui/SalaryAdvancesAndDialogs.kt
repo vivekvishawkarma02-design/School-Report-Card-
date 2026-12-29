@@ -65,6 +65,8 @@ import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 internal fun StaffSalaryAdvancesTab(
@@ -105,7 +107,7 @@ internal fun StaffSalaryAdvancesTab(
                     keyValueTestTag = "salary_advances_outstanding_value",
                     leadingIcon = AppIcons.Salary,
                     isWarning = totalOutstanding > 0,
-                    badgeText = p10Label(isHindi, "$activeCount सक्रिय", "$activeCount Active"),
+                    badgeText = suiteUiFmt(isHindi, "{0} सक्रिय", "{0} Active", activeCount),
                     details = listOf(
                         SummaryDetailMetric(
                             label = p10Label(isHindi, "कुल रिकॉर्ड", "Total Records"),
@@ -194,11 +196,7 @@ internal fun StaffSalaryAdvancesTab(
                         )
 
                         Text(
-                            text = p10Label(
-                                isHindi,
-                                "मूल राशि: ${formatIndianRupees(adv.principalAmountRs)} • चुकाया गया: ${formatIndianRupees(adv.repaidAmountRs)} • शेष: ${formatIndianRupees(adv.remainingBalanceRs)} • मासिक किस्त: ${formatIndianRupees(adv.monthlyInstalmentRs)}",
-                                "Principal: ${formatIndianRupees(adv.principalAmountRs)} • Repaid: ${formatIndianRupees(adv.repaidAmountRs)} • Balance: ${formatIndianRupees(adv.remainingBalanceRs)} • Monthly Instalment: ${formatIndianRupees(adv.monthlyInstalmentRs)}"
-                            ),
+                            text = suiteUiFmt(isHindi, "मूल राशि: {0} • चुकाया गया: {1} • शेष: {2} • मासिक किस्त: {3}", "Principal: {0} • Repaid: {1} • Balance: {2} • Monthly Instalment: {3}", formatIndianRupees(adv.principalAmountRs), formatIndianRupees(adv.repaidAmountRs), formatIndianRupees(adv.remainingBalanceRs), formatIndianRupees(adv.monthlyInstalmentRs)),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textPrimary
                         )
@@ -345,7 +343,7 @@ internal fun StaffSalaryProfileEditorDialog(
                         value = joiningDate,
                         onValueChange = { joiningDate = it },
                         label = p10Label(isHindi, "नियुक्ति तिथि", "Joining Date"),
-                        placeholder = if (isHindi) "उदा. 2026-04-01" else "e.g. 2026-04-01",
+                        placeholder = suiteUiStr(isHindi, "उदा. 2026-04-01", "e.g. 2026-04-01"),
                         singleLine = true
                     )
                 }
@@ -501,7 +499,7 @@ internal fun SalaryRecordAdjustDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "वेतन संशोधन: ${resolvedStaff.displayNameWithStatus}", "Adjust Salary: ${resolvedStaff.displayNameWithStatus}"),
+        title = suiteUiFmt(isHindi, "वेतन संशोधन: {0}", "Adjust Salary: {0}", resolvedStaff.displayNameWithStatus),
         icon = Icons.Filled.Edit,
         confirmLabel = p10Label(isHindi, "सेव करें", "Save"),
         onConfirm = {
@@ -665,7 +663,7 @@ internal fun SalaryMarkPaidDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "वेतन भुगतान करें: ${formatIndianRupees(record.netPayableRs)}", "Pay Salary: ${formatIndianRupees(record.netPayableRs)}"),
+        title = suiteUiFmt(isHindi, "वेतन भुगतान करें: {0}", "Pay Salary: {0}", formatIndianRupees(record.netPayableRs)),
         icon = AppIcons.Salary,
         confirmLabel = p10Label(isHindi, "भुगतान पूर्ण करें", "Confirm Paid"),
         onConfirm = { onConfirmPay(dateIso, mode, ref, lockReason) { errorText = it } },
@@ -674,7 +672,7 @@ internal fun SalaryMarkPaidDialog(
         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
             Text(
                 text = "${resolvedStaff.displayNameWithStatus} (${record.yearMonth})" +
-                    if (record.advanceDeductionRs > 0) " • ${p10Label(isHindi, "अग्रिम किस्त ${formatIndianRupees(record.advanceDeductionRs)} स्वतः कटेगी", "Advance Instalment ${formatIndianRupees(record.advanceDeductionRs)} will be deducted automatically")}" else "",
+                    if (record.advanceDeductionRs > 0) " • ${suiteUiFmt(isHindi, "अग्रिम किस्त {0} स्वतः कटेगी", "Advance Instalment {0} will be deducted automatically", formatIndianRupees(record.advanceDeductionRs))}" else "",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textPrimary
@@ -683,7 +681,7 @@ internal fun SalaryMarkPaidDialog(
                 value = dateIso,
                 onValueChange = { dateIso = it; errorText = null },
                 label = p10Label(isHindi, "भुगतान तिथि", "Paid Date"),
-                placeholder = if (isHindi) "उदा. 2026-04-30" else "e.g. 2026-04-30",
+                placeholder = suiteUiStr(isHindi, "उदा. 2026-04-30", "e.g. 2026-04-30"),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -817,7 +815,7 @@ internal fun IssueSalaryAdvanceDialog(
                 value = dateIso,
                 onValueChange = { dateIso = it },
                 label = p10Label(isHindi, "तिथि", "Date"),
-                placeholder = if (isHindi) "उदा. 2026-04-30" else "e.g. 2026-04-30",
+                placeholder = suiteUiStr(isHindi, "उदा. 2026-04-30", "e.g. 2026-04-30"),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -862,7 +860,7 @@ internal fun ManualAdvanceRepaymentDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "अग्रिम वापसी: ${resolvedStaff.displayNameWithStatus}", "Advance Repayment: ${resolvedStaff.displayNameWithStatus}"),
+        title = suiteUiFmt(isHindi, "अग्रिम वापसी: {0}", "Advance Repayment: {0}", resolvedStaff.displayNameWithStatus),
         icon = AppIcons.Salary,
         confirmLabel = p10Label(isHindi, "सेव करें", "Save"),
         onConfirm = {
@@ -872,11 +870,7 @@ internal fun ManualAdvanceRepaymentDialog(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "शेष राशि: ${formatIndianRupees(advance.remainingBalanceRs)}",
-                    "Remaining Balance: ${formatIndianRupees(advance.remainingBalanceRs)}"
-                ),
+                text = suiteUiFmt(isHindi, "शेष राशि: {0}", "Remaining Balance: {0}", formatIndianRupees(advance.remainingBalanceRs)),
                 fontWeight = FontWeight.Bold,
                 color = colors.primaryAccent
             )
@@ -892,7 +886,7 @@ internal fun ManualAdvanceRepaymentDialog(
                 value = dateIso,
                 onValueChange = { dateIso = it },
                 label = p10Label(isHindi, "तिथि", "Date"),
-                placeholder = if (isHindi) "उदा. 2026-04-30" else "e.g. 2026-04-30",
+                placeholder = suiteUiStr(isHindi, "उदा. 2026-04-30", "e.g. 2026-04-30"),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -932,8 +926,8 @@ internal fun SalaryMonthLockDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (currentlyLocked) p10Label(isHindi, "वेतन माह अनलॉक करें ($yearMonth)", "Unlock Salary Month ($yearMonth)")
-        else p10Label(isHindi, "वेतन माह लॉक करें ($yearMonth)", "Lock Finished Salary Month ($yearMonth)"),
+        title = if (currentlyLocked) suiteUiFmt(isHindi, "वेतन माह अनलॉक करें ({0})", "Unlock Salary Month ({0})", yearMonth)
+        else suiteUiFmt(isHindi, "वेतन माह लॉक करें ({0})", "Lock Finished Salary Month ({0})", yearMonth),
         icon = if (currentlyLocked) Icons.Filled.LockOpen else Icons.Filled.Lock,
         confirmLabel = if (currentlyLocked) "Unlock" else "Lock Month",
         onConfirm = { onConfirm(note) { errorText = it } },
@@ -949,11 +943,7 @@ internal fun SalaryMonthLockDialog(
                         "Please enter a mandatory reason to unlock this finished month. This will be recorded in the salary audit log."
                     )
                 } else {
-                    p10Label(
-                        isHindi,
-                        "माह लॉक करने के बाद किसी भी संशोधन के लिए कारण देना अनिवार्य होगा और हर बदलाव ऑडिट लॉग में दर्ज होगा।",
-                        "Once locked by the Owner, any future changes to $yearMonth will require a mandatory reason and will be logged."
-                    )
+                    suiteUiFmt(isHindi, "माह लॉक करने के बाद किसी भी संशोधन के लिए कारण देना अनिवार्य होगा और हर बदलाव ऑडिट लॉग में दर्ज होगा।", "Once locked by the Owner, any future changes to {0} will require a mandatory reason and will be logged.", yearMonth)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
@@ -986,7 +976,7 @@ internal fun PostLockReasonPromptDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "लॉक माह ($yearMonth) में बदलाव का कारण", "Reason for Locked Month ($yearMonth) Change"),
+        title = suiteUiFmt(isHindi, "लॉक माह ({0}) में बदलाव का कारण", "Reason for Locked Month ({0}) Change", yearMonth),
         icon = Icons.Filled.Lock,
         confirmLabel = p10Label(isHindi, "पुष्टि करें", "Confirm & Log"),
         onConfirm = {

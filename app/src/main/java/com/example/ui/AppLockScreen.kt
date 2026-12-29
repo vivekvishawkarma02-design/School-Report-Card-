@@ -57,6 +57,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.theme.AppTheme
 import com.example.util.AppLockUiState
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * Full-screen privacy gate rendered when Optional App Lock is enabled and the session is locked.
@@ -119,11 +120,7 @@ fun AppLockScreen(
                             .size(84.dp)
                             .testTag("app_lock_badge_icon")
                             .semantics {
-                                contentDescription = if (isHindi) {
-                                    "School Report Card ऐप लॉक चिह्न"
-                                } else {
-                                    "School Report Card locked badge"
-                                }
+                                contentDescription = suiteUiStr(isHindi, "School Report Card ऐप लॉक चिह्न", "School Report Card locked badge")
                             },
                         contentAlignment = Alignment.Center
                     ) {
@@ -165,11 +162,7 @@ fun AppLockScreen(
                     }
 
                     Text(
-                        text = if (isHindi) {
-                            "School Report Card लॉक है"
-                        } else {
-                            "School Report Card is Locked"
-                        },
+                        text = suiteUiStr(isHindi, "School Report Card लॉक है", "School Report Card is Locked"),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary,
@@ -180,11 +173,7 @@ fun AppLockScreen(
                     )
 
                     Text(
-                        text = if (isHindi) {
-                            "स्कूल डेटा सुरक्षित रखने के लिए फ़ोन के फ़िंगरप्रिंट, फेस अनलॉक, पिन या पैटर्न से अनलॉक करें।"
-                        } else {
-                            "Unlock with your phone's fingerprint, face unlock, PIN, or pattern to access school records."
-                        },
+                        text = suiteUiStr(isHindi, "स्कूल डेटा सुरक्षित रखने के लिए फ़ोन के फ़िंगरप्रिंट, फेस अनलॉक, पिन या पैटर्न से अनलॉक करें।", "Unlock with your phone's fingerprint, face unlock, PIN, or pattern to access school records."),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textSecondary,
                         textAlign = TextAlign.Center,
@@ -228,11 +217,7 @@ fun AppLockScreen(
                             .heightIn(min = 50.dp)
                             .testTag("app_lock_unlock_button")
                             .semantics {
-                                contentDescription = if (isHindi) {
-                                    "अनलॉक करें — फ़िंगरप्रिंट या फ़ोन लॉक का उपयोग करें"
-                                } else {
-                                    "Unlock with biometric or phone screen lock"
-                                }
+                                contentDescription = suiteUiStr(isHindi, "अनलॉक करें — फ़िंगरप्रिंट या फ़ोन लॉक का उपयोग करें", "Unlock with biometric or phone screen lock")
                             },
                         shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Radius.button)
                     ) {
@@ -247,9 +232,9 @@ fun AppLockScreen(
                             )
                             Text(
                                 text = if (lockState.isAuthenticating) {
-                                    if (isHindi) "जांच हो रही है…" else "Verifying…"
+                                    suiteUiStr(isHindi, "जांच हो रही है…", "Verifying…")
                                 } else {
-                                    if (isHindi) "अनलॉक करें" else "Unlock"
+                                    suiteUiStr(isHindi, "अनलॉक करें", "Unlock")
                                 },
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
@@ -268,11 +253,7 @@ fun AppLockScreen(
                                 .heightIn(min = 48.dp)
                                 .testTag("app_lock_use_pin_button")
                                 .semantics {
-                                    contentDescription = if (isHindi) {
-                                        "फ़ोन पिन, पैटर्न या पासवर्ड से खोलें"
-                                    } else {
-                                        "Unlock using phone PIN, pattern, or password"
-                                    }
+                                    contentDescription = suiteUiStr(isHindi, "फ़ोन पिन, पैटर्न या पासवर्ड से खोलें", "Unlock using phone PIN, pattern, or password")
                                 },
                             shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Radius.button)
                         ) {
@@ -286,11 +267,7 @@ fun AppLockScreen(
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
-                                    text = if (isHindi) {
-                                        "पिन या पैटर्न से खोलें"
-                                    } else {
-                                        "Use PIN / Pattern"
-                                    },
+                                    text = suiteUiStr(isHindi, "पिन या पैटर्न से खोलें", "Use PIN / Pattern"),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     textAlign = TextAlign.Center
@@ -307,11 +284,7 @@ fun AppLockScreen(
                             .heightIn(min = 48.dp)
                             .testTag("app_lock_sign_out_button")
                             .semantics {
-                                contentDescription = if (isHindi) {
-                                    "खाते से साइन आउट करें"
-                                } else {
-                                    "Sign out of current account"
-                                }
+                                contentDescription = suiteUiStr(isHindi, "खाते से साइन आउट करें", "Sign out of current account")
                             }
                     ) {
                         Row(
@@ -325,7 +298,7 @@ fun AppLockScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = if (isHindi) "साइन आउट" else "Sign out",
+                                text = suiteUiStr(isHindi, "साइन आउट", "Sign out"),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = colors.textSecondary
@@ -339,14 +312,10 @@ fun AppLockScreen(
 
     if (showSignOutConfirm) {
         ConfirmDialog(
-            title = if (isHindi) "साइन आउट करें?" else "Sign out of account?",
-            message = if (isHindi) {
-                "साइन आउट करने पर आप लॉगिन स्क्रीन पर वापस चले जाएँगे और दोबारा Google खाते से साइन इन कर सकेंगे।"
-            } else {
-                "Signing out will return to the sign-in screen so you can sign in again with your Google account."
-            },
-            confirmLabel = if (isHindi) "साइन आउट करें" else "Sign out",
-            dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+            title = suiteUiStr(isHindi, "साइन आउट करें?", "Sign out of account?"),
+            message = suiteUiStr(isHindi, "साइन आउट करने पर आप लॉगिन स्क्रीन पर वापस चले जाएँगे और दोबारा Google खाते से साइन इन कर सकेंगे।", "Signing out will return to the sign-in screen so you can sign in again with your Google account."),
+            confirmLabel = suiteUiStr(isHindi, "साइन आउट करें", "Sign out"),
+            dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
             onConfirm = {
                 showSignOutConfirm = false
                 onSignOutClick()

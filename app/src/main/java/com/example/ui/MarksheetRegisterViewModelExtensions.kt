@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.example.domain.i18n.suiteUiFmt
 
 fun SchoolUiState.driftedMarksheetRecordIds(): Set<String> {
     if (marksheetRegisters.isEmpty()) return emptySet()
@@ -110,7 +111,7 @@ fun SchoolViewModel.issueMarksheetForStudent(
                     depthPrefs.saveMarksheetRulesDigest(orgId, issued.schoolId, issued.id, digest)
                 }
                 feedbackController.showSuccess(
-                    p10Label(isHindi, "${issued.studentName} के लिए ${issued.serial} जारी हुई", "Issued ${issued.serial} for ${issued.studentName}")
+                    suiteUiFmt(isHindi, "{1} के लिए {0} जारी हुई", "Issued {0} for {1}", issued.serial, issued.studentName)
                 )
                 onSuccess(issued)
             }.onFailure { err ->
@@ -153,7 +154,7 @@ fun SchoolViewModel.cancelIssuedMarksheet(
                 actorName = actorName
             ).onSuccess { cancelled ->
                 feedbackController.showSuccess(
-                    p10Label(isHindi, "${cancelled.serial} रद्द की गई", "Cancelled ${cancelled.serial}")
+                    suiteUiFmt(isHindi, "{0} रद्द की गई", "Cancelled {0}", cancelled.serial)
                 )
                 onSuccess(cancelled)
             }.onFailure { err ->
@@ -239,7 +240,7 @@ fun SchoolViewModel.reissueIssuedMarksheet(
                     depthPrefs.saveMarksheetRulesDigest(orgId, issued.schoolId, issued.id, digest)
                 }
                 feedbackController.showSuccess(
-                    p10Label(isHindi, "नई सीरियल ${issued.serial} जारी हुई", "Re-issued ${issued.serial} (replaces ${oldRecord.serial})")
+                    suiteUiFmt(isHindi, "नई सीरियल {0} जारी हुई", "Re-issued {0} (replaces {1})", issued.serial, oldRecord.serial)
                 )
                 onSuccess(issued)
             }.onFailure { err ->

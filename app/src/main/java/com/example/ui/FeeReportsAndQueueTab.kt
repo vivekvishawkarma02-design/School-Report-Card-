@@ -76,6 +76,8 @@ import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import com.example.util.WhatsAppIntentLauncher
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 private enum class FeeReportSubView(val en: String, val hi: String) {
     DAY_COLLECTION("Day Collection", "दैनिक संग्रह"),
@@ -270,7 +272,7 @@ fun FeeReportsTab(
                         leadingIcon = Icons.Default.AccountBalanceWallet,
                         keyLabel = p10Label(isHindi, "कुल शुद्ध संग्रह", "Total Net Collected"),
                         keyValue = formatIndianRupees(summary.totalNetCollected),
-                        badgeText = p10Label(isHindi, "${summary.activeReceipts.size} रसीदें", "${summary.activeReceipts.size} Receipts"),
+                        badgeText = suiteUiFmt(isHindi, "{0} रसीदें", "{0} Receipts", summary.activeReceipts.size),
                         keyColor = semanticColorsFor(StatusTone.SUCCESS).content,
                         details = buildList {
                             PaymentMode.entries.forEach { mode ->
@@ -303,13 +305,13 @@ fun FeeReportsTab(
                                             value = startDateIso,
                                             onValueChange = { startDateIso = it },
                                             label = p10Label(isHindi, "प्रारंभ तिथि", "From Date"),
-                                            placeholder = if (isHindi) "उदा. 2026-04-01" else "e.g. 2026-04-01"
+                                            placeholder = suiteUiStr(isHindi, "उदा. 2026-04-01", "e.g. 2026-04-01")
                                         )
                                         GlassTextField(
                                             value = endDateIso,
                                             onValueChange = { endDateIso = it },
                                             label = p10Label(isHindi, "अंतिम तिथि", "To Date"),
-                                            placeholder = if (isHindi) "उदा. 2026-04-30" else "e.g. 2026-04-30"
+                                            placeholder = suiteUiStr(isHindi, "उदा. 2026-04-30", "e.g. 2026-04-30")
                                         )
                                     }
                                 } else {
@@ -319,7 +321,7 @@ fun FeeReportsTab(
                                                 value = startDateIso,
                                                 onValueChange = { startDateIso = it },
                                                 label = p10Label(isHindi, "प्रारंभ तिथि", "From Date"),
-                                                placeholder = if (isHindi) "उदा. 2026-04-01" else "e.g. 2026-04-01"
+                                                placeholder = suiteUiStr(isHindi, "उदा. 2026-04-01", "e.g. 2026-04-01")
                                             )
                                         }
                                         Box(modifier = Modifier.weight(1f)) {
@@ -327,7 +329,7 @@ fun FeeReportsTab(
                                                 value = endDateIso,
                                                 onValueChange = { endDateIso = it },
                                                 label = p10Label(isHindi, "अंतिम तिथि", "To Date"),
-                                                placeholder = if (isHindi) "उदा. 2026-04-30" else "e.g. 2026-04-30"
+                                                placeholder = suiteUiStr(isHindi, "उदा. 2026-04-30", "e.g. 2026-04-30")
                                             )
                                         }
                                     }
@@ -386,11 +388,7 @@ fun FeeReportsTab(
                 item {
                     InfoCard {
                         AdaptiveTitleText(
-                            text = p10Label(
-                                isHindi,
-                                "जारी रसीदें (${summary.activeReceipts.size})",
-                                "Issued Receipts (${summary.activeReceipts.size})"
-                            ),
+                            text = suiteUiFmt(isHindi, "जारी रसीदें ({0})", "Issued Receipts ({0})", summary.activeReceipts.size),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -445,11 +443,7 @@ fun FeeReportsTab(
                         if (summary.cancelledReceipts.isNotEmpty()) {
                             val errContent = semanticColorsFor(StatusTone.ERROR).content
                             Text(
-                                p10Label(
-                                    isHindi,
-                                    "रद्द की गई रसीदें (${summary.cancelledReceipts.size}):",
-                                    "Cancelled Receipts Shown Separately (${summary.cancelledReceipts.size}):"
-                                ),
+                                suiteUiFmt(isHindi, "रद्द की गई रसीदें ({0}):", "Cancelled Receipts Shown Separately ({0}):", summary.cancelledReceipts.size),
                                 fontWeight = FontWeight.Bold,
                                 color = errContent
                             )
@@ -489,10 +483,10 @@ fun FeeReportsTab(
                 item {
                     KeyNumberSummaryCard(
                         title = p10Label(isHindi, "बकाया सूची रिपोर्ट", "Dues List Report"),
-                        subtitle = p10Label(isHindi, "${duesRows.size} छात्र मेल खाते हैं", "${duesRows.size} Students matching filter"),
+                        subtitle = suiteUiFmt(isHindi, "{0} छात्र मेल खाते हैं", "{0} Students matching filter", duesRows.size),
                         leadingIcon = Icons.Default.Warning,
                         keyLabel = if (totalLateFineDue > 0) {
-                            p10Label(isHindi, "कुल बकाया (विलंब शुल्क सहित ${formatIndianRupees(grandTotalWithLateFine)})", "Total Dues (Incl. Fine ${formatIndianRupees(grandTotalWithLateFine)})")
+                            suiteUiFmt(isHindi, "कुल बकाया (विलंब शुल्क सहित {0})", "Total Dues (Incl. Fine {0})", formatIndianRupees(grandTotalWithLateFine))
                         } else {
                             p10Label(isHindi, "कुल बकाया राशि", "Total Outstanding Dues")
                         },
@@ -714,7 +708,7 @@ fun FeeReportsTab(
                                             modifier = Modifier.weight(1f)
                                         )
                                         Text(
-                                            p10Label(isHindi, "बकाया: ${formatIndianRupees(row.totalDueAmount)}", "Due: ${formatIndianRupees(row.totalDueAmount)}"),
+                                            suiteUiFmt(isHindi, "बकाया: {0}", "Due: {0}", formatIndianRupees(row.totalDueAmount)),
                                             fontWeight = FontWeight.Bold,
                                             color = semanticColorsFor(StatusTone.ERROR).content
                                         )
@@ -757,11 +751,7 @@ fun FeeReportsTab(
                                             onClick = {
                                                 WhatsAppIntentLauncher.copyToClipboard(context, "Fee Dues Reminder", msgText)
                                                 viewModel.emitMessage(
-                                                    p10Label(
-                                                        isHindi,
-                                                        "${row.student.name} के लिए बकाया संदेश कॉपी हुआ",
-                                                        "Copied dues message for ${row.student.name}"
-                                                    )
+                                                    suiteUiFmt(isHindi, "{0} के लिए बकाया संदेश कॉपी हुआ", "Copied dues message for {0}", row.student.name)
                                                 )
                                             }
                                         )
@@ -820,7 +810,7 @@ fun FeeReportsTab(
                 item {
                     KeyNumberSummaryCard(
                         title = p10Label(isHindi, "छूट रिपोर्ट", "Concession Report"),
-                        subtitle = p10Label(isHindi, "छूट वाली ${concRows.size} रसीदें", "${concRows.size} Receipts with concession"),
+                        subtitle = suiteUiFmt(isHindi, "छूट वाली {0} रसीदें", "{0} Receipts with concession", concRows.size),
                         leadingIcon = Icons.Default.LocalOffer,
                         keyLabel = p10Label(isHindi, "कुल दी गई छूट", "Total Concession Granted"),
                         keyValue = formatIndianRupees(totalConc),
@@ -896,7 +886,7 @@ fun FeeReportsTab(
                 item {
                     KeyNumberSummaryCard(
                         title = p10Label(isHindi, "अतिरिक्त सामग्री बिक्री रिपोर्ट", "Optional-Item Sales Report"),
-                        subtitle = p10Label(isHindi, "${salesRows.size} कैटलॉग आइटम बिके", "${salesRows.size} Catalogue items sold"),
+                        subtitle = suiteUiFmt(isHindi, "{0} कैटलॉग आइटम बिके", "{0} Catalogue items sold", salesRows.size),
                         leadingIcon = Icons.Default.ShoppingBag,
                         keyLabel = p10Label(isHindi, "कुल बिक्री राजस्व", "Total Sales Revenue"),
                         keyValue = formatIndianRupees(totalRevenue),
@@ -941,11 +931,7 @@ fun FeeReportsTab(
                                             fontWeight = FontWeight.SemiBold
                                         )
                                         Text(
-                                            p10Label(
-                                                isHindi,
-                                                "बिकी मात्रा: ${row.totalQuantitySold} • रसीदें: ${row.receiptCount}",
-                                                "Quantity Sold: ${row.totalQuantitySold} • Receipts: ${row.receiptCount}"
-                                            ),
+                                            suiteUiFmt(isHindi, "बिकी मात्रा: {0} • रसीदें: {1}", "Quantity Sold: {0} • Receipts: {1}", row.totalQuantitySold, row.receiptCount),
                                             style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.labelSmall, isHindi = isHindi),
                                             color = colors.textSecondary
                                         )
@@ -964,11 +950,7 @@ fun FeeReportsTab(
                 item {
                     InfoCard {
                         AdaptiveTitleText(
-                            text = p10Label(
-                                isHindi,
-                                "शुल्क ऑडिट लॉग (${logs.size} प्रविष्टियाँ)",
-                                "Fee Audit Log (${logs.size} Entries)"
-                            ),
+                            text = suiteUiFmt(isHindi, "शुल्क ऑडिट लॉग ({0} प्रविष्टियाँ)", "Fee Audit Log ({0} Entries)", logs.size),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -998,11 +980,7 @@ fun FeeReportsTab(
                                     )
                                     val timeStr = formatIstDateTime(log.clientCreatedAtMs, isHindi)
                                     Text(
-                                        text = p10Label(
-                                            isHindi,
-                                            "$actorLabel द्वारा • $timeStr",
-                                            "By $actorLabel • $timeStr"
-                                        ),
+                                        text = suiteUiFmt(isHindi, "{0} द्वारा • {1}", "By {0} • {1}", actorLabel, timeStr),
                                         style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.labelSmall, isHindi = isHindi),
                                         color = colors.textSecondary
                                     )

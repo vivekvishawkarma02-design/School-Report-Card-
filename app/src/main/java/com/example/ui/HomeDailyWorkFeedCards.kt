@@ -66,6 +66,8 @@ import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.SectionHeader
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 // ============================================================================
 // 5. NEEDS ATTENTION (Hide whole section when empty -> calm "All caught up")
@@ -99,7 +101,7 @@ fun HomeNeedsAttentionSection(
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = if (isHindi) "सब कार्य पूरे हैं — आज कोई लंबित ध्यान देने योग्य काम नहीं" else "All caught up — nothing urgent needs attention right now",
+                    text = suiteUiStr(isHindi, "सब कार्य पूरे हैं — आज कोई लंबित ध्यान देने योग्य काम नहीं", "All caught up — nothing urgent needs attention right now"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary
                 )
@@ -116,8 +118,8 @@ fun HomeNeedsAttentionSection(
         contentPadding = PaddingValues(14.dp)
     ) {
         SectionHeader(
-            title = if (isHindi) "ध्यान देने योग्य" else "Needs attention",
-            subtitle = if (isHindi) "${items.size} विषय बाकी" else "${items.size} item(s) to check"
+            title = suiteUiStr(isHindi, "ध्यान देने योग्य", "Needs attention"),
+            subtitle = suiteUiFmt(isHindi, "{0} विषय बाकी", "{0} item(s) to check", items.size)
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items.forEachIndexed { idx, item ->
@@ -233,16 +235,16 @@ fun HomeTodayScheduleCard(
         contentPadding = PaddingValues(14.dp)
     ) {
         SectionHeader(
-            title = if (isHindi) "आज का कार्यक्रम" else "Today's schedule",
-            subtitle = if (isHindi) "परीक्षा, PTM, ड्यूटी व प्रतिस्थापन" else "Exams, PTM, duties & substitutions"
+            title = suiteUiStr(isHindi, "आज का कार्यक्रम", "Today's schedule"),
+            subtitle = suiteUiStr(isHindi, "परीक्षा, PTM, ड्यूटी व प्रतिस्थापन", "Exams, PTM, duties & substitutions")
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items.forEach { item ->
                 val (icon, badgeLabel) = when (item.type) {
-                    HomeScheduleType.EXAM -> Icons.Default.EventNote to (if (isHindi) "परीक्षा" else "Exam")
+                    HomeScheduleType.EXAM -> Icons.Default.EventNote to (suiteUiStr(isHindi, "परीक्षा", "Exam"))
                     HomeScheduleType.PTM -> Icons.AutoMirrored.Filled.Assignment to "PTM"
-                    HomeScheduleType.EXAM_DUTY -> Icons.Default.FactCheck to (if (isHindi) "ड्यूटी" else "Duty")
-                    HomeScheduleType.SUBSTITUTION -> Icons.Default.SwapHoriz to (if (isHindi) "प्रतिस्थापन" else "Sub")
+                    HomeScheduleType.EXAM_DUTY -> Icons.Default.FactCheck to (suiteUiStr(isHindi, "ड्यूटी", "Duty"))
+                    HomeScheduleType.SUBSTITUTION -> Icons.Default.SwapHoriz to (suiteUiStr(isHindi, "प्रतिस्थापन", "Sub"))
                 }
                 val itemShape = RoundedCornerShape(radii.md)
                 Surface(
@@ -348,8 +350,8 @@ fun HomeRecentActivityCard(
         contentPadding = PaddingValues(14.dp)
     ) {
         SectionHeader(
-            title = if (isHindi) "हाल की गतिविधि" else "Recent activity",
-            subtitle = if (isHindi) "रसीद या छात्र प्रोफ़ाइल खोलने के लिए टैप करें" else "Tap a receipt or student to open"
+            title = suiteUiStr(isHindi, "हाल की गतिविधि", "Recent activity"),
+            subtitle = suiteUiStr(isHindi, "रसीद या छात्र प्रोफ़ाइल खोलने के लिए टैप करें", "Tap a receipt or student to open")
         )
 
         if (recentReceipts.isNotEmpty()) {
@@ -359,7 +361,7 @@ fun HomeRecentActivityCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (isHindi) "अंतिम रसीदें (${recentReceipts.size})" else "Recent receipts (${recentReceipts.size})",
+                    text = suiteUiFmt(isHindi, "अंतिम रसीदें ({0})", "Recent receipts ({0})", recentReceipts.size),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textSecondary,
@@ -367,7 +369,7 @@ fun HomeRecentActivityCard(
                 )
                 if (onOpenFeeRegister != null) {
                     GlassChip(
-                        label = if (isHindi) "शुल्क रजिस्टर" else "Fee Register",
+                        label = suiteUiStr(isHindi, "शुल्क रजिस्टर", "Fee Register"),
                         selected = false,
                         onClick = onOpenFeeRegister,
                         modifier = Modifier.testTag("home_recent_receipts_open_fee_register")
@@ -471,7 +473,7 @@ fun HomeRecentActivityCard(
 
         if (recentStudents.isNotEmpty()) {
             Text(
-                text = if (isHindi) "नए जोड़े गए छात्र (${recentStudents.size})" else "Recently added students (${recentStudents.size})",
+                text = suiteUiFmt(isHindi, "नए जोड़े गए छात्र ({0})", "Recently added students ({0})", recentStudents.size),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textSecondary
@@ -522,7 +524,7 @@ fun HomeRecentActivityCard(
                                 )
                                 val sub = buildList {
                                     if (item.resolvedClassSection.isNotBlank()) add(item.resolvedClassSection)
-                                    if (st.admNo.isNotBlank()) add(if (isHindi) "प्रवेश ${st.admNo}" else "Adm ${st.admNo}")
+                                    if (st.admNo.isNotBlank()) add(suiteUiFmt(isHindi, "प्रवेश {0}", "Adm {0}", st.admNo))
                                 }.joinToString(" • ")
                                 Text(
                                     text = sub,
@@ -585,24 +587,20 @@ fun HomeEmptySchoolSetupCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isHindi) "अपना स्कूल शुरू करें" else "Set up your school",
+                        text = suiteUiStr(isHindi, "अपना स्कूल शुरू करें", "Set up your school"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary
                     )
                     Text(
-                        text = if (isHindi) {
-                            "दैनिक काम शुरू करने के लिए ये 3 आसान चरण पूरे करें"
-                        } else {
-                            "Complete these 3 quick steps to start daily work"
-                        },
+                        text = suiteUiStr(isHindi, "दैनिक काम शुरू करने के लिए ये 3 आसान चरण पूरे करें", "Complete these 3 quick steps to start daily work"),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
                 }
                 if (showSkipButton) {
                     Text(
-                        text = if (isHindi) "बाद में" else "Skip",
+                        text = suiteUiStr(isHindi, "बाद में", "Skip"),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
@@ -626,11 +624,11 @@ fun HomeEmptySchoolSetupCard(
 
             EmptySchoolStepRow(
                 stepNumber = 1,
-                title = if (isHindi) "कक्षाएँ जोड़ें" else "Add classes",
+                title = suiteUiStr(isHindi, "कक्षाएँ जोड़ें", "Add classes"),
                 subtitle = if (hasClasses) {
-                    if (isHindi) "कक्षाएँ तैयार हैं" else "Classes configured"
+                    suiteUiStr(isHindi, "कक्षाएँ तैयार हैं", "Classes configured")
                 } else {
-                    if (isHindi) "स्कूल की कक्षाएँ और सेक्शन बनाएँ" else "Create classes and sections for your school"
+                    suiteUiStr(isHindi, "स्कूल की कक्षाएँ और सेक्शन बनाएँ", "Create classes and sections for your school")
                 },
                 completed = hasClasses,
                 onClick = onAddClasses,
@@ -638,19 +636,19 @@ fun HomeEmptySchoolSetupCard(
             )
             EmptySchoolStepRow(
                 stepNumber = 2,
-                title = if (isHindi) "छात्र जोड़ें" else "Add students",
-                subtitle = if (isHindi) "छात्र रजिस्टर में नाम जोड़ें या Excel से आयात करें" else "Add students one by one or import in bulk",
+                title = suiteUiStr(isHindi, "छात्र जोड़ें", "Add students"),
+                subtitle = suiteUiStr(isHindi, "छात्र रजिस्टर में नाम जोड़ें या Excel से आयात करें", "Add students one by one or import in bulk"),
                 completed = false,
                 onClick = onAddStudents,
                 testTag = "home_empty_step_students"
             )
             EmptySchoolStepRow(
                 stepNumber = 3,
-                title = if (isHindi) "फीस संरचना सेट करें" else "Set fees",
+                title = suiteUiStr(isHindi, "फीस संरचना सेट करें", "Set fees"),
                 subtitle = if (hasFeeStructure) {
-                    if (isHindi) "फीस सेट है" else "Fee structure saved"
+                    suiteUiStr(isHindi, "फीस सेट है", "Fee structure saved")
                 } else {
-                    if (isHindi) "मासिक ट्यूशन व परीक्षा शुल्क तय करें" else "Configure monthly tuition and exam fees"
+                    suiteUiStr(isHindi, "मासिक ट्यूशन व परीक्षा शुल्क तय करें", "Configure monthly tuition and exam fees")
                 },
                 completed = hasFeeStructure,
                 onClick = onSetFees,
@@ -787,7 +785,7 @@ fun HomeCompactSetupProgressCard(
                 )
             }
             Text(
-                text = if (isHindi) "हटाएँ" else "Skip",
+                text = suiteUiStr(isHindi, "हटाएँ", "Skip"),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.SemiBold,
@@ -839,18 +837,14 @@ fun HomeNoAccessCard(
                 }
             }
             Text(
-                text = if (isHindi) "अभी कोई मॉड्यूल आवंटित नहीं है" else "No modules assigned yet",
+                text = suiteUiStr(isHindi, "अभी कोई मॉड्यूल आवंटित नहीं है", "No modules assigned yet"),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center
             )
             Text(
-                text = if (isHindi) {
-                    "कृपया अपने स्कूल स्वामी से अनुमति देने का अनुरोध करें।"
-                } else {
-                    "Ask your school Owner to assign your role or modules."
-                },
+                text = suiteUiStr(isHindi, "कृपया अपने स्कूल स्वामी से अनुमति देने का अनुरोध करें।", "Ask your school Owner to assign your role or modules."),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
                 textAlign = TextAlign.Center

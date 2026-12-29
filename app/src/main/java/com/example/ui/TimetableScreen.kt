@@ -60,6 +60,7 @@ import com.example.ui.designsystem.GlassScrollableTabStrip
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
 
 private enum class TimetableTab(val label: String, val tag: String) {
     CLASS("Class", "tt_tab_class"),
@@ -278,7 +279,7 @@ fun TimetableScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = if (uiState.phase10HindiLabels) "टकराव जांच" else "Conflict Check",
+                                text = suiteUiStr(uiState.phase10HindiLabels, "टकराव जांच", "Conflict Check"),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colors.textSecondary
                             )

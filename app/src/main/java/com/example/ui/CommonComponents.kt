@@ -76,6 +76,7 @@ import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.UniversalSchoolHeader
 import com.example.ui.theme.AppTheme
 import com.example.util.ImageUtils
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 fun SchoolSwitcherBar(
@@ -100,7 +101,7 @@ fun SchoolSwitcherBar(
     }
     val sessionSubtitle = remember(uiState.filter.session, isHindi) {
         if (uiState.filter.session.isNotBlank()) {
-            if (isHindi) "सत्र ${uiState.filter.session}" else "Session ${uiState.filter.session}"
+            suiteUiFmt(isHindi, "सत्र {0}", "Session {0}", uiState.filter.session)
         } else {
             ""
         }

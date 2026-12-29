@@ -91,6 +91,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Pre-generation preview & batch PDF generator for CR80 Student/Staff ID cards.
@@ -144,13 +146,11 @@ fun IdCardBatchPreviewAndGenerateDialog(
             val ok = PdfExportHelper.copyFileToUri(context, file, uri)
             if (ok) {
                 feedback.showSuccess(
-                    if (isHindi) "आईडी कार्ड पीडीएफ डिवाइस में सहेजा गया।"
-                    else "ID Cards PDF saved to device."
+                    suiteUiStr(isHindi, "आईडी कार्ड पीडीएफ डिवाइस में सहेजा गया।", "ID Cards PDF saved to device.")
                 )
             } else {
                 feedback.showError(
-                    if (isHindi) "पीडीएफ सहेजने में त्रुटि हुई।"
-                    else "Failed to save ID Cards PDF."
+                    suiteUiStr(isHindi, "पीडीएफ सहेजने में त्रुटि हुई।", "Failed to save ID Cards PDF.")
                 )
             }
         }
@@ -207,15 +207,13 @@ fun IdCardBatchPreviewAndGenerateDialog(
     fun startBatchPdfGeneration() {
         if (!isOwner) {
             feedback.showInfo(
-                if (isHindi) "केवल स्कूल ओनर आईडी कार्ड पीडीएफ बना या साझा कर सकते हैं।"
-                else "Only the School Owner can generate or share ID cards."
+                suiteUiStr(isHindi, "केवल स्कूल ओनर आईडी कार्ड पीडीएफ बना या साझा कर सकते हैं।", "Only the School Owner can generate or share ID cards.")
             )
             return
         }
         if (subjects.isEmpty()) {
             feedback.showInfo(
-                if (isHindi) "कृपया कम से कम एक छात्र या स्टाफ़ चुनें।"
-                else "Please select at least one student or staff member."
+                suiteUiStr(isHindi, "कृपया कम से कम एक छात्र या स्टाफ़ चुनें।", "Please select at least one student or staff member.")
             )
             return
         }
@@ -250,33 +248,30 @@ fun IdCardBatchPreviewAndGenerateDialog(
                 generationResult = result
                 isGeneratingPdf = false
                 feedback.showSuccess(
-                    if (isHindi) "${result.totalCardsRendered} आईडी कार्ड (${result.totalPages} पेज) तैयार हैं।"
-                    else "Generated ${result.totalCardsRendered} ID cards (${result.totalPages} pages)."
+                    suiteUiFmt(isHindi, "{0} आईडी कार्ड ({1} पेज) तैयार हैं।", "Generated {0} ID cards ({1} pages).", result.totalCardsRendered, result.totalPages)
                 )
             } catch (_: CancellationException) {
                 isGeneratingPdf = false
                 feedback.showInfo(
-                    if (isHindi) "आईडी कार्ड पीडीएफ बनाना रद्द किया गया।"
-                    else "ID card PDF generation cancelled."
+                    suiteUiStr(isHindi, "आईडी कार्ड पीडीएफ बनाना रद्द किया गया।", "ID card PDF generation cancelled.")
                 )
             } catch (e: Exception) {
                 isGeneratingPdf = false
                 feedback.showError(
-                    if (isHindi) "आईडी कार्ड बनाने में त्रुटि: ${e.message}"
-                    else "Failed to generate ID cards: ${e.message}"
+                    suiteUiFmt(isHindi, "आईडी कार्ड बनाने में त्रुटि: {0}", "Failed to generate ID cards: {0}", e.message)
                 )
             }
         }
     }
 
     val dialogConfirmLabel = if (isGeneratingPdf) {
-        if (isHindi) "रद्द करें" else "Cancel Generation"
+        suiteUiStr(isHindi, "रद्द करें", "Cancel Generation")
     } else if (missingPhotoSubjects.isNotEmpty() && generationResult == null) {
-        if (isHindi) "फिर भी प्रिंट करें (${subjects.size})" else "Print Anyway (${subjects.size})"
+        suiteUiFmt(isHindi, "फिर भी प्रिंट करें ({0})", "Print Anyway ({0})", subjects.size)
     } else if (generationResult != null) {
-        if (isHindi) "फिर से बनाएं" else "Regenerate PDF"
+        suiteUiStr(isHindi, "फिर से बनाएं", "Regenerate PDF")
     } else {
-        if (isHindi) "पीडीएफ बनाएं (${subjects.size})" else "Generate PDF (${subjects.size})"
+        suiteUiFmt(isHindi, "पीडीएफ बनाएं ({0})", "Generate PDF ({0})", subjects.size)
     }
 
     GlassDialog(
@@ -285,9 +280,9 @@ fun IdCardBatchPreviewAndGenerateDialog(
             onDismiss()
         },
         title = if (isStaffBatch) {
-            if (isHindi) "स्टाफ़ आईडी कार्ड प्रीव्यू और प्रिंट (CR80)" else "Staff ID Cards Preview & Print (CR80)"
+            suiteUiStr(isHindi, "स्टाफ़ आईडी कार्ड प्रीव्यू और प्रिंट (CR80)", "Staff ID Cards Preview & Print (CR80)")
         } else {
-            if (isHindi) "छात्र आईडी कार्ड प्रीव्यू और प्रिंट (CR80)" else "Student ID Cards Preview & Print (CR80)"
+            suiteUiStr(isHindi, "छात्र आईडी कार्ड प्रीव्यू और प्रिंट (CR80)", "Student ID Cards Preview & Print (CR80)")
         },
         icon = Icons.Default.Badge,
         confirmLabel = dialogConfirmLabel,
@@ -300,7 +295,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
         },
         confirmEnabled = subjects.isNotEmpty() && isOwner,
         confirmTestTag = "id_card_generate_pdf_button",
-        dismissLabel = if (isHindi) "बंद करें" else "Close",
+        dismissLabel = suiteUiStr(isHindi, "बंद करें", "Close"),
         onDismiss = {
             generationJob?.cancel()
             onDismiss()
@@ -324,15 +319,15 @@ fun IdCardBatchPreviewAndGenerateDialog(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     val countLabel = if (isStaffBatch) {
-                        if (isHindi) "${subjects.size} स्टाफ़ सदस्य चुने गए" else "${subjects.size} Staff selected"
+                        suiteUiFmt(isHindi, "{0} स्टाफ़ सदस्य चुने गए", "{0} Staff selected", subjects.size)
                     } else {
-                        if (isHindi) "${subjects.size} छात्र चुने गए" else "${subjects.size} Students selected"
+                        suiteUiFmt(isHindi, "{0} छात्र चुने गए", "{0} Students selected", subjects.size)
                     }
                     Text(
                         text = listOfNotNull(
                             batchScopeTitle.takeIf { it.isNotBlank() },
                             countLabel,
-                            if (isHindi) "$totalPagesEstimate पीडीएफ पेज" else "$totalPagesEstimate PDF page(s)"
+                            suiteUiFmt(isHindi, "{0} पीडीएफ पेज", "{0} PDF page(s)", totalPagesEstimate)
                         ).joinToString(" • "),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
@@ -371,16 +366,12 @@ fun IdCardBatchPreviewAndGenerateDialog(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Warning,
-                                contentDescription = if (isHindi) "फ़ोटो नहीं होने की चेतावनी" else "Missing photos warning",
+                                contentDescription = suiteUiStr(isHindi, "फ़ोटो नहीं होने की चेतावनी", "Missing photos warning"),
                                 tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = if (isHindi) {
-                                    "${missingPhotoSubjects.size} कार्ड में फ़ोटो नहीं है (सिल्हूट आइकन छपेगा)"
-                                } else {
-                                    "${missingPhotoSubjects.size} card(s) have no photo (clean silhouette placeholder will print)"
-                                },
+                                text = suiteUiFmt(isHindi, "{0} कार्ड में फ़ोटो नहीं है (सिल्हूट आइकन छपेगा)", "{0} card(s) have no photo (clean silhouette placeholder will print)", missingPhotoSubjects.size),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -388,8 +379,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                         }
                         val sampleNames = missingPhotoSubjects.take(6).joinToString(", ") { it.fullName }
                         val moreSuffix = if (missingPhotoSubjects.size > 6) {
-                            if (isHindi) " और +${missingPhotoSubjects.size - 6} अन्य"
-                            else " and +${missingPhotoSubjects.size - 6} more"
+                            suiteUiFmt(isHindi, " और +{0} अन्य", " and +{0} more", missingPhotoSubjects.size - 6)
                         } else ""
                         Text(
                             text = sampleNames + moreSuffix,
@@ -420,9 +410,9 @@ fun IdCardBatchPreviewAndGenerateDialog(
                 IdCardOrientation.entries.forEach { o ->
                     GlassChip(
                         label = if (o == IdCardOrientation.PORTRAIT) {
-                            if (isHindi) "पोर्ट्रेट (8/A4)" else "Portrait (8/A4)"
+                            suiteUiStr(isHindi, "पोर्ट्रेट (8/A4)", "Portrait (8/A4)")
                         } else {
-                            if (isHindi) "लैंडस्केप (10/A4)" else "Landscape (10/A4)"
+                            suiteUiStr(isHindi, "लैंडस्केप (10/A4)", "Landscape (10/A4)")
                         },
                         selected = settings.orientation == o,
                         onClick = {
@@ -434,9 +424,9 @@ fun IdCardBatchPreviewAndGenerateDialog(
                 }
                 GlassChip(
                     label = if (settings.sideMode.includesBackSide) {
-                        if (isHindi) "आगे + पीछे (दोनों तरफ)" else "Front + Back (Duplex)"
+                        suiteUiStr(isHindi, "आगे + पीछे (दोनों तरफ)", "Front + Back (Duplex)")
                     } else {
-                        if (isHindi) "केवल आगे" else "Front Only"
+                        suiteUiStr(isHindi, "केवल आगे", "Front Only")
                     },
                     selected = settings.sideMode.includesBackSide,
                     onClick = {
@@ -451,7 +441,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                     modifier = Modifier.testTag("preview_toggle_duplex_chip")
                 )
                 GlassChip(
-                    label = if (isHindi) "रंग व फ़ील्ड बदलें" else "Style & Fields",
+                    label = suiteUiStr(isHindi, "रंग व फ़ील्ड बदलें", "Style & Fields"),
                     selected = showQuickCustomize,
                     leadingIcon = Icons.Default.Tune,
                     onClick = { showQuickCustomize = !showQuickCustomize },
@@ -473,7 +463,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                     ) {
                         val fallbackAccent = MaterialTheme.colorScheme.primary
                         Text(
-                            text = if (isHindi) "ब्रांड रंग व फ़ोटो आकार:" else "Brand Colour & Photo Shape:",
+                            text = suiteUiStr(isHindi, "ब्रांड रंग व फ़ोटो आकार:", "Brand Colour & Photo Shape:"),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -526,7 +516,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             GlassChip(
-                                label = if (isHindi) "गोल फ़ोटो" else "Rounded Photo",
+                                label = suiteUiStr(isHindi, "गोल फ़ोटो", "Rounded Photo"),
                                 selected = settings.photoShape == IdCardPhotoShape.ROUNDED,
                                 onClick = {
                                     if (isOwner) {
@@ -537,7 +527,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                                 modifier = Modifier.testTag("preview_photo_rounded_chip")
                             )
                             GlassChip(
-                                label = if (isHindi) "चौकोर फ़ोटो" else "Square Photo",
+                                label = suiteUiStr(isHindi, "चौकोर फ़ोटो", "Square Photo"),
                                 selected = settings.photoShape == IdCardPhotoShape.SQUARE,
                                 onClick = {
                                     if (isOwner) {
@@ -548,7 +538,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                                 modifier = Modifier.testTag("preview_photo_square_chip")
                             )
                             GlassChip(
-                                label = if (isHindi) "पिता/अभिभावक" else "Guardian",
+                                label = suiteUiStr(isHindi, "पिता/अभिभावक", "Guardian"),
                                 selected = settings.showFatherGuardianName,
                                 onClick = {
                                     if (isOwner) {
@@ -559,7 +549,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                                 modifier = Modifier.testTag("preview_field_guardian_chip")
                             )
                             GlassChip(
-                                label = if (isHindi) "जन्म तिथि" else "DOB",
+                                label = suiteUiStr(isHindi, "जन्म तिथि", "DOB"),
                                 selected = settings.showDob,
                                 onClick = {
                                     if (isOwner) {
@@ -570,7 +560,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                                 modifier = Modifier.testTag("preview_field_dob_chip")
                             )
                             GlassChip(
-                                label = if (isHindi) "ब्लड ग्रुप" else "Blood Grp",
+                                label = suiteUiStr(isHindi, "ब्लड ग्रुप", "Blood Grp"),
                                 selected = settings.showBloodGroupIfPresent,
                                 onClick = {
                                     if (isOwner) {
@@ -581,7 +571,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                                 modifier = Modifier.testTag("preview_field_blood_chip")
                             )
                             GlassChip(
-                                label = if (isHindi) "हस्ताक्षर" else "Signature",
+                                label = suiteUiStr(isHindi, "हस्ताक्षर", "Signature"),
                                 selected = settings.showPrincipalSignature,
                                 onClick = {
                                     if (isOwner) {
@@ -597,8 +587,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
             }
 
             Text(
-                text = if (isHindi) "पहले पेज का लाइव प्रीव्यू (आगे और पीछे):"
-                else "First Page Live Preview (Front & Back):",
+                text = suiteUiStr(isHindi, "पहले पेज का लाइव प्रीव्यू (आगे और पीछे):", "First Page Live Preview (Front & Back):"),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold
             )
@@ -609,13 +598,13 @@ fun IdCardBatchPreviewAndGenerateDialog(
                     verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.xs)
                 ) {
                     GlassChip(
-                        label = if (isHindi) "सामने का पेज (पेज 1)" else "Front Page 1",
+                        label = suiteUiStr(isHindi, "सामने का पेज (पेज 1)", "Front Page 1"),
                         selected = selectedPreviewTab == 0,
                         onClick = { selectedPreviewTab = 0 },
                         modifier = Modifier.testTag("id_card_preview_tab_front")
                     )
                     GlassChip(
-                        label = if (isHindi) "पीछे का पेज (पेज 2)" else "Back Page 2 (Duplex Mirrored)",
+                        label = suiteUiStr(isHindi, "पीछे का पेज (पेज 2)", "Back Page 2 (Duplex Mirrored)"),
                         selected = selectedPreviewTab == 1,
                         onClick = { selectedPreviewTab = 1 },
                         modifier = Modifier.testTag("id_card_preview_tab_back")
@@ -637,7 +626,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                 val activeBmp = previewBitmaps.getOrNull(selectedPreviewTab)
                 if (isRenderingPreview || activeBmp == null || activeBmp.isRecycled) {
                     Text(
-                        text = if (isHindi) "प्रीव्यू तैयार हो रहा है…" else "Rendering first-page preview…",
+                        text = suiteUiStr(isHindi, "प्रीव्यू तैयार हो रहा है…", "Rendering first-page preview…"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -645,9 +634,9 @@ fun IdCardBatchPreviewAndGenerateDialog(
                     Image(
                         bitmap = activeBmp.asImageBitmap(),
                         contentDescription = if (selectedPreviewTab == 0) {
-                            if (isHindi) "आगे का आईडी कार्ड प्रीव्यू" else "Front ID card page preview"
+                            suiteUiStr(isHindi, "आगे का आईडी कार्ड प्रीव्यू", "Front ID card page preview")
                         } else {
-                            if (isHindi) "पीछे का आईडी कार्ड प्रीव्यू" else "Back ID card page preview"
+                            suiteUiStr(isHindi, "पीछे का आईडी कार्ड प्रीव्यू", "Back ID card page preview")
                         },
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxWidth()
@@ -670,11 +659,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                         val safeTotal = progressTotal.coerceAtLeast(1)
                         val fraction = (progressCompleted.toFloat() / safeTotal.toFloat()).coerceIn(0f, 1f)
                         Text(
-                            text = if (isHindi) {
-                                "आईडी कार्ड बन रहे हैं: $progressCompleted / $progressTotal (40 प्रति बैच)…"
-                            } else {
-                                "Generating ID cards: $progressCompleted / $progressTotal (40 per chunk)…"
-                            },
+                            text = suiteUiFmt(isHindi, "आईडी कार्ड बन रहे हैं: {0} / {1} (40 प्रति बैच)…", "Generating ID cards: {0} / {1} (40 per chunk)…", progressCompleted, progressTotal),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -686,7 +671,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                                 .clip(RoundedCornerShape(radii.xs))
                         )
                         GlassButton(
-                            text = if (isHindi) "बनाना रद्द करें" else "Cancel Generation",
+                            text = suiteUiStr(isHindi, "बनाना रद्द करें", "Cancel Generation"),
                             leadingIcon = Icons.Default.Close,
                             variant = GlassButtonVariant.Secondary,
                             onClick = { generationJob?.cancel() },
@@ -713,11 +698,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = if (isHindi) {
-                                "${currentResult.skippedPhotoWarnings.size} खराब फ़ोटो को छोड़कर सिल्हूट प्रिंट किया गया:"
-                            } else {
-                                "Skipped ${currentResult.skippedPhotoWarnings.size} unreadable photo(s) with placeholder:"
-                            },
+                            text = suiteUiFmt(isHindi, "{0} खराब फ़ोटो को छोड़कर सिल्हूट प्रिंट किया गया:", "Skipped {0} unreadable photo(s) with placeholder:", currentResult.skippedPhotoWarnings.size),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onErrorContainer
@@ -748,17 +729,9 @@ fun IdCardBatchPreviewAndGenerateDialog(
 
                 val singleSubject = subjects.singleOrNull()
                 val shareMessage = if (singleSubject != null) {
-                    if (isHindi) {
-                        "${school.name} ($session): ${singleSubject.fullName} (${singleSubject.primaryRoleOrClassLine}) का आईडी कार्ड पीडीएफ संलग्न है।"
-                    } else {
-                        "${school.name} ($session): Attached is the ID Card PDF for ${singleSubject.fullName} (${singleSubject.primaryRoleOrClassLine})."
-                    }
+                    suiteUiFmt(isHindi, "{0} ({1}): {2} ({3}) का आईडी कार्ड पीडीएफ संलग्न है।", "{0} ({1}): Attached is the ID Card PDF for {2} ({3}).", school.name, session, singleSubject.fullName, singleSubject.primaryRoleOrClassLine)
                 } else {
-                    if (isHindi) {
-                        "${school.name} ($session): ${currentResult.totalCardsRendered} आईडी कार्ड (${currentResult.totalPages} पेज) पीडीएफ संलग्न है।"
-                    } else {
-                        "${school.name} ($session): Attached is the ID Cards PDF (${currentResult.totalCardsRendered} cards, ${currentResult.totalPages} pages)."
-                    }
+                    suiteUiFmt(isHindi, "{0} ({1}): {2} आईडी कार्ड ({3} पेज) पीडीएफ संलग्न है।", "{0} ({1}): Attached is the ID Cards PDF ({2} cards, {3} pages).", school.name, session, currentResult.totalCardsRendered, currentResult.totalPages)
                 }
 
                 FlowRow(
@@ -767,7 +740,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                     verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.xs)
                 ) {
                     GlassButton(
-                        text = if (isHindi) "WhatsApp पर भेजें" else "WhatsApp Share",
+                        text = suiteUiStr(isHindi, "WhatsApp पर भेजें", "WhatsApp Share"),
                         leadingIcon = Icons.AutoMirrored.Filled.Send,
                         onClick = {
                             whatsAppController.share(
@@ -794,7 +767,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                     )
 
                     GlassButton(
-                        text = if (isHindi) "प्रिंट करें" else "Print PDF",
+                        text = suiteUiStr(isHindi, "प्रिंट करें", "Print PDF"),
                         leadingIcon = Icons.Default.Print,
                         variant = GlassButtonVariant.Secondary,
                         onClick = {
@@ -813,7 +786,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                     )
 
                     GlassButton(
-                        text = if (isHindi) "पीडीएफ सहेजें" else "Save PDF",
+                        text = suiteUiStr(isHindi, "पीडीएफ सहेजें", "Save PDF"),
                         leadingIcon = Icons.Default.Download,
                         variant = GlassButtonVariant.Secondary,
                         onClick = {
@@ -825,7 +798,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                     )
 
                     GlassButton(
-                        text = if (isHindi) "अन्य ऐप से साझा करें" else "Share Other",
+                        text = suiteUiStr(isHindi, "अन्य ऐप से साझा करें", "Share Other"),
                         leadingIcon = Icons.Default.Share,
                         variant = GlassButtonVariant.Secondary,
                         onClick = {
@@ -833,7 +806,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                                 context = context,
                                 file = currentResult.pdfFile,
                                 mimeType = "application/pdf",
-                                chooserTitle = if (isHindi) "आईडी कार्ड पीडीएफ साझा करें" else "Share ID Cards PDF"
+                                chooserTitle = suiteUiStr(isHindi, "आईडी कार्ड पीडीएफ साझा करें", "Share ID Cards PDF")
                             )
                         },
                         modifier = Modifier
@@ -887,14 +860,13 @@ fun StaffIdCardSelectionDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (isHindi) "स्टाफ़ आईडी कार्ड चुनें (${selectedIds.size}/${allStaffSubjects.size})"
-        else "Select Staff for ID Cards (${selectedIds.size}/${allStaffSubjects.size})",
+        title = suiteUiFmt(isHindi, "स्टाफ़ आईडी कार्ड चुनें ({0}/{1})", "Select Staff for ID Cards ({0}/{1})", selectedIds.size, allStaffSubjects.size),
         icon = Icons.Default.Badge,
-        confirmLabel = if (isHindi) "प्रीव्यू और प्रिंट (${chosenList.size})" else "Preview & Print (${chosenList.size})",
+        confirmLabel = suiteUiFmt(isHindi, "प्रीव्यू और प्रिंट ({0})", "Preview & Print ({0})", chosenList.size),
         onConfirm = { onConfirmSelection(chosenList) },
         confirmEnabled = chosenList.isNotEmpty(),
         confirmTestTag = "staff_id_card_open_preview_button",
-        dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+        dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         dismissTestTag = "staff_id_card_cancel_button",
         modifier = Modifier.testTag("staff_id_card_selection_dialog")
@@ -906,7 +878,7 @@ fun StaffIdCardSelectionDialog(
             GlassTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                label = if (isHindi) "नाम, पद या स्टाफ़ कोड से खोजें" else "Search by name, role or staff code",
+                label = suiteUiStr(isHindi, "नाम, पद या स्टाफ़ कोड से खोजें", "Search by name, role or staff code"),
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -918,7 +890,7 @@ fun StaffIdCardSelectionDialog(
                 verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.xs)
             ) {
                 GlassChip(
-                    label = if (isHindi) "सभी चुनें (${allStaffSubjects.size})" else "Select All (${allStaffSubjects.size})",
+                    label = suiteUiFmt(isHindi, "सभी चुनें ({0})", "Select All ({0})", allStaffSubjects.size),
                     selected = selectedIds.size == allStaffSubjects.size && allStaffSubjects.isNotEmpty(),
                     leadingIcon = Icons.Default.SelectAll,
                     onClick = {
@@ -927,7 +899,7 @@ fun StaffIdCardSelectionDialog(
                     modifier = Modifier.testTag("staff_id_card_select_all_chip")
                 )
                 GlassChip(
-                    label = if (isHindi) "चयन हटाएं" else "Clear Selection",
+                    label = suiteUiStr(isHindi, "चयन हटाएं", "Clear Selection"),
                     selected = false,
                     onClick = { selectedIds = emptySet() },
                     modifier = Modifier.testTag("staff_id_card_clear_all_chip")
@@ -936,7 +908,7 @@ fun StaffIdCardSelectionDialog(
 
             if (filteredStaff.isEmpty()) {
                 Text(
-                    text = if (isHindi) "कोई स्टाफ़ सदस्य नहीं मिला।" else "No staff members found.",
+                    text = suiteUiStr(isHindi, "कोई स्टाफ़ सदस्य नहीं मिला।", "No staff members found."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = AppTheme.spacing.sm)
@@ -1005,7 +977,7 @@ fun StaffIdCardSelectionDialog(
                                         staff.primaryRoleOrClassLine.takeIf { it.isNotBlank() },
                                         staff.badgeCodeLabel.takeIf { it.isNotBlank() },
                                         if (!staff.hasPhoto) {
-                                            if (isHindi) "फ़ोटो नहीं (सिल्हूट)" else "No photo (silhouette)"
+                                            suiteUiStr(isHindi, "फ़ोटो नहीं (सिल्हूट)", "No photo (silhouette)")
                                         } else null
                                     ).joinToString(" • ")
                                     Text(

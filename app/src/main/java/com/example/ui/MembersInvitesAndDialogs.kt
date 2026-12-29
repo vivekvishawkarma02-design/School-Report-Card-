@@ -57,6 +57,7 @@ import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AbsentAmber
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.FailRed
+import com.example.domain.i18n.suiteUiStr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -374,11 +375,7 @@ internal fun CreateInviteDialog(
                 modifier = Modifier.testTag("invite_driver_helper_hint")
             ) { palette ->
                 Text(
-                    text = if (isHindi) {
-                        "ड्राइवर/हेल्पर केवल School Transport ऐप का उपयोग कर सकते हैं।"
-                    } else {
-                        "Driver/Helper can only use the School Transport app."
-                    },
+                    text = suiteUiStr(isHindi, "ड्राइवर/हेल्पर केवल School Transport ऐप का उपयोग कर सकते हैं।", "Driver/Helper can only use the School Transport app."),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.titleColor
@@ -549,7 +546,7 @@ fun MembersActionErrorDialog(
         onDismissRequest = onDismiss,
         title = state.titleEn,
         subtitle = state.titleHi.takeIf { it.isNotBlank() },
-        confirmLabel = if (isHindi) "ठीक है" else "OK",
+        confirmLabel = suiteUiStr(isHindi, "ठीक है", "OK"),
         onConfirm = onDismiss,
         dismissLabel = null,
         onDismiss = null,
@@ -610,7 +607,7 @@ fun MembersActionErrorDialog(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = if (isHindi) "तकनीकी विवरण" else "Technical Details",
+                    text = suiteUiStr(isHindi, "तकनीकी विवरण", "Technical Details"),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary
                 )

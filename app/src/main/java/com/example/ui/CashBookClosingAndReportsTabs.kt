@@ -70,6 +70,7 @@ import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.theme.AppTheme
 import java.util.Locale
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 internal fun DayClosingTabContent(
@@ -203,11 +204,7 @@ internal fun DayClosingTabContent(
 
                 if (daySummary.nonCashInTotal > 0 || daySummary.nonCashOutTotal > 0) {
                     Text(
-                        text = p10Label(
-                            isHindi,
-                            "गैर-नकद (UPI/बैंक/चेक): आवक ${formatIndianRupees(daySummary.nonCashInTotal)} • खर्च ${formatIndianRupees(daySummary.nonCashOutTotal)}",
-                            "Non-cash (UPI/Bank/Cheque): In ${formatIndianRupees(daySummary.nonCashInTotal)} • Out ${formatIndianRupees(daySummary.nonCashOutTotal)}"
-                        ),
+                        text = suiteUiFmt(isHindi, "गैर-नकद (UPI/बैंक/चेक): आवक {0} • खर्च {1}", "Non-cash (UPI/Bank/Cheque): In {0} • Out {1}", formatIndianRupees(daySummary.nonCashInTotal), formatIndianRupees(daySummary.nonCashOutTotal)),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary
                     )
@@ -252,7 +249,7 @@ internal fun DayClosingTabContent(
                         Spacer(modifier = Modifier.width(spacing.sm))
                         Text(
                             text = when {
-                                difference == 0 -> p10Label(isHindi, "${formatIndianRupees(0)} (मिलान सही)", "${formatIndianRupees(0)} (Matched)")
+                                difference == 0 -> suiteUiFmt(isHindi, "{0} (मिलान सही)", "{0} (Matched)", formatIndianRupees(0))
                                 difference > 0 -> "${formatIndianRupees(difference, showPlusSign = true)} (${p10Label(isHindi, "अधिक", "Excess")})"
                                 else -> "${formatIndianRupees(difference)} (${p10Label(isHindi, "कम", "Short")})"
                             },
@@ -393,7 +390,7 @@ internal fun CashBookReportsAndSettingsTab(
             )
             val formattedDayBookDate = formatIstDateDdMmmYyyy(daySummary.dateIso)
             GlassButton(
-                text = p10Label(isHindi, "दैनिक रोकड़ बही PDF ($formattedDayBookDate)", "Day Book A4 PDF ($formattedDayBookDate)"),
+                text = suiteUiFmt(isHindi, "दैनिक रोकड़ बही PDF ({0})", "Day Book A4 PDF ({0})", formattedDayBookDate),
                 onClick = onPrintDayBookPdf,
                 variant = GlassButtonVariant.Primary,
                 leadingIcon = Icons.Default.PictureAsPdf,
@@ -402,7 +399,7 @@ internal fun CashBookReportsAndSettingsTab(
                     .testTag("cashbook_pdf_daybook_button")
             )
             GlassButton(
-                text = p10Label(isHindi, "मासिक सारांश PDF (${monthSummary.yearMonth})", "Month Summary A4 PDF (${monthSummary.yearMonth})"),
+                text = suiteUiFmt(isHindi, "मासिक सारांश PDF ({0})", "Month Summary A4 PDF ({0})", monthSummary.yearMonth),
                 onClick = onPrintMonthSummaryPdf,
                 variant = GlassButtonVariant.Secondary,
                 leadingIcon = Icons.Default.PictureAsPdf,
@@ -411,7 +408,7 @@ internal fun CashBookReportsAndSettingsTab(
                     .testTag("cashbook_pdf_month_button")
             )
             GlassButton(
-                text = p10Label(isHindi, "श्रेणी-वार खर्च PDF (${monthSummary.yearMonth})", "Category-Wise Expense A4 PDF (${monthSummary.yearMonth})"),
+                text = suiteUiFmt(isHindi, "श्रेणी-वार खर्च PDF ({0})", "Category-Wise Expense A4 PDF ({0})", monthSummary.yearMonth),
                 onClick = onPrintCategoryPdf,
                 variant = GlassButtonVariant.Secondary,
                 leadingIcon = Icons.Default.PictureAsPdf,

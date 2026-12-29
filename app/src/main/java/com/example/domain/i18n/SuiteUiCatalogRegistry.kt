@@ -1,0 +1,78 @@
+package com.example.domain.i18n
+
+/**
+ * Runtime 13-language translation lookup registry for Main App UI labels and templates.
+ * Generated language shards populate [registerLanguagePack] via lazy first-access initialization
+ * so cold startup pays zero cost when English or Hindi is selected.
+ */
+object SuiteUiCatalogRegistry {
+
+    private val enHiToOther = HashMap<String, MutableMap<String, String>>(16)
+    private val enOnlyToOther = HashMap<String, MutableMap<String, String>>(16)
+    private val loadedLangs = HashSet<String>(16)
+
+    @Synchronized
+    private fun ensureLoaded(langCode: String) {
+        if (langCode in loadedLangs) return
+        loadedLangs.add(langCode)
+        val packs = loadGeneratedSuiteLangPacks(langCode)
+        val pairMap = enHiToOther.getOrPut(langCode) { HashMap(4096) }
+        val enMap = enOnlyToOther.getOrPut(langCode) { HashMap(4096) }
+        for (pack in packs) {
+            for ((keyPair, translated) in pack) {
+                if (translated.isBlank()) continue
+                pairMap[keyPair] = translated
+                val sep = keyPair.indexOf("|||")
+                if (sep > 0) {
+                    val en = keyPair.substring(0, sep)
+                    enMap.putIfAbsent(en, translated)
+                }
+            }
+        }
+    }
+
+    fun translate(langCode: String, hindi: String, english: String): String {
+        val code = com.example.domain.RegionalLanguageRegistry.normalizeCode(langCode)
+        if (code == "en") return english
+        if (code == "hi") return hindi
+        ensureLoaded(code)
+        val pairKey = "$english|||$hindi"
+        enHiToOther[code]?.get(pairKey)?.let { if (it.isNotBlank()) return it }
+        enOnlyToOther[code]?.get(english)?.let { if (it.isNotBlank()) return it }
+        return english
+    }
+
+    fun format(langCode: String, hindiTemplate: String, englishTemplate: String, vararg args: Any?): String {
+        var resolved = translate(langCode, hindiTemplate, englishTemplate)
+        for (i in args.indices) {
+            resolved = resolved.replace("{$i}", args[i]?.toString().orEmpty())
+        }
+        return resolved
+    }
+}
+
+fun suiteUiStr(isHindi: Boolean, hindi: String, english: String): String {
+    val active = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value
+    return when {
+        active == com.example.domain.RegionalLanguageRegistry.DEFAULT_CODE -> if (isHindi) hindi else english
+        active == "hi" -> hindi
+        else -> SuiteUiCatalogRegistry.translate(active, hindi, english)
+    }
+}
+
+fun suiteUiFmt(isHindi: Boolean, hindiTpl: String, englishTpl: String, vararg args: Any?): String {
+    val active = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value
+    return when {
+        active == com.example.domain.RegionalLanguageRegistry.DEFAULT_CODE -> {
+            var res = if (isHindi) hindiTpl else englishTpl
+            for (i in args.indices) res = res.replace("{$i}", args[i]?.toString().orEmpty())
+            res
+        }
+        active == "hi" -> {
+            var res = hindiTpl
+            for (i in args.indices) res = res.replace("{$i}", args[i]?.toString().orEmpty())
+            res
+        }
+        else -> SuiteUiCatalogRegistry.format(active, hindiTpl, englishTpl, *args)
+    }
+}

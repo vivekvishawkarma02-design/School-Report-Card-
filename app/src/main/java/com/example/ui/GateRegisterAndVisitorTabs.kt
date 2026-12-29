@@ -64,6 +64,7 @@ import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.design.formatIstTimeHhMm12h
 import com.example.ui.theme.AppTheme
 import com.example.util.ImageUtils
+import com.example.domain.i18n.suiteUiFmt
 
 @Composable
 internal fun AddAuthorizedPickupPersonDialog(
@@ -93,11 +94,7 @@ internal fun AddAuthorizedPickupPersonDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(
-            hi,
-            "अधिकृत पिकअप व्यक्ति जोड़ें ($studentName)",
-            "Add Authorised Pickup Person ($studentName)"
-        ),
+        title = suiteUiFmt(hi, "अधिकृत पिकअप व्यक्ति जोड़ें ({0})", "Add Authorised Pickup Person ({0})", studentName),
         confirmLabel = p10Label(hi, "सहेजें", "Save"),
         confirmEnabled = name.trim().isNotBlank() && relation.trim().isNotBlank(),
         confirmTestTag = "auth_pickup_save_btn",
@@ -226,11 +223,7 @@ internal fun DailyGateRegisterTab(
         item(key = "gate_reg_filters") {
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 AdaptiveTitleText(
-                    text = p10Label(
-                        hi,
-                        "दैनिक गेट रजिस्टर (${filteredPasses.size} पास)",
-                        "Daily Gate Register (${filteredPasses.size} passes)"
-                    ),
+                    text = suiteUiFmt(hi, "दैनिक गेट रजिस्टर ({0} पास)", "Daily Gate Register ({0} passes)", filteredPasses.size),
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.textPrimary
                 )
@@ -401,7 +394,7 @@ internal fun DailyGateRegisterTab(
                         Spacer(Modifier.width(spacing.sm))
                         StatusChip(
                             label = if (isCancelled) {
-                                p10Label(hi, "रद्द • ${pass.passNumber}", "CANCELLED • ${pass.passNumber}")
+                                suiteUiFmt(hi, "रद्द • {0}", "CANCELLED • {0}", pass.passNumber)
                             } else {
                                 pass.passNumber
                             },

@@ -52,6 +52,8 @@ import com.example.util.MaskedErrorEntry
 import com.example.util.MaskedErrorLog
 import com.example.util.SupportReportBuilder
 import com.example.util.SupportReportState
+import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 
 /**
  * Snapshot of non-PII diagnostic context passed from app state into the Help support sheet.
@@ -162,7 +164,7 @@ internal fun SupportReportBottomSheet(
                 isDebugBuild = BuildConfig.DEBUG,
                 androidSdkInt = Build.VERSION.SDK_INT,
                 deviceModel = deviceModel,
-                languageTag = if (isHindi) "hi" else "en",
+                languageTag = suiteUiStr(isHindi, "hi", "en"),
                 themeTag = if (diagnosticsContext.isDarkTheme) "dark" else "light",
                 planId = diagnosticsContext.planId,
                 lockEnabled = diagnosticsContext.lockEnabled,
@@ -351,11 +353,7 @@ internal fun SupportReportBottomSheet(
                 "कृपया यहाँ किसी व्यक्ति का नाम, फ़ोन नंबर या व्यक्तिगत जानकारी न लिखें",
                 "Please avoid typing personal names, phones, or IDs here"
             ),
-            helperText = p10Label(
-                isHindi,
-                "कोई व्यक्तिगत जानकारी न लिखें (${userNote.length}/${SupportReportBuilder.MAX_USER_NOTE_LENGTH})",
-                "Do not enter personal details (${userNote.length}/${SupportReportBuilder.MAX_USER_NOTE_LENGTH})"
-            ),
+            helperText = suiteUiFmt(isHindi, "कोई व्यक्तिगत जानकारी न लिखें ({0}/{1})", "Do not enter personal details ({0}/{1})", userNote.length, SupportReportBuilder.MAX_USER_NOTE_LENGTH),
             singleLine = false,
             maxLines = 4,
             fieldTestTag = "support_report_note_input",
