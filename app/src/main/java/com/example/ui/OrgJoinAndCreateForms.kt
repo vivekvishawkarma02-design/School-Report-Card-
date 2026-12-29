@@ -358,15 +358,15 @@ fun CreateOrganisationScreen(
                 GlassCard(modifier = Modifier.fillMaxWidth().calmEnterOnce(index = 0)) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         AdaptiveTitleText(
-                            text = "1. Organisation Details",
+                            text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "1. संगठन विवरण", "1. Organisation Details"),
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.primaryAccent
                         )
                         GlassTextField(
                             value = orgName,
                             onValueChange = { orgName = it },
-                            label = "Organisation Name *",
-                            placeholder = "e.g. Your School Organisation",
+                            label = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "संगठन का नाम *", "Organisation Name *"),
+                            placeholder = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "जैसे: आपका विद्यालय संगठन", "e.g. Your School Organisation"),
                             singleLine = true,
                             modifier = Modifier.testTag("create_org_name_input")
                         )
@@ -384,7 +384,7 @@ fun CreateOrganisationScreen(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = "Organisation Code (auto-generated)",
+                                    text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "संगठन कोड (स्वतः निर्मित)", "Organisation Code (auto-generated)"),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = colors.textSecondary
                                 )
@@ -404,7 +404,7 @@ fun CreateOrganisationScreen(
                                     color = if (codeCheckIsError) colors.negativeAmount else if (isCodeAvailable) colors.positiveAmount else colors.textSecondary
                                 )
                                 GlassButton(
-                                    text = "Generate Another Code",
+                                    text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "दूसरा कोड बनाएँ", "Generate Another Code"),
                                     onClick = {
                                         if (onGenerateCode != null) {
                                             onGenerateCode()
@@ -431,7 +431,7 @@ fun CreateOrganisationScreen(
                                         GlassTextField(
                                             value = contactMobile,
                                             onValueChange = { contactMobile = it.take(40) },
-                                            label = "Contact Mobile",
+                                            label = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "संपर्क मोबाइल", "Contact Mobile"),
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                                             singleLine = true
                                         )
@@ -440,7 +440,7 @@ fun CreateOrganisationScreen(
                                         GlassTextField(
                                             value = contactEmail,
                                             onValueChange = { contactEmail = it.take(160) },
-                                            label = "Contact Email",
+                                            label = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "संपर्क ईमेल", "Contact Email"),
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                                             singleLine = true
                                         )
@@ -451,14 +451,14 @@ fun CreateOrganisationScreen(
                                     GlassTextField(
                                         value = contactMobile,
                                         onValueChange = { contactMobile = it.take(40) },
-                                        label = "Contact Mobile",
+                                        label = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "संपर्क मोबाइल", "Contact Mobile"),
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                                         singleLine = true
                                     )
                                     GlassTextField(
                                         value = contactEmail,
                                         onValueChange = { contactEmail = it.take(160) },
-                                        label = "Contact Email",
+                                        label = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "संपर्क ईमेल", "Contact Email"),
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                                         singleLine = true
                                     )
@@ -472,14 +472,14 @@ fun CreateOrganisationScreen(
                 GlassCard(modifier = Modifier.fillMaxWidth().calmEnterOnce(index = 1)) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         val envTitle = when (institutionEnvironment) {
-                            InstitutionEnvironment.COACHING -> "2. First Coaching Centre Details"
-                            InstitutionEnvironment.ACADEMY -> "2. First Academic Institute Details"
-                            InstitutionEnvironment.SCHOOL -> "2. First School Details"
+                            InstitutionEnvironment.COACHING -> com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "2. प्रथम कोचिंग सेंटर विवरण", "2. First Coaching Centre Details")
+                            InstitutionEnvironment.ACADEMY -> com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "2. प्रथम एकेडमिक संस्थान विवरण", "2. First Academic Institute Details")
+                            InstitutionEnvironment.SCHOOL -> com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "2. प्रथम स्कूल विवरण", "2. First School Details")
                         }
                         val envDesc = when (institutionEnvironment) {
-                            InstitutionEnvironment.COACHING -> "Seeds Foundation, JEE, NEET & Test-Series batches automatically. Add more branches anytime."
-                            InstitutionEnvironment.ACADEMY -> "Seeds Junior/Senior Academic Wings & Practical Labs automatically. Add campuses anytime."
-                            InstitutionEnvironment.SCHOOL -> "You can add more schools anytime later from the Schools screen."
+                            InstitutionEnvironment.COACHING -> com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "फ़ाउंडेशन, जेईई, नीट व टेस्ट सीरीज़ बैच स्वतः बन जाएँगे। बाद में और शाखाएँ जोड़ें।", "Seeds Foundation, JEE, NEET & Test-Series batches automatically. Add more branches anytime.")
+                            InstitutionEnvironment.ACADEMY -> com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "जूनियर व सीनियर एकेडमिक विंग तथा प्रैक्टिकल लैब स्वतः बनेंगे। बाद में और कैंपस जोड़ें।", "Seeds Junior/Senior Academic Wings & Practical Labs automatically. Add campuses anytime.")
+                            InstitutionEnvironment.SCHOOL -> com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "आप बाद में स्कूल स्क्रीन से कभी भी और स्कूल जोड़ सकते हैं।", "You can add more schools anytime later from the Schools screen.")
                         }
                         AdaptiveTitleText(
                             text = envTitle,
@@ -494,15 +494,24 @@ fun CreateOrganisationScreen(
                         GlassTextField(
                             value = schoolName,
                             onValueChange = { schoolName = it.take(120) },
-                            label = if (institutionEnvironment == InstitutionEnvironment.SCHOOL) "School Name *" else "Campus / Institute Name *",
-                            placeholder = if (institutionEnvironment == InstitutionEnvironment.SCHOOL) "e.g. Your School Name" else "e.g. Zenith Career Academy",
+                            label = if (institutionEnvironment == InstitutionEnvironment.SCHOOL)
+                                com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "स्कूल का नाम *", "School Name *")
+                            else
+                                com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "संस्थान या कैंपस का नाम *", "Campus / Institute Name *"),
+                            placeholder = if (institutionEnvironment == InstitutionEnvironment.SCHOOL)
+                                com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "जैसे: आपका स्कूल नाम", "e.g. Your School Name")
+                            else
+                                com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "जैसे: आदर्श करियर एकेडमी", "e.g. Zenith Career Academy"),
                             singleLine = true,
                             modifier = Modifier.testTag("create_org_school_name_input")
                         )
                         GlassTextField(
                             value = schoolAddress,
                             onValueChange = { schoolAddress = it.take(300) },
-                            label = if (institutionEnvironment == InstitutionEnvironment.SCHOOL) "School Address" else "Campus / Centre Address",
+                            label = if (institutionEnvironment == InstitutionEnvironment.SCHOOL)
+                                com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "स्कूल का पता", "School Address")
+                            else
+                                com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "कैंपस या सेंटर का पता", "Campus / Centre Address"),
                             singleLine = false,
                             maxLines = 2
                         )
@@ -513,7 +522,7 @@ fun CreateOrganisationScreen(
                                         GlassTextField(
                                             value = schoolMobile,
                                             onValueChange = { schoolMobile = it.take(40) },
-                                            label = "School Mobile",
+                                            label = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "स्कूल मोबाइल", "School Mobile"),
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                                             singleLine = true
                                         )
@@ -522,7 +531,7 @@ fun CreateOrganisationScreen(
                                         GlassTextField(
                                             value = schoolEmail,
                                             onValueChange = { schoolEmail = it.take(160) },
-                                            label = "School Email",
+                                            label = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "स्कूल ईमेल", "School Email"),
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                                             singleLine = true
                                         )
@@ -533,14 +542,14 @@ fun CreateOrganisationScreen(
                                     GlassTextField(
                                         value = schoolMobile,
                                         onValueChange = { schoolMobile = it.take(40) },
-                                        label = "School Mobile",
+                                        label = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "स्कूल मोबाइल", "School Mobile"),
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                                         singleLine = true
                                     )
                                     GlassTextField(
                                         value = schoolEmail,
                                         onValueChange = { schoolEmail = it.take(160) },
-                                        label = "School Email",
+                                        label = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "स्कूल ईमेल", "School Email"),
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                                         singleLine = true
                                     )
@@ -660,9 +669,14 @@ fun JoinOrganisationScreen(
     ) -> Unit,
     onRedeemInviteCode: (orgCode: String, inviteCode: String) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHindi: Boolean? = null
 ) {
     BackHandler(onBack = onBack)
+    val joinCtx = LocalContext.current
+    val resolvedIsHindi = isHindi ?: remember(joinCtx) {
+        com.example.data.cloud.OfflinePrefsStore(joinCtx.applicationContext).getHindiLabelsEnabled()
+    }
     val colors = AppTheme.colors
 
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -705,12 +719,12 @@ fun JoinOrganisationScreen(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             AdaptiveTitleText(
-                                text = "Join an Organisation",
+                                text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "संगठन से जुड़ें", "Join an Organisation"),
                                 style = MaterialTheme.typography.titleLarge,
                                 color = colors.primaryAccent
                             )
                             Text(
-                                text = "Request Owner approval or redeem a one-time invite",
+                                text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "मालिक की मंज़ूरी का अनुरोध करें या एक बार वाला आमंत्रण कोड उपयोग करें", "Request Owner approval or redeem a one-time invite"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )
@@ -719,8 +733,8 @@ fun JoinOrganisationScreen(
                     GlassScrollableTabStrip(
                         selectedTabIndex = selectedTab,
                         tabs = listOf(
-                            "Request Access" to "join_tab_request",
-                            "Invite Code" to "join_tab_invite"
+                            com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "एक्सेस अनुरोध", "Request Access") to "join_tab_request",
+                            com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "आमंत्रण कोड", "Invite Code") to "join_tab_invite"
                         ),
                         onSelectTab = { selectedTab = it }
                     )
@@ -758,7 +772,7 @@ fun JoinOrganisationScreen(
                     GlassCard(modifier = Modifier.fillMaxWidth().calmEnterOnce(index = 0)) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             AdaptiveTitleText(
-                                text = "Find Organisation by Code",
+                                text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "कोड से संगठन खोजें", "Find Organisation by Code"),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.primaryAccent
                             )
@@ -773,14 +787,14 @@ fun JoinOrganisationScreen(
                                             orgCodeInput = raw.lowercase().filter { it in 'a'..'z' || it in '0'..'9' || it == '-' }.take(30)
                                             if (state.joinLookupState !is JoinOrgLookupState.Idle) onResetLookup()
                                         },
-                                        label = "Organisation Code",
-                                        placeholder = "e.g. AB123456 or your-school-code",
+                                        label = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "संगठन कोड", "Organisation Code"),
+                                        placeholder = "AB123456",
                                         singleLine = true,
                                         modifier = Modifier.testTag("join_org_code_input")
                                     )
                                 }
                                 GlassButton(
-                                    text = "Find",
+                                    text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "खोजें", "Find"),
                                     onClick = { onLookupCode(orgCodeInput) },
                                     enabled = orgCodeInput.length >= 4 && state.joinLookupState !is JoinOrgLookupState.Searching,
                                     leadingIcon = Icons.Default.Search,
@@ -908,13 +922,13 @@ fun JoinOrganisationScreen(
                             ) {
                                 Icon(Icons.Default.Key, contentDescription = null, tint = colors.primaryAccent)
                                 AdaptiveTitleText(
-                                    text = "Redeem One-Time Invite Code",
+                                    text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "आमंत्रण कोड भुनाएँ", "Redeem One-Time Invite Code"),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = colors.primaryAccent
                                 )
                             }
                             Text(
-                                text = "If your school Owner gave you a one-time expiring invite code, enter it below to join immediately with preset permissions.",
+                                text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "यदि आपके स्कूल मालिक ने एक बार वाला आमंत्रण कोड दिया है, तो तय अधिकारों के साथ तुरंत जुड़ने के लिए नीचे दर्ज करें।", "If your school Owner gave you a one-time expiring invite code, enter it below to join immediately with preset permissions."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )
@@ -923,8 +937,8 @@ fun JoinOrganisationScreen(
                                 onValueChange = { raw ->
                                     inviteOrgCode = raw.lowercase().filter { it in 'a'..'z' || it in '0'..'9' || it == '-' }.take(30)
                                 },
-                                label = "Organisation Code *",
-                                placeholder = "e.g. AB123456 or your-school-code",
+                                label = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "संगठन कोड *", "Organisation Code *"),
+                                placeholder = "AB123456",
                                 singleLine = true,
                                 modifier = Modifier.testTag("invite_org_code_input")
                             )
@@ -933,13 +947,16 @@ fun JoinOrganisationScreen(
                                 onValueChange = { raw ->
                                     inviteCode = raw.uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }.take(16)
                                 },
-                                label = "One-Time Invite Code *",
-                                placeholder = "e.g. K7M9P2QR",
+                                label = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "आमंत्रण कोड *", "One-Time Invite Code *"),
+                                placeholder = "K7M9P2QR",
                                 singleLine = true,
                                 modifier = Modifier.testTag("invite_secret_code_input")
                             )
                             GlassButton(
-                                text = if (state.isSubmitting) "Joining Organisation…" else "Join Immediately",
+                                text = if (state.isSubmitting)
+                                    com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "जुड़ रहे हैं…", "Joining Organisation…")
+                                else
+                                    com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "तुरंत जुड़ें", "Join Immediately"),
                                 onClick = { onRedeemInviteCode(inviteOrgCode, inviteCode) },
                                 enabled = !state.isSubmitting && inviteOrgCode.length >= 4 && inviteCode.length >= 6,
                                 modifier = Modifier
