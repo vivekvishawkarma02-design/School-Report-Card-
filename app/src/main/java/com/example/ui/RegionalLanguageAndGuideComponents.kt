@@ -88,7 +88,7 @@ fun RegionalLanguagePickerSection(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.testTag("settings_regional_language_grid")
         ) {
-            RegionalLanguageRegistry.supportedLanguages.forEach { lang ->
+            RegionalLanguageRegistry.featuredLanguages.forEach { lang ->
                 val selected = effectiveCode == lang.code
                 GlassChip(
                     label = if (lang.code == "en") "English (Default)" else "${lang.nativeLabel} (${lang.englishName})",

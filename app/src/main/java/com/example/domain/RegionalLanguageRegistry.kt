@@ -62,6 +62,11 @@ object RegionalLanguageRegistry {
         IndianLanguageOption("ur", "اردو", "Urdu")
     )
 
+    /** Top 7 languages shown in UI pickers: English + Hindi + top 5 regional Indian languages. */
+    val featuredCodes: Set<String> = setOf("en", "hi", "bn", "mr", "te", "ta", "gu")
+    val featuredLanguages: List<IndianLanguageOption> = listOf("en", "hi", "bn", "mr", "te", "ta", "gu")
+        .mapNotNull { code -> supportedLanguages.find { it.code == code } }
+
     private val _activeLanguageCode = MutableStateFlow(DEFAULT_CODE)
     val activeLanguageCode: StateFlow<String> = _activeLanguageCode.asStateFlow()
 
