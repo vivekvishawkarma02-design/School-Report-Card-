@@ -263,7 +263,7 @@ fun AiConnectorAndPaperStudioSheet(
                                     maxMarksText = mod.defaultMarks.toString()
                                     durationText = mod.defaultMinutes.toString()
                                 },
-                                label = { Text(if (isHindi) mod.labelHi else mod.labelEn) },
+                                label = { Text(suiteUiStr(isHindi, mod.labelHi, mod.labelEn)) },
                                 modifier = Modifier.heightIn(min = 48.dp)
                             )
                         }
@@ -287,7 +287,7 @@ fun AiConnectorAndPaperStudioSheet(
                             FilterChip(
                                 selected = paperAction == act,
                                 onClick = { paperAction = act },
-                                label = { Text(if (isHindi) act.labelHi else act.labelEn) },
+                                label = { Text(suiteUiStr(isHindi, act.labelHi, act.labelEn)) },
                                 modifier = Modifier.heightIn(min = 48.dp)
                             )
                         }
@@ -376,7 +376,7 @@ fun AiConnectorAndPaperStudioSheet(
                             FilterChip(
                                 selected = printLayout == layout,
                                 onClick = { printLayout = layout },
-                                label = { Text(if (isHindi) layout.labelHi else layout.labelEn) },
+                                label = { Text(suiteUiStr(isHindi, layout.labelHi, layout.labelEn)) },
                                 modifier = Modifier.heightIn(min = 48.dp)
                             )
                         }

@@ -64,7 +64,10 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -295,7 +298,7 @@ fun GlassTopBar(
         Modifier
     }
     val topBarTint = if (arch.supportsLiquidGlass && glass.glassEnabled) {
-        colors.glassTintElevated.copy(alpha = 0.88f)
+        palette.navBg.copy(alpha = 0.97f)
     } else {
         palette.navBg
     }
@@ -307,6 +310,7 @@ fun GlassTopBar(
         borderOverride = BorderStroke(0.dp, androidx.compose.ui.graphics.Color.Transparent),
         modifier = modifier
             .fillMaxWidth()
+            .clipToBounds()
             .architectureTopBarDecoration(arch, palette)
     ) {
         BoxWithConstraints(
@@ -538,10 +542,26 @@ fun GlassBottomBar(
     }
     val transitionMs = if (motion.reduceMotion) 0 else GlassBottomBarDefaults.SLIDING_PILL_DURATION_MS
 
+    val dockedBgModifier = if (!floating) {
+        Modifier
+            .background(palette.navBg)
+            .drawBehind {
+                drawLine(
+                    color = palette.border.copy(alpha = 0.8f),
+                    start = Offset(0f, 0f),
+                    end = Offset(size.width, 0f),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
+    } else {
+        Modifier
+    }
+
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxWidth()
+            .then(dockedBgModifier)
             .onSizeChanged { size ->
                 if (size.width != measuredContainerWidthPx) {
                     measuredContainerWidthPx = size.width
@@ -634,9 +654,12 @@ fun GlassBottomBar(
                     arch.navStyle == ThemeNavStyle.COMIC_POP_DOCK -> 34.dp
                     else -> 32.dp
                 }
+                val indicatorAlign = when {
+                    isBottomUnderlineIndicator -> AbsoluteAlignment.BottomLeft
+                    else -> AbsoluteAlignment.TopLeft
+                }
                 val indicatorOffsetYDp = when {
-                    isTopNotchIndicator -> 2.dp
-                    isBottomUnderlineIndicator -> 48.dp
+                    isTopNotchIndicator || isBottomUnderlineIndicator -> 0.dp
                     else -> 6.dp
                 }
                 val indicatorBorderMod = when (arch.navStyle) {
@@ -660,7 +683,7 @@ fun GlassBottomBar(
                 ) {
                     Box(
                         modifier = Modifier
-                            .align(AbsoluteAlignment.TopLeft)
+                            .align(indicatorAlign)
                             .absoluteOffset {
                                 IntOffset(
                                     x = animatedIndicatorXState.value.roundToPx(),

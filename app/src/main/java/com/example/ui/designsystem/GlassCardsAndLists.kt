@@ -38,6 +38,7 @@ import com.example.ui.theme.AppTheme
 import com.example.ui.theme.CalmFlatPressIndication
 import com.example.ui.theme.calmPressFeedback
 import com.example.ui.theme.cardShapeForArchitecture
+import com.example.ui.theme.chipShapeForArchitecture
 import com.example.ui.theme.shapeForArchitecture
 
 /**
@@ -206,7 +207,7 @@ fun GlassListItem(
 
             if (!badgeText.isNullOrBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(radii.xs),
+                    shape = chipShapeForArchitecture(arch),
                     color = if (isWarning) colors.warningMoneyDueContainer else colors.secondaryContainer,
                     modifier = Modifier.widthIn(max = 128.dp)
                 ) {

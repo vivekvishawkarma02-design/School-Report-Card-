@@ -57,6 +57,7 @@ import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
 import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * TASK 1-G-A: Fee Collection Policy UI Components.
@@ -182,7 +183,7 @@ internal fun InstallmentPlanQuickCard(
                             )
                         }
                         StatusChip(
-                            text = if (isHindi) part.status.labelHi else part.status.labelEn,
+                            text = suiteUiStr(isHindi, part.status.labelHi, part.status.labelEn),
                             tone = tone
                         )
                     }

@@ -1,6 +1,6 @@
 package com.example.domain.i18n
 
-// Auto-generated runtime UI translation shard (bn, part 5/10). Do not edit manually.
+// Auto-generated runtime UI translation shard (bn, part 5/11). Do not edit manually.
 internal fun SuiteLangPack_bn_5(): Map<String, String> = mapOf(
     "Bonafide Certificate Warning|||बोनाफाइड प्रमाण पत्र चेतावनी" to "বোনাফাইড সার্টিফিকেট সতর্কতা",
     "Bonafide • Study|||Bonafide • अध्ययन" to "বোনাফাইড • অধ্যয়ন",

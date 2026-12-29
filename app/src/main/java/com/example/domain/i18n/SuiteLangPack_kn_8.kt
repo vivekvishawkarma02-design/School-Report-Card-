@@ -1,6 +1,6 @@
 package com.example.domain.i18n
 
-// Auto-generated runtime UI translation shard (kn, part 8/10). Do not edit manually.
+// Auto-generated runtime UI translation shard (kn, part 8/11). Do not edit manually.
 internal fun SuiteLangPack_kn_8(): Map<String, String> = mapOf(
     "Library Rules & Settings|||पुस्तकालय नियम व सेटिंग्स" to "ಗ್ರಂಥಾಲಯ ನಿಯಮಗಳು ಮತ್ತು ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
     "Library Settings|||नियम व सेटिंग्स" to "ಗ್ರಂಥಾಲಯ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",

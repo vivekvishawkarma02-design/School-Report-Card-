@@ -165,7 +165,7 @@ fun SettingsIdCardConfigurationCard(
             ) {
                 IdCardTemplate.entries.forEach { template ->
                     GlassChip(
-                        label = if (isHindi) template.labelHi else template.labelEn,
+                        label = suiteUiStr(isHindi, template.labelHi, template.labelEn),
                         selected = draft.template == template,
                         onClick = {
                             if (isOwner) persistUpdate(draft.copy(template = template))
@@ -350,7 +350,7 @@ fun SettingsIdCardConfigurationCard(
                                     .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                             )
                             Text(
-                                text = if (isHindi) preset.labelHi else preset.labelEn,
+                                text = suiteUiStr(isHindi, preset.labelHi, preset.labelEn),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             )

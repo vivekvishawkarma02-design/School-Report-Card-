@@ -65,6 +65,7 @@ import com.example.ui.theme.AppTheme
 import com.example.util.WhatsAppIntentLauncher
 import java.util.Locale
 import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 
 // =============================================================================
 // TAB 3: PARENT MEETINGS (PTM)
@@ -583,7 +584,7 @@ internal fun ParentMeetingsPtmTab(
                     ) {
                         PtmCallStatus.entries.forEach { st ->
                             GlassChip(
-                                label = if (hi) st.labelHi else st.labelEn,
+                                label = suiteUiStr(hi, st.labelHi, st.labelEn),
                                 selected = entry.status == st,
                                 onClick = {
                                     viewModel.updatePtmStudentOutcome(

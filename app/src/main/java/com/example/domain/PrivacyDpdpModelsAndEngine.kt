@@ -537,7 +537,7 @@ object DataCategoryInventoryBuilder {
             val purpose = if (override.isNotBlank()) {
                 override
             } else {
-                if (isHindi) cat.defaultPurposeHi else cat.defaultPurposeEn
+                suiteUiStr(isHindi, cat.defaultPurposeHi, cat.defaultPurposeEn)
             }
             val retCat = RetentionCategory.fromId(cat.retentionCategoryId)
             val rule = retCat?.let { retentionSettings.ruleFor(it) }
@@ -688,7 +688,7 @@ object PrivacyNoticeTemplateRenderer {
 
         return buildString {
             appendLine("<!DOCTYPE html>")
-            appendLine("<html lang=\"${suiteUiStr(isHindi, "hi", "en")}\">")
+            appendLine("<html lang=\"${if (isHindi) "hi" else "en"}\">")
             appendLine("<head>")
             appendLine("  <meta charset=\"UTF-8\" />")
             appendLine("  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />")
@@ -711,7 +711,7 @@ object PrivacyNoticeTemplateRenderer {
             appendLine("  <div class=\"meta\">Version $version &bull; Effective Date: $effective &bull; Languages: ${escapeHtml(profile.languages.joinToString(", "))}</div>")
             appendLine("  <div class=\"disclaimer\"><strong>Review before publishing:</strong> ${escapeHtml(PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_EN)}<br/>${escapeHtml(PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_HI)}</div>")
             sections.drop(1).forEach { sec ->
-                val title = escapeHtml(if (isHindi) sec.titleHi else sec.titleEn)
+                val title = escapeHtml(suiteUiStr(isHindi, sec.titleHi, sec.titleEn))
                 val badge = if (sec.isEditableBySchool) "<span class=\"editable-tag\">School-editable</span>" else ""
                 appendLine("  <h2>$title$badge</h2>")
                 if (sec.titleEn.startsWith("2.")) {

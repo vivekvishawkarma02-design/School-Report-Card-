@@ -49,6 +49,7 @@ import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AppTheme
 import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StudentRegisterTransportSection(
@@ -266,7 +267,7 @@ internal fun StudentRegisterTransportSection(
                 ) {
                     TransportTripType.entries.forEach { trip ->
                         GlassChip(
-                            label = if (isHindi) trip.labelHi else trip.labelEn,
+                            label = suiteUiStr(isHindi, trip.labelHi, trip.labelEn),
                             selected = selectedTripType == trip,
                             onClick = { onSelectTripType(trip) },
                             modifier = Modifier.testTag("register_trip_${trip.wireValue}")

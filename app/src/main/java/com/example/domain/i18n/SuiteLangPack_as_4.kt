@@ -1,6 +1,6 @@
 package com.example.domain.i18n
 
-// Auto-generated runtime UI translation shard (as, part 4/10). Do not edit manually.
+// Auto-generated runtime UI translation shard (as, part 4/11). Do not edit manually.
 internal fun SuiteLangPack_as_4(): Map<String, String> = mapOf(
     "ARCHIVED|||संग्रहीत" to "আৰ্কাইভ কৰা হৈছে",
     "Aadhaar Last 4 Digits Only|||आधार के अंतिम 4 अंक" to "আধাৰৰ কেৱল শেষৰ ৪টা অংক",

@@ -203,7 +203,7 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
                 ) {
                     AppLockGraceDelay.entries.forEach { delay ->
                         val selected = appLockState.graceDelay == delay
-                        val label = if (isHindi) delay.labelHi else delay.labelEn
+                        val label = suiteUiStr(isHindi, delay.labelHi, delay.labelEn)
                         GlassChip(
                             label = label,
                             selected = selected,

@@ -205,7 +205,7 @@ fun LibraryCirculationTab(
                             LibraryBorrowerType.entries.forEach { bt ->
                                 GlassChip(
                                     selected = borrowerType == bt,
-                                    label = if (isHindi) bt.labelHi else bt.labelEn,
+                                    label = suiteUiStr(isHindi, bt.labelHi, bt.labelEn),
                                     onClick = {
                                         borrowerType = bt
                                         issueError = null
@@ -647,7 +647,7 @@ fun LibraryReportsTab(
                 LibraryPdfReportKind.entries.forEach { kind ->
                     GlassChip(
                         selected = selectedReport == kind,
-                        label = if (isHindi) kind.titleHi else kind.titleEn,
+                        label = suiteUiStr(isHindi, kind.titleHi, kind.titleEn),
                         onClick = { selectedReport = kind }
                     )
                 }
@@ -750,7 +750,7 @@ fun LibraryReportsTab(
                                 Text("${l.bookTitle} [${l.accessionNumber}]", fontWeight = FontWeight.Bold)
                                 Text("${l.borrowerName} • ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(l.returnDateIso, isHindi)}", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                             }
-                            StatusChip(text = if (isHindi) l.status.labelHi else l.status.labelEn, tone = StatusMessageTone.WARNING)
+                            StatusChip(text = suiteUiStr(isHindi, l.status.labelHi, l.status.labelEn), tone = StatusMessageTone.WARNING)
                         }
                     }
                 }

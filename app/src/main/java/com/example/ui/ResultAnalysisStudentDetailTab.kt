@@ -71,6 +71,7 @@ import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -154,7 +155,7 @@ internal fun WeakStudentsTabContent(
                     ) {
                         WeakFilterMode.entries.forEach { mode ->
                             GlassChip(
-                                label = if (hi) mode.labelHi else mode.labelEn,
+                                label = suiteUiStr(hi, mode.labelHi, mode.labelEn),
                                 selected = filterMode == mode,
                                 onClick = { onFilterModeChange(mode) }
                             )
@@ -343,7 +344,7 @@ internal fun StudentProgressTabContent(
                             color = warnPalette.content
                         )
                         Text(
-                            text = if (hi) withholdDecision.messageHi else withholdDecision.messageEn,
+                            text = suiteUiStr(hi, withholdDecision.messageHi, withholdDecision.messageEn),
                             style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                             color = warnPalette.content
                         )
@@ -622,7 +623,7 @@ private fun TrendBadge(trend: ProgressTrend, hi: Boolean) {
         ProgressTrend.SINGLE -> StatusTone.NEUTRAL to Icons.Default.Assessment
     }
     StatusChip(
-        label = if (hi) trend.labelHi else trend.labelEn,
+        label = suiteUiStr(hi, trend.labelHi, trend.labelEn),
         tone = tone,
         leadingIcon = icon,
         isHindi = hi

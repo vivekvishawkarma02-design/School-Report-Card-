@@ -90,7 +90,7 @@ fun SettingsFeeCardTemplateCard(
                 )
             }
             Text(
-                text = if (isHindi) draft.template.descHi else draft.template.descEn,
+                text = suiteUiStr(isHindi, draft.template.descHi, draft.template.descEn),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -102,7 +102,7 @@ fun SettingsFeeCardTemplateCard(
                 FeeCardTemplate.entries.forEach { tpl ->
                     val selected = draft.template == tpl
                     GlassChip(
-                        label = if (isHindi) tpl.labelHi else tpl.labelEn,
+                        label = suiteUiStr(isHindi, tpl.labelHi, tpl.labelEn),
                         selected = selected,
                         enabled = canEdit,
                         leadingIcon = if (selected) Icons.Default.Check else null,

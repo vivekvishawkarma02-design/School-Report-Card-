@@ -315,7 +315,7 @@ fun WhatsAppShareHost(
         GlassDialog(
             onDismissRequest = { controller.previewRequest = null },
             title = suiteUiStr(isHindi, "व्हाट्सएप संदेश पूर्वावलोकन", "WhatsApp Share Preview"),
-            subtitle = if (isHindi) previewReq.messageType.labelHi else previewReq.messageType.labelEn,
+            subtitle = suiteUiStr(isHindi, previewReq.messageType.labelHi, previewReq.messageType.labelEn),
             icon = Icons.AutoMirrored.Filled.Send,
             confirmLabel = suiteUiStr(isHindi, "व्हाट्सएप खोलें", "Open WhatsApp"),
             confirmEnabled = canOpenWhatsApp && (messageDraft.isNotBlank() || previewReq.attachmentFile != null),
@@ -400,7 +400,7 @@ fun WhatsAppShareHost(
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = if (isHindi) dupWarning.messageHi else dupWarning.messageEn,
+                            text = suiteUiStr(isHindi, dupWarning.messageHi, dupWarning.messageEn),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -658,7 +658,7 @@ fun WhatsAppBulkQueueDialog(
 
     GlassDialog(
         onDismissRequest = { onUpdateState(WhatsAppBulkQueueEngine.pauseQueue(queueState)) },
-        title = if (isHindi) queueState.titleHi else queueState.titleEn,
+        title = suiteUiStr(isHindi, queueState.titleHi, queueState.titleEn),
         subtitle = queueState.progressLabel(isHindi),
         icon = Icons.AutoMirrored.Filled.Send,
         confirmLabel = suiteUiStr(isHindi, "WhatsApp पर भेजें", "Send"),
@@ -725,7 +725,7 @@ fun WhatsAppBulkQueueDialog(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = if (isHindi) dupWarning.messageHi else dupWarning.messageEn,
+                    text = suiteUiStr(isHindi, dupWarning.messageHi, dupWarning.messageEn),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                     modifier = Modifier.padding(8.dp)
@@ -878,7 +878,7 @@ fun SchoolWhatsAppTemplatesDialog(
         ) {
             WhatsAppMessageType.entries.forEach { msgType ->
                 GlassChip(
-                    label = if (isHindi) msgType.labelHi else msgType.labelEn,
+                    label = suiteUiStr(isHindi, msgType.labelHi, msgType.labelEn),
                     selected = selectedType == msgType,
                     onClick = { selectedType = msgType },
                     modifier = Modifier.testTag("template_chip_${msgType.name.lowercase()}")
@@ -896,7 +896,7 @@ fun SchoolWhatsAppTemplatesDialog(
                     draftMap = draftMap + (selectedType to updated)
                 }
             },
-            label = if (isHindi) selectedType.labelHi else selectedType.labelEn,
+            label = suiteUiStr(isHindi, selectedType.labelHi, selectedType.labelEn),
             readOnly = !isOwner,
             singleLine = false,
             maxLines = 5,

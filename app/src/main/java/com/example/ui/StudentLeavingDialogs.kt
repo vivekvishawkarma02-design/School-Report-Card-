@@ -146,7 +146,7 @@ fun LeavingDuesWarningDialog(
                     verticalAlignment = Alignment.Top
                 ) {
                     Text(
-                        text = if (isHindi) item.labelHi else item.labelEn,
+                        text = suiteUiStr(isHindi, item.labelHi, item.labelEn),
                         style = MaterialTheme.typography.bodySmall,
                         color = cs.onSurface,
                         modifier = Modifier.weight(1f)

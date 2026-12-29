@@ -77,7 +77,7 @@ fun SchoolViewModel.uploadOrReplaceSchoolSignature(
         )
     }
     if (validation is SignatureProcessedImageResult.Error) {
-        val validationError = if (isHindi) validation.messageHi else validation.messageEn
+        val validationError = suiteUiStr(isHindi, validation.messageHi, validation.messageEn)
         emitMessage(validationError)
         onResult(false, validationError)
         return

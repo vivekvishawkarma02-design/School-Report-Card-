@@ -155,7 +155,7 @@ fun IndianErp2026StudioSheet(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = if (isHindi) validation.messageHi else validation.messageEn,
+                            text = suiteUiStr(isHindi, validation.messageHi, validation.messageEn),
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.padding(10.dp)
                         )
@@ -294,7 +294,7 @@ fun IndianErp2026StudioSheet(
                             fontWeight = FontWeight.SemiBold
                         )
                         realRiskAlerts.take(5).forEach { liveAlert ->
-                            val rList = if (isHindi) liveAlert.reasonsHi else liveAlert.reasonsEn
+                            val rList = suiteUiStr(isHindi, liveAlert.reasonsHi, liveAlert.reasonsEn)
                             Surface(
                                 shape = MaterialTheme.shapes.small,
                                 color = if (liveAlert.severity == "HIGH") MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
@@ -320,7 +320,7 @@ fun IndianErp2026StudioSheet(
                         color = if (alert.severity == "HIGH") MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        val reasons = if (isHindi) alert.reasonsHi else alert.reasonsEn
+                        val reasons = suiteUiStr(isHindi, alert.reasonsHi, alert.reasonsEn)
                         Text(
                             text = "Early Warning: ${alert.severity} — ${reasons.ifEmpty { listOf("Healthy") }.joinToString(" · ")}",
                             style = MaterialTheme.typography.labelLarge,

@@ -599,7 +599,7 @@ private fun SuiteCommunityAndAiModal(
                                 return@forEach
                             }
                             GlassChip(
-                                label = if (isHindi) ch.titleHi else ch.titleEn,
+                                label = suiteUiStr(isHindi, ch.titleHi, ch.titleEn),
                                 selected = selectedChannel == ch,
                                 onClick = { selectedChannel = ch }
                             )
@@ -819,7 +819,7 @@ private fun SuiteCommunityAndAiModal(
                     ) {
                         SuiteCallMode.entries.forEach { cm ->
                             GlassChip(
-                                label = if (isHindi) cm.labelHi else cm.labelEn,
+                                label = suiteUiStr(isHindi, cm.labelHi, cm.labelEn),
                                 selected = callMode == cm,
                                 onClick = { callMode = cm }
                             )
@@ -1096,9 +1096,9 @@ private fun SuiteCommunityAndAiModal(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        SuiteUiPattern.entries.forEach { pattern ->
+                        SuiteUiPattern.flagshipPatterns.forEach { pattern ->
                             GlassChip(
-                                label = if (isHindi) pattern.labelHi else pattern.labelEn,
+                                label = suiteUiStr(isHindi, pattern.labelHi, pattern.labelEn),
                                 selected = policy.uiPattern == pattern,
                                 onClick = {
                                     appearanceController?.setUiPattern(pattern)
@@ -1117,13 +1117,13 @@ private fun SuiteCommunityAndAiModal(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = if (isHindi) policy.uiPattern.labelHi else policy.uiPattern.labelEn,
+                                text = suiteUiStr(isHindi, policy.uiPattern.labelHi, policy.uiPattern.labelEn),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = AppTheme.colors.primaryAccent
                             )
                             Text(
-                                text = if (isHindi) policy.uiPattern.subtitleHi else policy.uiPattern.subtitleEn,
+                                text = suiteUiStr(isHindi, policy.uiPattern.subtitleHi, policy.uiPattern.subtitleEn),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = AppTheme.colors.textSecondary
                             )
@@ -1299,7 +1299,7 @@ private fun SuiteCommunityAndAiModal(
                     ) {
                         SuiteStudyResourceKind.entries.forEach { k ->
                             GlassChip(
-                                label = if (isHindi) k.labelHi else k.labelEn,
+                                label = suiteUiStr(isHindi, k.labelHi, k.labelEn),
                                 selected = toolKind == k,
                                 onClick = {
                                     toolKind = k

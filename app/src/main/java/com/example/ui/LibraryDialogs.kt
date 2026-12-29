@@ -733,7 +733,7 @@ fun LibrarySettingsDialog(
                     LibraryChargeMode.entries.forEach { mode ->
                         GlassChip(
                             selected = damagedMode == mode,
-                            label = if (isHindi) mode.labelHi else mode.labelEn,
+                            label = suiteUiStr(isHindi, mode.labelHi, mode.labelEn),
                             onClick = { damagedMode = mode }
                         )
                     }
@@ -763,7 +763,7 @@ fun LibrarySettingsDialog(
                     LibraryChargeMode.entries.forEach { mode ->
                         GlassChip(
                             selected = lostMode == mode,
-                            label = if (isHindi) mode.labelHi else mode.labelEn,
+                            label = suiteUiStr(isHindi, mode.labelHi, mode.labelEn),
                             onClick = { lostMode = mode }
                         )
                     }
@@ -871,7 +871,7 @@ fun LibraryReturnBookDialog(
                 LibraryReturnCondition.entries.forEach { cond ->
                     GlassChip(
                         selected = condition == cond,
-                        label = if (isHindi) cond.labelHi else cond.labelEn,
+                        label = suiteUiStr(isHindi, cond.labelHi, cond.labelEn),
                         onClick = { condition = cond }
                     )
                 }
@@ -1101,7 +1101,7 @@ fun LibraryBorrowerHistoryDialog(
                             )
                         }
                         StatusChip(
-                            text = if (isHindi) loan.status.labelHi else loan.status.labelEn,
+                            text = suiteUiStr(isHindi, loan.status.labelHi, loan.status.labelEn),
                             tone = if (loan.status.wireValue == "RETURNED") StatusMessageTone.SUCCESS else StatusMessageTone.WARNING
                         )
                     }

@@ -1033,7 +1033,7 @@ fun EditHomeShortcutsDialog(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = if (isHindi) shortcut.titleHi else shortcut.titleEn,
+                        text = suiteUiStr(isHindi, shortcut.titleHi, shortcut.titleEn),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textPrimary,
                         maxLines = 2,
@@ -1113,7 +1113,7 @@ fun EditHomeShortcutsDialog(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = if (isHindi) shortcut.titleHi else shortcut.titleEn,
+                        text = suiteUiStr(isHindi, shortcut.titleHi, shortcut.titleEn),
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (canPinMore) colors.textPrimary else colors.textSecondary,
                         maxLines = 2,

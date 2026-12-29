@@ -490,7 +490,7 @@ internal fun StudentRegisterCard(
                         } else {
                             trDisplay.routeName
                         }
-                        val tripLabel = if (isHindi) trDisplay.tripType.labelHi else trDisplay.tripType.labelEn
+                        val tripLabel = suiteUiStr(isHindi, trDisplay.tripType.labelHi, trDisplay.tripType.labelEn)
                         StatusChip(
                             label = "$displayRouteLabel • $tripLabel • ${formatIndianRupees(student.transportMonthlyAmount)}/mo",
                             tone = StatusTone.INFO,
@@ -512,7 +512,7 @@ internal fun StudentRegisterCard(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = trDisplay.attentionFlags.joinToString(" • ") { if (isHindi) it.labelHi else it.labelEn },
+                            text = trDisplay.attentionFlags.joinToString(" • ") { suiteUiStr(isHindi, it.labelHi, it.labelEn) },
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.negativeAmount,

@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import com.example.domain.AppModule
+import com.example.domain.i18n.suiteUiStr
 import com.example.ui.design.ActionCard
 import com.example.ui.design.DesignTokens
 import com.example.ui.design.SectionHeader
@@ -200,7 +201,7 @@ fun HomeModuleLauncherCard(
     ) {
         groups.forEach { group ->
             SectionHeader(
-                title = if (isHindi) group.titleHi else group.titleEn,
+                title = suiteUiStr(isHindi, group.titleHi, group.titleEn),
                 isHindi = isHindi,
                 modifier = Modifier.testTag("home_section_${group.id}")
             )
@@ -211,7 +212,7 @@ fun HomeModuleLauncherCard(
                 ) {
                     rowTiles.forEach { tile ->
                         ActionCard(
-                            title = if (isHindi) tile.titleHi else tile.titleEn,
+                            title = suiteUiStr(isHindi, tile.titleHi, tile.titleEn),
                             icon = tile.icon,
                             onClick = tile.onClick,
                             isHindi = isHindi,

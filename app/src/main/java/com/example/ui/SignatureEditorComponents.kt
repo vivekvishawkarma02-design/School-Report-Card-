@@ -235,7 +235,7 @@ internal fun SignatureUploadAndDrawDialog(
 
     val processedSuccess = processedOutcome as? SignatureProcessedImageResult.Success
     val processedError = (processedOutcome as? SignatureProcessedImageResult.Error)?.let {
-        if (isHindi) it.messageHi else it.messageEn
+        suiteUiStr(isHindi, it.messageHi, it.messageEn)
     }
 
     GlassDialog(

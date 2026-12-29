@@ -59,6 +59,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * Sibling diagnostics card ("ड्राइवर-लिंक जाँच / Driver link check") rendered inside
@@ -320,7 +321,7 @@ fun DriverLinkHealthCard(
                             val ts = if (ev.timestampMs > 0L) {
                                 com.example.ui.design.formatIstTimeHhMm12h(ev.timestampMs, isHindi)
                             } else "--:--"
-                            val triggerName = if (isHindi) ev.trigger.labelHi else ev.trigger.labelEn
+                            val triggerName = suiteUiStr(isHindi, ev.trigger.labelHi, ev.trigger.labelEn)
                             val kbStr = String.format(Locale.US, "%.1f KB", ev.documentBytes / 1024.0)
                             Text(
                                 text = "• $ts • $triggerName → ${ev.outcome} ($kbStr)",

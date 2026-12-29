@@ -75,6 +75,7 @@ import com.example.ui.theme.AppTheme
 import com.example.util.ResultAnalysisPdfType
 import java.util.Locale
 import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 
 private enum class ResultAnalysisTab(val en: String, val hi: String) {
     OVERVIEW("Overview", "सारांश"),
@@ -472,7 +473,7 @@ fun ResultAnalysisScreen(
                         ) {
                             ResultAnalysisExamFilter.entries.forEach { exam ->
                                 GlassChip(
-                                    label = if (hi) exam.labelHi else exam.labelEn,
+                                    label = suiteUiStr(hi, exam.labelHi, exam.labelEn),
                                     selected = selectedExam == exam,
                                     onClick = { selectedExam = exam },
                                     modifier = Modifier.testTag("phase17_exam_${exam.key.lowercase(Locale.US)}")

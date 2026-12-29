@@ -164,7 +164,7 @@ internal fun SupportReportBottomSheet(
                 isDebugBuild = BuildConfig.DEBUG,
                 androidSdkInt = Build.VERSION.SDK_INT,
                 deviceModel = deviceModel,
-                languageTag = suiteUiStr(isHindi, "hi", "en"),
+                languageTag = if (isHindi) "hi" else "en",
                 themeTag = if (diagnosticsContext.isDarkTheme) "dark" else "light",
                 planId = diagnosticsContext.planId,
                 lockEnabled = diagnosticsContext.lockEnabled,

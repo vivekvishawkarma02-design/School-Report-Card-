@@ -161,7 +161,7 @@ object BlankAwardListPdfGenerator {
         context: Context?
     ) {
         val hi = request.isHindi
-        val examLabel = if (hi) request.examFilter.labelHi else request.examFilter.labelEn
+        val examLabel = suiteUiStr(hi, request.examFilter.labelHi, request.examFilter.labelEn)
         val classSec = "${request.className}-${request.section}"
         val titleText = suiteUiFmt(hi, "खाली अवॉर्ड-लिस्ट — {0}, {1}, {2}", "Blank Award List — {0}, {1}, {2}", examLabel, classSec, request.session)
         val subtitleText = suiteUiFmt(hi, "विषय: {0}  |  अधिकतम अंक: {1}  |  दिनांक: _______________", "Subject: {0}  |  Max Marks: {1}  |  Date: _______________", spec.subjectSpec.subjectName, spec.subjectSpec.maxMarks)

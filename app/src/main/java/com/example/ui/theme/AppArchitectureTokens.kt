@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.SuiteUiPattern
+import com.example.domain.i18n.suiteUiStr
 
 enum class ThemeNavStyle {
     FLOATING_CAPSULE,
@@ -1213,13 +1214,21 @@ fun patternBadgeSpacing(spec: ThemeArchitectureSpec): Dp = when (spec.cardStyle)
 fun UiPatternMiniMockup(
     pattern: SuiteUiPattern,
     darkMode: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHindi: Boolean = false
 ) {
     val spec = architectureSpecFor(pattern)
     val palette = resolvedArchitecturePalette(spec, darkMode)
     val frameShape = cardShapeForArchitecture(spec)
     val tileShape = shapeForArchitecture(spec, spec.cornerSmallDp)
     val navShape = navIndicatorShapeForArchitecture(spec)
+    val badgeLabel = when (spec.pattern) {
+        SuiteUiPattern.CLEAN_PAPER -> "LEDGER"
+        SuiteUiPattern.CLASSIC_SLATE -> "SWISS"
+        SuiteUiPattern.MIDNIGHT_CYBER -> "HUD"
+        SuiteUiPattern.WARM_PARCHMENT -> "FOLIO"
+        else -> "GLASS"
+    }
 
     Surface(
         shape = frameShape,
@@ -1245,14 +1254,15 @@ fun UiPatternMiniMockup(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = pattern.labelEn,
+                    text = suiteUiStr(isHindi, pattern.labelHi, pattern.labelEn),
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontFamily = if (spec.useSerifHeadings) FontFamily.Serif else DisplayFontFamily,
                         fontWeight = if (spec.heavyDisplayWeight) FontWeight.ExtraBold else FontWeight.Bold
                     ),
                     color = palette.textPrimary,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
                 Box(
                     modifier = Modifier
@@ -1261,7 +1271,7 @@ fun UiPatternMiniMockup(
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
                     Text(
-                        text = if (spec.useMonospaceMetrics) "HUD" else if (spec.useSerifHeadings) "FOLIO" else "UI",
+                        text = badgeLabel,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = if (spec.useMonospaceMetrics) FontFamily.Monospace else BodyFontFamily
                         ),

@@ -287,13 +287,13 @@ internal fun StudentProfileCompleteInfoTab(
                 is BiometricAuthResult.Success -> isAadhaarRevealed = true
                 is BiometricAuthResult.Cancelled -> Unit
                 is BiometricAuthResult.NotEnrolled -> feedback.showError(
-                    if (isHindi) result.messageHi else result.messageEn
+                    suiteUiStr(isHindi, result.messageHi, result.messageEn)
                 )
                 is BiometricAuthResult.Lockout -> feedback.showError(
-                    if (isHindi) result.messageHi else result.messageEn
+                    suiteUiStr(isHindi, result.messageHi, result.messageEn)
                 )
                 is BiometricAuthResult.HardwareError -> feedback.showError(
-                    if (isHindi) result.messageHi else result.messageEn
+                    suiteUiStr(isHindi, result.messageHi, result.messageEn)
                 )
             }
         }
@@ -477,7 +477,7 @@ internal fun StudentProfileCompleteInfoTab(
 
         // ==================== GROUP 1: IDENTITY & GOVT IDs ====================
         CollapsibleGlassSection(
-            title = if (isHindi) StudentInfoGroup.IDENTITY_IDS.titleHi else StudentInfoGroup.IDENTITY_IDS.titleEn,
+            title = suiteUiStr(isHindi, StudentInfoGroup.IDENTITY_IDS.titleHi, StudentInfoGroup.IDENTITY_IDS.titleEn),
             leadingIcon = Icons.Default.Badge,
             expandedState = expandedIdentity,
             onToggleExpanded = { expandedIdentity = it },
@@ -494,7 +494,7 @@ internal fun StudentProfileCompleteInfoTab(
                 label = suiteUiStr(isHindi, "PEN (11 अंक - UDISE+)", "PEN (11-digit Permanent Education No.)"),
                 readOnly = !canEdit,
                 isError = validationByField.containsKey("pen"),
-                supportingText = validationByField["pen"]?.let { if (isHindi) it.messageHi else it.messageEn },
+                supportingText = validationByField["pen"]?.let { suiteUiStr(isHindi, it.messageHi, it.messageEn) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.testTag("complete_info_pen_input")
             )
@@ -504,7 +504,7 @@ internal fun StudentProfileCompleteInfoTab(
                 label = suiteUiStr(isHindi, "APAAR / ABC आईडी (12 अंक)", "APAAR / ABC ID (12 digits)"),
                 readOnly = !canEdit,
                 isError = validationByField.containsKey("apaarId"),
-                supportingText = validationByField["apaarId"]?.let { if (isHindi) it.messageHi else it.messageEn },
+                supportingText = validationByField["apaarId"]?.let { suiteUiStr(isHindi, it.messageHi, it.messageEn) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.testTag("complete_info_apaar_input")
             )
@@ -526,7 +526,7 @@ internal fun StudentProfileCompleteInfoTab(
                     readOnly = !isAadhaarRevealed || !canEdit,
                     isError = validationByField.containsKey("aadhaarLast4"),
                     supportingText = validationByField["aadhaarLast4"]?.let {
-                        if (isHindi) it.messageHi else it.messageEn
+                        suiteUiStr(isHindi, it.messageHi, it.messageEn)
                     } ?: if (!isAadhaarRevealed) {
                         suiteUiStr(isHindi, "देखने या बदलने के लिए आँख आइकन दबाएँ", "Tap eye icon to reveal or edit last 4 digits")
                     } else null,
@@ -579,7 +579,7 @@ internal fun StudentProfileCompleteInfoTab(
             ) {
                 StudentGender.entries.filter { it != StudentGender.UNSPECIFIED }.forEach { opt ->
                     GlassChip(
-                        label = if (isHindi) opt.labelHi else opt.labelEn,
+                        label = suiteUiStr(isHindi, opt.labelHi, opt.labelEn),
                         selected = gender == opt.wireValue,
                         enabled = canEdit,
                         onClick = { gender = if (gender == opt.wireValue) "" else opt.wireValue },
@@ -641,7 +641,7 @@ internal fun StudentProfileCompleteInfoTab(
 
         // ==================== GROUP 2: CATEGORY & FACILITIES ====================
         CollapsibleGlassSection(
-            title = if (isHindi) StudentInfoGroup.CATEGORY_FACILITIES.titleHi else StudentInfoGroup.CATEGORY_FACILITIES.titleEn,
+            title = suiteUiStr(isHindi, StudentInfoGroup.CATEGORY_FACILITIES.titleHi, StudentInfoGroup.CATEGORY_FACILITIES.titleEn),
             leadingIcon = Icons.Default.Category,
             expandedState = expandedCategory,
             onToggleExpanded = { expandedCategory = it },
@@ -659,7 +659,7 @@ internal fun StudentProfileCompleteInfoTab(
             ) {
                 SocialCategory.entries.filter { it != SocialCategory.UNSPECIFIED }.forEach { cat ->
                     GlassChip(
-                        label = if (isHindi) cat.labelHi else cat.labelEn,
+                        label = suiteUiStr(isHindi, cat.labelHi, cat.labelEn),
                         selected = socialCategory == cat.wireValue,
                         enabled = canEdit,
                         onClick = { socialCategory = if (socialCategory == cat.wireValue) "" else cat.wireValue },
@@ -680,7 +680,7 @@ internal fun StudentProfileCompleteInfoTab(
             ) {
                 MinorityGroup.entries.filter { it != MinorityGroup.UNSPECIFIED }.forEach { min ->
                     GlassChip(
-                        label = if (isHindi) min.labelHi else min.labelEn,
+                        label = suiteUiStr(isHindi, min.labelHi, min.labelEn),
                         selected = minorityGroup == min.wireValue,
                         enabled = canEdit,
                         onClick = { minorityGroup = if (minorityGroup == min.wireValue) "" else min.wireValue }
@@ -772,7 +772,7 @@ internal fun StudentProfileCompleteInfoTab(
 
         // ==================== GROUP 3: FAMILY & BANK DETAILS ====================
         CollapsibleGlassSection(
-            title = if (isHindi) StudentInfoGroup.FAMILY_BANK.titleHi else StudentInfoGroup.FAMILY_BANK.titleEn,
+            title = suiteUiStr(isHindi, StudentInfoGroup.FAMILY_BANK.titleHi, StudentInfoGroup.FAMILY_BANK.titleEn),
             leadingIcon = Icons.Default.AccountBalance,
             expandedState = expandedFamily,
             onToggleExpanded = { expandedFamily = it },
@@ -796,7 +796,7 @@ internal fun StudentProfileCompleteInfoTab(
                 label = suiteUiStr(isHindi, "अभिभावक ईमेल", "Parent Email"),
                 readOnly = !canEdit,
                 isError = validationByField.containsKey("parentEmail"),
-                supportingText = validationByField["parentEmail"]?.let { if (isHindi) it.messageHi else it.messageEn },
+                supportingText = validationByField["parentEmail"]?.let { suiteUiStr(isHindi, it.messageHi, it.messageEn) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
             )
             GlassTextField(
@@ -829,7 +829,7 @@ internal fun StudentProfileCompleteInfoTab(
                 label = suiteUiStr(isHindi, "वार्षिक पारिवारिक आय (₹)", "Annual Family Income (Rs.)"),
                 readOnly = !canEdit,
                 isError = validationByField.containsKey("annualFamilyIncome"),
-                supportingText = validationByField["annualFamilyIncome"]?.let { if (isHindi) it.messageHi else it.messageEn },
+                supportingText = validationByField["annualFamilyIncome"]?.let { suiteUiStr(isHindi, it.messageHi, it.messageEn) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
             )
             GlassTextField(
@@ -857,7 +857,7 @@ internal fun StudentProfileCompleteInfoTab(
                 label = suiteUiStr(isHindi, "IFSC कोड (जैसे SBIN0001234)", "Bank IFSC Code (e.g. SBIN0001234)"),
                 readOnly = !canEdit,
                 isError = validationByField.containsKey("bankIfsc"),
-                supportingText = validationByField["bankIfsc"]?.let { if (isHindi) it.messageHi else it.messageEn },
+                supportingText = validationByField["bankIfsc"]?.let { suiteUiStr(isHindi, it.messageHi, it.messageEn) },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters)
             )
 
@@ -879,7 +879,7 @@ internal fun StudentProfileCompleteInfoTab(
 
         // ==================== GROUP 4: ADDRESS & LOCATION ====================
         CollapsibleGlassSection(
-            title = if (isHindi) StudentInfoGroup.ADDRESS_LOCATION.titleHi else StudentInfoGroup.ADDRESS_LOCATION.titleEn,
+            title = suiteUiStr(isHindi, StudentInfoGroup.ADDRESS_LOCATION.titleHi, StudentInfoGroup.ADDRESS_LOCATION.titleEn),
             leadingIcon = Icons.Default.HomeWork,
             expandedState = expandedAddress,
             onToggleExpanded = { expandedAddress = it },
@@ -922,7 +922,7 @@ internal fun StudentProfileCompleteInfoTab(
                 label = suiteUiStr(isHindi, "पिनकोड (6 अंक) *", "Pincode (6 digits) *"),
                 readOnly = !canEdit,
                 isError = validationByField.containsKey("pincode"),
-                supportingText = validationByField["pincode"]?.let { if (isHindi) it.messageHi else it.messageEn },
+                supportingText = validationByField["pincode"]?.let { suiteUiStr(isHindi, it.messageHi, it.messageEn) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.testTag("complete_info_pincode_input")
             )
@@ -953,7 +953,7 @@ internal fun StudentProfileCompleteInfoTab(
 
         // ==================== GROUP 5: PREVIOUS SCHOOL & ACADEMIC ====================
         CollapsibleGlassSection(
-            title = if (isHindi) StudentInfoGroup.PREVIOUS_ACADEMIC.titleHi else StudentInfoGroup.PREVIOUS_ACADEMIC.titleEn,
+            title = suiteUiStr(isHindi, StudentInfoGroup.PREVIOUS_ACADEMIC.titleHi, StudentInfoGroup.PREVIOUS_ACADEMIC.titleEn),
             leadingIcon = Icons.Default.School,
             expandedState = expandedPrevious,
             onToggleExpanded = { expandedPrevious = it },
@@ -983,7 +983,7 @@ internal fun StudentProfileCompleteInfoTab(
                 label = suiteUiStr(isHindi, "पिछले वर्ष उपस्थिति (दिन)", "Previous Year Attendance (Days)"),
                 readOnly = !canEdit,
                 isError = validationByField.containsKey("previousAttendanceDays"),
-                supportingText = validationByField["previousAttendanceDays"]?.let { if (isHindi) it.messageHi else it.messageEn },
+                supportingText = validationByField["previousAttendanceDays"]?.let { suiteUiStr(isHindi, it.messageHi, it.messageEn) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
             )
             GlassTextField(
@@ -999,7 +999,7 @@ internal fun StudentProfileCompleteInfoTab(
                 placeholder = suiteUiStr(isHindi, "उदा. 2025-04-01", "e.g. 2025-04-01"),
                 readOnly = !canEdit,
                 isError = validationByField.containsKey("tcDate"),
-                supportingText = validationByField["tcDate"]?.let { if (isHindi) it.messageHi else it.messageEn }
+                supportingText = validationByField["tcDate"]?.let { suiteUiStr(isHindi, it.messageHi, it.messageEn) }
             )
             GlassTextField(
                 value = mediumOfInstruction,

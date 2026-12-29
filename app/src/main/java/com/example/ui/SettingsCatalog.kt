@@ -26,6 +26,8 @@ import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.BuildConfig
 import com.example.domain.AppModule
+import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 
 enum class SettingsGroupId(
     val id: String,
@@ -58,7 +60,7 @@ enum class SettingsGroupId(
             state.canEdit(AppModule.SETTINGS)
         },
         statusBadge = { state ->
-            "${state.activeSchools.size} school(s)"
+            suiteUiFmt(state.phase10HindiLabels, "{0} स्कूल", "{0} school(s)", state.activeSchools.size)
         }
     ),
     ACADEMIC_YEAR(
@@ -109,7 +111,7 @@ enum class SettingsGroupId(
                 state.canEditSessionPromotion
         },
         statusBadge = { state ->
-            "${state.activeSchoolClassNames.size} classes"
+            suiteUiFmt(state.phase10HindiLabels, "{0} कक्षाएँ", "{0} classes", state.activeSchoolClassNames.size)
         }
     ),
     MEMBERS_PERMISSIONS(
@@ -130,10 +132,10 @@ enum class SettingsGroupId(
         },
         statusBadge = { state ->
             if (state.pendingJoinRequestCount > 0) {
-                "${state.pendingJoinRequestCount} pending"
+                suiteUiFmt(state.phase10HindiLabels, "{0} लंबित", "{0} pending", state.pendingJoinRequestCount)
             } else {
                 val activeCount = state.orgMembers.count { it.status == "active" }
-                "$activeCount active"
+                suiteUiFmt(state.phase10HindiLabels, "{0} सक्रिय", "{0} active", activeCount)
             }
         }
     ),
@@ -165,7 +167,7 @@ enum class SettingsGroupId(
                 state.canEditFeePolicy
         },
         statusBadge = { state ->
-            "${state.activeSchoolClassNames.size} classes"
+            suiteUiFmt(state.phase10HindiLabels, "{0} कक्षाएँ", "{0} classes", state.activeSchoolClassNames.size)
         }
     ),
     EXAMS_ATTENDANCE_REPORTS(
@@ -192,7 +194,7 @@ enum class SettingsGroupId(
                 state.canManageBirthdaySettings
         },
         statusBadge = { state ->
-            "Pass ${state.settings.passPercent}%"
+            suiteUiFmt(state.phase10HindiLabels, "उत्तीर्ण {0}%", "Pass {0}%", state.settings.passPercent)
         }
     ),
     APPEARANCE_LANGUAGE(
@@ -225,9 +227,9 @@ enum class SettingsGroupId(
         canEdit = { true },
         statusBadge = { state ->
             if (state.canUseBackupExport && state.backupReminderStatus.isOverdue30Days) {
-                "Backup overdue"
+                suiteUiStr(state.phase10HindiLabels, "बैकअप लंबित", "Backup overdue")
             } else {
-                state.currentMember?.orgRole?.label ?: "Account"
+                state.currentMember?.orgRole?.label ?: suiteUiStr(state.phase10HindiLabels, "खाता", "Account")
             }
         }
     )

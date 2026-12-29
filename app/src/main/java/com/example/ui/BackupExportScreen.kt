@@ -63,6 +63,7 @@ import com.example.ui.theme.calmEnterOnce
 import com.example.util.PdfExportHelper
 import java.io.File
 import java.util.Locale
+import com.example.domain.i18n.suiteUiStr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -349,7 +350,7 @@ fun BackupExportScreen(
                             storedName = log.actorName,
                             deletedUserUids = uiState.deletedUserUids
                         )
-                        val scopeLabel = if (hi) log.scope.labelHi else log.scope.labelEn
+                        val scopeLabel = suiteUiStr(hi, log.scope.labelHi, log.scope.labelEn)
                         val statsLine = if (hi) {
                             "$scopeLabel • ${log.studentCount} छात्र • ${log.receiptCount} रसीदें" +
                                 if (log.includedSalaryCsv) " • वेतन सहित" else ""

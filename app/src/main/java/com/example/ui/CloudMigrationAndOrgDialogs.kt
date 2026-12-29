@@ -113,15 +113,11 @@ fun SyncStatusChip(
     val palette = statusMessagePalette(tone, colors)
     val bg = palette.containerColor
     val fg = palette.titleColor
-    val label = if (isHindi) {
-        when (syncUiState.status) {
-            SyncStatus.ONLINE -> "ऑनलाइन"
-            SyncStatus.OFFLINE -> if (syncUiState.pendingCount > 0) "ऑफ़लाइन (${syncUiState.pendingCount})" else "ऑफ़लाइन"
-            SyncStatus.SYNCING -> if (syncUiState.pendingCount > 0) "सिंक (${syncUiState.pendingCount})" else "सिंक…"
-            SyncStatus.ERROR -> "सिंक त्रुटि"
-        }
-    } else {
-        syncUiState.chipLabel
+    val label = when (syncUiState.status) {
+        SyncStatus.ONLINE -> suiteUiStr(isHindi, "ऑनलाइन", "Online")
+        SyncStatus.OFFLINE -> if (syncUiState.pendingCount > 0) suiteUiFmt(isHindi, "ऑफ़लाइन ({0})", "Offline ({0})", syncUiState.pendingCount) else suiteUiStr(isHindi, "ऑफ़लाइन", "Offline")
+        SyncStatus.SYNCING -> if (syncUiState.pendingCount > 0) suiteUiFmt(isHindi, "सिंक ({0})", "Syncing ({0})", syncUiState.pendingCount) else suiteUiStr(isHindi, "सिंक…", "Syncing…")
+        SyncStatus.ERROR -> suiteUiStr(isHindi, "सिंक त्रुटि", "Sync error")
     }
     Surface(
         shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Radius.floatingActionBar),

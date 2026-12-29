@@ -206,7 +206,7 @@ internal fun LateFinePolicyEditorDialog(
         ) {
             LateFineMode.entries.forEach { m ->
                 GlassChip(
-                    label = if (isHindi) m.labelHi else m.labelEn,
+                    label = suiteUiStr(isHindi, m.labelHi, m.labelEn),
                     selected = mode == m,
                     onClick = {
                         if (mode.isPercentage != m.isPercentage) rateText = ""
@@ -299,7 +299,7 @@ internal fun LateFinePolicyEditorDialog(
         ) {
             LateFineCapMode.entries.forEach { c ->
                 GlassChip(
-                    label = if (isHindi) c.labelHi else c.labelEn,
+                    label = suiteUiStr(isHindi, c.labelHi, c.labelEn),
                     selected = capMode == c,
                     onClick = {
                         capMode = c
@@ -683,7 +683,7 @@ internal fun InstallmentPolicyEditorDialog(
         ) {
             PartialAllocationMode.entries.forEach { pm ->
                 GlassChip(
-                    label = if (isHindi) pm.labelHi else pm.labelEn,
+                    label = suiteUiStr(isHindi, pm.labelHi, pm.labelEn),
                     selected = partialMode == pm,
                     onClick = { partialMode = pm }
                 )
@@ -793,7 +793,7 @@ internal fun SiblingDiscountPolicyEditorDialog(
             }
             PolicyDiscountValueMode.entries.forEach { vm ->
                 GlassChip(
-                    label = if (isHindi) vm.labelHi else vm.labelEn,
+                    label = suiteUiStr(isHindi, vm.labelHi, vm.labelEn),
                     selected = tierMode == vm,
                     onClick = { tierMode = vm; tierValueText = "" }
                 )
@@ -862,7 +862,7 @@ internal fun SiblingDiscountPolicyEditorDialog(
         ) {
             SiblingDetectionMode.entries.forEach { dm ->
                 GlassChip(
-                    label = if (isHindi) dm.labelHi else dm.labelEn,
+                    label = suiteUiStr(isHindi, dm.labelHi, dm.labelEn),
                     selected = detectionMode == dm,
                     onClick = { detectionMode = dm }
                 )
@@ -874,7 +874,7 @@ internal fun SiblingDiscountPolicyEditorDialog(
         ) {
             SiblingRecipientOrder.entries.forEach { ro ->
                 GlassChip(
-                    label = if (isHindi) ro.labelHi else ro.labelEn,
+                    label = suiteUiStr(isHindi, ro.labelHi, ro.labelEn),
                     selected = recipientOrder == ro,
                     onClick = { recipientOrder = ro }
                 )
@@ -886,7 +886,7 @@ internal fun SiblingDiscountPolicyEditorDialog(
         ) {
             DiscountStackingMode.entries.forEach { sm ->
                 GlassChip(
-                    label = if (isHindi) sm.labelHi else sm.labelEn,
+                    label = suiteUiStr(isHindi, sm.labelHi, sm.labelEn),
                     selected = stackingMode == sm,
                     onClick = { stackingMode = sm }
                 )

@@ -437,7 +437,7 @@ object ParentInviteSlipPdfGenerator {
             canvas.drawText(failTitle, left, y, paints.summaryWarnTitlePaint)
             y += 18f
             for (failure in failureSlice) {
-                val reason = if (isHindi) failure.reasonHi else failure.reasonEn
+                val reason = suiteUiStr(isHindi, failure.reasonHi, failure.reasonEn)
                 val rowText = "${failure.childName} — $reason"
                 val wrapped = PdfTypographyAndMoneyHelper.wrap(rowText, paints.summaryMetaPaint, maxWidth).take(2)
                 for (line in wrapped) {

@@ -56,6 +56,7 @@ import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AppTheme
 import java.util.UUID
+import com.example.domain.i18n.suiteUiStr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -643,7 +644,7 @@ internal fun TransportRouteEditorDialog(
                                 }
                                 is StopLocationParseResult.Invalid -> {
                                     Text(
-                                        text = if (isHindi) editLocParse.reasonHi else editLocParse.reasonEn,
+                                        text = suiteUiStr(isHindi, editLocParse.reasonHi, editLocParse.reasonEn),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.negativeAmount,
                                         modifier = Modifier.testTag("stop_edit_location_error_$idx")
@@ -771,7 +772,7 @@ internal fun TransportRouteEditorDialog(
                         }
                         is StopLocationParseResult.Invalid -> {
                             Text(
-                                text = if (isHindi) newStopParse.reasonHi else newStopParse.reasonEn,
+                                text = suiteUiStr(isHindi, newStopParse.reasonHi, newStopParse.reasonEn),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.negativeAmount,
                                 modifier = Modifier.testTag("add_stop_location_error")
@@ -788,7 +789,7 @@ internal fun TransportRouteEditorDialog(
                                     is StopLocationParseResult.Valid -> parsed.lat to parsed.lng
                                     is StopLocationParseResult.Empty -> null to null
                                     is StopLocationParseResult.Invalid -> {
-                                        errorText = if (isHindi) parsed.reasonHi else parsed.reasonEn
+                                        errorText = suiteUiStr(isHindi, parsed.reasonHi, parsed.reasonEn)
                                         return@GlassButton
                                     }
                                 }

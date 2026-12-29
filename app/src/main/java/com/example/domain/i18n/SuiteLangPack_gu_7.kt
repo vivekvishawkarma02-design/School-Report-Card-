@@ -1,6 +1,6 @@
 package com.example.domain.i18n
 
-// Auto-generated runtime UI translation shard (gu, part 7/10). Do not edit manually.
+// Auto-generated runtime UI translation shard (gu, part 7/11). Do not edit manually.
 internal fun SuiteLangPack_gu_7(): Map<String, String> = mapOf(
     "Family Group|||परिवार समूह" to "પરિવાર જૂથ",
     "Father / Mother|||पिता / माता" to "પિતા / માતા",

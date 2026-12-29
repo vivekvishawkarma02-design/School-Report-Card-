@@ -613,7 +613,7 @@ fun UdiseExportScreen(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = if (hi) column.labelHi else column.labelEn,
+                                        text = suiteUiStr(hi, column.labelHi, column.labelEn),
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = if (column.isAadhaarLast4) FontWeight.SemiBold else FontWeight.Normal,
                                         color = if (column.isAadhaarLast4) colors.warningMoneyDue else colors.textPrimary,
@@ -668,7 +668,7 @@ private fun UdiseValidationIssueRow(
 ) {
     val colors = AppTheme.colors
     val student = issue.student
-    val reasonsText = (if (isHindi) issue.reasonsHi else issue.reasonsEn).joinToString(" • ")
+    val reasonsText = (suiteUiStr(isHindi, issue.reasonsHi, issue.reasonsEn)).joinToString(" • ")
     val studentKey = student.admNo.ifBlank { student.id.toString() }
 
     GlassCard(intensity = GlassIntensity.Subtle) {

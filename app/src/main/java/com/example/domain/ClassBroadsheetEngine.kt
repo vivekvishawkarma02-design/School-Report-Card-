@@ -451,7 +451,7 @@ object ClassBroadsheetEngine {
             return "\"${formulaGuarded.replace("\"", "\"\"")}\""
         }
 
-        val examLabel = if (isHindi) broadsheet.examFilter.labelHi else broadsheet.examFilter.labelEn
+        val examLabel = suiteUiStr(isHindi, broadsheet.examFilter.labelHi, broadsheet.examFilter.labelEn)
         val classSecLabel = "${broadsheet.className}-${broadsheet.section}"
 
         sb.appendLine(

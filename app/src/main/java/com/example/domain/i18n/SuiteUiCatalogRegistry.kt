@@ -35,6 +35,7 @@ object SuiteUiCatalogRegistry {
         val code = com.example.domain.RegionalLanguageRegistry.normalizeCode(langCode)
         if (code == "en") return english
         if (code == "hi") return hindi
+        SuiteCoreChromeTranslations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
         ensureLoaded(code)
         val pairKey = "$english|||$hindi"
         enHiToOther[code]?.get(pairKey)?.let { if (it.isNotBlank()) return it }

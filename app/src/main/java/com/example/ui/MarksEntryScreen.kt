@@ -98,6 +98,7 @@ import com.example.ui.designsystem.StudentNameWithStatus
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 
 private enum class MarksEntryMode(val labelEn: String, val labelHi: String) {
     CLASS_GRID("Class Grid", "कक्षा ग्रिड"),
@@ -862,7 +863,7 @@ fun MarksEntryScreen(
                     lockRevision += 1
                     null
                 } else {
-                    if (isHindi) res.errorHi else res.errorEn
+                    suiteUiStr(isHindi, res.errorHi, res.errorEn)
                 }
             }
         )

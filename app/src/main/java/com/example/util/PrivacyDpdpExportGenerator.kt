@@ -16,6 +16,7 @@ import com.example.domain.SchoolRetentionSettings
 import com.example.domain.StudentDataCopyDocument
 import java.io.File
 import java.io.FileOutputStream
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * A4 PDF & HTML export generator for TASK M6 — Privacy & DPDP Readiness:
@@ -229,7 +230,7 @@ object PrivacyDpdpExportGenerator {
         pager.startPage()
         pager.drawBanner(PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_EN)
         sections.drop(1).forEach { sec ->
-            pager.drawSectionHeading(if (isHindi) sec.titleHi else sec.titleEn)
+            pager.drawSectionHeading(suiteUiStr(isHindi, sec.titleHi, sec.titleEn))
             pager.drawParagraph(sec.body)
         }
         pager.finish()

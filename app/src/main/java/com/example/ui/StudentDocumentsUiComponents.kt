@@ -64,6 +64,7 @@ import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 
 // ============================================================================
 // STUDENT DOCUMENT TRACKER (M10) UI COMPONENTS
@@ -363,7 +364,7 @@ private fun StudentDocumentChecklistRowCard(
                     )
                 }
                 StatusChip(
-                    text = if (isHindi) item.effectiveStatus.labelHi else item.effectiveStatus.labelEn,
+                    text = suiteUiStr(isHindi, item.effectiveStatus.labelHi, item.effectiveStatus.labelEn),
                     tone = statusTone
                 )
             }
@@ -400,7 +401,7 @@ private fun StudentDocumentChecklistRowCard(
                         StudentDocumentStatus.NOT_REQUIRED
                     ).forEach { st ->
                         GlassChip(
-                            label = if (isHindi) st.labelHi else st.labelEn,
+                            label = suiteUiStr(isHindi, st.labelHi, st.labelEn),
                             selected = item.entry.status == st,
                             onClick = { onQuickStatusChange(st) },
                             modifier = Modifier.testTag("student_doc_status_${item.docType.id}_${st.wireValue}")
@@ -445,7 +446,7 @@ internal fun StudentDocumentEntryEditDialog(
         onConfirm = {
             val validation = StudentDocumentEngine.validateNoteShort(noteShort)
             if (!validation.isValid) {
-                errorMsg = if (isHindi) validation.errorHi else validation.errorEn
+                errorMsg = suiteUiStr(isHindi, validation.errorHi, validation.errorEn)
                 return@GlassDialog
             }
             onSave(
@@ -467,7 +468,7 @@ internal fun StudentDocumentEntryEditDialog(
         ) {
             StudentDocumentStatus.entries.forEach { st ->
                 GlassChip(
-                    label = if (isHindi) st.labelHi else st.labelEn,
+                    label = suiteUiStr(isHindi, st.labelHi, st.labelEn),
                     selected = status == st,
                     onClick = { status = st }
                 )
@@ -642,7 +643,7 @@ fun StudentDocumentTypesManagerDialog(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             DocumentApplicableScope.entries.forEach { sc ->
                 GlassChip(
-                    label = if (isHindi) sc.labelHi else sc.labelEn,
+                    label = suiteUiStr(isHindi, sc.labelHi, sc.labelEn),
                     selected = scope == sc,
                     onClick = { scope = sc }
                 )
@@ -786,7 +787,7 @@ fun StudentDocumentQuickStartDialog(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isHindi) opt.nameHi else opt.nameEn,
+                        text = suiteUiStr(isHindi, opt.nameHi, opt.nameEn),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textPrimary
                     )
@@ -832,7 +833,7 @@ fun StudentDocumentBulkUpdateDialog(
             }
             val valRes = StudentDocumentEngine.validateNoteShort(noteShort)
             if (!valRes.isValid) {
-                errorMsg = if (isHindi) valRes.errorHi else valRes.errorEn
+                errorMsg = suiteUiStr(isHindi, valRes.errorHi, valRes.errorEn)
                 return@GlassDialog
             }
             onApply(
@@ -879,7 +880,7 @@ fun StudentDocumentBulkUpdateDialog(
                     StudentDocumentStatus.NOT_REQUIRED
                 ).forEach { st ->
                     GlassChip(
-                        label = if (isHindi) st.labelHi else st.labelEn,
+                        label = suiteUiStr(isHindi, st.labelHi, st.labelEn),
                         selected = selectedStatus == st,
                         onClick = { selectedStatus = st }
                     )

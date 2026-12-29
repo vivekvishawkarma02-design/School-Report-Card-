@@ -63,6 +63,7 @@ import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
 import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -222,7 +223,7 @@ internal fun CertificateRegisterTabContent(
             }
             CertificateRegisterStatusFilter.entries.forEach { st ->
                 GlassChip(
-                    label = if (isHindi) st.labelHi else st.labelEn,
+                    label = suiteUiStr(isHindi, st.labelHi, st.labelEn),
                     selected = registerStatusFilter == st,
                     onClick = { onRegisterStatusFilterChange(st) },
                     modifier = Modifier.testTag("cert_filter_status_${st.wireValue.lowercase()}")

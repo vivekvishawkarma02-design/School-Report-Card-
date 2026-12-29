@@ -41,6 +41,7 @@ import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.theme.AppTheme
 import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 
 enum class HomeOnboardingStepId {
     ADD_LOGO,
@@ -270,14 +271,14 @@ private fun HomeOnboardingChecklistRow(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = if (isHindi) step.titleHi else step.titleEn,
+                    text = suiteUiStr(isHindi, step.titleHi, step.titleEn),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary,
                     softWrap = true
                 )
                 Text(
-                    text = if (isHindi) step.subtitleHi else step.subtitleEn,
+                    text = suiteUiStr(isHindi, step.subtitleHi, step.subtitleEn),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                     softWrap = true

@@ -1,6 +1,6 @@
 package com.example.domain.i18n
 
-// Auto-generated runtime UI translation shard (pa, part 1/10). Do not edit manually.
+// Auto-generated runtime UI translation shard (pa, part 1/11). Do not edit manually.
 internal fun SuiteLangPack_pa_1(): Map<String, String> = mapOf(
     "  |  Due By: {0}|||  |  देय तिथि: {0}" to "|  ਬਕਾਇਆ ਮਿਤੀ: {0}",
     "  |  Part {0}/{1}|||  |  भाग {0}/{1}" to "|  ਭਾਗ {0}/{1}",

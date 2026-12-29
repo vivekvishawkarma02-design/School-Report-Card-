@@ -1,6 +1,6 @@
 package com.example.domain.i18n
 
-// Auto-generated runtime UI translation shard (as, part 6/10). Do not edit manually.
+// Auto-generated runtime UI translation shard (as, part 6/11). Do not edit manually.
 internal fun SuiteLangPack_as_6(): Map<String, String> = mapOf(
     "Create or restore a full ZIP archive containing backup.json plus 10 human-readable CSV spreadsheets.|||backup.json के साथ 10 पठनीय CSV स्प्रेडशीट (छात्र, शुल्क, रोकड़, उपस्थिति, अंक) वाला ZIP बनाएँ या रीस्टोर करें।" to "backup.json-ৰ লগতে 10 টা পঢ়িব পৰা CSV স্প্ৰেডশ্বীট থকা সম্পূৰ্ণ ZIP আৰ্কাইভ সৃষ্টি বা পুনৰুদ্ধাৰ কৰক।",
     "Create summary now|||अभी सारांश बनाएँ" to "এতিয়াই সাৰাংশ সৃষ্টি কৰক",

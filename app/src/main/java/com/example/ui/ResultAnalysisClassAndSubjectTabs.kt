@@ -66,6 +66,7 @@ import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import java.util.Locale
 import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -402,7 +403,7 @@ internal fun ToppersTabContent(
                     ) {
                         TopperScope.entries.forEach { sc ->
                             GlassChip(
-                                label = if (hi) sc.labelHi else sc.labelEn,
+                                label = suiteUiStr(hi, sc.labelHi, sc.labelEn),
                                 selected = topperScope == sc,
                                 onClick = { onScopeChange(sc) },
                                 modifier = Modifier.testTag("phase17_topper_scope_${sc.name.lowercase(Locale.US)}")
@@ -439,7 +440,7 @@ internal fun ToppersTabContent(
                     ) {
                         TieBreakRule.entries.forEach { rule ->
                             GlassChip(
-                                label = if (hi) rule.labelHi else rule.labelEn,
+                                label = suiteUiStr(hi, rule.labelHi, rule.labelEn),
                                 selected = tieRule == rule,
                                 onClick = { onTieRuleChange(rule) },
                                 modifier = Modifier.testTag("phase17_tie_rule_${rule.name.lowercase(Locale.US)}")
@@ -447,7 +448,7 @@ internal fun ToppersTabContent(
                         }
                     }
                     Text(
-                        text = if (hi) tieRule.descriptionHi else tieRule.descriptionEn,
+                        text = suiteUiStr(hi, tieRule.descriptionHi, tieRule.descriptionEn),
                         style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                         color = colors.textSecondary
                     )
@@ -793,7 +794,7 @@ internal fun ComparisonTabContent(
                 ) {
                     ClassComparisonMode.entries.forEach { m ->
                         GlassChip(
-                            label = if (hi) m.labelHi else m.labelEn,
+                            label = suiteUiStr(hi, m.labelHi, m.labelEn),
                             selected = mode == m,
                             onClick = { onModeChange(m) }
                         )

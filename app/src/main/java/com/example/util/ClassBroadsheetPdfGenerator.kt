@@ -418,7 +418,7 @@ object ClassBroadsheetPdfGenerator {
     ) {
         val bs = request.broadsheet
         val hi = request.isHindi
-        val examLabel = if (hi) bs.examFilter.labelHi else bs.examFilter.labelEn
+        val examLabel = suiteUiStr(hi, bs.examFilter.labelHi, bs.examFilter.labelEn)
         val classSec = "${bs.className}-${bs.section}"
 
         val titleText = suiteUiFmt(hi, "कक्षा ब्रॉडशीट — {0}, {1}, {2}", "Class Broadsheet — {0}, {1}, {2}", examLabel, classSec, request.session)

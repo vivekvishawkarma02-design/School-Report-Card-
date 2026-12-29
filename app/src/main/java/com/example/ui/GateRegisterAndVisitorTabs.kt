@@ -65,6 +65,7 @@ import com.example.ui.design.formatIstTimeHhMm12h
 import com.example.ui.theme.AppTheme
 import com.example.util.ImageUtils
 import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 
 @Composable
 internal fun AddAuthorizedPickupPersonDialog(
@@ -784,7 +785,7 @@ internal fun VisitorRegisterTab(
                                     modifier = Modifier.weight(1f, fill = false)
                                 )
                                 StatusChip(
-                                    label = if (hi) visitor.status.labelHi else visitor.status.labelEn,
+                                    label = suiteUiStr(hi, visitor.status.labelHi, visitor.status.labelEn),
                                     tone = if (isInside) StatusTone.WARNING else StatusTone.SUCCESS
                                 )
                             }

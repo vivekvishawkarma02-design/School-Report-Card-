@@ -151,7 +151,7 @@ internal fun ConcessionPolicyEditorDialog(
         ) {
             PolicyDiscountValueMode.entries.forEach { vm ->
                 GlassChip(
-                    label = if (isHindi) vm.labelHi else vm.labelEn,
+                    label = suiteUiStr(isHindi, vm.labelHi, vm.labelEn),
                     selected = newMode == vm,
                     onClick = { newMode = vm; newValueText = "" }
                 )
@@ -290,7 +290,7 @@ internal fun OneTimeAdmissionPolicyEditorDialog(
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = if (isHindi) head.studentApplicability.labelHi else head.studentApplicability.labelEn,
+                        text = suiteUiStr(isHindi, head.studentApplicability.labelHi, head.studentApplicability.labelEn),
                         style = MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.textSecondary
                     )
@@ -332,7 +332,7 @@ internal fun OneTimeAdmissionPolicyEditorDialog(
         ) {
             OneTimeStudentApplicability.entries.forEach { app ->
                 GlassChip(
-                    label = if (isHindi) app.labelHi else app.labelEn,
+                    label = suiteUiStr(isHindi, app.labelHi, app.labelEn),
                     selected = newApplicability == app,
                     onClick = { newApplicability = app }
                 )

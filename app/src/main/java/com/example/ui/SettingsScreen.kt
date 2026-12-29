@@ -180,7 +180,7 @@ fun SettingsScreen(
                 navigationContentDescription = suiteUiStr(hi, "वापस", "Back"),
                 applyStatusBarInsets = false,
                 actions = {
-                    SyncStatusChip(status = uiState.syncStatus)
+                    SyncStatusChip(syncUiState = SyncUiState(status = uiState.syncStatus), isHindi = hi)
                 }
             )
 
@@ -244,15 +244,15 @@ fun SettingsScreen(
                     } else {
                         matchingEntries.forEach { entry ->
                             val canEditEntry = entry.canEdit(uiState)
-                            val groupTitle = if (hi) entry.group.titleHi else entry.group.titleEn
+                            val groupTitle = suiteUiStr(hi, entry.group.titleHi, entry.group.titleEn)
                             val overline = if (!canEditEntry) {
                                 suiteUiFmt(hi, "{0} • केवल देखें", "{0} • View only", groupTitle)
                             } else {
                                 groupTitle
                             }
                             GlassListItem(
-                                headline = if (hi) entry.titleHi else entry.titleEn,
-                                supportingText = if (hi) entry.helperHi else entry.helperEn,
+                                headline = suiteUiStr(hi, entry.titleHi, entry.titleEn),
+                                supportingText = suiteUiStr(hi, entry.helperHi, entry.helperEn),
                                 overlineText = overline,
                                 onClick = {
                                     if (entry.action == SettingsJumpAction.OPEN_GROUP_PAGE) {
@@ -378,8 +378,8 @@ fun SettingsScreen(
                         } else null
 
                         GlassListItem(
-                            headline = if (hi) group.titleHi else group.titleEn,
-                            supportingText = if (hi) group.descriptionHi else group.descriptionEn,
+                            headline = suiteUiStr(hi, group.titleHi, group.titleEn),
+                            supportingText = suiteUiStr(hi, group.descriptionHi, group.descriptionEn),
                             overlineText = overline,
                             badgeText = badge,
                             onClick = { handleOpenGroup(group) },

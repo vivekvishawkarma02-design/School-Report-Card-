@@ -545,7 +545,7 @@ fun MarksheetRegisterScreen(
                                 )
                                 MarksheetRegisterStatusFilter.entries.forEach { statusF ->
                                     GlassChip(
-                                        label = if (isHindi) statusF.labelHi else statusF.labelEn,
+                                        label = suiteUiStr(isHindi, statusF.labelHi, statusF.labelEn),
                                         selected = selectedStatusFilter == statusF,
                                         onClick = { selectedStatusFilter = statusF },
                                         modifier = Modifier.testTag("marksheet_filter_status_${statusF.name.lowercase()}")

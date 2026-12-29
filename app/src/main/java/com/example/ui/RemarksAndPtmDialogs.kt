@@ -32,6 +32,7 @@ import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
 
 @Composable
 internal fun CancelRemarkDialog(
@@ -306,7 +307,7 @@ internal fun PtmOutcomeEditDialog(
         ) {
             PtmCallStatus.entries.forEach { st ->
                 GlassChip(
-                    label = if (hi) st.labelHi else st.labelEn,
+                    label = suiteUiStr(hi, st.labelHi, st.labelEn),
                     selected = status == st,
                     onClick = { status = st }
                 )

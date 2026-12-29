@@ -1,6 +1,6 @@
 package com.example.domain.i18n
 
-// Auto-generated runtime UI translation shard (kn, part 2/10). Do not edit manually.
+// Auto-generated runtime UI translation shard (kn, part 2/11). Do not edit manually.
 internal fun SuiteLangPack_kn_2(): Map<String, String> = mapOf(
     "Live Student Risk Alerts ({0})|||सक्रिय छात्र जोखिम ({0})" to "ಲೈವ್ ವಿದ್ಯಾರ್ಥಿ ಅಪಾಯ ಎಚ್ಚರಿಕೆಗಳು ({0})",
     "Live viewers: {0}/{1}|||लाइव दर्शक: {0}/{1}" to "ಲೈವ್ ವೀಕ್ಷಕರು: {0}/{1}",

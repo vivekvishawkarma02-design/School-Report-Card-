@@ -41,6 +41,7 @@ import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiStr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -157,7 +158,7 @@ fun DuplicateStudentWarningDialog(
                             )
                         }
                         Text(
-                            text = if (isHindi) match.confidence.labelHi else match.confidence.labelEn,
+                            text = suiteUiStr(isHindi, match.confidence.labelHi, match.confidence.labelEn),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = cardAccent
@@ -190,7 +191,7 @@ fun DuplicateStudentWarningDialog(
                         horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                         verticalArrangement = Arrangement.spacedBy(spacing.xs)
                     ) {
-                        val reasons = if (isHindi) match.reasonsHi else match.reasonsEn
+                        val reasons = suiteUiStr(isHindi, match.reasonsHi, match.reasonsEn)
                         reasons.forEach { reason ->
                             GlassChip(
                                 label = reason,

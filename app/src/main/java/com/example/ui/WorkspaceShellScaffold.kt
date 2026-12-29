@@ -527,7 +527,7 @@ internal fun OrganisationWorkspace(
         }
         com.example.util.CrashReporter.updateContextKeys(
             screen = currentRoute,
-            language = suiteUiStr(uiState.phase10HindiLabels, "hi", "en"),
+            language = if (uiState.phase10HindiLabels) "hi" else "en",
             planId = uiState.orgPlanStatus.currentPlan.id,
             role = if (uiState.isOwner) "OWNER" else "OTHER"
         )

@@ -1,6 +1,6 @@
 package com.example.domain.i18n
 
-// Auto-generated runtime UI translation shard (as, part 3/10). Do not edit manually.
+// Auto-generated runtime UI translation shard (as, part 3/11). Do not edit manually.
 internal fun SuiteLangPack_as_3(): Map<String, String> = mapOf(
     "Total entries: {0} • Sales: {1} • Issues: {2}|||कुल प्रविष्टियाँ: {0} • बिक्री: {1} • जारी: {2}" to "মুঠ প্ৰৱিষ্টি: {0} • বিক্ৰী: {1} • জাৰী: {2}",
     "Total loans: {0}|||कुल निर्गम: {0}" to "মুঠ ধাৰ: {0}",

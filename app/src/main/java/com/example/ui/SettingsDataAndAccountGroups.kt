@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
@@ -171,7 +172,7 @@ internal fun SettingsAppearanceLanguageGroupContent(
                 com.example.domain.SuiteFeatureModule.entries.forEach { mod ->
                     val enabled = mod in activeModules
                     GlassChip(
-                        label = if (hi) mod.labelHi else mod.labelEn,
+                        label = suiteUiStr(hi, mod.labelHi, mod.labelEn),
                         selected = enabled,
                         onClick = {
                             val updated = if (enabled && activeModules.size > 1) {
@@ -298,33 +299,43 @@ internal fun SuiteUiPatternSelectorCard(
                 color = colors.primaryAccent
             )
             Text(
-                text = suiteUiStr(isHindi, "सभी स्क्रीन और कार्ड के लिए 10 प्रीमियम थीम पैटर्न में से चुनें।", "Pick from 10 unified themes for cards, borders & radius across all 3 apps."),
+                text = suiteUiStr(isHindi, "सभी स्क्रीन और कार्ड के लिए 5 अलग थीम पैटर्न में से चुनें।", "Pick from 5 distinct themes for cards, borders & layout across all 3 apps."),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                SuiteUiPattern.entries.forEach { pattern ->
-                    val selected = activePattern == pattern
-                    GlassChip(
-                        label = if (isHindi) pattern.labelHi else pattern.labelEn,
-                        selected = selected,
-                        leadingIcon = if (selected) Icons.Default.Check else null,
-                        onClick = { onSelectPattern(pattern) },
-                        modifier = Modifier.testTag("suite_ui_pattern_chip_${pattern.wireValue}")
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SuiteUiPattern.flagshipPatterns.chunked(2).forEach { rowPatterns ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowPatterns.forEach { pattern ->
+                            val selected = activePattern == pattern
+                            GlassChip(
+                                label = suiteUiStr(isHindi, pattern.labelHi, pattern.labelEn),
+                                selected = selected,
+                                leadingIcon = if (selected) Icons.Default.Check else null,
+                                onClick = { onSelectPattern(pattern) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("suite_ui_pattern_chip_${pattern.wireValue}")
+                            )
+                        }
+                        if (rowPatterns.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
                 }
             }
             Text(
-                text = if (isHindi) activePattern.subtitleHi else activePattern.subtitleEn,
+                text = suiteUiStr(isHindi, activePattern.subtitleHi, activePattern.subtitleEn),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary
             )
             UiPatternMiniMockup(
                 pattern = activePattern,
-                darkMode = colors.isDark
+                darkMode = colors.isDark,
+                isHindi = isHindi
             )
             if (isOwner && orgId.isNotBlank()) {
                 GlassButton(

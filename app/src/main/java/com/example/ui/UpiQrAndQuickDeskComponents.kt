@@ -73,6 +73,7 @@ import com.example.ui.theme.AppTheme
 import com.example.util.CompactQrEncoder
 import com.example.util.CompactQrMatrix
 import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 
 @Composable
 fun QrCodeCanvasBox(
@@ -630,7 +631,7 @@ fun StudentQuickDeskDialog(
                                 ) {
                                     SchoolHouseOption.entries.forEach { house ->
                                         GlassChip(
-                                            label = if (isHindi) house.labelHi else house.labelEn,
+                                            label = suiteUiStr(isHindi, house.labelHi, house.labelEn),
                                             selected = grouping.houseId == house.id,
                                             onClick = {
                                                 val updated = grouping.copy(houseId = house.id)
@@ -648,7 +649,7 @@ fun StudentQuickDeskDialog(
                                     SchoolClubOption.entries.forEach { club ->
                                         val selected = club.id in grouping.clubIds
                                         GlassChip(
-                                            label = if (isHindi) club.labelHi else club.labelEn,
+                                            label = suiteUiStr(isHindi, club.labelHi, club.labelEn),
                                             selected = selected,
                                             leadingIcon = Icons.Default.Groups,
                                             onClick = {

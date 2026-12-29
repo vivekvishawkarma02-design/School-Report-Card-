@@ -330,7 +330,7 @@ fun SignaturesScreen(
                         val versionCount = schoolSignaturesForSelected.count { it.slot == slot }
                         SignatureSlotCard(
                             slot = slot,
-                            title = if (hi) slot.labelHi else slot.labelEn,
+                            title = suiteUiStr(hi, slot.labelHi, slot.labelEn),
                             subtitle = suiteUiStr(hi, "दस्तावेज़ हस्ताक्षर स्लॉट", "Document Signature Slot"),
                             activeVersion = activeVer,
                             totalVersionsCount = versionCount,
@@ -837,7 +837,7 @@ private fun DocumentPrintRuleCard(
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     AdaptiveTitleText(
-                        text = if (isHindi) docType.titleHi else docType.titleEn,
+                        text = suiteUiStr(isHindi, docType.titleHi, docType.titleEn),
                         style = MaterialTheme.typography.titleSmall
                     )
                 }
@@ -878,7 +878,7 @@ private fun DocumentPrintRuleCard(
                 selectableSlots.forEach { slot ->
                     val isSelected = slot in rule.slots
                     GlassChip(
-                        label = if (isHindi) slot.labelHi else slot.labelEn,
+                        label = suiteUiStr(isHindi, slot.labelHi, slot.labelEn),
                         selected = isSelected,
                         onClick = {
                             if (canManage) {
@@ -951,7 +951,7 @@ private fun DocumentPrintRuleCard(
                 ) {
                     TcSealPosition.entries.forEach { pos ->
                         GlassChip(
-                            label = if (isHindi) pos.labelHi else pos.labelEn,
+                            label = suiteUiStr(isHindi, pos.labelHi, pos.labelEn),
                             selected = rule.tcSealPosition == pos,
                             onClick = {
                                 if (canManage) {
@@ -974,7 +974,7 @@ private fun DocumentPrintRuleCard(
                 ) {
                     TcSealSizePreset.entries.forEach { sizePreset ->
                         GlassChip(
-                            label = if (isHindi) sizePreset.labelHi else sizePreset.labelEn,
+                            label = suiteUiStr(isHindi, sizePreset.labelHi, sizePreset.labelEn),
                             selected = rule.tcSealSize == sizePreset,
                             onClick = {
                                 if (canManage) {

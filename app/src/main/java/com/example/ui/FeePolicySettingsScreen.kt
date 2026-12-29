@@ -260,7 +260,7 @@ fun FeePolicySettingsScreen(
                             ) {
                                 FeeRoundingMode.entries.forEach { rm ->
                                     GlassChip(
-                                        label = if (hi) rm.labelHi else rm.labelEn,
+                                        label = suiteUiStr(hi, rm.labelHi, rm.labelEn),
                                         selected = draftPolicy.roundingMode == rm,
                                         enabled = canEdit,
                                         onClick = {

@@ -225,13 +225,13 @@ fun InstitutionModeAndBatchCard(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     GlassChip(
-                        label = if (isHindi) terms.unitPluralHi else terms.unitPluralEn,
+                        label = suiteUiStr(isHindi, terms.unitPluralHi, terms.unitPluralEn),
                         selected = false,
                         leadingIcon = Icons.Default.Groups,
                         onClick = onOpenStudents
                     )
                     GlassChip(
-                        label = if (isHindi) terms.assessmentLabelHi else terms.assessmentLabelEn,
+                        label = suiteUiStr(isHindi, terms.assessmentLabelHi, terms.assessmentLabelEn),
                         selected = false,
                         leadingIcon = Icons.Default.Quiz,
                         onClick = onOpenMarksOrTests

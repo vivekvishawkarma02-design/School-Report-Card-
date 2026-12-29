@@ -1,6 +1,6 @@
 package com.example.domain.i18n
 
-// Auto-generated runtime UI translation shard (te, part 8/10). Do not edit manually.
+// Auto-generated runtime UI translation shard (te, part 8/11). Do not edit manually.
 internal fun SuiteLangPack_te_8(): Map<String, String> = mapOf(
     "Library Rules & Settings|||पुस्तकालय नियम व सेटिंग्स" to "గ్రంథాలయ నియమాలు & సెట్టింగ్‌లు",
     "Library Settings|||नियम व सेटिंग्स" to "గ్రంథాలయ సెట్టింగ్‌లు",

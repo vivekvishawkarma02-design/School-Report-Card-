@@ -29,6 +29,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.ui.theme.AppTheme
+import com.example.ui.theme.architectureCardDecoration
+import com.example.ui.theme.cardShapeForArchitecture
+import com.example.ui.theme.chipShapeForArchitecture
+import com.example.ui.theme.shapeForArchitecture
 
 /**
  * Pill-shaped semantic status chip using WCAG AA contrast colors for [tone].
@@ -43,9 +48,11 @@ fun StatusChip(
     onClick: (() -> Unit)? = null
 ) {
     val palette = semanticColorsFor(tone)
+    val arch = AppTheme.architecture
+    val chipShape = chipShapeForArchitecture(arch)
     val content: @Composable () -> Unit = {
         Surface(
-            shape = RoundedCornerShape(DesignTokens.Radius.chip),
+            shape = chipShape,
             color = palette.container,
             border = BorderStroke(1.dp, palette.border)
         ) {
@@ -101,13 +108,20 @@ fun InfoCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(DesignTokens.Radius.card)
+    val arch = AppTheme.architecture
+    val archPalette = AppTheme.palette
+    val shape = cardShapeForArchitecture(arch)
     val colors = CardDefaults.cardColors(
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        containerColor = archPalette.surface,
+        contentColor = archPalette.textPrimary
     )
-    val elevation = CardDefaults.cardElevation(defaultElevation = DesignTokens.Elevation.card)
-    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+    val elevation = CardDefaults.cardElevation(
+        defaultElevation = if (arch.offsetShadowDp == 0f && arch.supportsLiquidGlass) DesignTokens.Elevation.card else 0.dp
+    )
+    val border = BorderStroke(arch.borderWidthDp.dp, archPalette.border)
+    val chromeMod = Modifier
+        .fillMaxWidth()
+        .architectureCardDecoration(arch, archPalette)
 
     if (onClick != null) {
         val interactionSource = remember { MutableInteractionSource() }
@@ -120,7 +134,7 @@ fun InfoCard(
             elevation = elevation,
             border = border,
             modifier = modifier
-                .fillMaxWidth()
+                .then(chromeMod)
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
@@ -129,7 +143,7 @@ fun InfoCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(DesignTokens.Spacing.lg),
+                    .padding(arch.cardPaddingDp.dp),
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
                 content = content
             )
@@ -140,12 +154,12 @@ fun InfoCard(
             colors = colors,
             elevation = elevation,
             border = border,
-            modifier = modifier.fillMaxWidth()
+            modifier = modifier.then(chromeMod)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(DesignTokens.Spacing.lg),
+                    .padding(arch.cardPaddingDp.dp),
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
                 content = content
             )
@@ -240,7 +254,7 @@ fun ActionCard(
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
         ) {
             Surface(
-                shape = RoundedCornerShape(DesignTokens.Spacing.md),
+                shape = shapeForArchitecture(AppTheme.architecture, AppTheme.architecture.cornerSmallDp),
                 color = MaterialTheme.colorScheme.primaryContainer,
                 modifier = Modifier.size(40.dp)
             ) {

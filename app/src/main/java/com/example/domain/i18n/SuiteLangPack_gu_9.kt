@@ -1,6 +1,6 @@
 package com.example.domain.i18n
 
-// Auto-generated runtime UI translation shard (gu, part 9/10). Do not edit manually.
+// Auto-generated runtime UI translation shard (gu, part 9/11). Do not edit manually.
 internal fun SuiteLangPack_gu_9(): Map<String, String> = mapOf(
     "No daily attendance entries recorded yet.|||इस सत्र में कोई दैनिक उपस्थिति प्रविष्टि नहीं है।" to "હજી સુધી કોઈ દૈનિક હાજરી એન્ટ્રી નોંધાયેલ નથી.",
     "No daily attendance marked for this month yet.|||इस माह में अभी कोई दैनिक उपस्थिति दर्ज नहीं है।" to "આ મહિના માટે હજી સુધી કોઈ દૈનિક હાજરી નોંધાયેલ નથી.",

@@ -441,9 +441,17 @@ class ParentDataBridgeC1UnitTest {
         committedBatches.clear()
         val flaky = ChildSummaryEngine.buildSummary(makeInput().copy(studentDocId = "stu_flaky"))
         publisher.enqueue("org_sunrise", listOf(flaky))
-        delay(60L)
+        var waitedQuiet = 0
+        while (quietErrors.isEmpty() && waitedQuiet < 40) {
+            delay(50L)
+            waitedQuiet++
+        }
         assertTrue(quietErrors.isNotEmpty())
-        delay(120L)
+        var waitedRetry = 0
+        while (committedBatches.isEmpty() && waitedRetry < 60) {
+            delay(50L)
+            waitedRetry++
+        }
         assertEquals("Flaky summary should succeed on automatic retry", 1, committedBatches.size)
         assertEquals("stu_flaky", committedBatches[0][0].summary.childKey)
     }

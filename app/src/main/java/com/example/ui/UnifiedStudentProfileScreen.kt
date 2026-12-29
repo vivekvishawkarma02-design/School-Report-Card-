@@ -554,7 +554,7 @@ fun UnifiedStudentProfileScreen(
                     GlassScrollableTabStrip(
                         selectedTabIndex = pagerState.currentPage.coerceIn(0, visibleTabs.lastIndex),
                         tabs = visibleTabs.map { tab ->
-                            (if (isHindi) tab.titleHi else tab.titleEn) to "profile_tab_${tab.id}"
+                            (suiteUiStr(isHindi, tab.titleHi, tab.titleEn)) to "profile_tab_${tab.id}"
                         },
                         onSelectTab = { index ->
                             scope.launch { pagerState.animateScrollToPage(index) }

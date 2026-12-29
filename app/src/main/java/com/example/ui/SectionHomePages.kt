@@ -58,6 +58,7 @@ import com.example.ui.designsystem.SectionHeader
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
 import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 
 @Composable
 fun SectionHomePage(
@@ -190,7 +191,7 @@ fun SectionHomePage(
                         if (group != null) {
                             item(key = "header_${group.name}") {
                                 SectionHeader(
-                                    title = if (isHindi) group.titleHi else group.titleEn,
+                                    title = suiteUiStr(isHindi, group.titleHi, group.titleEn),
                                     modifier = Modifier.padding(top = spacing.xs)
                                 )
                             }
@@ -211,7 +212,7 @@ fun SectionHomePage(
                                 ) {
                                     pair.forEachIndexed { colIdx, routeInfo ->
                                         val canEdit = routeInfo.canEditResolver(uiState)
-                                        val title = if (isHindi) routeInfo.titleHi else routeInfo.titleEn
+                                        val title = suiteUiStr(isHindi, routeInfo.titleHi, routeInfo.titleEn)
                                         val description = when {
                                             isHindi && canEdit -> routeInfo.editDescriptionHi.ifBlank { routeInfo.viewOnlyDescriptionHi }
                                             isHindi -> routeInfo.viewOnlyDescriptionHi.ifBlank { routeInfo.editDescriptionHi }
@@ -253,7 +254,7 @@ fun SectionHomePage(
                                 key = { _, item -> "card_${item.route}" }
                             ) { localIdx, routeInfo ->
                                 val canEdit = routeInfo.canEditResolver(uiState)
-                                val title = if (isHindi) routeInfo.titleHi else routeInfo.titleEn
+                                val title = suiteUiStr(isHindi, routeInfo.titleHi, routeInfo.titleEn)
                                 val description = when {
                                     isHindi && canEdit -> routeInfo.editDescriptionHi.ifBlank { routeInfo.viewOnlyDescriptionHi }
                                     isHindi -> routeInfo.viewOnlyDescriptionHi.ifBlank { routeInfo.editDescriptionHi }

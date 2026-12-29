@@ -172,7 +172,7 @@ fun HomeNeedsAttentionSection(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (isHindi) item.titleHi else item.titleEn,
+                                text = suiteUiStr(isHindi, item.titleHi, item.titleEn),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.textPrimary,
@@ -180,7 +180,7 @@ fun HomeNeedsAttentionSection(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (isHindi) item.subtitleHi else item.subtitleEn,
+                                text = suiteUiStr(isHindi, item.subtitleHi, item.subtitleEn),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.textSecondary,
                                 maxLines = 2,
@@ -281,7 +281,7 @@ fun HomeTodayScheduleCard(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (isHindi) item.titleHi else item.titleEn,
+                                text = suiteUiStr(isHindi, item.titleHi, item.titleEn),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.textPrimary,
@@ -289,7 +289,7 @@ fun HomeTodayScheduleCard(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (isHindi) item.subtitleHi else item.subtitleEn,
+                                text = suiteUiStr(isHindi, item.subtitleHi, item.subtitleEn),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.textSecondary,
                                 maxLines = 2,

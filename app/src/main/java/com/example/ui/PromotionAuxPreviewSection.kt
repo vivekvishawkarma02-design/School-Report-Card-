@@ -32,6 +32,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.theme.AppTheme
 import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * TASK D6-2 (Part 1) — Step 4 Promotion preview section for auxiliary student data carry-forward.
@@ -144,7 +145,7 @@ fun PromotionAuxPreviewSection(
                 val p = preview
                 if (p != null) {
                     p.collections.forEach { item ->
-                        val title = if (hi) item.collection.labelHi else item.collection.labelEn
+                        val title = suiteUiStr(hi, item.collection.labelHi, item.collection.labelEn)
                         val countLabel = if (item.collection == AuxCarryCollection.LIBRARY_LOANS) {
                             suiteUiFmt(hi, "{0} खुली पुस्तकें, जुर्माना {1}", "{0} open books, fine {1}", p.libraryOpenBooksCount, formatIndianRupees((p.libraryPendingFinePaise / 100L).toInt()))
                         } else {
@@ -170,7 +171,7 @@ fun PromotionAuxPreviewSection(
                                     color = colors.textSecondary
                                 )
                             }
-                            val reason = if (hi) item.blockedReasonHi else item.blockedReasonEn
+                            val reason = suiteUiStr(hi, item.blockedReasonHi, item.blockedReasonEn)
                             if (reason.isNotBlank()) {
                                 Text(
                                     text = reason,

@@ -506,7 +506,7 @@ fun FeeRegisterScreen(
                                 )
                                 FeeRegisterDatePreset.entries.forEach { preset ->
                                     GlassChip(
-                                        label = if (isHindi) preset.labelHi else preset.labelEn,
+                                        label = suiteUiStr(isHindi, preset.labelHi, preset.labelEn),
                                         selected = datePreset == preset,
                                         onClick = { datePreset = preset },
                                         modifier = Modifier.testTag("fee_register_date_${preset.name.lowercase()}")
@@ -575,7 +575,7 @@ fun FeeRegisterScreen(
                             ) {
                                 FeeRegisterStatusFilter.entries.forEach { st ->
                                     GlassChip(
-                                        label = if (isHindi) st.labelHi else st.labelEn,
+                                        label = suiteUiStr(isHindi, st.labelHi, st.labelEn),
                                         selected = selectedStatusFilter == st,
                                         onClick = { selectedStatusFilter = st },
                                         modifier = Modifier.testTag("fee_register_status_${st.name.lowercase()}")
@@ -583,7 +583,7 @@ fun FeeRegisterScreen(
                                 }
                                 FeeRegisterTypeFilter.entries.forEach { ft ->
                                     GlassChip(
-                                        label = if (isHindi) ft.labelHi else ft.labelEn,
+                                        label = suiteUiStr(isHindi, ft.labelHi, ft.labelEn),
                                         selected = selectedTypeFilter == ft,
                                         onClick = { selectedTypeFilter = ft },
                                         modifier = Modifier.testTag("fee_register_type_${ft.name.lowercase()}")
@@ -832,7 +832,7 @@ private fun FeeRegisterRowCard(
                         )
                         row.feeTypes.forEach { ft ->
                             StatusChip(
-                                label = if (isHindi) ft.labelHi else ft.labelEn,
+                                label = suiteUiStr(isHindi, ft.labelHi, ft.labelEn),
                                 tone = StatusTone.INFO,
                                 isHindi = isHindi
                             )

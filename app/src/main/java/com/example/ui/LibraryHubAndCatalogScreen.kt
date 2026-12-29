@@ -854,7 +854,7 @@ internal fun LibraryBookDetailDialog(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             StatusChip(
-                                text = if (isHindi) copy.status.labelHi else copy.status.labelEn,
+                                text = suiteUiStr(isHindi, copy.status.labelHi, copy.status.labelEn),
                                 tone = when (copy.status) {
                                     LibraryCopyStatus.AVAILABLE -> StatusMessageTone.SUCCESS
                                     LibraryCopyStatus.ISSUED -> StatusMessageTone.INFO

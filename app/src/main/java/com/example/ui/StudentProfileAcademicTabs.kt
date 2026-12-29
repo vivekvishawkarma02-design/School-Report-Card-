@@ -768,7 +768,7 @@ internal fun StudentProfileMarksTab(
                         tint = appColors.warningMoneyDue
                     )
                     Text(
-                        text = if (isHindi) withholdDecision.messageHi else withholdDecision.messageEn,
+                        text = suiteUiStr(isHindi, withholdDecision.messageHi, withholdDecision.messageEn),
                         style = MaterialTheme.typography.bodySmall,
                         color = appColors.warningMoneyDue,
                         modifier = Modifier.weight(1f)

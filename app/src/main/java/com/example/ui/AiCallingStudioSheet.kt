@@ -177,7 +177,7 @@ fun AiCallingStudioSheet(
                 }
             }
             Text(
-                text = if (isHindi) provider.notesHi else provider.notesEn,
+                text = suiteUiStr(isHindi, provider.notesHi, provider.notesEn),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -199,7 +199,7 @@ fun AiCallingStudioSheet(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (isHindi) estimate.warningHi else estimate.warningEn,
+                        text = suiteUiStr(isHindi, estimate.warningHi, estimate.warningEn),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }

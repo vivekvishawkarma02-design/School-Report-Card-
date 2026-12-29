@@ -34,6 +34,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.ui.theme.AppTheme
+import com.example.ui.theme.architectureCardDecoration
+import com.example.ui.theme.cardShapeForArchitecture
 
 /**
  * Section header grouping related cards or list rows.
@@ -107,15 +110,19 @@ fun ListItemRow(
     isHindi: Boolean = false,
     onClick: (() -> Unit)? = null
 ) {
+    val arch = AppTheme.architecture
+    val archPalette = AppTheme.palette
+    val rowShape = cardShapeForArchitecture(arch)
     Surface(
-        shape = RoundedCornerShape(DesignTokens.Radius.card),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = DesignTokens.Elevation.card,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+        shape = rowShape,
+        color = archPalette.surface,
+        tonalElevation = if (arch.supportsLiquidGlass) DesignTokens.Elevation.card else 0.dp,
+        border = BorderStroke(arch.borderWidthDp.dp, archPalette.border),
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = DesignTokens.Spacing.minTouchTarget)
-            .clip(RoundedCornerShape(DesignTokens.Radius.card))
+            .architectureCardDecoration(arch, archPalette)
+            .clip(rowShape)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(role = Role.Button, onClick = onClick)

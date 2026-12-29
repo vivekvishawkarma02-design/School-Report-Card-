@@ -140,6 +140,16 @@ class ThemeArchitectureAndI18nTest {
             if (lc != "en") {
                 assertNotEquals("Expected localized text for $lc (not fallback English 'Absent')", "Absent", translated)
             }
+            assertNotEquals("Online badge must translate for $lc", "Online", suiteUiStr(false, "ऑनलाइन", "Online"))
+        }
+        assertEquals(5, SuiteUiPattern.flagshipPatterns.size)
+        all13Langs.forEach { lc ->
+            val reply = com.example.ui.SupportFaqChatbotEngine.answerQuery("fees", lc, isHindi = lc == "hi")
+            assertTrue("Expected chatbot reply for $lc", reply.isNotBlank())
+            if (lc != "en") {
+                val enReply = com.example.ui.SupportFaqChatbotEngine.answerQuery("fees", "en", isHindi = false)
+                assertNotEquals("Expected localized chatbot reply for $lc", enReply, reply)
+            }
         }
     }
 }

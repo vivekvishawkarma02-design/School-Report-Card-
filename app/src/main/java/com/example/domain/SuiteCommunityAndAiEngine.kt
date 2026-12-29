@@ -147,6 +147,18 @@ enum class SuiteUiPattern(
     );
 
     companion object {
+        /**
+         * The 5 distinct flagship UI architectures surfaced in user-facing theme pickers.
+         * Legacy enum constants stay defined so saved preferences and Firestore documents remain valid.
+         */
+        val flagshipPatterns: List<SuiteUiPattern> = listOf(
+            AURORA_GLASS,
+            CLEAN_PAPER,
+            CLASSIC_SLATE,
+            MIDNIGHT_CYBER,
+            WARM_PARCHMENT
+        )
+
         fun fromWire(raw: String?): SuiteUiPattern =
             entries.firstOrNull { it.wireValue.equals(raw?.trim(), ignoreCase = true) } ?: AURORA_GLASS
     }

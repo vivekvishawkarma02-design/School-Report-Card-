@@ -50,6 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 
 /**
  * Resolves the ordered list of subjects + max marks for the currently scoped single class-section
@@ -299,7 +300,7 @@ internal fun BlankAwardListPickerDialog(
     onDismiss: () -> Unit
 ) {
     val colors = AppTheme.colors
-    val examLabel = if (isHindi) examFilter.labelHi else examFilter.labelEn
+    val examLabel = suiteUiStr(isHindi, examFilter.labelHi, examFilter.labelEn)
 
     GlassDialog(
         onDismissRequest = onDismiss,

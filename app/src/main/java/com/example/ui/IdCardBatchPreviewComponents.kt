@@ -398,7 +398,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
             ) {
                 IdCardTemplate.entries.forEach { t ->
                     GlassChip(
-                        label = if (isHindi) t.labelHi else t.labelEn,
+                        label = suiteUiStr(isHindi, t.labelHi, t.labelEn),
                         selected = settings.template == t,
                         onClick = {
                             generationResult = null
@@ -503,7 +503,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                                                 .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                                         )
                                         Text(
-                                            text = if (isHindi) preset.labelHi else preset.labelEn,
+                                            text = suiteUiStr(isHindi, preset.labelHi, preset.labelEn),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium
                                         )

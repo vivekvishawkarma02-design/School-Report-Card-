@@ -140,8 +140,8 @@ fun SettingsGroupDetailScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = if (hi) group.titleHi else group.titleEn,
-                subtitle = if (hi) group.descriptionHi else group.descriptionEn,
+                title = suiteUiStr(hi, group.titleHi, group.titleEn),
+                subtitle = suiteUiStr(hi, group.descriptionHi, group.descriptionEn),
                 navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
                 onNavigationClick = onBack,
                 navigationContentDescription = suiteUiStr(hi, "वापस", "Back"),
@@ -254,8 +254,8 @@ internal fun ScatteredConfigLinkList(
         entries.forEachIndexed { idx, entry ->
             val canEditEntry = entry.canEdit(uiState)
             GlassListItem(
-                headline = if (hi) entry.titleHi else entry.titleEn,
-                supportingText = if (hi) entry.helperHi else entry.helperEn,
+                headline = suiteUiStr(hi, entry.titleHi, entry.titleEn),
+                supportingText = suiteUiStr(hi, entry.helperHi, entry.helperEn),
                 overlineText = if (!canEditEntry) {
                     suiteUiStr(hi, "केवल देखें", "View only")
                 } else null,
