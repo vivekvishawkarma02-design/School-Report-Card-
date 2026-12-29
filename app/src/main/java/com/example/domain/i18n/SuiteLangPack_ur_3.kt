@@ -213,7 +213,7 @@ internal fun SuiteLangPack_ur_3(): Map<String, String> = mapOf(
     "+1 Year (Copy last year)|||+1 वर्ष (पिछले वर्ष से)" to "+1 سال (گزشتہ سال نقل کریں)",
     "- Cash Money Out (Expenses)|||- आज नकद खर्च" to "- نقد خرچ (اخراجات)",
     "- Cash Money Out|||- नकद खर्च" to "- نقد خرچ",
-    "- Extra Deduct|||- अतिरिक्त कटौती" to "- اضافی کٹौती",
+    "- Extra Deduct|||- अतिरिक्त कटौती" to "- اضافی کٹوتی",
     "/mo|||/माह" to "/ماہ",
     "0 linked fee, attendance, marks, or certificate records found. This action cannot be undone.|||इस छात्र के 0 लिंक किए गए शुल्क, उपस्थिति या अंक रिकॉर्ड हैं। यह क्रिया वापस नहीं ली जा सकती।" to "0 منسلک فیس، حاضری، نمبر، یا سرٹیفکیٹ ریکارڈ ملے۔ یہ عمل واپس نہیں ہو سکتا۔",
     "0 min|||0 मिनट" to "0 منٹ",

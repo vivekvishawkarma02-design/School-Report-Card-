@@ -1070,7 +1070,7 @@ fun LibraryBorrowerHistoryDialog(
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(loan.bookTitle, fontWeight = FontWeight.SemiBold)
                             Text(
-                                "${loan.accessionNumber} • ${if (isHindi) "जारी" else "Issued"} ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.issueDateIso, isHindi)} • ${if (isHindi) "देय" else "Due"} ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.dueDateIso, isHindi)}",
+                                "${loan.accessionNumber} • ${suiteUiStr(isHindi, "जारी", "Issued")} ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.issueDateIso, isHindi)} • ${suiteUiStr(isHindi, "देय", "Due")} ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.dueDateIso, isHindi)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

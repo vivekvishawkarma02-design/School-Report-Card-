@@ -29,7 +29,7 @@ internal fun SuiteLangPack_te_11(): Map<String, String> = mapOf(
     "Remaining Balance on Selected Cells (Stays Due):|||चुने हुए माह पर शेष बकाया (बाद में देय):" to "ఎంచుకున్న సెల్‌లపై మిగిలిన బ్యాలెన్స్ (బకాయిగా ఉంటుంది):",
     "Remark (Mandatory when adjusted)|||टिप्पणी / कारण (अनिवार्य यदि राशि > 0)" to "వ్యాఖ్య (సర్దుబాటు చేసినప్పుడు తప్పనిసరి)",
     "Remark Categories & Birthday Wishes Setup|||छात्र टिप्पणी श्रेणियाँ व जन्मदिन सेटिंग्स" to "వ్యాఖ్య వర్గాలు & పుట్టినరోజు శుభాకాంక్షల సెటప్",
-    "Remark Categories & PDF Privacy|||टिप्पणी श्रेणियाँ व PDF गोपनीयता" to "వ్యాఖ్య వర్గాలు & PDF గోप్యత",
+    "Remark Categories & PDF Privacy|||टिप्पणी श्रेणियाँ व PDF गोपनीयता" to "వ్యాఖ్య వర్గాలు & PDF గోప్యత",
     "Remark History|||टिप्पणी इतिहास" to "వ్యాఖ్యల చరిత్ర",
     "Remarks (Optional)|||टिप्पणी / विशेष विवरण (वैकल्पिक)" to "వ్యాఖ్యలు (ఐచ్ఛికం)",
     "Remarks are sensitive: by default only the student's Class Teacher and the Owner can read remarks unless explicitly granted.|||टिप्पणियाँ संवेदनशील होती हैं। केवल कक्षा शिक्षक, स्कूल स्वामी या जिन्हें अनुमति दी गई है वे ही इन्हें देख सकते हैं।" to "వ్యాఖ్యలు సున్నితమైనవి: ప్రత్యేకంగా అనుమతి ఇవ్వకపోతే, డిఫాల్ట్‌గా విద్యార్థి క్లాస్ టీచర్ మరియు యజమాని మాత్రమే వ్యాఖ్యలను చదవగలరు.",

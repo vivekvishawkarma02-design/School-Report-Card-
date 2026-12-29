@@ -38,6 +38,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 import com.example.domain.i18n.suiteUiStr
 
 @Composable
@@ -151,11 +152,13 @@ fun InstitutionModeAndBatchCard(
                         tint = colors.primaryAccent
                     )
                     AdaptiveTitleText(
-                        text = if (isHindi) {
-                            "${currentEnv.labelHi} और ${terms.groupSectionLabelHi}"
-                        } else {
-                            "${currentEnv.labelEn} · ${terms.groupSectionLabelEn}"
-                        },
+                        text = suiteUiFmt(
+                            isHindi,
+                            "{0} और {1}",
+                            "{0} · {1}",
+                            suiteUiStr(isHindi, currentEnv.labelHi, currentEnv.labelEn),
+                            suiteUiStr(isHindi, terms.groupSectionLabelHi, terms.groupSectionLabelEn)
+                        ),
                         style = MaterialTheme.typography.titleSmall,
                         color = colors.primaryAccent
                     )
@@ -166,7 +169,7 @@ fun InstitutionModeAndBatchCard(
                     border = BorderStroke(1.dp, colors.primaryAccent.copy(alpha = 0.30f))
                 ) {
                     Text(
-                        text = "${schoolClasses.size} ${if (isHindi) terms.unitPluralHi else terms.unitPluralEn}",
+                        text = "${schoolClasses.size} ${suiteUiStr(isHindi, terms.unitPluralHi, terms.unitPluralEn)}",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.primaryAccent,
@@ -206,11 +209,14 @@ fun InstitutionModeAndBatchCard(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = if (isHindi) {
-                                            "${summary.unitNames.size} ${terms.unitPluralHi} · ${summary.studentCount} छात्र"
-                                        } else {
-                                            "${summary.unitNames.size} ${terms.unitPluralEn.lowercase()} · ${summary.studentCount} enrolled"
-                                        },
+                                        text = suiteUiFmt(
+                                            isHindi,
+                                            "{0} {1} · {2} छात्र",
+                                            "{0} {1} · {2} enrolled",
+                                            summary.unitNames.size,
+                                            suiteUiStr(isHindi, terms.unitPluralHi, terms.unitPluralEn.lowercase()),
+                                            summary.studentCount
+                                        ),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.textSecondary
                                     )
@@ -243,7 +249,12 @@ fun InstitutionModeAndBatchCard(
                         onClick = onOpenFees
                     )
                     GlassChip(
-                        label = if (isHindi) "${terms.campusSingularHi} सेटअप" else "${terms.campusSingularEn} Setup",
+                        label = suiteUiFmt(
+                            isHindi,
+                            "{0} सेटअप",
+                            "{0} Setup",
+                            suiteUiStr(isHindi, terms.campusSingularHi, terms.campusSingularEn)
+                        ),
                         selected = false,
                         leadingIcon = when (currentEnv) {
                             InstitutionEnvironment.COACHING -> Icons.Default.MenuBook

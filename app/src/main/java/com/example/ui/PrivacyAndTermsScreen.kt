@@ -100,15 +100,11 @@ fun PrivacyAndTermsScreen(
                             tint = colors.textPrimary
                         )
                     }
-                    val localizedDocTitle = if (isHindi) {
-                        when (docType) {
-                            LegalDocType.PRIVACY_POLICY -> "गोपनीयता नीति"
-                            LegalDocType.TERMS_OF_SERVICE -> "सेवा की शर्तें"
-                            LegalDocType.SUPPORT -> "सहायता"
-                            LegalDocType.DELETE_ACCOUNT -> "खाता और डेटा हटाएँ"
-                        }
-                    } else {
-                        docType.title
+                    val localizedDocTitle = when (docType) {
+                        LegalDocType.PRIVACY_POLICY -> suiteUiStr(isHindi, "गोपनीयता नीति", "Privacy Policy")
+                        LegalDocType.TERMS_OF_SERVICE -> suiteUiStr(isHindi, "सेवा की शर्तें", "Terms of Service")
+                        LegalDocType.SUPPORT -> suiteUiStr(isHindi, "सहायता", "Support")
+                        LegalDocType.DELETE_ACCOUNT -> suiteUiStr(isHindi, "खाता और डेटा हटाएँ", "Delete Account & Data")
                     }
                     AdaptiveTitleText(
                         text = localizedDocTitle,
@@ -194,7 +190,7 @@ fun PrivacyAndTermsScreen(
                                     )
                                     if (privacyProfile.grievanceOfficerPhone.isNotBlank()) {
                                         GlassButton(
-                                            text = if (isHindi) "कॉल करें: ${privacyProfile.grievanceOfficerPhone}" else "Call Grievance Officer",
+                                            text = suiteUiFmt(isHindi, "कॉल करें: {0}", "Call Grievance Officer: {0}", privacyProfile.grievanceOfficerPhone),
                                             onClick = {
                                                 val digits = privacyProfile.grievanceOfficerPhone.filter { it.isDigit() || it == '+' }
                                                 if (digits.isNotBlank()) runCatching { uriHandler.openUri("tel:$digits") }
@@ -208,7 +204,7 @@ fun PrivacyAndTermsScreen(
                                     }
                                     if (privacyProfile.grievanceOfficerEmail.isNotBlank()) {
                                         GlassButton(
-                                            text = if (isHindi) "ईमेल: ${privacyProfile.grievanceOfficerEmail}" else "Email Grievance Officer",
+                                            text = suiteUiFmt(isHindi, "ईमेल: {0}", "Email Grievance Officer: {0}", privacyProfile.grievanceOfficerEmail),
                                             onClick = {
                                                 runCatching { uriHandler.openUri("mailto:${privacyProfile.grievanceOfficerEmail.trim()}") }
                                             },
@@ -259,22 +255,26 @@ fun PrivacyAndTermsScreen(
                         )
                         LegalSectionCard(
                             title = suiteUiStr(isHindi, "7. संपर्क और डेटा हटाना", "7. Retention, Deletion & Contact"),
-                            body = if (isHindi) {
-                                "अंतिम अपडेट: ${LegalConfig.LAST_UPDATED_HI}\nखाता हटाने के लिए सेटिंग्स → खाता → मेरा खाता हटाएँ चुनें। संपर्क ईमेल: ${LegalConfig.CONTACT_EMAIL_PLACEHOLDER}"
-                            } else {
-                                "Last Updated: ${LegalConfig.LAST_UPDATED_EN}\nUse Settings → Account → Delete My Account anytime to delete your account. Contact email: ${LegalConfig.CONTACT_EMAIL_PLACEHOLDER}"
-                            }
+                            body = suiteUiFmt(
+                                isHindi,
+                                "अंतिम अपडेट: {0}\nखाता हटाने के लिए सेटिंग्स → खाता → मेरा खाता हटाएँ चुनें। संपर्क ईमेल: {1}",
+                                "Last Updated: {0}\nUse Settings → Account → Delete My Account anytime to delete your account. Contact email: {1}",
+                                if (isHindi) LegalConfig.LAST_UPDATED_HI else LegalConfig.LAST_UPDATED_EN,
+                                LegalConfig.CONTACT_EMAIL_PLACEHOLDER
+                            )
                         )
                     }
 
                     LegalDocType.SUPPORT -> {
                         LegalSectionCard(
                             title = suiteUiStr(isHindi, "सहायता संपर्क", "Support Contact"),
-                            body = if (isHindi) {
-                                "अंतिम अपडेट: ${LegalConfig.LAST_UPDATED_HI}\nस्कूल सेटअप, साइन-इन सहायता या खाता हटाने के अनुरोध के लिए ईमेल करें: ${LegalConfig.CONTACT_EMAIL_PLACEHOLDER}"
-                            } else {
-                                "Last Updated: ${LegalConfig.LAST_UPDATED_EN}\nFor school onboarding, sign-in help, or account deletion requests (if you no longer have the app installed), email: ${LegalConfig.CONTACT_EMAIL_PLACEHOLDER}"
-                            }
+                            body = suiteUiFmt(
+                                isHindi,
+                                "अंतिम अपडेट: {0}\nस्कूल सेटअप, साइन-इन सहायता या खाता हटाने के अनुरोध के लिए ईमेल करें: {1}",
+                                "Last Updated: {0}\nFor school onboarding, sign-in help, or account deletion requests (if you no longer have the app installed), email: {1}",
+                                if (isHindi) LegalConfig.LAST_UPDATED_HI else LegalConfig.LAST_UPDATED_EN,
+                                LegalConfig.CONTACT_EMAIL_PLACEHOLDER
+                            )
                         )
                         LegalSectionCard(
                             title = suiteUiStr(isHindi, "सामान्य समाधान", "Common Quick Fixes"),
@@ -308,11 +308,12 @@ fun PrivacyAndTermsScreen(
                         )
                         LegalSectionCard(
                             title = suiteUiStr(isHindi, "3. ऑफ़लाइन कैश व अनुमति समाप्ति", "3. Offline Cache & Revocation"),
-                            body = if (isHindi) {
-                                "अंतिम अपडेट: ${LegalConfig.LAST_UPDATED_HI}\nस्वामी द्वारा किसी सदस्य को हटाने पर सर्वर पर पहुँच तुरंत बंद हो जाती है और इंटरनेट जुड़ते ही फ़ोन का स्थानीय कैश भी हट जाता है।"
-                            } else {
-                                "Last Updated: ${LegalConfig.LAST_UPDATED_EN}\nWhen the Owner removes a member, access is blocked immediately on Firebase servers and local cache clears when the member's phone connects to the internet."
-                            }
+                            body = suiteUiFmt(
+                                isHindi,
+                                "अंतिम अपडेट: {0}\nस्वामी द्वारा किसी सदस्य को हटाने पर सर्वर पर पहुँच तुरंत बंद हो जाती है और इंटरनेट जुड़ते ही फ़ोन का स्थानीय कैश भी हट जाता है।",
+                                "Last Updated: {0}\nWhen the Owner removes a member, access is blocked immediately on Firebase servers and local cache clears when the member's phone connects to the internet.",
+                                if (isHindi) LegalConfig.LAST_UPDATED_HI else LegalConfig.LAST_UPDATED_EN
+                            )
                         )
                     }
                 }

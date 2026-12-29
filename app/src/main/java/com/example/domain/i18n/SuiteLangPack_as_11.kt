@@ -206,7 +206,7 @@ internal fun SuiteLangPack_as_11(): Map<String, String> = mapOf(
     "Save notices above to keep a reusable history.|||पुनः उपयोग के लिए ऊपर सूचना लिखकर सेव करें।" to "পুনৰ ব্যৱহাৰযোগ্য ইতিহাস ৰাখিবলৈ ওপৰৰ জাননীসমূহ সংৰক্ষণ কৰক।",
     "Save or share the complete class tabulation register as a spreadsheet-ready UTF-8 CSV.|||इस कक्षा-सेक्शन की पूरी अंक-तालिका (UTF-8) सेव या शेयर करें।" to "সম্পূৰ্ণ শ্ৰেণীৰ টেবুলেচন ৰেজিষ্টাৰ স্প্ৰেডশ্বীট-উপযোগী UTF-8 CSV হিচাপে সংৰক্ষণ বা শ্বেয়াৰ কৰক।",
     "Save to Cash Book|||रोकड़ बही में सेव करें" to "কেছ বুকত সংৰক্ষণ কৰক",
-    "Save to History|||इतिहास में सेव करें" to "ইতিहासত সংৰক্ষণ কৰক",
+    "Save to History|||इतिहास में सेव करें" to "ইতিহাসত সংৰক্ষণ কৰক",
     "Save your school UPI ID so Cash/UPI counter checkout, 4-up Demand Slips, and Dues PDFs show a scannable school QR automatically.|||अपना स्कूल UPI ID दर्ज करें ताकि काउंटर संग्रह, 4-up डिमांड स्लिप और बकाया रसीद PDF में स्वचालित QR प्रिंट हो।" to "আপোনাৰ বিদ্যালয়ৰ UPI ID সংৰক্ষণ কৰক যাতে নগদ/UPI কাউণ্টাৰ চেকআউট, 4-up ডিমাণ্ড শ্লিপ আৰু বাকী ধনৰ PDF ত স্বয়ংক্ৰিয়ভাৱে স্কেন কৰিব পৰা বিদ্যালয়ৰ QR দেখা যায়।",
     "Saved Custom Roles|||सहेजी गई कस्टम भूमिकाएँ" to "সংৰক্ষিত কাষ্টম ভূমিকাসমূহ",
     "Saved Suppliers|||सहेजे गए आपूर्तिकर्ता" to "সংৰক্ষিত যোগানকাৰীসকল",

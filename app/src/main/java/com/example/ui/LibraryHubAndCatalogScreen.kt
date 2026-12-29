@@ -559,11 +559,16 @@ fun LibraryHubTab(
                         }
                     }
                     Text(
-                        text = if (isHindi) {
-                            "वर्तमान नियम: छात्र ${settings.studentLoanDays} दिन (अधिकतम ${settings.studentMaxBooks}) • स्टाफ ${settings.staffLoanDays} दिन (अधिकतम ${settings.staffMaxBooks}) • जुर्माना: ${if (settings.finesEnabled) "चालू" else "बंद"}"
-                        } else {
-                            "Current Rules: Student ${settings.studentLoanDays}d (max ${settings.studentMaxBooks}) • Staff ${settings.staffLoanDays}d (max ${settings.staffMaxBooks}) • Fines: ${if (settings.finesEnabled) "ON" else "OFF (default)"}"
-                        },
+                        text = suiteUiFmt(
+                            isHindi,
+                            "वर्तमान नियम: छात्र {0} दिन (अधिकतम {1}) • स्टाफ {2} दिन (अधिकतम {3}) • जुर्माना: {4}",
+                            "Current Rules: Student {0}d (max {1}) • Staff {2}d (max {3}) • Fines: {4}",
+                            settings.studentLoanDays,
+                            settings.studentMaxBooks,
+                            settings.staffLoanDays,
+                            settings.staffMaxBooks,
+                            if (settings.finesEnabled) suiteUiStr(isHindi, "चालू", "ON") else suiteUiStr(isHindi, "बंद", "OFF (default)")
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
@@ -595,7 +600,7 @@ fun LibraryHubTab(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${loan.bookTitle} [${loan.accessionNumber}] • ${if (isHindi) "वापसी" else "Returned"} ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.returnDateIso, isHindi)}",
+                                text = "${loan.bookTitle} [${loan.accessionNumber}] • ${suiteUiStr(isHindi, "वापसी", "Returned")} ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.returnDateIso, isHindi)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )

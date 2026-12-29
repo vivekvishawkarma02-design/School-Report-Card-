@@ -613,14 +613,14 @@ internal fun StudentRegisterCard(
                             }
                             if (student.address.isNotBlank()) {
                                 Text(
-                                    text = "${if (isHindi) "पता" else "Address"}: ${student.address}",
+                                    text = "${suiteUiStr(isHindi, "पता", "Address")}: ${student.address}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )
                             }
                             if (student.previousSchool.isNotBlank()) {
                                 Text(
-                                    text = "${if (isHindi) "पिछला स्कूल" else "Previous School"}: ${student.previousSchool}",
+                                    text = "${suiteUiStr(isHindi, "पिछला स्कूल", "Previous School")}: ${student.previousSchool}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )
@@ -636,8 +636,8 @@ internal fun StudentRegisterCard(
                                         if (trDisplay.effectiveEndMonth.isNotBlank()) "–${trDisplay.effectiveEndMonth}" else ""
                                 } else ""
                                 val trExtra = buildList {
-                                    if (stopLabel.isNotBlank()) add("${if (isHindi) "स्टॉप" else "Stop"}: $stopLabel")
-                                    if (monthRange.isNotBlank()) add("${if (isHindi) "अवधि" else "Months"}: $monthRange")
+                                    if (stopLabel.isNotBlank()) add("${suiteUiStr(isHindi, "स्टॉप", "Stop")}: $stopLabel")
+                                    if (monthRange.isNotBlank()) add("${suiteUiStr(isHindi, "अवधि", "Months")}: $monthRange")
                                     if (student.transportFeeOverridden) add(suiteUiStr(isHindi, "कस्टम शुल्क", "Overridden"))
                                 }.joinToString(" • ")
                                 if (trExtra.isNotBlank()) {

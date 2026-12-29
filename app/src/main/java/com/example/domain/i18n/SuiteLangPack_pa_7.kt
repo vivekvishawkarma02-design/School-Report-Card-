@@ -238,7 +238,7 @@ internal fun SuiteLangPack_pa_7(): Map<String, String> = mapOf(
     "Incomplete|||अधूरे / त्रुटि" to "ਅਧੂਰੇ / ਗਲਤੀ",
     "Incomplete|||एंट्री बाकी" to "ਐਂਟਰੀ ਬਾਕੀ",
     "Increase|||बढ़ाएँ" to "ਵਧਾਓ",
-    "Inside|||अंदर" to "ਅंदर",
+    "Inside|||अंदर" to "ਅੰਦਰ",
     "Installment Plans|||किस्त योजनाएँ" to "ਕਿਸ਼ਤ ਯੋਜਨਾਵਾਂ",
     "Installment Schedule|||किस्त अनुसूची" to "ਕਿਸ਼ਤ ਸਮਾਂ-ਸੂਚੀ",
     "Inter-School Stock Transfers|||शाखा स्टॉक स्थानांतरण" to "ਅੰਤਰ-ਸਕੂਲ ਸਟਾਕ ਤਬਾਦਲੇ",

@@ -535,8 +535,8 @@ fun LibraryOverdueTab(
                                     color = colors.textSecondary
                                 )
                                 Text(
-                                    text = "${if (isHindi) "देय तिथि:" else "Due:"} ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.dueDateIso, isHindi)}" +
-                                        if (item.estimatedFinePaise > 0L) " • ${if (isHindi) "अनुमानित जुर्माना:" else "Est. Fine:"} ${LibraryMoneyFormat.formatPaise(item.estimatedFinePaise)}" else "",
+                                    text = "${suiteUiStr(isHindi, "देय तिथि:", "Due:")} ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.dueDateIso, isHindi)}" +
+                                        if (item.estimatedFinePaise > 0L) " • ${suiteUiStr(isHindi, "अनुमानित जुर्माना:", "Est. Fine:")} ${LibraryMoneyFormat.formatPaise(item.estimatedFinePaise)}" else "",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.error
                                 )
@@ -731,7 +731,7 @@ fun LibraryReportsTab(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("${item.loan.bookTitle} [${item.loan.accessionNumber}]", fontWeight = FontWeight.Bold)
-                                Text("${item.loan.borrowerName} • ${if (isHindi) "देय" else "Due"} ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(item.loan.dueDateIso, isHindi)}", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                                Text("${item.loan.borrowerName} • ${suiteUiStr(isHindi, "देय", "Due")} ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(item.loan.dueDateIso, isHindi)}", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                             }
                             StatusChip(text = suiteUiFmt(isHindi, "{0} दिन विलंब", "{0}d late", item.overdueDays), tone = StatusMessageTone.DANGER)
                         }

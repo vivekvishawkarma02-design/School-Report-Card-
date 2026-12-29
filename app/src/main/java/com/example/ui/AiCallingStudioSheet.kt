@@ -118,7 +118,7 @@ fun AiCallingStudioSheet(
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "₹${quote.monthlyPriceInr} / ${if (isHindi) "माह" else "month"} · ${quote.minDailyCalls}–${quote.maxDailyCalls} ${if (isHindi) "कॉल/दिन" else "calls/day"}",
+                        text = "₹${quote.monthlyPriceInr} / ${suiteUiStr(isHindi, "माह", "month")} · ${quote.minDailyCalls}–${quote.maxDailyCalls} ${suiteUiStr(isHindi, "कॉल/दिन", "calls/day")}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )

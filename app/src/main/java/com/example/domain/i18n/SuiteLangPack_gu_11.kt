@@ -146,7 +146,7 @@ internal fun SuiteLangPack_gu_11(): Map<String, String> = mapOf(
     "Route|||रूट" to "રૂટ",
     "Rules & Audit|||नियम व लॉग" to "નિયમો અને ઑડિટ",
     "Rules|||नियम" to "નિયમો",
-    "Rule|||नियम" to "નियम",
+    "Rule|||नियम" to "નિયમ",
     "Run Dry-Run|||ड्राई-रन जाँचें" to "ડ્રાય-રન ચલાવો",
     "Run Parent link check|||अभिभावक-लिंक जाँच चलाएँ" to "વાલી-લિંક તપાસ ચલાવો",
     "Run Parent link check|||जाँच शुरू करें" to "વાલી-લિંક તપાસ શરૂ કરો",

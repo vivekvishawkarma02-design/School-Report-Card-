@@ -456,7 +456,7 @@ internal fun StudentProfileTransportTab(
                 ProfileKeyValueRow(
                     label = suiteUiStr(isHindi, "मासिक परिवहन शुल्क", "Effective Monthly Fee"),
                     value = formatIndianRupees(resolved.effectiveMonthlyFeeRs) +
-                        if (student.transportFeeOverridden) " (${if (isHindi) "विशेष दर" else "Override"})" else ""
+                        if (student.transportFeeOverridden) " (${suiteUiStr(isHindi, "विशेष दर", "Override")})" else ""
                 )
                 ProfileKeyValueRow(
                     label = suiteUiStr(isHindi, "सक्रिय माह", "Active Months"),
@@ -975,11 +975,13 @@ internal fun StudentProfileRecordsTab(
                     linkedEnquiries.take(3).forEach { enq ->
                         ProfileKeyValueRow(
                             label = suiteUiFmt(isHindi, "पूछताछ {0} ({1})", "Enquiry on {0} ({1})", formatIstDateDdMmmYyyy(enq.enquiryDateIso), enq.source),
-                            value = if (isHindi) {
-                                "स्थिति: ${enq.status.hindiLabel} • कक्षा ${enq.classWanted}"
-                            } else {
-                                "Status: ${enq.status.englishLabel} • Class ${enq.classWanted}"
-                            }
+                            value = suiteUiFmt(
+                                isHindi,
+                                "स्थिति: {0} • कक्षा {1}",
+                                "Status: {0} • Class {1}",
+                                suiteUiStr(isHindi, enq.status.hindiLabel, enq.status.englishLabel),
+                                enq.classWanted
+                            )
                         )
                     }
                 }

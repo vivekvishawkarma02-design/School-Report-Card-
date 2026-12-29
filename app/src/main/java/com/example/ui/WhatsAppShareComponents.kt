@@ -536,11 +536,13 @@ fun WhatsAppShareHost(
             onDismiss = { controller.dismissSentConfirm() }
         ) {
             Text(
-                text = if (isHindi) {
-                    "क्या आपने $displayTarget को ${req.messageType.labelHi} व्हाट्सएप पर भेजा? समय दर्ज करने के लिए 'हाँ, भेजा दर्ज करें' चुनें।"
-                } else {
-                    "Did you send the WhatsApp ${req.messageType.labelEn} to $displayTarget? Mark as Sent to record date and time."
-                },
+                text = suiteUiFmt(
+                    isHindi,
+                    "क्या आपने {0} को {1} व्हाट्सएप पर भेजा? समय दर्ज करने के लिए 'हाँ, भेजा दर्ज करें' चुनें।",
+                    "Did you send the WhatsApp {1} to {0}? Mark as Sent to record date and time.",
+                    displayTarget,
+                    suiteUiStr(isHindi, req.messageType.labelHi, req.messageType.labelEn)
+                ),
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -599,7 +601,7 @@ fun WhatsAppBulkQueueDialog(
     if (queueState.isFinished || currentItem == null) {
         GlassDialog(
             onDismissRequest = onDismiss,
-            title = if (isHindi) "${queueState.titleHi} — पूर्ण" else "${queueState.titleEn} — Complete",
+            title = suiteUiFmt(isHindi, "{0} — पूर्ण", "{0} — Complete", suiteUiStr(isHindi, queueState.titleHi, queueState.titleEn)),
             icon = Icons.Default.CheckCircle,
             confirmLabel = suiteUiStr(isHindi, "पूर्ण", "Done"),
             confirmTestTag = "whatsapp_queue_done_btn",
@@ -710,7 +712,7 @@ fun WhatsAppBulkQueueDialog(
                     text = if (validPhone != null) {
                         "${currentItem.guardianName} • ${validPhone.e164WithPlus}"
                     } else {
-                        "${currentItem.guardianName} • ${if (isHindi) "अमान्य नंबर: ${currentItem.rawMobile.ifBlank { "—" }}" else "Invalid phone: ${currentItem.rawMobile.ifBlank { "—" }}"}"
+                        "${currentItem.guardianName} • ${suiteUiFmt(isHindi, "अमान्य नंबर: {0}", "Invalid phone: {0}", currentItem.rawMobile.ifBlank { "—" })}"
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = if (validPhone != null) colors.positiveAmount else colors.negativeAmount

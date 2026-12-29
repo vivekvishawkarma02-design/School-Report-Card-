@@ -89,7 +89,7 @@ internal fun SuiteLangPack_pa_6(): Map<String, String> = mapOf(
     "Delete Organisation Forever|||संस्थान हमेशा के लिए डिलीट करें" to "ਸੰਸਥਾ ਨੂੰ ਹਮੇਸ਼ਾ ਲਈ ਮਿਟਾਓ",
     "Delete Permanently|||स्थायी रूप से हटाएँ" to "ਸਥਾਈ ਤੌਰ 'ਤੇ ਮਿਟਾਓ",
     "Delete Plan|||योजना हटाएँ" to "ਯੋਜਨਾ ਮਿਟਾਓ",
-    "Delete Route?|||रूट हटाने की पुष्टि" to "ਰूट ਮਿਟਾਈਏ?",
+    "Delete Route?|||रूट हटाने की पुष्टि" to "ਰੂਟ ਮਿਟਾਈਏ?",
     "Delete Route|||हटाएँ" to "ਰੂਟ ਮਿਟਾਓ",
     "Delete Student Permanently?|||छात्र को स्थायी रूप से हटाएँ?" to "ਵਿਦਿਆਰਥੀ ਨੂੰ ਸਥਾਈ ਤੌਰ 'ਤੇ ਮਿਟਾਈਏ?",
     "Delete Template|||हटाएँ" to "ਟੈਂਪਲੇਟ ਮਿਟਾਓ",

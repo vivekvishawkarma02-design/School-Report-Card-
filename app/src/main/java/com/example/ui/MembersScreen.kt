@@ -261,7 +261,7 @@ fun MembersScreen(
                                         suiteUiFmt(isHindi, " • {0} ट्रांसपोर्ट", " • {0} transport", transportMemberCount)
                                     } else ""
                                     Text(
-                                        text = "${com.example.ui.designsystem.SchoolIdentityLabels.labelledOrganisationName(uiState.activeOrg, isHindi)} • @$displayOrgCode • ${uiState.orgMembers.size} ${if (isHindi) "सक्रिय सदस्य" else "active member(s)"}$transportSummary",
+                                        text = "${com.example.ui.designsystem.SchoolIdentityLabels.labelledOrganisationName(uiState.activeOrg, isHindi)} • @$displayOrgCode • ${suiteUiFmt(isHindi, "{0} सक्रिय सदस्य", "{0} active member(s)", uiState.orgMembers.size)}$transportSummary",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.textSecondary,
                                         maxLines = 2,
@@ -791,11 +791,12 @@ internal fun MemberCard(
     val isRecentlyOnline = lastActiveMs > 0L && (System.currentTimeMillis() - lastActiveMs) < 5 * 60_000L
     val lastActiveText = when {
         isRecentlyOnline -> suiteUiStr(isHindi, "अभी ऑनलाइन", "Online now")
-        lastActiveMs > 0L -> if (isHindi) {
-            "अंतिम सक्रिय ${com.example.ui.design.formatIstDateTime(lastActiveMs, isHindi = true)}"
-        } else {
-            "Last active ${com.example.ui.design.formatIstDateTime(lastActiveMs, isHindi = false)}"
-        }
+        lastActiveMs > 0L -> suiteUiFmt(
+            isHindi,
+            "अंतिम सक्रिय {0}",
+            "Last active {0}",
+            com.example.ui.design.formatIstDateTime(lastActiveMs, isHindi = isHindi)
+        )
         else -> suiteUiStr(isHindi, "हाल ही में जुड़े", "Joined recently")
     }
     val schoolsLabel = if (member.orgRole == OrgRole.OWNER || member.allSchools) {

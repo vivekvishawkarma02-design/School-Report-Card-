@@ -113,7 +113,7 @@ internal fun SuiteLangPack_or_5(): Map<String, String> = mapOf(
     "Changes|||बदलाव" to "ପରିବର୍ତ୍ତନଗୁଡ଼ିକ",
     "Change|||बदलें" to "ବଦଳାନ୍ତୁ",
     "Chapter / Unit Title *|||अध्याय / इकाई का नाम *" to "ଅଧ୍ୟାୟ / ୟୁନିଟ୍ ଶୀର୍ଷକ *",
-    "Chapter Status|||अध्याय की स्थिति" to "ଅध्याय ସ୍ଥିତି",
+    "Chapter Status|||अध्याय की स्थिति" to "ଅଧ୍ୟାୟ ସ୍ଥିତି",
     "Character • Conduct|||Character • चरित्र" to "ଚରିତ୍ର • ଆଚରଣ",
     "Check Input|||त्रुटि" to "ଇନପୁଟ୍ ଯାଞ୍ଚ କରନ୍ତୁ",
     "Check Live Bus|||लाइव बस जाँचें" to "ଲାଇଭ୍ ବସ୍ ଯାଞ୍ଚ କରନ୍ତୁ",

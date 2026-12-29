@@ -309,7 +309,7 @@ internal fun SuiteLangPack_bn_4(): Map<String, String> = mapOf(
     "Bill photo|||बिल की फोटो" to "বিলের ছবি",
     "Birth Registration No.|||जन्म पंजीकरण संख्या" to "জন্ম নিবন্ধন নম্বর",
     "Birthday & Wishes Status|||जन्मदिन व बधाई स्थिति" to "জন্মদিন ও শুভেচ্ছার অবস্থা",
-    "Birthday List Status|||जन्मदिन सूची स्थिति" to "জन्मদিনের তালিকার অবস্থা",
+    "Birthday List Status|||जन्मदिन सूची स्थिति" to "জন্মদিনের তালিকার অবস্থা",
     "Birthday Wishes for This School|||इस स्कूल के लिए जन्मदिन शुभकामनाएँ" to "এই স্কুলের জন্য জন্মদিনের শুভেচ্ছা",
     "Birthday wishes are turned off for this school|||इस स्कूल के लिए जन्मदिन शुभकामनाएँ बंद हैं" to "এই স্কুলের জন্য জন্মদিনের শুভেচ্ছা বন্ধ রয়েছে",
     "Birthdays & Wishes|||जन्मदिन व शुभकामनाएँ" to "জন্মদিন ও শুভেচ্ছা",

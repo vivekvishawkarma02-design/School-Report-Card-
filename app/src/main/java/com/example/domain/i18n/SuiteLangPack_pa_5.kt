@@ -170,7 +170,7 @@ internal fun SuiteLangPack_pa_5(): Map<String, String> = mapOf(
     "Class|||कक्षा" to "ਜਮਾਤ",
     "Clear / New|||नया लिखें" to "ਸਾਫ਼ / ਨਵਾਂ",
     "Clear Canvas|||साफ़ करें" to "ਕੈਨਵਸ ਸਾਫ਼ ਕਰੋ",
-    "Clear Filters|||फ़िल्टर साफ़ करें" to "ਫ਼ਿਲ्टर ਸਾਫ਼ ਕਰੋ",
+    "Clear Filters|||फ़िल्टर साफ़ करें" to "ਫ਼ਿਲਟਰ ਸਾਫ਼ ਕਰੋ",
     "Clear Key|||हटाएं" to "ਕੁੰਜੀ ਸਾਫ਼ ਕਰੋ",
     "Clear Location|||लोकेशन हटाएँ" to "ਲੋਕੇਸ਼ਨ ਹਟਾਓ",
     "Clear Selection|||चयन हटाएं" to "ਚੋਣ ਹਟਾਓ",

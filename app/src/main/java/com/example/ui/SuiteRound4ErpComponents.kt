@@ -222,7 +222,12 @@ internal fun SuiteErpCommandStudioTab(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = if (isHindi) "${env.labelHi} स्वास्थ्य सारांश" else "${env.labelEn} Health Snapshot",
+                        text = suiteUiFmt(
+                            isHindi,
+                            "{0} स्वास्थ्य सारांश",
+                            "{0} Health Snapshot",
+                            suiteUiStr(isHindi, env.labelHi, env.labelEn)
+                        ),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
@@ -231,7 +236,7 @@ internal fun SuiteErpCommandStudioTab(
                             .padding(end = 6.dp),
                     )
                     StatusChip(
-                        label = "${activeStudents.size} ${if (isHindi) "छात्र" else "Students"}",
+                        label = suiteUiFmt(isHindi, "{0} छात्र", "{0} Students", activeStudents.size),
                         tone = StatusTone.INFO,
                     )
                 }
@@ -371,7 +376,7 @@ internal fun SuiteErpCommandStudioTab(
                                                                 )
                                                             }.onFailure { err ->
                                                                 feedback.showError(
-                                                                    if (isHindi) "दर्ज नहीं हो सका: ${err.message ?: "ऑफ़लाइन"}" else "Record failed: ${err.message ?: "Offline"}"
+                                                                    suiteUiFmt(isHindi, "दर्ज नहीं हो सका: {0}", "Record failed: {0}", err.message ?: suiteUiStr(isHindi, "ऑफ़लाइन", "Offline"))
                                                                 )
                                                             }
                                                         }
@@ -713,7 +718,7 @@ internal fun SuiteErpCommandStudioTab(
                                 }
                                 .onFailure { err ->
                                     feedback.showError(
-                                        if (isHindi) "प्रकाशन विफल: ${err.message ?: "ऑफ़लाइन"}" else "Publish failed: ${err.message ?: "Offline"}"
+                                        suiteUiFmt(isHindi, "प्रकाशन विफल: {0}", "Publish failed: {0}", err.message ?: suiteUiStr(isHindi, "ऑफ़लाइन", "Offline"))
                                     )
                                 }
                         }

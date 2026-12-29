@@ -276,7 +276,7 @@ internal fun SuiteLangPack_as_10(): Map<String, String> = mapOf(
     "Re-authentication required — enter your password:|||पुनः सत्यापन आवश्यक — अपना पासवर्ड दर्ज करें:" to "পুনৰ প্ৰমাণীকৰণ প্ৰয়োজন — আপোনাৰ পাছৱৰ্ড দিয়ক:",
     "Re-authentication required: Tapping the button below asks you to confirm with your Google account before deletion.|||पुनः सत्यापन आवश्यक: नीचे दिए गए बटन पर टैप करने पर डिलीट करने से पहले आपके Google खाते से पुष्टि माँगी जाएगी।" to "পুনৰ প্ৰমাণীকৰণ প্ৰয়োজন: মচি পেলোৱাৰ পূৰ্বে তলৰ বুটামটোত টেপ কৰিলে আপোনাৰ Google একাউণ্টৰ জৰিয়তে নিশ্চিত কৰিবলৈ কোৱা হ'ব।",
     "Re-include|||वापस शामिल करें" to "পুনৰ অন্তৰ্ভুক্ত কৰক",
-    "Re-issued from|||पुनः जारी मूल नंबर" to "পुनৰ জাৰি কৰা মূল নম্বৰ",
+    "Re-issued from|||पुनः जारी मूल नंबर" to "পুনৰ জাৰি কৰা মূল নম্বৰ",
     "Re-issue|||पुनः जारी करें" to "পুনৰ জাৰি কৰক",
     "Re-issuing marksheet…|||दोबारा जारी हो रही है…" to "নম্বৰ তালিকা পুনৰ জাৰি কৰা হৈছে…",
     "Read troubleshooting guide and contact instructions|||सामान्य समस्याएँ और समाधान पढ़ें" to "সমস্যা সমাধানৰ নিৰ্দেশনা আৰু যোগাযোগৰ নিয়ম পঢ়ক",
