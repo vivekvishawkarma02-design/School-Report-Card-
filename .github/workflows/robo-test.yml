@@ -179,7 +179,10 @@ jobs:
           gcloud storage ls -r "${TARGET}**" > robo-artifacts/gcs-listing.txt || true
           cat robo-artifacts/gcs-listing.txt | head -n 120 || true
           echo "Downloading screenshots, logs, XML & JSON (excluding large video/APK files)..."
-          gcloud storage cp -r "${TARGET}**" robo-artifacts/ --exclude='.*\.(mp4|apk)$' || true
+          grep -vE '\.(mp4|apk)$' robo-artifacts/gcs-listing.txt | grep -E '^gs://' > robo-artifacts/download-list.txt || true
+          if [[ -s robo-artifacts/download-list.txt ]]; then
+            cat robo-artifacts/download-list.txt | gcloud storage cp -I robo-artifacts/ || true
+          fi
           find robo-artifacts -type f | sort | head -n 120
 
       - name: Upload Robo test log summary
