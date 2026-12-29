@@ -8,9 +8,9 @@ on:
         required: false
         default: "hi_IN"
       device_model:
-        description: "Firebase Test Lab virtual device model (e.g. MediumPhone, Pixel2)"
+        description: "Firebase Test Lab virtual device model (auto, MediumPhone.arm, Pixel2.arm, etc.)"
         required: false
-        default: "MediumPhone"
+        default: "auto"
       timeout:
         description: "Robo crawl timeout (e.g. 5m, 10m)"
         required: false
@@ -70,17 +70,60 @@ jobs:
         env:
           PROJECT_ID: ${{ steps.check_secrets.outputs.project_id }}
           LOCALE: ${{ inputs.locale || 'hi_IN' }}
-          DEVICE_MODEL: ${{ inputs.device_model || 'MediumPhone' }}
+          DEVICE_MODEL: ${{ inputs.device_model || 'auto' }}
           TIMEOUT: ${{ inputs.timeout || '5m' }}
         run: |
           set -o pipefail
           set +e
-          echo "Running Firebase Test Lab Robo test on project=${PROJECT_ID}, model=${DEVICE_MODEL}, locale=${LOCALE}, timeout=${TIMEOUT}"
+          echo "Querying available Firebase Test Lab virtual models..."
+          MODELS_JSON="$(gcloud firebase test android models list --project="${PROJECT_ID}" --filter="form=VIRTUAL" --format="json" 2>/dev/null || echo '[]')"
+          PICKED_SPEC="$(python3 - "${DEVICE_MODEL}" "${MODELS_JSON}" <<'PY'
+          import json, sys
+          req = sys.argv[1].strip()
+          models = json.loads(sys.argv[2] or "[]")
+          def best_ver(m):
+              vs = m.get("supportedVersionIds") or []
+              ints = sorted([int(v) for v in vs if str(v).isdigit()])
+              return str(ints[-1]) if ints else (str(vs[-1]) if vs else "")
+          chosen = None
+          if req and req.lower() != "auto":
+              for m in models:
+                  if m.get("id") == req:
+                      chosen = m
+                      break
+          if chosen is None:
+              for pref in ("MediumPhone.arm", "SmallPhone.arm", "Pixel2.arm", "Pixel2", "MediumPhone", "Pixel3"):
+                  for m in models:
+                      if m.get("id") == pref and not m.get("tags", []).__contains__("deprecated"):
+                          chosen = m
+                          break
+                  if chosen: break
+          if chosen is None and models:
+              chosen = next((m for m in models if "PHONE" in str(m.get("formFactor", "")).upper() and "deprecated" not in (m.get("tags") or [])), models[0])
+          if chosen is None:
+              print("")
+          else:
+              ver = best_ver(chosen)
+              print(f"{chosen.get('id')}|{ver}")
+          PY
+          )"
+          if [[ -z "${PICKED_SPEC}" ]]; then
+            echo "::warning::Could not auto-detect virtual model; printing catalog:"
+            gcloud firebase test android models list --project="${PROJECT_ID}" --filter="form=VIRTUAL" || true
+            exit 1
+          fi
+          MODEL_ID="${PICKED_SPEC%%|*}"
+          MODEL_VER="${PICKED_SPEC#*|}"
+          DEVICE_ARG="model=${MODEL_ID},locale=${LOCALE},orientation=portrait"
+          if [[ -n "${MODEL_VER}" ]]; then
+            DEVICE_ARG="model=${MODEL_ID},version=${MODEL_VER},locale=${LOCALE},orientation=portrait"
+          fi
+          echo "Running Firebase Test Lab Robo test on project=${PROJECT_ID}, device=${DEVICE_ARG}, timeout=${TIMEOUT}"
           gcloud firebase test android run \
             --type=robo \
             --project="${PROJECT_ID}" \
             --app=downloaded-apk/app-debug.apk \
-            --device="model=${DEVICE_MODEL},locale=${LOCALE},orientation=portrait" \
+            --device="${DEVICE_ARG}" \
             --timeout="${TIMEOUT}" \
             2>&1 | tee robo-output.log
           ROBO_EXIT=$?
@@ -88,7 +131,7 @@ jobs:
 
           {
             echo "## Firebase Test Lab Robo Test Summary"
-            echo "- **Device:** \`${DEVICE_MODEL}\` (\`${LOCALE}\`, portrait)"
+            echo "- **Device:** \`${DEVICE_ARG}\`"
             echo "- **Timeout:** \`${TIMEOUT}\`"
             echo "- **Exit code:** \`${ROBO_EXIT}\`"
             echo ""
