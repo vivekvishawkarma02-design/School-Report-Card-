@@ -301,7 +301,7 @@ fun CreateOrganisationScreen(
                         Text(
                             text = when (institutionEnvironment) {
                                 InstitutionEnvironment.COACHING ->
-                                    com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "कोचिंग सेंटर के लिए: बैच, JEE/NEET/प्रतियोगी ट्रैक, टेस्ट सीरीज़ रैंक, DPP व किस्त फ़ीस।", "Tailored for Coaching Centres: batches, JEE/NEET/competitive tracks, test series ranks, DPP & installment fees.")
+                                    com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "कोचिंग सेंटर के लिए: बैच, प्रतियोगी परीक्षा ट्रैक, टेस्ट सीरीज़ रैंक, DPP व किस्त फ़ीस।", "Tailored for Coaching Centres: batches, JEE/NEET/competitive tracks, test series ranks, DPP & installment fees.")
                                 InstitutionEnvironment.ACADEMY ->
                                     com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "एकेडमिक संस्थान के लिए: प्रोग्राम, सेमेस्टर, लैब मूल्यांकन, ट्रांसक्रिप्ट व मॉड्यूलर समय-सारणी।", "Tailored for Academic Institutes: programs, semester divisions, lab evaluations, transcripts & modular schedules.")
                                 InstitutionEnvironment.SCHOOL ->
