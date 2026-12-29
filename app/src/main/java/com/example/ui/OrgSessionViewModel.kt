@@ -298,7 +298,13 @@ class OrgSessionViewModel(
             val result = orgRepo.syncUserMembershipsAndPendingStatus()
             result.onSuccess { synced ->
                 _state.update { it.copy(isSyncingMemberships = false, userAccount = synced) }
-                if (!silent) _snackbar.tryEmit("Refreshed organisation status")
+                if (!silent) _snackbar.tryEmit(
+                    com.example.domain.i18n.suiteUiStr(
+                        offlinePrefs.getHindiLabelsEnabled(),
+                        "संगठन की स्थिति रीफ़्रेश हो गई",
+                        "Refreshed organisation status"
+                    )
+                )
             }.onFailure { err ->
                 _state.update { it.copy(isSyncingMemberships = false) }
                 if (!silent) _snackbar.tryEmit(friendlyFirestoreErrorMessage(err, "Refresh failed"))

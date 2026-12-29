@@ -130,10 +130,14 @@ fun CreateOrganisationScreen(
         schoolLogoBase64: String,
         institutionEnvironment: InstitutionEnvironment,
         enabledModules: Set<SuiteFeatureModule>
-    ) -> Unit)? = null
+    ) -> Unit)? = null,
+    isHindi: Boolean? = null
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
+    val resolvedIsHindi = isHindi ?: remember(context) {
+        com.example.data.cloud.OfflinePrefsStore(context.applicationContext).getHindiLabelsEnabled()
+    }
     val scope = rememberCoroutineScope()
     val colors = AppTheme.colors
 
@@ -151,7 +155,15 @@ fun CreateOrganisationScreen(
     var schoolMobile by remember { mutableStateOf("") }
     var schoolEmail by remember { mutableStateOf(defaultEmail) }
     var schoolLogoBase64 by remember { mutableStateOf("") }
-    var logoInfoText by remember { mutableStateOf("No logo chosen (optional, auto-resized under 150 KB)") }
+    var logoInfoText by remember {
+        mutableStateOf(
+            com.example.domain.i18n.suiteUiStr(
+                resolvedIsHindi,
+                "कोई लोगो नहीं चुना गया (वैकल्पिक, 150 KB से कम में स्वतः आकार)",
+                "No logo chosen (optional, auto-resized under 150 KB)"
+            )
+        )
+    }
 
     LaunchedEffect(Unit) {
         if (onGenerateCode != null) {
@@ -200,10 +212,10 @@ fun CreateOrganisationScreen(
         schoolName.trim().isNotEmpty()
 
     val codeCheckSupportText = when (val c = state.codeCheckState) {
-        OrgCodeCheckState.Idle -> "System-generated 8-character code (cannot be edited manually)."
-        is OrgCodeCheckState.Checking -> "Checking availability for ${OrgCodeGenerator.displayCode(c.normalized)}…"
-        is OrgCodeCheckState.Available -> "Available — ready to share with staff after creation."
-        is OrgCodeCheckState.Taken -> "Code already in use. Generating another…"
+        OrgCodeCheckState.Idle -> com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "सिस्टम द्वारा बनाया गया 8-अक्षरों का कोड (मैनुअल बदलाव नहीं)।", "System-generated 8-character code (cannot be edited manually).")
+        is OrgCodeCheckState.Checking -> com.example.domain.i18n.suiteUiFmt(resolvedIsHindi, "{0} की उपलब्धता जाँची जा रही है…", "Checking availability for {0}…", OrgCodeGenerator.displayCode(c.normalized))
+        is OrgCodeCheckState.Available -> com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "उपलब्ध — बनने के बाद स्टाफ़ के साथ साझा करने के लिए तैयार।", "Available — ready to share with staff after creation.")
+        is OrgCodeCheckState.Taken -> com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "कोड पहले से उपयोग में है। दूसरा बन रहा है…", "Code already in use. Generating another…")
         is OrgCodeCheckState.Invalid -> c.reason
         is OrgCodeCheckState.Error -> c.message
     }
@@ -239,12 +251,12 @@ fun CreateOrganisationScreen(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         AdaptiveTitleText(
-                            text = "Create Organisation",
+                            text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "नया संगठन बनाएँ", "Create Organisation"),
                             style = MaterialTheme.typography.titleLarge,
                             color = colors.primaryAccent
                         )
                         Text(
-                            text = "You will become the Owner with full access",
+                            text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "आपको पूर्ण अधिकार के साथ संगठन मालिक बनाया जाएगा", "You will become the Owner with full access"),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )
@@ -282,18 +294,18 @@ fun CreateOrganisationScreen(
                 GlassCard(modifier = Modifier.fillMaxWidth().calmEnterOnce(index = 0)) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         AdaptiveTitleText(
-                            text = "Institution Mode / Setup Type",
+                            text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "संस्थान मोड / सेटअप प्रकार", "Institution Mode / Setup Type"),
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.primaryAccent
                         )
                         Text(
                             text = when (institutionEnvironment) {
                                 InstitutionEnvironment.COACHING ->
-                                    "Tailored for Coaching Centres: batches, JEE/NEET/competitive tracks, test series ranks, DPP & installment fees."
+                                    com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "कोचिंग सेंटर के लिए: बैच, JEE/NEET/प्रतियोगी ट्रैक, टेस्ट सीरीज़ रैंक, DPP व किस्त फ़ीस।", "Tailored for Coaching Centres: batches, JEE/NEET/competitive tracks, test series ranks, DPP & installment fees.")
                                 InstitutionEnvironment.ACADEMY ->
-                                    "Tailored for Academic Institutes: programs, semester divisions, lab evaluations, transcripts & modular schedules."
+                                    com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "एकेडमिक संस्थान के लिए: प्रोग्राम, सेमेस्टर, लैब मूल्यांकन, ट्रांसक्रिप्ट व मॉड्यूलर समय-सारणी।", "Tailored for Academic Institutes: programs, semester divisions, lab evaluations, transcripts & modular schedules.")
                                 InstitutionEnvironment.SCHOOL ->
-                                    "Tailored for K-12 Schools: classes, sections, houses/clubs, attendance & official report cards."
+                                    com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "K-12 स्कूलों के लिए: कक्षाएँ, सेक्शन, हाउस/क्लब, उपस्थिति व आधिकारिक रिपोर्ट कार्ड।", "Tailored for K-12 Schools: classes, sections, houses/clubs, attendance & official report cards.")
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
@@ -309,13 +321,13 @@ fun CreateOrganisationScreen(
                                         institutionEnvironment = env
                                         enabledModules = SuiteFeatureModule.defaultModulesFor(env)
                                     },
-                                    label = { Text(env.labelEn) },
+                                    label = { Text(com.example.domain.i18n.suiteUiStr(resolvedIsHindi, env.labelHi, env.labelEn)) },
                                     modifier = Modifier.testTag("create_org_env_${env.wireValue}")
                                 )
                             }
                         }
                         Text(
-                            text = "Customize Active Modules (${enabledModules.size}/${SuiteFeatureModule.entries.size}):",
+                            text = com.example.domain.i18n.suiteUiFmt(resolvedIsHindi, "सक्रिय मॉड्यूल चुनें ({0}/{1}):", "Customize Active Modules ({0}/{1}):", enabledModules.size, SuiteFeatureModule.entries.size),
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.primaryAccent
                         )
@@ -334,7 +346,7 @@ fun CreateOrganisationScreen(
                                             enabledModules + mod
                                         }
                                     },
-                                    label = { Text(mod.labelEn) },
+                                    label = { Text(com.example.domain.i18n.suiteUiStr(resolvedIsHindi, mod.labelHi, mod.labelEn)) },
                                     modifier = Modifier.testTag("create_org_mod_${mod.wireKey}")
                                 )
                             }
@@ -548,7 +560,10 @@ fun CreateOrganisationScreen(
                             )
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 GlassButton(
-                                    text = if (schoolLogoBase64.isBlank()) "Upload School Logo" else "Change Logo",
+                                    text = if (schoolLogoBase64.isBlank())
+                                        com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "स्कूल लोगो अपलोड करें", "Upload School Logo")
+                                    else
+                                        com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "लोगो बदलें", "Change Logo"),
                                     onClick = {
                                         logoPickerLauncher.launch(
                                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -569,7 +584,10 @@ fun CreateOrganisationScreen(
                 }
 
                 GlassButton(
-                    text = if (state.isSubmitting) "Creating Organisation…" else "Create Organisation & Enter App",
+                    text = if (state.isSubmitting)
+                        com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "संगठन बन रहा है…", "Creating Organisation…")
+                    else
+                        com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "संगठन बनाएँ व ऐप में प्रवेश करें", "Create Organisation & Enter App"),
                     onClick = {
                         if (onSubmitWithConfig != null) {
                             onSubmitWithConfig(

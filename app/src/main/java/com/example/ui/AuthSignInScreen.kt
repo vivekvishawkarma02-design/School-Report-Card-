@@ -258,9 +258,18 @@ fun AuthScreen(
                             }
 
                             if (authError != null) {
+                                val localizedAuthError = when (authError) {
+                                    "Please enter your e-mail address." -> com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "कृपया अपना ईमेल पता दर्ज करें।", "Please enter your e-mail address.")
+                                    "Please enter a valid e-mail address." -> com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "कृपया सही ईमेल पता दर्ज करें।", "Please enter a valid e-mail address.")
+                                    "Please enter your password." -> com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "कृपया अपना पासवर्ड दर्ज करें।", "Please enter your password.")
+                                    "Password must be at least 6 characters." -> com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।", "Password must be at least 6 characters.")
+                                    "Please enter your full name (at least 2 characters)." -> com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "कृपया अपना पूरा नाम दर्ज करें (कम से कम 2 अक्षर)।", "Please enter your full name (at least 2 characters).")
+                                    "Passwords do not match." -> com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "दोनों पासवर्ड मेल नहीं खा रहे हैं।", "Passwords do not match.")
+                                    else -> authError.orEmpty()
+                                }
                                 StatusMessageBox(
                                     tone = StatusMessageTone.DANGER,
-                                    message = authError.orEmpty(),
+                                    message = localizedAuthError,
                                     icon = Icons.Default.ErrorOutline,
                                     modifier = Modifier
                                         .semantics { liveRegion = LiveRegionMode.Assertive }
