@@ -95,8 +95,13 @@ fun OrgPickerAndOnboardingScreen(
     onDeleteAccountClick: () -> Unit,
     onSignOutClick: () -> Unit,
     adsUiState: AdsUiState = AdsUiState(),
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHindi: Boolean? = null
 ) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val resolvedIsHindi = isHindi ?: androidx.compose.runtime.remember(ctx) {
+        com.example.data.cloud.OfflinePrefsStore(ctx.applicationContext).getHindiLabelsEnabled()
+    }
     val account = state.userAccount
     val memberships = account?.memberships.orEmpty()
     val pendingRequests = account?.pendingRequests.orEmpty()
@@ -148,14 +153,28 @@ fun OrgPickerAndOnboardingScreen(
                             }
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            AdaptiveTitleText(
-                                text = userDisplayName.ifBlank { "Signed In" },
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.textPrimary,
-                                maxLines = 1
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                AdaptiveTitleText(
+                                    text = userDisplayName.ifBlank { com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "साइन इन", "Signed In") },
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                SyncStatusChip(
+                                    syncUiState = com.example.domain.SyncUiState(
+                                        status = if (!state.isOnline) SyncStatus.OFFLINE
+                                        else if (state.isSyncingMemberships) SyncStatus.SYNCING
+                                        else SyncStatus.ONLINE
+                                    ),
+                                    isHindi = resolvedIsHindi
+                                )
+                            }
                             Text(
-                                text = userEmail.ifBlank { "Google Account" },
+                                text = userEmail.ifBlank { com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "Google खाता", "Google Account") },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary,
                                 maxLines = 1,
@@ -169,7 +188,7 @@ fun OrgPickerAndOnboardingScreen(
                                 .size(48.dp)
                                 .testTag("org_picker_refresh_button")
                         ) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Refresh status", tint = colors.primaryAccent)
+                            Icon(Icons.Default.Refresh, contentDescription = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "स्थिति रीफ़्रेश करें", "Refresh status"), tint = colors.primaryAccent)
                         }
                         IconButton(
                             onClick = onSignOutClick,
@@ -180,25 +199,15 @@ fun OrgPickerAndOnboardingScreen(
                         ) {
                             Icon(
                                 Icons.AutoMirrored.Filled.Logout,
-                                contentDescription = "Sign out",
+                                contentDescription = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "साइन आउट", "Sign out"),
                                 tint = colors.negativeAmount
                             )
                         }
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        SyncStatusChip(
-                            status = if (!state.isOnline) SyncStatus.OFFLINE
-                            else if (state.isSyncingMemberships) SyncStatus.SYNCING
-                            else SyncStatus.ONLINE
-                        )
-                    }
                 }
             }
 
-            OfflineBanner(isOffline = !state.isOnline, isHindi = false)
+            OfflineBanner(isOffline = !state.isOnline, isHindi = resolvedIsHindi)
 
             if (state.isLoadingAccount && account == null) {
                 LoadingState(
@@ -241,12 +250,12 @@ fun OrgPickerAndOnboardingScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 AdaptiveTitleText(
-                                    text = "Your Organisations",
+                                    text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "आपके संगठन", "Your Organisations"),
                                     style = MaterialTheme.typography.headlineSmall,
                                     color = colors.primaryAccent
                                 )
                                 Text(
-                                    text = "Choose an organisation to open its schools, marks, and report cards.",
+                                    text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "स्कूल, अंक और रिपोर्ट कार्ड खोलने के लिए एक संगठन चुनें।", "Choose an organisation to open its schools, marks, and report cards."),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )
@@ -263,15 +272,18 @@ fun OrgPickerAndOnboardingScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 AdaptiveTitleText(
-                                    text = if (pendingRequests.isNotEmpty()) "Waiting for Approval" else "Get Started",
+                                    text = if (pendingRequests.isNotEmpty())
+                                        com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "मंज़ूरी की प्रतीक्षा", "Waiting for Approval")
+                                    else
+                                        com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "शुरू करें", "Get Started"),
                                     style = MaterialTheme.typography.headlineSmall,
                                     color = colors.primaryAccent
                                 )
                                 Text(
                                     text = if (pendingRequests.isNotEmpty())
-                                        "Your request is awaiting Owner approval. You can refresh anytime or create/join another organisation."
+                                        com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "आपका अनुरोध मालिक की मंज़ूरी की प्रतीक्षा में है। आप कभी भी रीफ़्रेश कर सकते हैं या नया संगठन बना/जोड़ सकते हैं।", "Your request is awaiting Owner approval. You can refresh anytime or create/join another organisation.")
                                     else
-                                        "Create a new organisation for your school(s) or join an existing one with an Organisation Code.",
+                                        com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "अपने स्कूल के लिए नया संगठन बनाएँ या संगठन कोड से किसी मौजूदा संगठन से जुड़ें।", "Create a new organisation for your school(s) or join an existing one with an Organisation Code."),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )
@@ -297,7 +309,10 @@ fun OrgPickerAndOnboardingScreen(
                     item {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = if (memberships.isEmpty()) "Choose an Option" else "Add Another Organisation",
+                            text = if (memberships.isEmpty())
+                                com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "एक विकल्प चुनें", "Choose an Option")
+                            else
+                                com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "एक और संगठन जोड़ें", "Add Another Organisation"),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = colors.textPrimary
@@ -306,8 +321,8 @@ fun OrgPickerAndOnboardingScreen(
 
                     item {
                         BigOnboardingActionCard(
-                            title = "Create Organisation",
-                            subtitle = "Set up a school or a group of schools, reserve your unique Organisation Code, and become the Owner.",
+                            title = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "नया संगठन बनाएँ", "Create Organisation"),
+                            subtitle = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "एक स्कूल या स्कूल समूह सेटअप करें, अपना विशिष्ट संगठन कोड सुरक्षित करें और मालिक बनें।", "Set up a school or a group of schools, reserve your unique Organisation Code, and become the Owner."),
                             icon = Icons.Default.AddBusiness,
                             accent = colors.primaryAccent,
                             onClick = onCreateOrgClick,
@@ -318,8 +333,8 @@ fun OrgPickerAndOnboardingScreen(
 
                     item {
                         BigOnboardingActionCard(
-                            title = "Join an Organisation",
-                            subtitle = "Enter an Organisation Code to request access, or redeem the Owner's one-time invite code.",
+                            title = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "संगठन से जुड़ें", "Join an Organisation"),
+                            subtitle = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "एक्सेस का अनुरोध करने के लिए संगठन कोड डालें या मालिक का एक बार वाला आमंत्रण कोड उपयोग करें।", "Enter an Organisation Code to request access, or redeem the Owner's one-time invite code."),
                             icon = Icons.Default.GroupAdd,
                             accent = MaterialTheme.colorScheme.secondary,
                             onClick = onJoinOrgClick,

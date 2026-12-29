@@ -154,6 +154,7 @@ fun SchoolReportCardApp() {
             PrivacyAndTermsScreen(
                 docType = activeLegalDoc,
                 onBack = { viewingLegalDoc = null },
+                isHindi = remember(context) { OfflinePrefsStore(context.applicationContext).getHindiLabelsEnabled() },
                 modifier = Modifier.fillMaxSize()
             )
         }

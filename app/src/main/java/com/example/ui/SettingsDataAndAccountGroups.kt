@@ -714,7 +714,10 @@ internal fun SettingsDataBackupAccountGroupContent(
                         )
                     }
                 }
-                SyncStatusChip(status = uiState.syncStatus)
+                SyncStatusChip(
+                    syncUiState = com.example.domain.SyncUiState(status = uiState.syncStatus),
+                    isHindi = isHindi
+                )
             }
 
             if (member != null) {

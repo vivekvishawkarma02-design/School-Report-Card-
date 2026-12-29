@@ -262,7 +262,7 @@ fun CreateOrganisationScreen(
                             .union(WindowInsets.ime)
                             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
                     )
-                    .padding(16.dp),
+                    .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 44.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 if (!state.isOnline) {
@@ -719,7 +719,7 @@ fun JoinOrganisationScreen(
                             .union(WindowInsets.ime)
                             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
                     )
-                    .padding(16.dp),
+                    .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 44.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 if (!state.isOnline) {

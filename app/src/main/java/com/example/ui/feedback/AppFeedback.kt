@@ -736,7 +736,7 @@ fun AppFeedbackHost(
                     .windowInsetsPadding(
                         WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
                     )
-                    .padding(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 92.dp)
+                    .padding(start = 12.dp, top = 72.dp, end = 12.dp, bottom = 92.dp)
                     .widthIn(max = 560.dp)
                     .fillMaxWidth()
             ) {

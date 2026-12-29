@@ -149,8 +149,11 @@ class AcademicDepthPrefsStore(context: Context) {
         editor.apply()
     }
 
-    fun getSelectedLanguageCode(): String =
-        prefs.getString(KEY_SELECTED_LANGUAGE_CODE, "en")?.ifBlank { "en" } ?: "en"
+    fun getSelectedLanguageCode(): String {
+        val stored = prefs.getString(KEY_SELECTED_LANGUAGE_CODE, null)
+        if (!stored.isNullOrBlank()) return stored
+        return com.example.domain.RegionalLanguageRegistry.normalizeCode(java.util.Locale.getDefault().language)
+    }
 
     fun setSelectedLanguageCode(code: String) {
         val normalized = code.trim().lowercase().ifBlank { "en" }

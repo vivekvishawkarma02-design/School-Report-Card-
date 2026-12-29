@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -183,11 +184,20 @@ fun AuthScreen(
                                 .fillMaxWidth()
                                 .padding(horizontal = 24.dp, vertical = 22.dp)
                         ) {
-                            SchoolLogoBadge(
-                                logoBase64 = "",
-                                schoolName = p10Label(resolvedIsHindi, "स्कूल रिपोर्ट कार्ड", "School Report Card"),
-                                size = 60.dp
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(radii.lg),
+                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f),
+                                modifier = Modifier.size(60.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.School,
+                                        contentDescription = null, // decorative
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.size(34.dp)
+                                    )
+                                }
+                            }
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = p10Label(resolvedIsHindi, "स्कूल रिपोर्ट कार्ड", "School Report Card"),
@@ -728,6 +738,7 @@ fun AuthScreen(
                             .testTag("auth_terms_link")
                     )
                 }
+                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }
