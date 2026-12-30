@@ -222,7 +222,7 @@ fun GlassSheet(
                                 start = DesignTokens.Spacing.lg,
                                 end = DesignTokens.Spacing.lg,
                                 top = DesignTokens.Spacing.sm,
-                                bottom = footerClearanceDp
+                                bottom = DesignTokens.Spacing.lg
                             ),
                             verticalArrangement = Arrangement.spacedBy(spacing.md),
                             content = lazyContent
@@ -237,7 +237,7 @@ fun GlassSheet(
                                     start = DesignTokens.Spacing.lg,
                                     end = DesignTokens.Spacing.lg,
                                     top = DesignTokens.Spacing.sm,
-                                    bottom = footerClearanceDp
+                                    bottom = DesignTokens.Spacing.lg
                                 )
                         ) {
                             Column(
@@ -250,38 +250,37 @@ fun GlassSheet(
                         }
                     }
                 }
+            }
 
-                if (footer != null) {
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .imePadding()
-                            .onSizeChanged { footerHeightPx = it.height }
-                            .semantics { dialogActionRowTransparent = true }
-                            .testTag("glass_sheet_action_row")
-                    ) {
-                        if (showBottomDivider) {
-                            HorizontalDivider(
-                                thickness = 1.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                                modifier = Modifier.testTag("glass_sheet_bottom_divider")
-                            )
-                        }
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(
-                                    start = DesignTokens.Spacing.lg,
-                                    end = DesignTokens.Spacing.lg,
-                                    top = DesignTokens.Spacing.sm,
-                                    bottom = DesignTokens.Spacing.lg
-                                ),
-                            verticalArrangement = Arrangement.spacedBy(spacing.sm),
-                            content = footer
+            if (footer != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .onSizeChanged { footerHeightPx = it.height }
+                        .semantics { dialogActionRowTransparent = true }
+                        .testTag("glass_sheet_action_row")
+                ) {
+                    if (showBottomDivider) {
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.testTag("glass_sheet_bottom_divider")
                         )
                     }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                start = DesignTokens.Spacing.lg,
+                                end = DesignTokens.Spacing.lg,
+                                top = DesignTokens.Spacing.sm,
+                                bottom = DesignTokens.Spacing.lg
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                        content = footer
+                    )
                 }
             }
         }

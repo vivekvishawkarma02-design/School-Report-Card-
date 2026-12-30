@@ -752,7 +752,7 @@ fun AppBottomSheet(
                                 start = DesignTokens.Spacing.lg,
                                 end = DesignTokens.Spacing.lg,
                                 top = DesignTokens.Spacing.sm,
-                                bottom = footerClearanceDp
+                                bottom = DesignTokens.Spacing.lg
                             ),
                             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md),
                             content = lazyContent
@@ -767,7 +767,7 @@ fun AppBottomSheet(
                                     start = DesignTokens.Spacing.lg,
                                     end = DesignTokens.Spacing.lg,
                                     top = DesignTokens.Spacing.sm,
-                                    bottom = footerClearanceDp
+                                    bottom = DesignTokens.Spacing.lg
                                 )
                         ) {
                             Column(
@@ -780,18 +780,18 @@ fun AppBottomSheet(
                         }
                     }
                 }
+            }
 
-                if (hasFooterArea) {
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .imePadding()
-                            .onSizeChanged { footerHeightPx = it.height }
-                            .semantics { dialogActionRowTransparent = true }
-                            .testTag("app_bottom_sheet_action_row")
-                    ) {
+            if (hasFooterArea) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .onSizeChanged { footerHeightPx = it.height }
+                        .semantics { dialogActionRowTransparent = true }
+                        .testTag("app_bottom_sheet_action_row")
+                ) {
                         if (showBottomDivider) {
                             HorizontalDivider(
                                 thickness = 1.dp,
@@ -915,7 +915,6 @@ fun AppBottomSheet(
                         }
                     }
                 }
-            }
         }
     }
 }
