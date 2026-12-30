@@ -485,6 +485,7 @@ class OrgCloudRepository(
             "guardianLinks",
             "suitePolicies",
             "communityPosts",
+            "feePaymentIntents",
             "videoRooms",
             "studyResources",
             "subscription"

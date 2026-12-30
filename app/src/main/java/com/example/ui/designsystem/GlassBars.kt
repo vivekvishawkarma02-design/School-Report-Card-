@@ -602,7 +602,7 @@ fun GlassBottomBar(
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val isCompactTabs = items.size >= 5
-                val allowTwoLineLabels = fontScale >= 1.35f || maxWidth < 300.dp
+                val allowTwoLineLabels = fontScale >= 1.6f || maxWidth < 250.dp
                 val rowHorizontalPad = if (isCompactTabs) 2.dp else spacing.sm
                 val itemGap = if (isCompactTabs) 1.dp else spacing.xs
                 val itemHorizontalPad = when {
@@ -831,8 +831,8 @@ fun GlassBottomBar(
                                     if (allowTwoLineLabels) {
                                         10f
                                     } else {
-                                        val candidates = floatArrayOf(12f, 11f, 10f, 9.5f, 9f)
-                                        var picked = 9f
+                                        val candidates = floatArrayOf(12f, 11f, 10f, 9.5f, 9f, 8.5f, 8f, 7.5f, 7f)
+                                        var picked = 7f
                                         for (candidate in candidates) {
                                             val candidateLineHeight = if (resolvedIsHindi) {
                                                 (candidate * 1.35f).sp
