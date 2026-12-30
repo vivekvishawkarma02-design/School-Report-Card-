@@ -17,7 +17,7 @@ import { pathToFileURL } from "node:url";
 
 const ENTERPRISE_UNSUPPORTED_RE = /enterprise edition does not support/i;
 const NON_RETRYABLE_HTTP_RE =
-  /HTTP Error:\s*(400|401|403|404|409)\b|\b(400|401|403|404|409)\b|PERMISSION_DENIED|ALREADY_EXISTS|FAILED_PRECONDITION/i;
+  /HTTP Error:\s*(400|401|403|404|409)\b|\b(?:status|code)\s*[:=]\s*(400|401|403|404|409)\b|PERMISSION_DENIED|ALREADY_EXISTS|FAILED_PRECONDITION/i;
 const TRANSIENT_RE =
   /\b503\b|unavailable|ETIMEDOUT|ECONNRESET|EAI_AGAIN|socket hang up/i;
 

@@ -45,6 +45,7 @@ import com.example.ui.design.FormField
 import com.example.ui.theme.AppTheme
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.StatusChip
+import com.example.domain.i18n.suiteUiFmt
 import com.example.domain.i18n.suiteUiStr
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
@@ -389,7 +390,7 @@ fun PrivacyErasureWizardDialog(
                     ) {
                         Icon(Icons.Default.PlayArrow, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
-                        Text(if (isHi) "रोके गए चरण से जारी रखें" else "Resume from Step ${res.nextResumeStepIndex + 1}")
+                        Text(suiteUiFmt(isHi, "चरण {0} से जारी रखें", "Resume from Step {0}", res.nextResumeStepIndex + 1))
                     }
                 }
             }

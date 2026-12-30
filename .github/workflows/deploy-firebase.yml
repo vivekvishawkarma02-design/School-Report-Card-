@@ -208,7 +208,7 @@ jobs:
 
       - name: Deploy Firestore Rules, Indexes, and Cloud Functions
         id: deploy_rules_and_functions
-        if: ${{ (inputs.target || 'rules-and-functions') == 'rules-and-functions' }}
+        if: ${{ (inputs.target || 'rules-only') == 'rules-and-functions' }}
         env:
           SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           PROJECT_ID_SECRET: ${{ secrets.FIREBASE_PROJECT_ID }}
@@ -243,12 +243,12 @@ jobs:
           set -e
           rm -f "$PREFLIGHT_ERR"
 
-          DEPLOY_ONLY="firestore:rules,firestore:indexes,functions"
+          DEPLOY_ONLY="firestore:indexes,functions"
           INDEXES_STATUS="deployed"
-          INDEXES_REASON="Deployed with rules-and-functions"
+          INDEXES_REASON="Deployed with rules-and-functions (rules via release-firestore-rules.mjs)"
           if [ "$PREFLIGHT_STATUS" -eq 0 ] && [ "$DB_EDITION" = "ENTERPRISE" ]; then
-            echo "::warning::Firestore database is Enterprise Edition (preflight); omitting firestore:indexes and deploying firestore:rules,functions."
-            DEPLOY_ONLY="firestore:rules,functions"
+            echo "::warning::Firestore database is Enterprise Edition (preflight); omitting firestore:indexes and deploying functions only (rules released via API PATCH)."
+            DEPLOY_ONLY="functions"
             INDEXES_STATUS="skipped"
             INDEXES_REASON="Enterprise Edition does not accept field-index overrides (preflight)"
           fi
@@ -263,7 +263,6 @@ jobs:
           set +e
           node scripts/release-firestore-rules.mjs \
             --project "$PROJECT_ID" \
-            --readback-only \
             --summary-out "$SUMMARY_FILE"
           REL_STATUS=$?
           set -e

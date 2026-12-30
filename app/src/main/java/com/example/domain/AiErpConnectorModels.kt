@@ -154,9 +154,10 @@ object AiErpConnectorEngine {
         } else {
             "@page { size: A4 portrait; margin: 10mm; }"
         }
-        val escapedSchool = esc(request.schoolName.ifBlank { "School / Coaching Institute" })
+        val rawSchoolName = request.schoolName.ifBlank { "School / Coaching Institute" }
+        val escapedSchool = esc(rawSchoolName)
         val escapedAddr = esc(request.schoolAddress)
-        val escapedLogo = esc(request.schoolLogoLabel.take(4).uppercase().ifBlank { escapedSchool.take(2).uppercase() })
+        val escapedLogo = esc(request.schoolLogoLabel.take(4).uppercase().ifBlank { rawSchoolName.take(2).uppercase() })
         val escapedExam = esc("${request.examModule.labelEn} (${request.sessionLabel})")
         val escapedClass = esc(request.classOrBatch.ifBlank { "-" })
         val escapedSubj = esc(request.subject.ifBlank { "-" })

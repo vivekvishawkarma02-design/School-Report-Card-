@@ -831,8 +831,8 @@ fun GlassBottomBar(
                                     if (allowTwoLineLabels) {
                                         10f
                                     } else {
-                                        val candidates = floatArrayOf(12f, 11f, 10f, 9.5f, 9f, 8.5f, 8f, 7.5f, 7f)
-                                        var picked = 7f
+                                        val candidates = floatArrayOf(12f, 11f, 10f, 9.5f, 9f)
+                                        var picked = 9f
                                         for (candidate in candidates) {
                                             val candidateLineHeight = if (resolvedIsHindi) {
                                                 (candidate * 1.35f).sp

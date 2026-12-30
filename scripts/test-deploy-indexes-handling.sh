@@ -147,12 +147,15 @@ for fail_case in err_403 err_409 err_other_400 err_503_exhaust; do
 done
 
 # 3. Smoke-check parseDatabaseEdition in check-firestore-edition.mjs
-node -e '
-  import { parseDatabaseEdition } from "./scripts/check-firestore-edition.mjs";
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT_DIR="$ROOT_DIR" node -e '
+  import { pathToFileURL } from "node:url";
+  import path from "node:path";
   import assert from "node:assert/strict";
-  assert.equal(parseDatabaseEdition({ databaseEdition: "ENTERPRISE" }), "ENTERPRISE");
-  assert.equal(parseDatabaseEdition({ databaseEdition: "STANDARD" }), "STANDARD");
-  assert.equal(parseDatabaseEdition({}), "UNKNOWN");
+  const mod = await import(pathToFileURL(path.join(process.env.ROOT_DIR, "scripts/check-firestore-edition.mjs")).href);
+  assert.equal(mod.parseDatabaseEdition({ databaseEdition: "ENTERPRISE" }), "ENTERPRISE");
+  assert.equal(mod.parseDatabaseEdition({ databaseEdition: "STANDARD" }), "STANDARD");
+  assert.equal(mod.parseDatabaseEdition({}), "UNKNOWN");
   console.log("PASS [preflight:parseDatabaseEdition]");
 ' --input-type=module
 

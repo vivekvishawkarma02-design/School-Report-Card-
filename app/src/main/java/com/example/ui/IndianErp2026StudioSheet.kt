@@ -371,7 +371,11 @@ fun IndianErp2026StudioSheet(
 
 private fun printErpHtml(context: Context, jobName: String, html: String) {
     runCatching {
-        val webView = WebView(context)
+        val webView = WebView(context).apply {
+            settings.javaScriptEnabled = false
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+        }
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
                 val pm = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return

@@ -586,17 +586,16 @@ fun LibraryHubTab(
             }
             items(pendingFineLoans, key = { "fine_${it.id}" }) { loan ->
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth().padding(spacing.md),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = loan.borrowerName,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
@@ -609,7 +608,10 @@ fun LibraryHubTab(
                                 tone = StatusMessageTone.WARNING
                             )
                         }
-                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             if (canManage || canCollectCashBook) {
                                 GlassButton(
                                     text = suiteUiStr(isHindi, "निपटान करें", "Settle"),
@@ -857,7 +859,10 @@ internal fun LibraryBookDetailDialog(
                                 )
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             StatusChip(
                                 text = suiteUiStr(isHindi, copy.status.labelHi, copy.status.labelEn),
                                 tone = when (copy.status) {

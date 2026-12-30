@@ -671,7 +671,7 @@ fun ReadmitStudentDialog(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            classes.take(12).forEach { cls ->
+            classes.forEach { cls ->
                 GlassChip(
                     label = cls,
                     selected = selectedClass.equals(cls, ignoreCase = true),

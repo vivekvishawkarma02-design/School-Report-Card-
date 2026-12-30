@@ -13,6 +13,9 @@ import { execFileSync } from "node:child_process";
 
 const RULES_PATH = path.resolve(process.argv[2] || "firestore.rules");
 const LIMIT_BYTES = Number.parseInt(process.env.MAX_RULES_BYTES || process.argv[3] || "230000", 10);
+if (!Number.isFinite(LIMIT_BYTES) || LIMIT_BYTES <= 0) {
+  throw new Error(`Invalid MAX_RULES_BYTES limit: ${process.env.MAX_RULES_BYTES || process.argv[3]}`);
+}
 const FIREBASE_HARD_LIMIT = 256000;
 
 function findEmulatorJar() {

@@ -142,6 +142,7 @@ object IndianErp2026ModulesEngine {
             .replace("<", "&lt;")
             .replace(">", "&gt;")
             .replace("\"", "&quot;")
+            .replace("'", "&#39;")
         return """
             <!DOCTYPE html>
             <html>

@@ -508,6 +508,7 @@ fun GlassScrollableTabStrip(
             edgePadding = AppTheme.spacing.md,
             containerColor = Color.Transparent,
             contentColor = colors.primaryAccent,
+            modifier = if (showMoreHint) Modifier.padding(end = 18.dp) else Modifier,
             divider = {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
             }
@@ -524,8 +525,8 @@ fun GlassScrollableTabStrip(
                             text = label,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                            softWrap = false,
+                            maxLines = 2,
+                            softWrap = true,
                             overflow = TextOverflow.Ellipsis
                         )
                     },
