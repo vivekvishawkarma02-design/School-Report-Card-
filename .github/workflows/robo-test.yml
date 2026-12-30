@@ -206,7 +206,7 @@ jobs:
             echo "No GCS results path available; skipping artifact download."
             exit 0
           fi
-          if [[ ! "${TARGET}" =~ ^gs://[A-Za-z0-9._/-]+$ ]]; then
+          if [[ ! "${TARGET}" =~ ^gs://[A-Za-z0-9._:/-]+$ ]]; then
             echo "::error::Invalid GCS path format."
             exit 1
           fi
