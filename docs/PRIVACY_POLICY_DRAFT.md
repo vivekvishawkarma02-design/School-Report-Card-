@@ -1,7 +1,7 @@
 # Privacy Policy Draft — School Report Card (`LAWYER/CA MUST APPROVE`)
 
 > **`LAWYER/CA MUST APPROVE` — NOT LEGAL ADVICE**  
-> This document is a draft operational summary mapped to actual data flows in **School Report Card** (`com.vivek.schoolreportcard`). Before publishing on Play Console or syncing to `public/privacy.html`, have a qualified Indian lawyer / Chartered Accountant review and finalize jurisdiction, entity name, Grievance Officer details under the DPDP Act 2023, and hosted URLs in `LegalConfig.kt`.
+> This document is a draft operational summary mapped to actual data flows in **School Report Card** (`com.vivek.schoolreportcard`). Before publishing on Play Console or syncing to `legal-site/privacy-policy.html`, have a qualified Indian lawyer / Chartered Accountant review and finalize jurisdiction, entity name, Grievance Officer details under the DPDP Act 2023, and hosted URLs in `LegalConfig.kt`.
 
 ---
 

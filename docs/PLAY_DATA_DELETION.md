@@ -1,6 +1,6 @@
 # Google Play Account & Data Deletion Guide (C4 / A6)
 
-Play Console **Data safety → Data deletion** requires accurate in-app deletion plus a permanently accessible web deletion URL (`public/delete-account.html`).
+Play Console **Data safety → Data deletion** requires accurate in-app deletion plus a permanently accessible web deletion URL (`legal-site/account-deletion.html`).
 
 ---
 
@@ -13,7 +13,7 @@ Play Console **Data safety → Data deletion** requires accurate in-app deletion
    - Removes uid from `busSummaries/{busKey}.driverUids` via self-unlink rule where applicable.
    - Deletes the Firebase Authentication account (`user.delete()`), re-authenticating recently if Firebase Auth requires fresh credentials (`FirebaseAuthRecentLoginRequiredException`).
 3. **Web Deletion Request URL:**
-   - Hosted copy of `public/delete-account.html` configured in `LegalConfig.DELETE_ACCOUNT_URL`.
+   - Hosted copy of `legal-site/account-deletion.html` configured in `LegalConfig.DELETE_ACCOUNT_URL`.
    - Allows former users without app access to request manual/verified account removal via support email (`vivekvishawkarma10@gmail.com`).
 
 ---

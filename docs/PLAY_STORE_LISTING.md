@@ -42,4 +42,4 @@ Use this document alongside `/store_listing/store_listing.md`, `store_listing/ic
 | **Uses Advertising ID (`AD_ID`)** | **Yes** (`Advertising or marketing`) | Declared in manifest strictly for Google Mobile Ads SDK on FREE orgs. |
 | **In-App Purchases** | **Yes** | Optional Google Play Billing school subscriptions. |
 | **App Access (Reviewers)** | **Restricted access** | Provide an active demo Email + OTP/Google demo account + Organisation Code so reviewers can test all workflows. |
-| **Privacy Policy & Account Deletion URLs** | **Hosted HTTPS URLs** | Host `public/privacy.html` & `public/delete-account.html` and configure exact URLs in `LegalConfig.kt` before building release AAB. |
+| **Privacy Policy & Account Deletion URLs** | **Hosted HTTPS URLs** | Host `legal-site/privacy-policy.html` & `legal-site/account-deletion.html` and configure exact URLs in `LegalConfig.kt` before building release AAB. |

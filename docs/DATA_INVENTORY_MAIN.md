@@ -67,5 +67,5 @@
 
 ## 6. Play Console Data Safety चेकलिस्ट (मुख्य बिंदु)
 - डेटा ट्रांसफ़र एन्क्रिप्टेड? **हाँ** (HTTPS/TLS, `usesCleartextTraffic="false"`)।
-- उपयोगकर्ता खाता और डेटा डिलीशन विकल्प? **हाँ** (इन-ऐप `deleteOwnAccount` + वेब पेज `public/delete-account.html` — अंतिम लाइव HTTPS URL `LegalConfig.kt` में सत्यापित करें `[OWNER TO CONFIRM — Play Console / वकील-CA से पूछें]`)।
+- उपयोगकर्ता खाता और डेटा डिलीशन विकल्प? **हाँ** (इन-ऐप `deleteOwnAccount` + वेब पेज `legal-site/account-deletion.html` — अंतिम लाइव HTTPS URL `LegalConfig.kt` में सत्यापित करें `[OWNER TO CONFIRM — Play Console / वकील-CA से पूछें]`)।
 - विज्ञापनों के लिए `AD_ID` और डायग्नोस्टिक्स/क्रैश लॉग्स? **हाँ** — सटीक Play Data Safety उत्तर भरने से पहले अपने वकील/CA व Play Console गाइड से मिलाएँ `[OWNER TO CONFIRM — Play Console / वकील-CA से पूछें]`।

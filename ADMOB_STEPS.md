@@ -98,7 +98,7 @@ AdMob के बाएँ मेनू में **Apps → School Report Card �
    - **Ads:** चुनें **"Yes, my app contains ads"**।
    - **Advertising ID:** चुनें **"Yes"** → उद्देश्य चुनें **"Advertising or marketing"**।
    - **Data safety:** `PLAY_DATA_SAFETY.md` में दिए गए टेबल के अनुसार अपडेट करें।
-   - **Privacy Policy URL:** अपडेट की गई `public/privacy.html` होस्ट करें।
+   - **Privacy Policy URL:** अपडेट की गई `legal-site/privacy-policy.html` होस्ट करें।
 
 ---
 

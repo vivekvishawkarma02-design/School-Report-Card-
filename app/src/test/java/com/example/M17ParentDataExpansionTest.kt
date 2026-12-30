@@ -786,7 +786,7 @@ class M17ParentDataExpansionTest {
     @Test
     fun orgDeleteSubcollections_includesBusRoutes_andMatchesFirestoreRules() {
         assertTrue(OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS.contains("busRoutes"))
-        assertEquals(102, OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS.size)
+        assertEquals(103, OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS.size)
 
         // Check firestore.rules explicitly contains match /busRoutes/{I}
         val rulesFile = listOf(File("firestore.rules"), File("../firestore.rules")).firstOrNull { it.exists() }

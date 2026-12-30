@@ -376,7 +376,7 @@ class M12BusBoardingBackendTest {
         assertTrue(DataCategoryKey.DRIVER_APP_LINK.defaultPurposeEn.contains("busTrips"))
 
         val cols = OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS
-        assertEquals(102, cols.size)
+        assertEquals(103, cols.size)
         assertEquals(cols.size, cols.toSet().size)
         assertTrue("busRoutes" in cols)
         assertTrue("childBusStatus" in cols)

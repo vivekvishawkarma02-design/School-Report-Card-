@@ -20,7 +20,7 @@ Use this mapping 1:1 when filling **App content → Data safety** and **App cont
 |---|---|---|
 | Does your app collect or share any of the required user data types? | **Yes** | Staff sign in with Firebase Auth and store school/user records in Cloud Firestore; School Owners may optionally purchase an ad-free school subscription via Google Play Billing verified by Firebase Cloud Functions; free organisations also load workplace-safe ads via Google Mobile Ads (AdMob) SDK; privacy-safe crash diagnostics are reported via Firebase Crashlytics (user-controllable opt-out in Settings). |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** | Firebase Auth, Firestore, Cloud Functions, Crashlytics, Google Play Billing, Credential Manager, Google Mobile Ads SDK, and Google UMP communicate exclusively over HTTPS/TLS (`android:usesCleartextTraffic="false"` in `AndroidManifest.xml`). |
-| Which deletion method do you provide? | **In-app deletion + Web deletion link** | In-app `Settings → Account → Delete My Account` + hosted `public/delete-account.html` URL. |
+| Which deletion method do you provide? | **In-app deletion + Web deletion link** | In-app `Settings → Account → Delete My Account` + hosted `legal-site/account-deletion.html` URL. |
 
 > **Data "Collected" vs. "Shared"**:
 > - **School, student, guardian, staff, marks, attendance, fee, salary, photo, and subscription status records**: Mark **Collected = Yes**, **Shared = No**. Google Firebase acts strictly as our cloud backend processor. **Zero** school, student, guardian, or staff PII (no UIDs, emails, names, phone numbers, or school records) is ever passed to the AdMob SDK or Firebase Crashlytics.
@@ -73,8 +73,8 @@ Check **ONLY** the data types below (leave Precise Location, Payment info / cred
 
 ## 4. Play Console Policy Cross-Checks & Owner Decisions
 
-1. **Account Deletion Link**: Host `public/delete-account.html` and paste its HTTPS URL into Play Console's *Delete account URL* field.
-2. **Privacy Policy Link**: Host `public/privacy.html` (updated with Google AdMob & UMP disclosures) and paste its HTTPS URL into Play Console's *Privacy policy URL* field.
+1. **Account Deletion Link**: Host `legal-site/account-deletion.html` and paste its HTTPS URL into Play Console's *Delete account URL* field.
+2. **Privacy Policy Link**: Host `legal-site/privacy-policy.html` (updated with Google AdMob & UMP disclosures) and paste its HTTPS URL into Play Console's *Privacy policy URL* field.
 3. **AdMob Sensitive Categories Blocking**: Follow `/ADMOB_STEPS.md` in AdMob Console to block **Gambling, Dating, Alcohol, Political, Religious, and Adult** ad categories before publishing.
 4. **Owner Decision Needed**:
    - Confirm whether your school staff enter **Staff Salary / Aadhaar-free payroll notes** and confirm you do not enter government-ID numbers like Aadhaar unless strictly necessary (avoid storing sensitive government IDs if not needed).

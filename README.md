@@ -504,7 +504,7 @@ Phase 15 prepares **School Report Card** for Google Play production release with
 ### What Was Added for Play Store Compliance
 1. **In-App & Web Account Deletion:**
    - **Settings -> Account -> Delete my account** clearly lists what is deleted vs retained, requires re-authentication (Email/Password or Google Sign-In), removes normal members' Auth login/profile/membership/scope/`users/{uid}` while attributing historical school records to `"deleted user"`, and blocks sole Owners until they transfer ownership or explicitly confirm whole-organisation deletion (typing the organisation code).
-   - Public bilingual (Hindi + English) pages in `public/`: `public/privacy.html`, `public/delete-account.html`, and `public/support.html`.
+   - Public bilingual (Hindi + English) pages in `public/`: `legal-site/privacy-policy.html`, `legal-site/account-deletion.html`, and `legal-site/support.html`.
 2. **In-App About & Legal Links (`Settings -> About`):**
    - Shows current app version (`BuildConfig.VERSION_NAME` / `VERSION_CODE`), tappable support contact email (`vivekvishawkarma10@gmail.com`, updated `28 November 2026`), and opens Privacy Policy, Support, Terms of Service, and Delete Account & Data guides in-app or via HTTPS URL configured in `app/src/main/java/com/example/domain/LegalConfig.kt`.
 3. **Zero PII Logs, Cleartext Disabled, R8 & Versioning:**
@@ -619,7 +619,7 @@ Phase 16A adds privacy-safe, non-intrusive Google AdMob advertising for free org
    - Debug builds and unit tests use **only Google's official test ad unit IDs**. Release builds read GitHub Secrets `ADMOB_APP_ID`, `ADMOB_BANNER_ID`, `ADMOB_INTERSTITIAL_ID`, and `ADMOB_REWARDED_ID` (if missing in release, ads are cleanly disabled with no crash).
    - Per-placement remote kill-switch document `appConfig/adsConfig` (readable by signed-in users, writable only by the configured App Owner account).
    - Workplace/all-audiences ad config (`TAG_FOR_CHILD_DIRECTED_TREATMENT_FALSE`, `MAX_AD_CONTENT_RATING_G`), Google UMP consent flow, **"Privacy and ad choices"** in Settings, and **zero student, guardian, staff, or school PII** passed to the ad SDK.
-   - Full Hindi setup instructions in `/ADMOB_STEPS.md`, Play Data Safety mapping in `/PLAY_DATA_SAFETY.md`, and updated Privacy Policy in `/public/privacy.html`.
+   - Full Hindi setup instructions in `/ADMOB_STEPS.md`, Play Data Safety mapping in `/PLAY_DATA_SAFETY.md`, and updated Privacy Policy in `/legal-site/privacy-policy.html`.
    - **Run Phase 16A/16B Firestore Rules Tests:**
      ```bash
      firebase emulators:exec --only firestore --project demo-no-project "node --test firestore.ads.test.js"
