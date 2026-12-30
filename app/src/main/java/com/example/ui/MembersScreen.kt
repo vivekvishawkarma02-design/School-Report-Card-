@@ -274,8 +274,8 @@ fun MembersScreen(
                                         shortText = "Copy",
                                         icon = Icons.Default.ContentCopy,
                                         onClick = {
-                                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                            cm.setPrimaryClip(ClipData.newPlainText("Org Code", displayOrgCode))
+                                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                            cm?.setPrimaryClip(ClipData.newPlainText("Org Code", displayOrgCode))
                                         },
                                         modifier = Modifier.testTag("copy_org_code_button")
                                     )
@@ -285,8 +285,8 @@ fun MembersScreen(
                                 GlassButton(
                                     text = "Copy Code (@$displayOrgCode)",
                                     onClick = {
-                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                        cm.setPrimaryClip(ClipData.newPlainText("Org Code", displayOrgCode))
+                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                        cm?.setPrimaryClip(ClipData.newPlainText("Org Code", displayOrgCode))
                                     },
                                     variant = GlassButtonVariant.Secondary,
                                     leadingIcon = Icons.Default.ContentCopy,
@@ -538,9 +538,9 @@ fun MembersScreen(
                                     orgCode = inviteOrgDisplay,
                                     canRevoke = isAdmin,
                                     onCopy = {
-                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                         val text = "Org Code: $inviteOrgDisplay | Invite Code: ${inv.code}"
-                                        cm.setPrimaryClip(ClipData.newPlainText("School Invite", text))
+                                        cm?.setPrimaryClip(ClipData.newPlainText("School Invite", text))
                                     },
                                     onRevoke = { viewModel.deleteInviteCode(inv.code) },
                                     modifier = Modifier.calmEnterOnce(index = idx)

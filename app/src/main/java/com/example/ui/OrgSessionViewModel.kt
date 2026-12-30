@@ -536,10 +536,16 @@ class OrgSessionViewModel(
                 onCreated()
             } else {
                 val exhaustedMsg = "Could not reserve a unique code. Please try again."
-                val msg = if (collidedCount >= maxAttempts) {
-                    exhaustedMsg
-                } else {
-                    friendlyFirestoreErrorMessage(lastError ?: IllegalStateException(exhaustedMsg), "Could not create organisation.")
+                val isPermissionDenied = lastError is com.google.firebase.firestore.FirebaseFirestoreException &&
+                    lastError.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
+                val msg = when {
+                    collidedCount >= maxAttempts -> exhaustedMsg
+                    isPermissionDenied -> com.example.domain.i18n.suiteUiStr(
+                        offlinePrefs.getHindiLabelsEnabled(),
+                        "सर्वर नियमों ने नया संगठन बनाने का अनुरोध अस्वीकार कर दिया। कृपया ऐप अपडेट जाँचें या सहायता से संपर्क करें।",
+                        "Server rules rejected creating the organisation. Please check for an app update or contact support."
+                    )
+                    else -> friendlyFirestoreErrorMessage(lastError ?: IllegalStateException(exhaustedMsg), "Could not create organisation.")
                 }
                 _state.update {
                     it.copy(

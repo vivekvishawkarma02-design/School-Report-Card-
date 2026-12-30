@@ -112,8 +112,8 @@ fun OrgCodeAliasCard(
                     GlassButton(
                         text = stringResource(R.string.org_alias_copy_action),
                         onClick = {
-                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            cm.setPrimaryClip(ClipData.newPlainText("School Code", displayInfo.aliasDisplayCode))
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            cm?.setPrimaryClip(ClipData.newPlainText("School Code", displayInfo.aliasDisplayCode))
                         },
                         variant = GlassButtonVariant.Secondary,
                         leadingIcon = Icons.Default.ContentCopy,

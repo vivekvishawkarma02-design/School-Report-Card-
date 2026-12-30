@@ -464,6 +464,7 @@ private fun AuthenticatedSessionHost(
                             },
                             onBack = {
                                 sessionViewModel.resetOrgCodeCheck()
+                                sessionViewModel.clearError()
                                 subScreen = OnboardingSubScreen.PICKER
                             },
                             modifier = Modifier.fillMaxSize()
@@ -494,6 +495,7 @@ private fun AuthenticatedSessionHost(
                             },
                             onBack = {
                                 sessionViewModel.resetJoinLookup()
+                                sessionViewModel.clearError()
                                 subScreen = OnboardingSubScreen.PICKER
                             },
                             modifier = Modifier.fillMaxSize()
