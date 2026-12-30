@@ -65,6 +65,8 @@ import com.example.ui.design.StatusTone
 import com.example.ui.design.formatIndianRupees
 import com.example.ui.designsystem.GlassBackdropCanvas
 import com.example.ui.designsystem.GlassChip
+import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.rememberScrollBottomPadding
@@ -556,9 +558,9 @@ private fun SlotStepperRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
         ) {
-            Surface(
+            GlassSurface(
                 shape = RoundedCornerShape(DesignTokens.Radius.button),
-                color = MaterialTheme.colorScheme.surfaceVariant
+                intensity = GlassIntensity.Subtle
             ) {
                 IconButton(
                     onClick = onDecrement,
@@ -584,9 +586,9 @@ private fun SlotStepperRow(
                     .widthIn(min = 28.dp)
                     .testTag(countTag)
             )
-            Surface(
+            GlassSurface(
                 shape = RoundedCornerShape(DesignTokens.Radius.button),
-                color = MaterialTheme.colorScheme.primaryContainer
+                intensity = GlassIntensity.Regular
             ) {
                 IconButton(
                     onClick = onIncrement,

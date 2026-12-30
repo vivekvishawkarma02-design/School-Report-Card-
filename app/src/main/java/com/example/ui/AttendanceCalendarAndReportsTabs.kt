@@ -81,6 +81,8 @@ import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.CollapsibleGlassSection
 import com.example.ui.designsystem.GlassChip
+import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.GlassSurface
 import com.example.ui.theme.AppTheme
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -529,9 +531,9 @@ fun SchoolCalendarTab(
                         readOnly = false,
                         isHindi = isHindi
                     )
-                    Surface(
+                    GlassSurface(
                         shape = RoundedCornerShape(DesignTokens.Radius.card),
-                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        intensity = GlassIntensity.Subtle,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         BoxWithConstraints(

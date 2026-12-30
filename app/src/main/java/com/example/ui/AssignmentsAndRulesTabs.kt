@@ -469,9 +469,9 @@ private fun SubjectAssignmentRowCard(
                     ) {
                         Icon(Icons.Default.Remove, contentDescription = "Decrease periods for $subjectName")
                     }
-                    Surface(
+                    GlassSurface(
                         shape = RoundedCornerShape(radii.sm),
-                        color = MaterialTheme.colorScheme.primaryContainer
+                        intensity = GlassIntensity.Subtle
                     ) {
                         Text(
                             text = "$periodsPerWeek/wk",
@@ -736,9 +736,9 @@ private fun TeacherWorkloadCard(
         )
 
         if (summary.classTeacherOf.isNotEmpty()) {
-            Surface(
+            GlassSurface(
                 shape = RoundedCornerShape(radii.sm),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                intensity = GlassIntensity.Subtle
             ) {
                 val ctText = summary.classTeacherOf.joinToString(", ") { "${it.second} (${it.first})" }
                 Text(

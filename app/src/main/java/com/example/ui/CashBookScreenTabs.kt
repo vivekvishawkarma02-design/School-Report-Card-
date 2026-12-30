@@ -74,6 +74,7 @@ import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.designsystem.SummaryDetailMetric
@@ -440,10 +441,9 @@ internal fun CashBookTodayTab(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
-                Surface(
+                GlassSurface(
                     shape = RoundedCornerShape(DesignTokens.Radius.chip),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    tonalElevation = 0.dp,
+                    intensity = GlassIntensity.Regular,
                     modifier = Modifier.testTag("cashbook_bottom_balance_chip")
                 ) {
                     Text(
