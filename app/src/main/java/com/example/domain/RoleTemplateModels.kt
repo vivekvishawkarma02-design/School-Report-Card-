@@ -204,26 +204,26 @@ object OrgMemberRoleDisplay {
         return customRoleName.trim().ifBlank { orgRole.localizedLabel(isHindi) }
     }
 
-    fun summarizePermissions(permissions: MemberPermissions): String {
+    fun summarizePermissions(permissions: MemberPermissions, isHindi: Boolean = false): String {
         val editCount = AppModule.entries.count { permissions.levelFor(it) == AccessLevel.EDIT }
         val viewCount = AppModule.entries.count { permissions.levelFor(it) == AccessLevel.VIEW }
         return when {
-            editCount == 0 && viewCount == 0 -> "No module access"
-            editCount > 0 && viewCount > 0 -> "$editCount Edit • $viewCount View"
-            editCount > 0 -> "$editCount Edit"
-            else -> "$viewCount View only"
+            editCount == 0 && viewCount == 0 -> if (isHindi) "कोई मॉड्यूल अनुमति नहीं" else "No module access"
+            editCount > 0 && viewCount > 0 -> if (isHindi) "$editCount संपादन • $viewCount देखना" else "$editCount Edit • $viewCount View"
+            editCount > 0 -> if (isHindi) "$editCount संपादन" else "$editCount Edit"
+            else -> if (isHindi) "$viewCount केवल देखना" else "$viewCount View only"
         }
     }
 
-    fun sectionSummary(section: PermissionSection, permissions: MemberPermissions): String {
+    fun sectionSummary(section: PermissionSection, permissions: MemberPermissions, isHindi: Boolean = false): String {
         val edits = section.modules.count { permissions.levelFor(it) == AccessLevel.EDIT }
         val views = section.modules.count { permissions.levelFor(it) == AccessLevel.VIEW }
         return when {
-            edits == 0 && views == 0 -> "None"
-            edits == section.modules.size -> "All Edit"
-            edits > 0 && views > 0 -> "$edits Edit, $views View"
-            edits > 0 -> "$edits Edit"
-            else -> "$views View"
+            edits == 0 && views == 0 -> if (isHindi) "कोई नहीं" else "None"
+            edits == section.modules.size -> if (isHindi) "सभी संपादन" else "All Edit"
+            edits > 0 && views > 0 -> if (isHindi) "$edits संपादन, $views देखना" else "$edits Edit, $views View"
+            edits > 0 -> if (isHindi) "$edits संपादन" else "$edits Edit"
+            else -> if (isHindi) "$views देखना" else "$views View"
         }
     }
 }
@@ -348,21 +348,34 @@ object SavedRoleValidator {
     fun validateName(
         rawName: String,
         existingNames: List<String> = emptyList(),
-        ignoreCurrentName: String? = null
+        ignoreCurrentName: String? = null,
+        isHindi: Boolean = false
     ): String? {
         val trimmed = rawName.trim()
         if (trimmed.length < MIN_NAME_LEN) {
-            return "Role name must be at least $MIN_NAME_LEN characters."
+            return if (isHindi) {
+                "भूमिका का नाम कम से कम $MIN_NAME_LEN अक्षर का होना चाहिए।"
+            } else {
+                "Role name must be at least $MIN_NAME_LEN characters."
+            }
         }
         if (trimmed.length > MAX_NAME_LEN) {
-            return "Role name must be $MAX_NAME_LEN characters or fewer."
+            return if (isHindi) {
+                "भूमिका का नाम $MAX_NAME_LEN अक्षरों से अधिक नहीं हो सकता।"
+            } else {
+                "Role name must be $MAX_NAME_LEN characters or fewer."
+            }
         }
         val duplicate = existingNames.any { existing ->
             existing.trim().equals(trimmed, ignoreCase = true) &&
                 (ignoreCurrentName == null || !existing.trim().equals(ignoreCurrentName.trim(), ignoreCase = true))
         }
         if (duplicate) {
-            return "A saved role named '$trimmed' already exists."
+            return if (isHindi) {
+                "'$trimmed' नाम की भूमिका पहले से मौजूद है।"
+            } else {
+                "A saved role named '$trimmed' already exists."
+            }
         }
         return null
     }

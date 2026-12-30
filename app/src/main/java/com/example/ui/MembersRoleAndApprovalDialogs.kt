@@ -113,14 +113,14 @@ fun GroupedModulePermissionsEditor(
             color = colors.primaryAccent
         )
         Text(
-            text = OrgMemberRoleDisplay.summarizePermissions(permissions),
+            text = OrgMemberRoleDisplay.summarizePermissions(permissions, isHindi),
             style = MaterialTheme.typography.labelSmall,
             color = colors.textSecondary
         )
 
         PermissionSection.entries.forEach { section ->
             val isExpanded = expandedSections[section] == true
-            val summary = OrgMemberRoleDisplay.sectionSummary(section, permissions)
+            val summary = OrgMemberRoleDisplay.sectionSummary(section, permissions, isHindi)
             Surface(
                 shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 color = colors.solidSubtleSurface,
@@ -830,7 +830,7 @@ fun SavedRolesManagementSection(
                                     maxLines = 2
                                 )
                                 Text(
-                                    text = OrgMemberRoleDisplay.summarizePermissions(role.parsedPermissions),
+                                    text = OrgMemberRoleDisplay.summarizePermissions(role.parsedPermissions, isHindi),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.primaryAccent
                                 )
@@ -968,13 +968,15 @@ fun SavedRoleEditorDialog(
     isHindi: Boolean = false
 ) {
     var name by remember { mutableStateOf(existingRole?.name.orEmpty()) }
+    var nameTouched by remember { mutableStateOf(existingRole != null) }
     var permissions by remember { mutableStateOf(existingRole?.parsedPermissions ?: MemberPermissions()) }
     var askApplyPrompt by remember { mutableStateOf(false) }
 
     val nameError = SavedRoleValidator.validateName(
         rawName = name,
         existingNames = existingRoleNames,
-        ignoreCurrentName = existingRole?.name
+        ignoreCurrentName = existingRole?.name,
+        isHindi = isHindi
     )
 
     GlassDialog(
@@ -1008,13 +1010,16 @@ fun SavedRoleEditorDialog(
     ) {
         GlassTextField(
             value = name,
-            onValueChange = { name = it.take(SavedRoleValidator.MAX_NAME_LEN) },
+            onValueChange = {
+                nameTouched = true
+                name = it.take(SavedRoleValidator.MAX_NAME_LEN)
+            },
             label = p10Label(isHindi, "भूमिका का नाम *", "Role Name *"),
             placeholder = p10Label(isHindi, "जैसे: परीक्षा समन्वयक", "e.g. Exam Coordinator"),
             singleLine = true,
             modifier = Modifier.testTag("saved_role_name_input")
         )
-        if (nameError != null) {
+        if (nameTouched && nameError != null) {
             Text(text = nameError, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
         }
         GroupedModulePermissionsEditor(

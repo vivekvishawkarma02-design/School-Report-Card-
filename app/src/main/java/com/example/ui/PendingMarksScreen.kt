@@ -137,7 +137,7 @@ fun PendingMarksScreen(
             .map { it.className }
             .distinct()
             .sorted()
-        listOf("" to p10Label(isHindi, "सभी कक्षाएँ", "All Classes")) + classes.map { it to "Class $it" }
+        listOf("" to p10Label(isHindi, "सभी कक्षाएँ", "All Classes")) + classes.map { it to p10Fmt(isHindi, "कक्षा {0}", "Class {0}", it) }
     }
     val teacherOptions = remember(allVisibleItems, uiState.teachers, isHindi) {
         val fromItems = allVisibleItems
@@ -211,7 +211,7 @@ fun PendingMarksScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 GlassChip(
-                                    label = "All Exams (${allVisibleItems.size})",
+                                    label = p10Fmt(isHindi, "सभी परीक्षाएँ ({0})", "All Exams ({0})", allVisibleItems.size),
                                     selected = selectedExamFilter == null,
                                     onClick = { selectedExamFilter = null },
                                     modifier = Modifier.testTag("pending_exam_ALL")
@@ -233,8 +233,8 @@ fun PendingMarksScreen(
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         if (schoolOptions.size > 2) {
                                             CompactDropdownSelector(
-                                                label = "School",
-                                                selectedValue = schoolOptions.firstOrNull { it.first == selectedSchoolDocId }?.second ?: "All Schools",
+                                                label = p10Label(isHindi, "स्कूल", "School"),
+                                                selectedValue = schoolOptions.firstOrNull { it.first == selectedSchoolDocId }?.second ?: p10Label(isHindi, "सभी स्कूल", "All Schools"),
                                                 options = schoolOptions.map { it.second },
                                                 onSelect = { picked ->
                                                     selectedSchoolDocId = schoolOptions.firstOrNull { it.second == picked }?.first.orEmpty()
@@ -244,8 +244,8 @@ fun PendingMarksScreen(
                                             )
                                         }
                                         CompactDropdownSelector(
-                                            label = "Class",
-                                            selectedValue = classOptions.firstOrNull { it.first == selectedClassFilter }?.second ?: "All Classes",
+                                            label = p10Label(isHindi, "कक्षा", "Class"),
+                                            selectedValue = classOptions.firstOrNull { it.first == selectedClassFilter }?.second ?: p10Label(isHindi, "सभी कक्षाएँ", "All Classes"),
                                             options = classOptions.map { it.second },
                                             onSelect = { picked ->
                                                 selectedClassFilter = classOptions.firstOrNull { it.second == picked }?.first.orEmpty()
@@ -255,8 +255,8 @@ fun PendingMarksScreen(
                                         )
                                         if (!isTeacherRestricted && teacherOptions.size > 1) {
                                             CompactDropdownSelector(
-                                                label = "Teacher",
-                                                selectedValue = teacherOptions.firstOrNull { it.first == selectedTeacherId }?.second ?: "All Teachers",
+                                                label = p10Label(isHindi, "शिक्षक", "Teacher"),
+                                                selectedValue = teacherOptions.firstOrNull { it.first == selectedTeacherId }?.second ?: p10Label(isHindi, "सभी शिक्षक", "All Teachers"),
                                                 options = teacherOptions.map { it.second },
                                                 onSelect = { picked ->
                                                     selectedTeacherId = teacherOptions.firstOrNull { it.second == picked }?.first.orEmpty()
@@ -274,8 +274,8 @@ fun PendingMarksScreen(
                                         if (schoolOptions.size > 2) {
                                             Box(modifier = Modifier.weight(1f)) {
                                                 CompactDropdownSelector(
-                                                    label = "School",
-                                                    selectedValue = schoolOptions.firstOrNull { it.first == selectedSchoolDocId }?.second ?: "All Schools",
+                                                    label = p10Label(isHindi, "स्कूल", "School"),
+                                                    selectedValue = schoolOptions.firstOrNull { it.first == selectedSchoolDocId }?.second ?: p10Label(isHindi, "सभी स्कूल", "All Schools"),
                                                     options = schoolOptions.map { it.second },
                                                     onSelect = { picked ->
                                                         selectedSchoolDocId = schoolOptions.firstOrNull { it.second == picked }?.first.orEmpty()
@@ -286,8 +286,8 @@ fun PendingMarksScreen(
                                         }
                                         Box(modifier = Modifier.weight(1f)) {
                                             CompactDropdownSelector(
-                                                label = "Class",
-                                                selectedValue = classOptions.firstOrNull { it.first == selectedClassFilter }?.second ?: "All Classes",
+                                                label = p10Label(isHindi, "कक्षा", "Class"),
+                                                selectedValue = classOptions.firstOrNull { it.first == selectedClassFilter }?.second ?: p10Label(isHindi, "सभी कक्षाएँ", "All Classes"),
                                                 options = classOptions.map { it.second },
                                                 onSelect = { picked ->
                                                     selectedClassFilter = classOptions.firstOrNull { it.second == picked }?.first.orEmpty()
@@ -298,8 +298,8 @@ fun PendingMarksScreen(
                                         if (!isTeacherRestricted && teacherOptions.size > 1) {
                                             Box(modifier = Modifier.weight(1f)) {
                                                 CompactDropdownSelector(
-                                                    label = "Teacher",
-                                                    selectedValue = teacherOptions.firstOrNull { it.first == selectedTeacherId }?.second ?: "All Teachers",
+                                                    label = p10Label(isHindi, "शिक्षक", "Teacher"),
+                                                    selectedValue = teacherOptions.firstOrNull { it.first == selectedTeacherId }?.second ?: p10Label(isHindi, "सभी शिक्षक", "All Teachers"),
                                                     options = teacherOptions.map { it.second },
                                                     onSelect = { picked ->
                                                         selectedTeacherId = teacherOptions.firstOrNull { it.second == picked }?.first.orEmpty()

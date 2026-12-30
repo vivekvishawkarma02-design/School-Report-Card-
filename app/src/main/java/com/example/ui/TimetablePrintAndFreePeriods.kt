@@ -383,9 +383,34 @@ internal fun TimetablePdfPreviewDialog(
     pdfState: TimetablePdfPreviewState,
     onSavePdfToUri: (Uri) -> Unit,
     onSaveZipToUri: (Uri) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindiOverride: Boolean? = null
 ) {
     val context = LocalContext.current
+    val activeLang = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value
+    val isHindi = isHindiOverride ?: remember(activeLang, context) {
+        activeLang != com.example.domain.RegionalLanguageRegistry.DEFAULT_CODE ||
+            com.example.data.cloud.OfflinePrefsStore(context).getHindiLabelsEnabled()
+    }
+    val localizedStatusLabel = remember(pdfState.statusLabel, isHindi) {
+        val raw = pdfState.statusLabel
+        if (!isHindi || raw.isBlank()) {
+            raw
+        } else {
+            val readyMatch = Regex("""^Ready \((\d+) page\(s\)(?:,\s*(.+))?\)$""").matchEntire(raw.trim())
+            if (readyMatch != null) {
+                val pages = readyMatch.groupValues[1]
+                val extra = readyMatch.groupValues[2].ifBlank { "" }
+                if (extra.isNotBlank()) {
+                    p10Fmt(true, "तैयार ({0} पृष्ठ, {1})", raw, pages, extra)
+                } else {
+                    p10Fmt(true, "तैयार ({0} पृष्ठ)", raw, pages)
+                }
+            } else {
+                raw
+            }
+        }
+    }
     val waController = rememberWhatsAppShareController()
     val colors = AppTheme.colors
     val radii = AppTheme.radii
@@ -412,9 +437,9 @@ internal fun TimetablePdfPreviewDialog(
 
     GlassDialog(
         onDismissRequest = { if (!pdfState.isGenerating) handleClosePreview() },
-        title = pdfState.title.ifBlank { "Timetable PDF Preview" },
-        subtitle = pdfState.statusLabel.takeIf { it.isNotBlank() },
-        confirmLabel = "Done",
+        title = pdfState.title.ifBlank { p10Label(isHindi, "PDF पूर्वावलोकन", "Timetable PDF Preview") },
+        subtitle = localizedStatusLabel.takeIf { it.isNotBlank() },
+        confirmLabel = p10Label(isHindi, "पूर्ण", "Done"),
         onConfirm = handleClosePreview,
         confirmEnabled = !pdfState.isGenerating,
         dismissLabel = null,
@@ -522,7 +547,7 @@ internal fun TimetablePdfPreviewDialog(
                             actions = listOf(
                                 AdaptiveActionItem(
                                     id = "print_pdf",
-                                    label = "Print",
+                                    label = p10Label(isHindi, "प्रिंट", "Print"),
                                     icon = Icons.Default.Print,
                                     variant = GlassButtonVariant.Primary,
                                     testTag = "tt_preview_print_button",
@@ -537,7 +562,7 @@ internal fun TimetablePdfPreviewDialog(
                                 ),
                                 AdaptiveActionItem(
                                     id = "save_pdf",
-                                    label = "Save",
+                                    label = p10Label(isHindi, "सेव करें", "Save"),
                                     icon = Icons.Default.Download,
                                     variant = GlassButtonVariant.Secondary,
                                     testTag = "tt_preview_save_pdf_button",
@@ -566,7 +591,7 @@ internal fun TimetablePdfPreviewDialog(
                                 ),
                                 AdaptiveActionItem(
                                     id = "share_pdf",
-                                    label = "Share",
+                                    label = p10Label(isHindi, "शेयर", "Share"),
                                     icon = Icons.Default.Share,
                                     variant = GlassButtonVariant.Secondary,
                                     testTag = "tt_preview_share_pdf_button",
@@ -575,7 +600,7 @@ internal fun TimetablePdfPreviewDialog(
                                             context = context,
                                             file = pdfFile,
                                             mimeType = "application/pdf",
-                                            chooserTitle = "Share Timetable PDF"
+                                            chooserTitle = p10Label(isHindi, "PDF शेयर करें", "Share PDF")
                                         )
                                     }
                                 )
@@ -589,7 +614,7 @@ internal fun TimetablePdfPreviewDialog(
                                 actions = listOf(
                                     AdaptiveActionItem(
                                         id = "save_zip",
-                                        label = "Save ZIP",
+                                        label = p10Label(isHindi, "ZIP सेव करें", "Save ZIP"),
                                         icon = Icons.Default.FolderZip,
                                         variant = GlassButtonVariant.Secondary,
                                         testTag = "tt_preview_save_zip_button",
@@ -597,7 +622,7 @@ internal fun TimetablePdfPreviewDialog(
                                     ),
                                     AdaptiveActionItem(
                                         id = "share_zip",
-                                        label = "Share ZIP",
+                                        label = p10Label(isHindi, "ZIP शेयर करें", "Share ZIP"),
                                         icon = Icons.Default.Share,
                                         variant = GlassButtonVariant.Secondary,
                                         testTag = "tt_preview_share_zip_button",
@@ -606,7 +631,7 @@ internal fun TimetablePdfPreviewDialog(
                                                 context = context,
                                                 file = zipFile,
                                                 mimeType = "application/zip",
-                                                chooserTitle = "Share Timetable ZIP"
+                                                chooserTitle = p10Label(isHindi, "ZIP शेयर करें", "Share ZIP")
                                             )
                                         }
                                     )
@@ -619,7 +644,7 @@ internal fun TimetablePdfPreviewDialog(
                         itemsIndexed(pdfState.previewPages) { index, bmp ->
                             Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
                                 Text(
-                                    text = "Page ${index + 1} of ${pdfState.totalPages}",
+                                    text = p10Fmt(isHindi, "पृष्ठ {0} / {1}", "Page {0} of {1}", index + 1, pdfState.totalPages),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary
                                 )
@@ -631,7 +656,7 @@ internal fun TimetablePdfPreviewDialog(
                                 ) {
                                     Image(
                                         bitmap = bmp.asImageBitmap(),
-                                        contentDescription = "Timetable page ${index + 1}",
+                                        contentDescription = p10Fmt(isHindi, "PDF पृष्ठ {0}", "PDF page {0}", index + 1),
                                         contentScale = ContentScale.Fit,
                                         modifier = Modifier
                                             .fillMaxWidth()

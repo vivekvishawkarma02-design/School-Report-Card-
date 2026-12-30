@@ -426,7 +426,11 @@ internal fun CashBookAddEditEntryDialog(
 }
 
 @Composable
-internal fun CashBookAuditRow(log: CashBookAuditLogRecord, deletedUserUids: Set<String> = emptySet()) {
+internal fun CashBookAuditRow(
+    log: CashBookAuditLogRecord,
+    deletedUserUids: Set<String> = emptySet(),
+    isHindi: Boolean = false
+) {
     val colors = AppTheme.colors
     val actorLabel = com.example.domain.AuthorDisplayHelper.resolveAuthorName(
         authorUid = log.actorUid,
@@ -438,6 +442,42 @@ internal fun CashBookAuditRow(log: CashBookAuditLogRecord, deletedUserUids: Set<
         log.action.contains("EDIT", ignoreCase = true) -> StatusTone.WARNING
         else -> StatusTone.INFO
     }
+    val actionLabel = when (log.action.uppercase()) {
+        "EXPENSE_ADDED" -> p10Label(isHindi, "खर्च जोड़ा गया", "Expense Added")
+        "INCOME_ADDED" -> p10Label(isHindi, "आय जोड़ी गई", "Income Added")
+        "ENTRY_EDITED" -> p10Label(isHindi, "एंट्री संपादित", "Entry Edited")
+        "ENTRY_CANCELLED" -> p10Label(isHindi, "एंट्री रद्द", "Entry Cancelled")
+        "DAY_CLOSED" -> p10Label(isHindi, "दिन बंद", "Day Closed")
+        "SETTINGS_UPDATED" -> p10Label(isHindi, "सेटिंग अपडेट", "Settings Updated")
+        else -> log.action
+    }
+    val displaySummary = remember(log.summary, isHindi) {
+        if (!isHindi) {
+            log.summary
+        } else {
+            val match = Regex("""^Day (\d{4}-\d{2}-\d{2}): Expected (-?₹?-?\d+), Counted (-?₹?-?\d+), Diff (-?₹?-?\d+)$""")
+                .matchEntire(log.summary.trim())
+            if (match != null) {
+                val (d, exp, cnt, diff) = match.destructured
+                p10Fmt(
+                    true,
+                    "दिन {0}: अपेक्षित {1}, गिना {2}, अंतर {3}",
+                    log.summary,
+                    formatIstDateDdMmmYyyy(d),
+                    exp,
+                    cnt,
+                    diff
+                )
+            } else {
+                log.summary
+            }
+        }
+    }
+    val displayReason = if (isHindi && log.reason.equals("Day closing recorded", ignoreCase = true)) {
+        p10Label(true, "दैनिक बंद दर्ज किया गया", log.reason)
+    } else {
+        log.reason
+    }
     InfoCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -445,8 +485,9 @@ internal fun CashBookAuditRow(log: CashBookAuditLogRecord, deletedUserUids: Set<
             verticalAlignment = Alignment.CenterVertically
         ) {
             StatusChip(
-                label = log.action,
-                tone = actionTone
+                label = actionLabel,
+                tone = actionTone,
+                isHindi = isHindi
             )
             Text(
                 text = formatIstDateDdMmmYyyy(log.dateIso),
@@ -454,14 +495,18 @@ internal fun CashBookAuditRow(log: CashBookAuditLogRecord, deletedUserUids: Set<
                 color = colors.textSecondary
             )
         }
-        Text(log.summary, style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
-        if (log.reason.isNotBlank()) {
+        Text(displaySummary, style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
+        if (displayReason.isNotBlank()) {
             Text(
-                text = "Reason: ${log.reason}",
+                text = p10Fmt(isHindi, "कारण: {0}", "Reason: {0}", displayReason),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.tertiary
             )
         }
-        Text("By: $actorLabel", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+        Text(
+            text = p10Fmt(isHindi, "द्वारा: {0}", "By: {0}", actorLabel),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.textSecondary
+        )
     }
 }

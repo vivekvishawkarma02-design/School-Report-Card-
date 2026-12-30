@@ -218,7 +218,8 @@ fun CashBookScreen(
             pdfState = pdfState,
             onSavePdfToUri = viewModel::saveTimetablePdfToUri,
             onSaveZipToUri = viewModel::saveTimetableZipToUri,
-            onDismiss = viewModel::clearTimetablePdfPreview
+            onDismiss = viewModel::clearTimetablePdfPreview,
+            isHindiOverride = isHindi
         )
     }
 
@@ -534,7 +535,7 @@ fun CashBookScreen(
                     }
                 } else {
                     items(schoolAuditLogs, key = { it.id }) { log ->
-                        CashBookAuditRow(log, uiState.deletedUserUids)
+                        CashBookAuditRow(log, uiState.deletedUserUids, isHindi = isHindi)
                     }
                     val auditFooterDecision = com.example.data.cloud.CollectionQueryLimits.evaluateHistoryFooter(
                         liveItemCount = uiState.cashBookAuditLogs.size,

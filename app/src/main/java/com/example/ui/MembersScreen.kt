@@ -128,6 +128,7 @@ fun MembersScreen(
         BackHandler(onBack = onBack)
     }
     val context = LocalContext.current
+    val feedbackHost = com.example.ui.design.LocalAppFeedbackHost.current
     val isHindi = uiState.phase10HindiLabels
     val canEditMembers = uiState.canManageMembers()
     val isAdmin = uiState.isAdmin
@@ -168,13 +169,13 @@ fun MembersScreen(
         }
     }
 
-    val tabs = remember(isAdmin, uiState.orgMembers.size, uiState.pendingJoinRequestCount, uiState.savedRoles.size) {
+    val tabs = remember(isAdmin, isHindi, uiState.orgMembers.size, uiState.pendingJoinRequestCount, uiState.savedRoles.size) {
         buildList {
-            add("Members (${uiState.orgMembers.size})")
-            add("Requests (${uiState.pendingJoinRequestCount})")
-            add("Roles (${uiState.savedRoles.size})")
-            add("Invites")
-            if (isAdmin) add("Audit Log")
+            add(suiteUiFmt(isHindi, "सदस्य ({0})", "Members ({0})", uiState.orgMembers.size))
+            add(suiteUiFmt(isHindi, "अनुरोध ({0})", "Requests ({0})", uiState.pendingJoinRequestCount))
+            add(suiteUiFmt(isHindi, "भूमिकाएँ ({0})", "Roles ({0})", uiState.savedRoles.size))
+            add(suiteUiStr(isHindi, "आमंत्रण", "Invites"))
+            if (isAdmin) add(suiteUiStr(isHindi, "ऑडिट लॉग", "Audit Log"))
         }
     }
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -252,7 +253,7 @@ fun MembersScreen(
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     AdaptiveTitleText(
-                                        text = "Members & Access",
+                                        text = suiteUiStr(isHindi, "सदस्य व अनुमतियाँ", "Members & Access"),
                                         style = MaterialTheme.typography.headlineSmall,
                                         color = colors.primaryAccent,
                                         maxLines = 2
@@ -270,12 +271,15 @@ fun MembersScreen(
                                 }
                                 if (displayOrgCode.isNotBlank() && !isTight) {
                                     AdaptiveLabel(
-                                        fullText = "Copy Code",
-                                        shortText = "Copy",
+                                        fullText = suiteUiStr(isHindi, "कोड कॉपी", "Copy Code"),
+                                        shortText = suiteUiStr(isHindi, "कॉपी", "Copy"),
                                         icon = Icons.Default.ContentCopy,
                                         onClick = {
                                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                             cm?.setPrimaryClip(ClipData.newPlainText("Org Code", displayOrgCode))
+                                            feedbackHost?.showSuccess(
+                                                suiteUiStr(isHindi, "संगठन कोड कॉपी हो गया।", "Organisation code copied.")
+                                            )
                                         },
                                         modifier = Modifier.testTag("copy_org_code_button")
                                     )
@@ -283,10 +287,13 @@ fun MembersScreen(
                             }
                             if (displayOrgCode.isNotBlank() && isTight) {
                                 GlassButton(
-                                    text = "Copy Code (@$displayOrgCode)",
+                                    text = suiteUiFmt(isHindi, "कोड कॉपी (@{0})", "Copy Code (@{0})", displayOrgCode),
                                     onClick = {
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                         cm?.setPrimaryClip(ClipData.newPlainText("Org Code", displayOrgCode))
+                                        feedbackHost?.showSuccess(
+                                            suiteUiStr(isHindi, "संगठन कोड कॉपी हो गया।", "Organisation code copied.")
+                                        )
                                     },
                                     variant = GlassButtonVariant.Secondary,
                                     leadingIcon = Icons.Default.ContentCopy,
@@ -319,8 +326,12 @@ fun MembersScreen(
                         Box(modifier = Modifier.padding(spacing.lg)) {
                             EmptyStatePanel(
                                 icon = Icons.Default.People,
-                                title = "No members found",
-                                message = "Share your Organisation Code or create a one-time invite code to onboard staff."
+                                title = suiteUiStr(isHindi, "कोई सदस्य नहीं मिला", "No members found"),
+                                message = suiteUiStr(
+                                    isHindi,
+                                    "स्टाफ जोड़ने के लिए संगठन कोड साझा करें या एक बार का आमंत्रण कोड बनाएँ।",
+                                    "Share your Organisation Code or create a one-time invite code to onboard staff."
+                                )
                             )
                         }
                     } else {
@@ -829,7 +840,7 @@ internal fun MemberCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         AdaptiveTitleText(
-                            text = if (isSelf) "${member.name} (You)" else member.name,
+                            text = if (isSelf) suiteUiFmt(isHindi, "{0} (आप)", "{0} (You)", member.name) else member.name,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             maxLines = 2,
