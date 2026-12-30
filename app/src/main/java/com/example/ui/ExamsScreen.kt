@@ -354,7 +354,7 @@ fun ExamsScreen(
         GlassDialog(
             onDismissRequest = { movingSeatStudent = null },
             title = suiteUiFmt(isHindi, "कक्ष बदलें: {0}", "Move {0}", resolvedStu.displayNameWithStatus),
-            confirmLabel = "Close",
+            confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
             onConfirm = { movingSeatStudent = null },
             dismissLabel = null,
             onDismiss = null
@@ -367,7 +367,7 @@ fun ExamsScreen(
                 )
                 schoolRooms.filter { it.id != alloc.roomId }.forEach { room ->
                     GlassButton(
-                        text = "${room.roomName} (Capacity ${room.capacity})",
+                        text = suiteUiFmt(isHindi, "{0} (क्षमता {1})", "{0} (Capacity {1})", room.roomName, room.capacity),
                         onClick = {
                             viewModel.moveStudentExamSeatRoom(selectedSeating, alloc.studentDocId, room)
                             movingSeatStudent = null
@@ -386,7 +386,7 @@ fun ExamsScreen(
         GlassDialog(
             onDismissRequest = { changingDuty = null },
             title = p10Label(isHindi, "निरीक्षक बदलें", "Change Invigilator"),
-            confirmLabel = "Cancel",
+            confirmLabel = p10Label(isHindi, "रद्द", "Cancel"),
             onConfirm = { changingDuty = null },
             dismissLabel = null,
             onDismiss = null
@@ -400,7 +400,7 @@ fun ExamsScreen(
                 teachers.forEach { t ->
                     val onLeave = ExamScheduleEngine.isTeacherOnApprovedLeave(t.id, duty.dateIso, uiState.effectivePhase11TeacherLeaves)
                     GlassButton(
-                        text = if (onLeave) "${t.name} (On Leave)" else t.name,
+                        text = if (onLeave) suiteUiFmt(isHindi, "{0} (अवकाश पर)", "{0} (On Leave)", t.name) else t.name,
                         onClick = {
                             viewModel.changeInvigilatorTeacherManually(duty, t)
                             changingDuty = null

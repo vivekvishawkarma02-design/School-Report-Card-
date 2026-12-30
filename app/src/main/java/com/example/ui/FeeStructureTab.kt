@@ -393,14 +393,14 @@ fun FeeStructureTab(
                                     GlassTextField(
                                         value = uniformClassMonthlyText,
                                         onValueChange = { uniformClassMonthlyText = it.filter { ch -> ch.isDigit() } },
-                                        label = "All charged months Class $selectedTuitionClass (Rs.)",
+                                        label = p10Fmt(uiState.phase10HindiLabels, "कक्षा {0} के सभी सक्रिय माह (₹)", "All charged months Class {0} (₹)", selectedTuitionClass),
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                         enabled = canEditFees,
                                         modifier = Modifier.testTag("fee_tuition_uniform_input")
                                     )
                                     if (canEditFees) {
                                         GlassButton(
-                                            text = "Apply to All Months",
+                                            text = p10Label(uiState.phase10HindiLabels, "सभी माह पर लागू करें", "Apply to All Months"),
                                             onClick = {
                                                 val amt = uniformClassMonthlyText.toIntOrNull() ?: 0
                                                 val updatedMap = monthOrder.associateWith { m ->
@@ -425,7 +425,7 @@ fun FeeStructureTab(
                                         GlassTextField(
                                             value = uniformClassMonthlyText,
                                             onValueChange = { uniformClassMonthlyText = it.filter { ch -> ch.isDigit() } },
-                                            label = "All charged months for Class $selectedTuitionClass (Rs.)",
+                                            label = p10Fmt(uiState.phase10HindiLabels, "कक्षा {0} के सभी सक्रिय माह (₹)", "All charged months for Class {0} (₹)", selectedTuitionClass),
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                             enabled = canEditFees,
                                             modifier = Modifier.testTag("fee_tuition_uniform_input")
@@ -433,7 +433,7 @@ fun FeeStructureTab(
                                     }
                                     if (canEditFees) {
                                         GlassButton(
-                                            text = "Apply All Months",
+                                            text = p10Label(uiState.phase10HindiLabels, "सभी माह पर लागू", "Apply All Months"),
                                             onClick = {
                                                 val amt = uniformClassMonthlyText.toIntOrNull() ?: 0
                                                 val updatedMap = monthOrder.associateWith { m ->
@@ -560,11 +560,11 @@ fun FeeStructureTab(
                                                 GlassTextField(
                                                     value = allClassExamAmt,
                                                     onValueChange = { allClassExamAmt = it.filter { ch -> ch.isDigit() } },
-                                                    label = "$headLabel for all classes (Rs.)",
+                                                    label = p10Fmt(uiState.phase10HindiLabels, "सभी कक्षाओं के लिए {0} (₹)", "{0} for all classes (₹)", headLabel),
                                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                                                 )
                                                 GlassButton(
-                                                    text = "Apply All",
+                                                    text = p10Label(uiState.phase10HindiLabels, "सभी पर लागू करें", "Apply All"),
                                                     onClick = {
                                                         val amt = allClassExamAmt.toIntOrNull() ?: 0
                                                         val updatedAmounts = uiState.activeSchoolClassNames.associateWith { amt }
@@ -585,12 +585,12 @@ fun FeeStructureTab(
                                                     GlassTextField(
                                                         value = allClassExamAmt,
                                                         onValueChange = { allClassExamAmt = it.filter { ch -> ch.isDigit() } },
-                                                        label = "Set $headLabel for all classes (Rs.)",
+                                                        label = p10Fmt(uiState.phase10HindiLabels, "सभी कक्षाओं के लिए {0} सेट करें (₹)", "Set {0} for all classes (₹)", headLabel),
                                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                                                     )
                                                 }
                                                 GlassButton(
-                                                    text = "Apply All",
+                                                    text = p10Label(uiState.phase10HindiLabels, "सभी पर लागू करें", "Apply All"),
                                                     onClick = {
                                                         val amt = allClassExamAmt.toIntOrNull() ?: 0
                                                         val updatedAmounts = uiState.activeSchoolClassNames.associateWith { amt }
@@ -651,7 +651,7 @@ fun FeeStructureTab(
                 ) {
                     if (canEditFees) {
                         GlassButton(
-                            text = "Add Catalogue Item",
+                            text = p10Label(uiState.phase10HindiLabels, "कैटलॉग वस्तु जोड़ें", "Add Catalogue Item"),
                             leadingIcon = Icons.Default.Add,
                             onClick = {
                                 editingCatalogueItem = null
@@ -819,11 +819,11 @@ fun FeeStructureTab(
 
         if (canEditFees) {
             StickyGlassActionBar(
-                summaryText = "Structure changes update unpaid dues only",
+                summaryText = p10Label(uiState.phase10HindiLabels, "बदलाव केवल बकाया शुल्क पर लागू होंगे", "Structure changes update unpaid dues only"),
                 summaryValue = "$session"
             ) {
                 GlassButton(
-                    text = "Save Fee Structure",
+                    text = p10Label(uiState.phase10HindiLabels, "शुल्क संरचना सेव करें", "Save Fee Structure"),
                     leadingIcon = Icons.Default.Save,
                     onClick = { showSavePastDueChoiceDialog = true },
                     variant = GlassButtonVariant.Primary,
@@ -844,9 +844,9 @@ fun FeeStructureTab(
 
         GlassDialog(
             onDismissRequest = { showSavePastDueChoiceDialog = false },
-            title = "Save Fee Structure Changes",
-            confirmLabel = "Confirm & Save",
-            dismissLabel = "Cancel",
+            title = p10Label(uiState.phase10HindiLabels, "शुल्क संरचना बदलाव सेव करें", "Save Fee Structure Changes"),
+            confirmLabel = p10Label(uiState.phase10HindiLabels, "पुष्टि करें व सेव करें", "Confirm & Save"),
+            dismissLabel = p10Label(uiState.phase10HindiLabels, "रद्द", "Cancel"),
             confirmTestTag = "fee_structure_confirm_save_button",
             onConfirm = {
                 val candidate = buildCandidateConfig()
@@ -867,7 +867,11 @@ fun FeeStructureTab(
                 Text(errMsg, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
             }
             Text(
-                text = "Already-issued receipts will NEVER be altered. How should existing unpaid dues be handled?",
+                text = p10Label(
+                    uiState.phase10HindiLabels,
+                    "पहले से जारी रसीदें कभी नहीं बदलेंगी। मौजूदा बकाया शुल्क कैसे अपडेट किए जाएँ?",
+                    "Already-issued receipts will NEVER be altered. How should existing unpaid dues be handled?"
+                ),
                 style = MaterialTheme.typography.bodyMedium
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -876,7 +880,11 @@ fun FeeStructureTab(
                     onClick = { keepPastUnpaidAtOldRate = false }
                 )
                 Text(
-                    text = "Update unpaid dues to the new structure rates",
+                    text = p10Label(
+                        uiState.phase10HindiLabels,
+                        "बकाया शुल्क को नई दरों पर अपडेट करें",
+                        "Update unpaid dues to the new structure rates"
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
@@ -887,7 +895,11 @@ fun FeeStructureTab(
                     onClick = { keepPastUnpaidAtOldRate = true }
                 )
                 Text(
-                    text = "Keep past unpaid months at old rates (apply new rates from selected month onward)",
+                    text = p10Label(
+                        uiState.phase10HindiLabels,
+                        "पिछले बकाया माह पुरानी दर पर रखें (चुने गए माह से नई दर लागू करें)",
+                        "Keep past unpaid months at old rates (apply new rates from selected month onward)"
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
@@ -1006,9 +1018,9 @@ fun FeeStructureTab(
 
         GlassDialog(
             onDismissRequest = { showAddOverrideDialog = false },
-            title = "Add Per-Student Fee Override",
-            confirmLabel = "Save Override",
-            dismissLabel = "Cancel",
+            title = p10Label(uiState.phase10HindiLabels, "छात्र-वार शुल्क ओवरराइड जोड़ें", "Add Per-Student Fee Override"),
+            confirmLabel = p10Label(uiState.phase10HindiLabels, "ओवरराइड सेव करें", "Save Override"),
+            dismissLabel = p10Label(uiState.phase10HindiLabels, "रद्द", "Cancel"),
             onConfirm = {
                 val st = pickedStudent
                 val amt = amountText.toIntOrNull()

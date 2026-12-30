@@ -255,8 +255,8 @@ fun CoScholasticScreen(
                     item {
                         EmptyState(
                             icon = Icons.Default.FactCheck,
-                            title = "No student selected",
-                            message = "Add students in this class and section first."
+                            title = p10Label(uiState.phase10HindiLabels, "कोई छात्र चयनित नहीं", "No student selected"),
+                            message = p10Label(uiState.phase10HindiLabels, "पहले इस कक्षा और सेक्शन में छात्र जोड़ें।", "Add students in this class and section first.")
                         )
                     }
                 } else {
@@ -592,12 +592,12 @@ fun CoScholasticScreen(
 
             if (student != null && canEditCoScholastic) {
                 StickyGlassActionBar(
-                    summaryText = "Selected: Roll ${student.rollNo}",
-                    summaryValue = "Term-$selectedTerm",
+                    summaryText = p10Fmt(uiState.phase10HindiLabels, "चयनित: रोल {0}", "Selected: Roll {0}", student.rollNo),
+                    summaryValue = p10Fmt(uiState.phase10HindiLabels, "टर्म-{0}", "Term-{0}", selectedTerm),
                     applyNavigationBarInsets = false
                 ) {
                     GlassButton(
-                        text = "Save Term-$selectedTerm Details",
+                        text = p10Fmt(uiState.phase10HindiLabels, "टर्म-{0} विवरण सेव करें", "Save Term-{0} Details", selectedTerm),
                         onClick = {
                             val p = daysPresentText.toIntOrNull() ?: 0
                             val w = workingDaysText.toIntOrNull() ?: 0
@@ -632,17 +632,23 @@ fun CoScholasticScreen(
     if (confirmOverwriteManual && student != null) {
         GlassDialog(
             onDismissRequest = { confirmOverwriteManual = false },
-            title = "Overwrite Manual Attendance?",
-            confirmLabel = "Overwrite",
+            title = p10Label(uiState.phase10HindiLabels, "मैनुअल उपस्थिति बदलें?", "Overwrite Manual Attendance?"),
+            confirmLabel = p10Label(uiState.phase10HindiLabels, "बदलें", "Overwrite"),
             onConfirm = {
                 confirmOverwriteManual = false
                 viewModel.recalculateStudentTermAttendance(student.id, selectedTerm)
             },
-            dismissLabel = "Cancel",
+            dismissLabel = p10Label(uiState.phase10HindiLabels, "रद्द", "Cancel"),
             onDismiss = { confirmOverwriteManual = false }
         ) {
             Text(
-                text = "${student.name} has a manually entered Term-$selectedTerm attendance value. Replace it with the calculated daily attendance total?",
+                text = p10Fmt(
+                    uiState.phase10HindiLabels,
+                    "{0} के टर्म-{1} की उपस्थिति मैनुअल दर्ज है। क्या इसे दैनिक उपस्थिति योग से बदल दें?",
+                    "{0} has a manually entered Term-{1} attendance value. Replace it with the calculated daily attendance total?",
+                    student.name,
+                    selectedTerm
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textPrimary
             )

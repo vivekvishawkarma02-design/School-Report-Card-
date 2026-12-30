@@ -445,8 +445,13 @@ fun MembersScreen(
                         Box(modifier = Modifier.padding(spacing.lg)) {
                             EmptyStatePanel(
                                 icon = Icons.Default.PersonAdd,
-                                title = "No pending join requests",
-                                message = "When a teacher or staff member requests to join using '@${com.example.domain.OrgCodeAliasPlanner.effectiveDisplayCode(uiState.activeOrg?.code.orEmpty(), uiState.activeOrg?.aliasCode.orEmpty())}', their request and message will appear here."
+                                title = suiteUiStr(isHindi, "कोई लंबित अनुरोध नहीं", "No pending join requests"),
+                                message = suiteUiFmt(
+                                    isHindi,
+                                    "जब कोई शिक्षक या स्टाफ '@{0}' से जुड़ने का अनुरोध भेजेगा, तो वह यहाँ दिखेगा।",
+                                    "When a teacher or staff member requests to join using '@{0}', their request and message will appear here.",
+                                    com.example.domain.OrgCodeAliasPlanner.effectiveDisplayCode(uiState.activeOrg?.code.orEmpty(), uiState.activeOrg?.aliasCode.orEmpty())
+                                )
                             )
                         }
                     } else {
@@ -521,7 +526,7 @@ fun MembersScreen(
                         if (isAdmin) {
                             item {
                                 GlassButton(
-                                    text = "Create One-Time Invite Code",
+                                    text = suiteUiStr(isHindi, "एक बार का आमंत्रण कोड बनाएँ", "Create One-Time Invite Code"),
                                     onClick = { showCreateInviteDialog = true },
                                     variant = GlassButtonVariant.Primary,
                                     leadingIcon = Icons.Default.Add,
@@ -535,8 +540,12 @@ fun MembersScreen(
                             item {
                                 EmptyStatePanel(
                                     icon = Icons.Default.Key,
-                                    title = "No invite codes yet",
-                                    message = "Create a one-time invite code with preset role, schools, and permissions so a trusted staff member can join immediately without waiting."
+                                    title = suiteUiStr(isHindi, "अभी कोई आमंत्रण कोड नहीं", "No invite codes yet"),
+                                    message = suiteUiStr(
+                                        isHindi,
+                                        "पसंदीदा भूमिका, स्कूल और अनुमतियों के साथ एक बार का कोड बनाएँ ताकि भरोसेमंद स्टाफ तुरंत जुड़ सके।",
+                                        "Create a one-time invite code with preset role, schools, and permissions so a trusted staff member can join immediately without waiting."
+                                    )
                                 )
                             }
                         } else {
@@ -553,6 +562,9 @@ fun MembersScreen(
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                         val text = "Org Code: $inviteOrgDisplay | Invite Code: ${inv.code}"
                                         cm?.setPrimaryClip(ClipData.newPlainText("School Invite", text))
+                                        feedbackHost?.showSuccess(
+                                            suiteUiStr(isHindi, "आमंत्रण कोड कॉपी हो गया।", "Invite code copied.")
+                                        )
                                     },
                                     onRevoke = { viewModel.deleteInviteCode(inv.code) },
                                     modifier = Modifier.calmEnterOnce(index = idx)
@@ -568,8 +580,12 @@ fun MembersScreen(
                         Box(modifier = Modifier.padding(spacing.lg)) {
                             EmptyStatePanel(
                                 icon = Icons.Default.History,
-                                title = "No audit log entries yet",
-                                message = "Key actions (member approvals, role changes, marks edits, school updates) are logged automatically here."
+                                title = suiteUiStr(isHindi, "अभी कोई ऑडिट लॉग नहीं", "No audit log entries yet"),
+                                message = suiteUiStr(
+                                    isHindi,
+                                    "प्रमुख कार्रवाइयाँ (सदस्य स्वीकृति, भूमिका बदलाव, अंक संपादन, स्कूल अपडेट) यहाँ अपने-आप दर्ज होती हैं।",
+                                    "Key actions (member approvals, role changes, marks edits, school updates) are logged automatically here."
+                                )
                             )
                         }
                     } else {
@@ -593,7 +609,11 @@ fun MembersScreen(
                             if (uiState.hasMoreAuditLogs) {
                                 item(key = "audit_logs_load_more") {
                                     GlassButton(
-                                        text = if (uiState.isLoadingMoreAuditLogs) "Loading..." else "Load more",
+                                        text = if (uiState.isLoadingMoreAuditLogs) {
+                                            suiteUiStr(isHindi, "लोड हो रहा है...", "Loading...")
+                                        } else {
+                                            suiteUiStr(isHindi, "और लोड करें", "Load more")
+                                        },
                                         onClick = { viewModel.loadMoreAuditLogs() },
                                         enabled = !uiState.isLoadingMoreAuditLogs,
                                         variant = GlassButtonVariant.Secondary,
@@ -611,14 +631,14 @@ fun MembersScreen(
     // Dialog: Edit Existing Member Access
     editingMember?.let { member ->
         MemberAccessAndApprovalDialog(
-            title = "Edit Access: ${member.name}",
+            title = suiteUiFmt(isHindi, "अनुमति संपादित करें: {0}", "Edit Access: {0}", member.name),
             subtitle = member.email.ifBlank { member.uid },
             existingMember = member,
             availableSchools = schoolItems,
             savedRoles = uiState.savedRoles,
             actorIsOwner = isOwner,
             actorIsAdmin = isAdmin,
-            confirmLabel = "Save Access",
+            confirmLabel = suiteUiStr(isHindi, "अनुमति सेव करें", "Save Access"),
             isHindi = isHindi,
             onConfirm = { res ->
                 viewModel.updateMemberAccess(
@@ -643,8 +663,8 @@ fun MembersScreen(
             uiState.teachers.filter { it.active && it.linkedMemberUid.isBlank() }
         }
         MemberAccessAndApprovalDialog(
-            title = "Approve ${req.name.ifBlank { "Applicant" }}",
-            subtitle = "Choose a role and adjust module permissions before granting access.",
+            title = suiteUiFmt(isHindi, "{0} को स्वीकार करें", "Approve {0}", req.name.ifBlank { suiteUiStr(isHindi, "आवेदक", "Applicant") }),
+            subtitle = suiteUiStr(isHindi, "अनुमति देने से पहले भूमिका चुनें और मॉड्यूल अधिकार सेट करें।", "Choose a role and adjust module permissions before granting access."),
             joinRequest = req,
             availableSchools = schoolItems,
             savedRoles = uiState.savedRoles,
@@ -652,7 +672,7 @@ fun MembersScreen(
             canEditTeachers = uiState.canEdit(AppModule.TEACHERS),
             actorIsOwner = isOwner,
             actorIsAdmin = isAdmin,
-            confirmLabel = "Approve & Grant Access",
+            confirmLabel = suiteUiStr(isHindi, "स्वीकार करें व अनुमति दें", "Approve & Grant Access"),
             isHindi = isHindi,
             onConfirm = { res ->
                 viewModel.approveJoinRequest(
@@ -705,9 +725,14 @@ fun MembersScreen(
     // Dialog: Confirm Remove Member
     removingMember?.let { target ->
         ConfirmDangerDialog(
-            title = "Remove ${target.name}?",
-            message = "This immediately revokes ${target.name}'s access on the server. If their phone is offline, revocation takes effect the next time they connect to the internet.",
-            confirmLabel = "Remove Member",
+            title = suiteUiFmt(isHindi, "{0} को हटाएँ?", "Remove {0}?", target.name),
+            message = suiteUiFmt(
+                isHindi,
+                "इससे सर्वर पर {0} की पहुँच तुरंत रद्द हो जाती है। यदि उनका फ़ोन ऑफ़लाइन है, तो अगली बार इंटरनेट से जुड़ते ही पहुँच बंद हो जाएगी।",
+                "This immediately revokes {0}'s access on the server. If their phone is offline, revocation takes effect the next time they connect to the internet.",
+                target.name
+            ),
+            confirmLabel = suiteUiStr(isHindi, "सदस्य हटाएँ", "Remove Member"),
             onConfirm = {
                 viewModel.removeMember(target)
                 removingMember = null
@@ -912,7 +937,7 @@ internal fun MemberCard(
                 ) {
                     if (canEdit) {
                         GlassButton(
-                            text = "Edit Access",
+                            text = suiteUiStr(isHindi, "अनुमति संपादित करें", "Edit Access"),
                             onClick = onEdit,
                             variant = GlassButtonVariant.Secondary,
                             leadingIcon = Icons.Default.Edit,
@@ -921,7 +946,7 @@ internal fun MemberCard(
                     }
                     if (canTransferOwnership) {
                         GlassButton(
-                            text = "Make Owner",
+                            text = suiteUiStr(isHindi, "स्वामी बनाएँ", "Make Owner"),
                             onClick = onTransfer,
                             variant = GlassButtonVariant.Secondary,
                             leadingIcon = Icons.Default.SwapHoriz,
