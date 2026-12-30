@@ -79,6 +79,7 @@ import com.example.ui.theme.calmEnterOnce
 import com.example.domain.i18n.suiteUiStr
 import com.example.domain.i18n.suiteUiFmt
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     uiState: SchoolUiState,
