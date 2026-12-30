@@ -276,7 +276,7 @@ fun FeeReportsTab(
                         keyColor = semanticColorsFor(StatusTone.SUCCESS).content,
                         details = buildList {
                             PaymentMode.entries.forEach { mode ->
-                                add(SummaryDetailMetric(mode.label, formatIndianRupees(summary.totalByMode[mode] ?: 0)))
+                                add(SummaryDetailMetric(localizePaymentMode(mode, isHindi), formatIndianRupees(summary.totalByMode[mode] ?: 0)))
                             }
                             add(SummaryDetailMetric(p10Label(isHindi, "छूट", "Concession"), formatIndianRupees(summary.totalConcessionGiven)))
                             if (summary.totalLateFineCollected > 0) {
@@ -483,7 +483,7 @@ fun FeeReportsTab(
                 item {
                     KeyNumberSummaryCard(
                         title = p10Label(isHindi, "बकाया सूची रिपोर्ट", "Dues List Report"),
-                        subtitle = suiteUiFmt(isHindi, "{0} छात्र मेल खाते हैं", "{0} Students matching filter", duesRows.size),
+                        subtitle = suiteUiFmt(isHindi, "{0} छात्र मिले", "{0} Students matching filter", duesRows.size),
                         leadingIcon = Icons.Default.Warning,
                         keyLabel = if (totalLateFineDue > 0) {
                             suiteUiFmt(isHindi, "कुल बकाया (विलंब शुल्क सहित {0})", "Total Dues (Incl. Fine {0})", formatIndianRupees(grandTotalWithLateFine))

@@ -839,7 +839,7 @@ internal fun FeeCollectAndAccountContent(
                             onCustomChargeMonthChange = { customChargeMonth = it },
                             customChargeAddToCatalogue = customChargeAddToCatalogue,
                             onCustomChargeAddToCatalogueChange = { customChargeAddToCatalogue = it },
-                            isHindi = isHindi
+                            isHindi = uiState.phase10HindiLabels
                         )
                     }
                 }

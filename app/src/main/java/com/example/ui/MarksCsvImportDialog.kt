@@ -62,6 +62,7 @@ fun MarksCsvImportController(
         }
     }
 
+    val isHindi = uiState.phase10HindiLabels
     val activeClass = uiState.effectiveClassName
     val suggestedTemplateFileName =
         "Marks_Template_Class_${activeClass}_${uiState.filter.section}_${uiState.filter.session}.csv"
@@ -69,9 +70,9 @@ fun MarksCsvImportController(
     if (showSetupDialog && pendingPreview == null) {
         GlassDialog(
             onDismissRequest = onDismissSetupDialog,
-            title = "Import Marks from CSV",
+            title = p10Label(isHindi, "CSV से अंक आयात करें", "Import Marks from CSV"),
             icon = Icons.Default.UploadFile,
-            confirmLabel = "Close",
+            confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
             onConfirm = onDismissSetupDialog,
             dismissLabel = null,
             onDismiss = null,
@@ -79,7 +80,12 @@ fun MarksCsvImportController(
         ) {
             val colors = AppTheme.colors
             Text(
-                text = "Bulk-import Term-I & Term-II marks (IA 10 / UT 30 / Exam 60) for session ${uiState.filter.session}.",
+                text = p10Fmt(
+                    isHindi,
+                    "सत्र {0} के टर्म-I व टर्म-II अंक (IA 10 / UT 30 / परीक्षा 60) एक साथ आयात करें।",
+                    "Bulk-import Term-I & Term-II marks (IA 10 / UT 30 / Exam 60) for session {0}.",
+                    uiState.filter.session
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textPrimary
             )
@@ -94,7 +100,7 @@ fun MarksCsvImportController(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "Standardized CSV Columns",
+                        text = p10Label(isHindi, "मानक CSV कॉलम", "Standardized CSV Columns"),
                         style = MaterialTheme.typography.labelLarge,
                         color = colors.primaryAccent
                     )
@@ -107,9 +113,18 @@ fun MarksCsvImportController(
             }
 
             Text(
-                text = "• Matches students in ${uiState.activeSchool.name} by Adm No. (or Class + Section + Roll No.).\n" +
-                    "• Enter AB for absent; blank cells keep existing marks unchanged.\n" +
-                    "• Download the pre-filled template for Class $activeClass-${uiState.filter.section} to edit in Excel or Google Sheets.",
+                text = p10Fmt(
+                    isHindi,
+                    "• {0} में छात्रों को प्रवेश संख्या (या कक्षा + सेक्शन + रोल नं.) से मिलाया जाता है।\n" +
+                        "• अनुपस्थिति के लिए AB लिखें; खाली सेल पुराने अंक नहीं बदलते।\n" +
+                        "• Excel या Google Sheets में भरने के लिए कक्षा {1}-{2} का तैयार टेम्पलेट डाउनलोड करें।",
+                    "• Matches students in {0} by Adm No. (or Class + Section + Roll No.).\n" +
+                        "• Enter AB for absent; blank cells keep existing marks unchanged.\n" +
+                        "• Download the pre-filled template for Class {1}-{2} to edit in Excel or Google Sheets.",
+                    uiState.activeSchool.name,
+                    activeClass,
+                    uiState.filter.section
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
@@ -117,7 +132,7 @@ fun MarksCsvImportController(
             Spacer(modifier = Modifier.height(2.dp))
 
             GlassButton(
-                text = "Choose Marks CSV File",
+                text = p10Label(isHindi, "अंक CSV फ़ाइल चुनें", "Choose Marks CSV File"),
                 onClick = {
                     openCsvLauncher.launch(
                         arrayOf("text/csv", "text/comma-separated-values", "text/plain", "*/*")
@@ -131,7 +146,7 @@ fun MarksCsvImportController(
             )
 
             GlassButton(
-                text = "Save CSV Template ($activeClass-${uiState.filter.section})",
+                text = p10Fmt(isHindi, "CSV टेम्पलेट सेव करें ({0}-{1})", "Save CSV Template ({0}-{1})", activeClass, uiState.filter.section),
                 onClick = { saveTemplateLauncher.launch(suggestedTemplateFileName) },
                 variant = GlassButtonVariant.Secondary,
                 leadingIcon = Icons.Default.Download,
@@ -149,12 +164,16 @@ fun MarksCsvImportController(
 
         GlassDialog(
             onDismissRequest = viewModel::cancelPendingMarksCsvImport,
-            title = "Review Marks CSV Import",
+            title = p10Label(isHindi, "अंक CSV आयात की जाँच करें", "Review Marks CSV Import"),
             icon = if (hasValid) Icons.Default.CheckCircle else Icons.Default.WarningAmber,
-            confirmLabel = if (hasValid) "Import ${preview.validMarks.size} Marks" else "Import",
+            confirmLabel = if (hasValid) {
+                p10Fmt(isHindi, "{0} अंक आयात करें", "Import {0} Marks", preview.validMarks.size)
+            } else {
+                p10Label(isHindi, "आयात करें", "Import")
+            },
             onConfirm = viewModel::confirmMarksCsvImport,
             confirmEnabled = hasValid,
-            dismissLabel = "Cancel",
+            dismissLabel = p10Label(isHindi, "रद्द", "Cancel"),
             onDismiss = viewModel::cancelPendingMarksCsvImport,
             confirmTestTag = "confirm_marks_csv_import_button",
             dismissTestTag = "cancel_marks_csv_import_button"

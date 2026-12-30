@@ -376,13 +376,24 @@ fun ReportsScreen(
                                             tint = if (selected) colors.primaryAccent else colors.textSecondary
                                         )
                                         Column(modifier = Modifier.weight(1f)) {
+                                            val typeTitle = when (type) {
+                                                ReportType.UT1 -> p10Label(isHindi, "UT1 स्लिप", type.label)
+                                                ReportType.UT2 -> p10Label(isHindi, "UT2 स्लिप", type.label)
+                                                ReportType.HALF_YEARLY -> p10Label(isHindi, "अर्धवार्षिक स्लिप", type.label)
+                                                ReportType.ANNUAL -> p10Label(isHindi, "वार्षिक रिपोर्ट कार्ड", type.label)
+                                            }
+                                            val typeSub = when (type) {
+                                                ReportType.UT1, ReportType.UT2 -> p10Label(isHindi, "A4 लैंडस्केप (2 A5 स्लिप साथ-साथ)", type.subtitle)
+                                                ReportType.HALF_YEARLY -> p10Label(isHindi, "A4 लैंडस्केप (2/पृष्ठ, 1/पृष्ठ, या UT व अर्धवार्षिक जोड़ी)", type.subtitle)
+                                                ReportType.ANNUAL -> p10Label(isHindi, "A4 पोर्ट्रेट पूर्ण-पृष्ठ टर्म-I व टर्म-II कार्ड", type.subtitle)
+                                            }
                                             Text(
-                                                text = type.label,
+                                                text = typeTitle,
                                                 style = MaterialTheme.typography.titleSmall,
                                                 color = colors.textPrimary
                                             )
                                             Text(
-                                                text = type.subtitle,
+                                                text = typeSub,
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = colors.textSecondary
                                             )
@@ -394,7 +405,7 @@ fun ReportsScreen(
                             if (selectedReportType.isLandscape) {
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "A4 Landscape Slip Layout",
+                                    text = p10Label(isHindi, "A4 लैंडस्केप स्लिप लेआउट", "A4 Landscape Slip Layout"),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = colors.primaryAccent
                                 )
@@ -404,16 +415,26 @@ fun ReportsScreen(
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     availableSlipModes.forEach { mode ->
+                                        val modeLabel = when (mode) {
+                                            SlipLayoutMode.TWO_PER_PAGE -> p10Label(isHindi, "2 प्रति पृष्ठ", mode.label)
+                                            SlipLayoutMode.ONE_PER_PAGE -> p10Label(isHindi, "1 प्रति पृष्ठ", mode.label)
+                                            SlipLayoutMode.PAIR_UT_HY -> p10Label(isHindi, "जोड़ी (UT1 व अर्धवार्षिक)", mode.label)
+                                        }
                                         GlassChip(
-                                            label = mode.label,
+                                            label = modeLabel,
                                             selected = slipLayoutMode == mode,
                                             onClick = { slipLayoutMode = mode },
                                             modifier = Modifier.testTag("slip_layout_${mode.name}")
                                         )
                                     }
                                 }
+                                val modeDesc = when (slipLayoutMode) {
+                                    SlipLayoutMode.TWO_PER_PAGE -> p10Label(isHindi, "रोल नंबर क्रम में बाएँ से दाएँ (डिफ़ॉल्ट)", slipLayoutMode.description)
+                                    SlipLayoutMode.ONE_PER_PAGE -> p10Label(isHindi, "A4 लैंडस्केप पर केवल बायाँ भाग", slipLayoutMode.description)
+                                    SlipLayoutMode.PAIR_UT_HY -> p10Label(isHindi, "एक ही छात्र के लिए बाएँ UT1 और दाएँ अर्धवार्षिक स्लिप", slipLayoutMode.description)
+                                }
                                 Text(
-                                    text = slipLayoutMode.description,
+                                    text = modeDesc,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )
