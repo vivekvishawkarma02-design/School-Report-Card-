@@ -356,8 +356,8 @@ fun LeaveAndSubstitutionsTab(
         val isValid = LeaveSubDateUtils.isValidIsoDate(input)
         GlassDialog(
             onDismissRequest = { showDateInputDialog = false },
-            title = "Pick Date",
-            confirmLabel = "Apply",
+            title = p10Label(uiState.phase10HindiLabels, "तारीख चुनें", "Pick Date"),
+            confirmLabel = p10Label(uiState.phase10HindiLabels, "लागू करें", "Apply"),
             onConfirm = {
                 if (isValid) {
                     selectedDate = input
@@ -365,17 +365,19 @@ fun LeaveAndSubstitutionsTab(
                 }
             },
             confirmEnabled = isValid,
-            dismissLabel = "Cancel"
+            dismissLabel = p10Label(uiState.phase10HindiLabels, "रद्द", "Cancel")
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                 GlassTextField(
                     value = input,
                     onValueChange = { input = it.trim().take(10) },
-                    label = "Date",
+                    label = p10Label(uiState.phase10HindiLabels, "तारीख", "Date"),
                     placeholder = LeaveSubDateUtils.todayIso(),
                     singleLine = true,
                     isError = !isValid,
-                    supportingText = if (!isValid) "Enter a valid date, e.g. 2026-11-23" else LeaveSubDateUtils.formatDisplayDate(input),
+                    supportingText = if (!isValid) {
+                        p10Label(uiState.phase10HindiLabels, "सही तारीख दर्ज करें, जैसे 2026-11-23", "Enter a valid date, e.g. 2026-11-23")
+                    } else LeaveSubDateUtils.formatDisplayDate(input),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("p6_date_input")
@@ -434,17 +436,17 @@ fun LeaveAndSubstitutionsTab(
     if (showConflictDetailDialog) {
         GlassDialog(
             onDismissRequest = { showConflictDetailDialog = false },
-            title = "Concurrent Leave / Substitution Updates",
+            title = p10Label(uiState.phase10HindiLabels, "एक साथ हुए अवकाश/प्रतिस्थापन बदलाव", "Concurrent Leave / Substitution Updates"),
             icon = Icons.Filled.WarningAmber,
-            confirmLabel = "Close",
+            confirmLabel = p10Label(uiState.phase10HindiLabels, "बंद करें", "Close"),
             onConfirm = { showConflictDetailDialog = false }
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                 uiState.leaveSubConflicts.forEach { c ->
                     GlassCard(intensity = GlassIntensity.Subtle) {
                         Text(c.targetSummary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
-                        Text("Your offline edit: ${c.yourSummary}", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
-                        Text("Replaced by ${c.winnerName}: ${c.winningSummary}", style = MaterialTheme.typography.bodySmall, color = colors.warningMoneyDue)
+                        Text(p10Fmt(uiState.phase10HindiLabels, "आपका ऑफ़लाइन संपादन: {0}", "Your offline edit: {0}", c.yourSummary), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                        Text(p10Fmt(uiState.phase10HindiLabels, "{0} द्वारा बदला गया: {1}", "Replaced by {0}: {1}", c.winnerName, c.winningSummary), style = MaterialTheme.typography.bodySmall, color = colors.warningMoneyDue)
                     }
                 }
             }
@@ -637,8 +639,12 @@ internal fun DailySubstitutionsView(
             item {
                 EmptyState(
                     icon = Icons.Filled.CheckCircle,
-                    title = "No teacher absences on ${LeaveSubDateUtils.formatDisplayDate(selectedDate)}",
-                    message = "Mark a teacher absent in the 'Teacher Leave' tab to view affected periods and suggested substitutes."
+                    title = p10Fmt(uiState.phase10HindiLabels, "{0} को कोई शिक्षक अनुपस्थित नहीं", "No teacher absences on {0}", LeaveSubDateUtils.formatDisplayDate(selectedDate)),
+                    message = p10Label(
+                        uiState.phase10HindiLabels,
+                        "प्रभावित पीरियड और सुझाए गए प्रतिस्थापन देखने के लिए 'शिक्षक अवकाश' टैब में अनुपस्थिति दर्ज करें।",
+                        "Mark a teacher absent in the 'Teacher Leave' tab to view affected periods and suggested substitutes."
+                    )
                 )
             }
         } else {
@@ -862,7 +868,8 @@ private fun SubstitutionNeedCard(
 internal fun SubstitutePickerDialog(
     item: SubstitutionNeedItem,
     onSelectCandidate: (SubstituteCandidate) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -870,27 +877,27 @@ internal fun SubstitutePickerDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = "Select Substitute — ${item.className}-${item.section} (${item.slotLabel})",
+        title = p10Fmt(isHindi, "प्रतिस्थापन चुनें — {0}-{1} ({2})", "Select Substitute — {0}-{1} ({2})", item.className, item.section, item.slotLabel),
         icon = Icons.Filled.SwapHoriz,
-        confirmLabel = "Close",
+        confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
         onConfirm = onDismiss
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             Text(
-                text = "${item.subjectName} • Absent: ${item.absentTeacherName}",
+                text = p10Fmt(isHindi, "{0} • अनुपस्थित: {1}", "{0} • Absent: {1}", item.subjectName, item.absentTeacherName),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
 
             Text(
-                text = "Recommended (Free & Within Limits)",
+                text = p10Label(isHindi, "अनुशंसित (रिक्त व सीमा के भीतर)", "Recommended (Free & Within Limits)"),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = colors.positiveAmount
             )
             if (item.recommendedCandidates.isEmpty()) {
                 Text(
-                    text = "No free teachers within daily limits for this slot.",
+                    text = p10Label(isHindi, "इस स्लॉट के लिए दैनिक सीमा में कोई रिक्त शिक्षक नहीं है।", "No free teachers within daily limits for this slot."),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )

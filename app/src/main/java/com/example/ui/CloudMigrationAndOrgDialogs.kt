@@ -388,7 +388,7 @@ fun StudentMarksHistoryDialog(
         onDismissRequest = onDismiss,
         title = title,
         icon = Icons.Default.History,
-        confirmLabel = "Close",
+        confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
         onConfirm = onDismiss,
         dismissLabel = null,
         onDismiss = null,
@@ -398,7 +398,7 @@ fun StudentMarksHistoryDialog(
         if (conflicts.isNotEmpty()) {
             StatusMessageBox(
                 tone = StatusMessageTone.WARNING,
-                title = "Replaced Offline Edits (Latest Edit Won)",
+                title = p10Label(isHindi, "बदले गए ऑफ़लाइन संपादन (नया संपादन लागू)", "Replaced Offline Edits (Latest Edit Won)"),
                 cornerRadius = 10.dp,
                 contentPadding = 10.dp
             ) { palette ->
@@ -426,7 +426,7 @@ fun StudentMarksHistoryDialog(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No mark edits recorded yet.",
+                    text = p10Label(isHindi, "अभी कोई अंक संपादन दर्ज नहीं है।", "No mark edits recorded yet."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary
                 )

@@ -342,8 +342,8 @@ fun ClassAssignmentsTab(
                 item {
                     EmptyState(
                         icon = AppIcons.Academics,
-                        title = "No subjects configured",
-                        message = "Add subjects for this class group under Schools & Class Groups."
+                        title = p10Label(uiState.phase10HindiLabels, "कोई विषय सेट नहीं", "No subjects configured"),
+                        message = p10Label(uiState.phase10HindiLabels, "स्कूल व कक्षा समूह में जाकर इस समूह के विषय जोड़ें।", "Add subjects for this class group under Schools & Class Groups.")
                     )
                 }
             } else {
@@ -775,7 +775,7 @@ private fun TeacherWorkloadCard(
 
         if (summary.assignments.isEmpty()) {
             Text(
-                text = "No class-subject periods assigned yet.",
+                text = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "अभी कोई कक्षा-विषय पीरियड असाइन नहीं है।", "No class-subject periods assigned yet."),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
@@ -872,8 +872,13 @@ fun SubjectRulesTab(
             item {
                 EmptyState(
                     icon = AppIcons.Academics,
-                    title = "No subjects configured",
-                    message = "No subjects configured in ${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool)} yet."
+                    title = p10Label(uiState.phase10HindiLabels, "कोई विषय सेट नहीं", "No subjects configured"),
+                    message = p10Fmt(
+                        uiState.phase10HindiLabels,
+                        "{0} में अभी कोई विषय सेट नहीं है।",
+                        "No subjects configured in {0} yet.",
+                        com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool)
+                    )
                 )
             }
         } else {
