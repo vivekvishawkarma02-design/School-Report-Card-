@@ -483,7 +483,7 @@ internal fun TransportRouteEditorDialog(
                                     },
                                     modifier = Modifier.minimumInteractiveComponentSize()
                                 ) {
-                                    Icon(Icons.Default.ArrowUpward, contentDescription = "Move up", modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.ArrowUpward, contentDescription = p10Label(isHindi, "ऊपर ले जाएँ", "Move up"), modifier = Modifier.size(18.dp))
                                 }
                             }
                             if (idx < stops.lastIndex) {
@@ -495,7 +495,7 @@ internal fun TransportRouteEditorDialog(
                                     },
                                     modifier = Modifier.minimumInteractiveComponentSize()
                                 ) {
-                                    Icon(Icons.Default.ArrowDownward, contentDescription = "Move down", modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.ArrowDownward, contentDescription = p10Label(isHindi, "नीचे ले जाएँ", "Move down"), modifier = Modifier.size(18.dp))
                                 }
                             }
                             IconButton(
@@ -505,7 +505,7 @@ internal fun TransportRouteEditorDialog(
                                 },
                                 modifier = Modifier.minimumInteractiveComponentSize()
                             ) {
-                                Icon(Icons.Default.Delete, contentDescription = "Remove stop", tint = colors.negativeAmount, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Delete, contentDescription = p10Label(isHindi, "स्टॉप हटाएँ", "Remove stop"), tint = colors.negativeAmount, modifier = Modifier.size(18.dp))
                             }
                         }
 

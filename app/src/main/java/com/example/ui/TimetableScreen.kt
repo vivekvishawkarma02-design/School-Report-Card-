@@ -252,7 +252,7 @@ fun TimetableScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Print,
-                                contentDescription = "Print or export timetable PDF",
+                                contentDescription = p10Label(uiState.phase10HindiLabels, "समय-सारिणी PDF प्रिंट या निर्यात करें", "Print or export timetable PDF"),
                                 tint = colors.primaryAccent
                             )
                         }
@@ -308,18 +308,23 @@ fun TimetableScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.WarningAmber,
-                                contentDescription = "Sync overwrite notice",
+                                contentDescription = p10Label(uiState.phase10HindiLabels, "सिंक ओवरराइट सूचना", "Sync overwrite notice"),
                                 tint = colors.warningMoneyDue,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Some timetable changes were replaced (${uiState.timetableConflicts.size}).",
+                                text = p10Fmt(
+                                    uiState.phase10HindiLabels,
+                                    "समय-सारिणी के कुछ बदलाव बदल दिए गए ({0})।",
+                                    "Some timetable changes were replaced ({0}).",
+                                    uiState.timetableConflicts.size
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textPrimary,
                                 modifier = Modifier.weight(1f)
                             )
                             GlassButton(
-                                text = "Details",
+                                text = p10Label(uiState.phase10HindiLabels, "विवरण", "Details"),
                                 onClick = { showConflictNoticeDialog = true },
                                 variant = GlassButtonVariant.Text,
                                 modifier = Modifier.testTag("tt_conflict_view_button")
@@ -332,7 +337,7 @@ fun TimetableScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
-                                    contentDescription = "Dismiss notice",
+                                    contentDescription = p10Label(uiState.phase10HindiLabels, "सूचना बंद करें", "Dismiss notice"),
                                     tint = colors.warningMoneyDue,
                                     modifier = Modifier.size(18.dp)
                                 )

@@ -458,7 +458,7 @@ private fun SchoolListCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Edit,
-                            contentDescription = "Edit school",
+                            contentDescription = p10Label(isHindi, "स्कूल संपादित करें", "Edit school"),
                             tint = colors.primaryAccent
                         )
                     }
@@ -471,7 +471,11 @@ private fun SchoolListCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.PowerSettingsNew,
-                            contentDescription = if (school.active) "Deactivate school" else "Activate school",
+                            contentDescription = if (school.active) {
+                                p10Label(isHindi, "स्कूल निष्क्रिय करें", "Deactivate school")
+                            } else {
+                                p10Label(isHindi, "स्कूल सक्रिय करें", "Activate school")
+                            },
                             tint = if (school.active) AbsentAmber else PassGreen
                         )
                     }
@@ -484,7 +488,7 @@ private fun SchoolListCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = "Delete school",
+                            contentDescription = p10Label(isHindi, "स्कूल हटाएँ", "Delete school"),
                             tint = if (studentCount == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
                         )
                     }

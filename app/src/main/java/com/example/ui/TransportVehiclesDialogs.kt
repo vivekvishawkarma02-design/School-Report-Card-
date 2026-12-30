@@ -494,7 +494,7 @@ internal fun TransportExpenseCategoriesDialog(
                 },
                 modifier = Modifier.minimumInteractiveComponentSize()
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add category", tint = colors.primaryAccent)
+                Icon(Icons.Default.Add, contentDescription = p10Label(isHindi, "श्रेणी जोड़ें", "Add category"), tint = colors.primaryAccent)
             }
         }
         errMsg?.let { Text(it, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall) }
