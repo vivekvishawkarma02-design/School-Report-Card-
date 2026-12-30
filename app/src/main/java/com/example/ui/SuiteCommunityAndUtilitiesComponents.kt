@@ -70,6 +70,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
@@ -365,9 +366,8 @@ fun SuiteCommunityAndUtilitiesCard(
                 )
             } else {
                 hubPosts.take(12).forEach { post ->
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
+                    GlassSurface(
+                        intensity = GlassIntensity.Subtle,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -654,9 +654,8 @@ private fun SuiteCommunityAndAiModal(
                         }
                         .sortedByDescending { it.createdAtMs }
                     channelPosts.take(8).forEach { post ->
-                        Surface(
-                            shape = MaterialTheme.shapes.medium,
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        GlassSurface(
+                            intensity = GlassIntensity.Subtle,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -912,9 +911,8 @@ private fun SuiteCommunityAndAiModal(
                             fontWeight = FontWeight.SemiBold
                         )
                         videoRooms.take(5).forEach { r ->
-                            Surface(
-                                shape = MaterialTheme.shapes.small,
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                            GlassSurface(
+                                intensity = GlassIntensity.Subtle,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
@@ -1399,9 +1397,8 @@ private fun SuiteCommunityAndAiModal(
                         toolAudienceFilter == null || item.targetAudience == toolAudienceFilter || item.targetAudience == SuiteTargetAudience.ALL
                     }
                     visibleResources.take(6).forEach { item ->
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        GlassSurface(
+                            intensity = GlassIntensity.Subtle,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -1542,9 +1539,8 @@ private fun SuiteCommunityAndAiModal(
                                 .find(post.message)?.groupValues?.getOrNull(1)
                                 ?: post.id.take(8)
                         }
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        GlassSurface(
+                            intensity = GlassIntensity.Subtle,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(

@@ -151,10 +151,9 @@ fun SettingsGroupDetailScreen(
                 actions = {
                     val badge = group.statusBadge(uiState)
                     if (!badge.isNullOrBlank()) {
-                        GlassChip(
-                            label = badge,
-                            selected = true,
-                            onClick = {}
+                        com.example.ui.designsystem.StatusChip(
+                            text = badge,
+                            tone = com.example.ui.designsystem.StatusMessageTone.INFO
                         )
                     }
                 }
@@ -353,9 +352,9 @@ internal fun SettingsSchoolProfileGroupContent(
             )
 
             uiState.schools.forEach { school ->
-                Surface(
+                com.example.ui.designsystem.GlassSurface(
                     shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    intensity = GlassIntensity.Subtle,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(

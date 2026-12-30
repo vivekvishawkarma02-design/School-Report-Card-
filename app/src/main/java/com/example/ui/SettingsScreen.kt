@@ -308,42 +308,74 @@ fun SettingsScreen(
                         subtitle = suiteUiStr(hi, "ऐप भाषा यहीं से या सभी 13 भारतीय भाषाओं में बदलें; बदलाव तुरंत लागू होता है।", "Switch between English (default), Hindi, or 11 Indian regional languages anytime.")
                     )
 
-                    ListItemRow(
-                        headline = suiteUiStr(hi, "ऐप भाषा", "App Language"),
-                    supportingText = if (activeLangOption.code != "en" && activeLangOption.code != "hi") {
-                            "${activeLangOption.nativeLabel} (${activeLangOption.englishName})"
-                        } else suiteUiStr(hi, "वर्तमान: हिंदी", "Current: English"),
-                        leadingIcon = Icons.Default.Translate,
-                        isHindi = hi,
+                    GlassCard(
                         onClick = { handleOpenGroup(SettingsGroupId.APPEARANCE_LANGUAGE) },
-                        trailingContent = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                GlassChip(
-                                    label = "EN",
-                                    selected = !hi && activeLangCode == "en",
-                                    leadingIcon = if (!hi && activeLangCode == "en") Icons.Default.Check else null,
-                                    onClick = {
-                                        depthPrefs.setSelectedLanguageCode("en")
-                                        com.example.domain.RegionalLanguageRegistry.setActiveLanguageCode("en")
-                                        if (hi) viewModel?.toggleHindiLabels()
-                                    },
-                                    modifier = Modifier.testTag("settings_home_language_chip_en")
+                        intensity = com.example.ui.designsystem.GlassIntensity.Subtle,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_home_language_row")
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Translate,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = suiteUiStr(hi, "ऐप भाषा", "App Language"),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                                GlassChip(
-                                    label = "हिंदी",
-                                    selected = hi || activeLangCode == "hi",
-                                    leadingIcon = if (hi || activeLangCode == "hi") Icons.Default.Check else null,
-                                    onClick = {
-                                        depthPrefs.setSelectedLanguageCode("hi")
-                                        com.example.domain.RegionalLanguageRegistry.setActiveLanguageCode("hi")
-                                        if (!hi) viewModel?.toggleHindiLabels()
-                                    },
-                                    modifier = Modifier.testTag("settings_home_language_chip_hi")
+                                Text(
+                                    text = if (activeLangOption.code != "en" && activeLangOption.code != "hi") {
+                                        "${activeLangOption.nativeLabel} (${activeLangOption.englishName})"
+                                    } else suiteUiStr(hi, "वर्तमान: हिंदी", "Current: English"),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
-                        },
-                        modifier = Modifier.testTag("settings_home_language_row")
-                    )
+                        }
+                        androidx.compose.foundation.layout.FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            GlassChip(
+                                label = "EN",
+                                selected = !hi && activeLangCode == "en",
+                                leadingIcon = if (!hi && activeLangCode == "en") Icons.Default.Check else null,
+                                onClick = {
+                                    depthPrefs.setSelectedLanguageCode("en")
+                                    com.example.domain.RegionalLanguageRegistry.setActiveLanguageCode("en")
+                                    if (hi) viewModel?.toggleHindiLabels()
+                                },
+                                modifier = Modifier.testTag("settings_home_language_chip_en")
+                            )
+                            GlassChip(
+                                label = "हिंदी",
+                                selected = hi || activeLangCode == "hi",
+                                leadingIcon = if (hi || activeLangCode == "hi") Icons.Default.Check else null,
+                                onClick = {
+                                    depthPrefs.setSelectedLanguageCode("hi")
+                                    com.example.domain.RegionalLanguageRegistry.setActiveLanguageCode("hi")
+                                    if (!hi) viewModel?.toggleHindiLabels()
+                                },
+                                modifier = Modifier.testTag("settings_home_language_chip_hi")
+                            )
+                        }
+                    }
 
                     ListItemRow(
                         headline = suiteUiStr(hi, "वाइब्रेशन फ़ीडबैक", "Vibration feedback"),

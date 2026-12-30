@@ -62,6 +62,8 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassSheet
 import com.example.ui.designsystem.GlassTextField
+import com.example.ui.designsystem.StatusMessageBox
+import com.example.ui.designsystem.StatusMessageTone
 import kotlinx.coroutines.launch
 import com.example.domain.i18n.suiteUiStr
 import com.example.domain.i18n.suiteUiFmt
@@ -166,17 +168,11 @@ fun AiConnectorAndPaperStudioSheet(
             }
 
             if (statusMessage.isNotBlank()) {
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                StatusMessageBox(
+                    tone = StatusMessageTone.INFO,
+                    message = statusMessage,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = statusMessage,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(10.dp)
-                    )
-                }
+                )
             }
 
             HorizontalDivider()
@@ -197,14 +193,13 @@ fun AiConnectorAndPaperStudioSheet(
                             )
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 AiProvider.entries.forEach { option ->
-                                    FilterChip(
+                                    GlassChip(
+                                        label = option.displayName,
                                         selected = provider == option,
                                         onClick = {
                                             provider = option
                                             prefs.setSelectedProvider(option)
-                                        },
-                                        label = { Text(option.displayName) },
-                                        modifier = Modifier.heightIn(min = 48.dp)
+                                        }
                                     )
                                 }
                             }
@@ -256,15 +251,14 @@ fun AiConnectorAndPaperStudioSheet(
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         ExamModuleType.entries.forEach { mod ->
-                            FilterChip(
+                            GlassChip(
+                                label = suiteUiStr(isHindi, mod.labelHi, mod.labelEn),
                                 selected = examModule == mod,
                                 onClick = {
                                     examModule = mod
                                     maxMarksText = mod.defaultMarks.toString()
                                     durationText = mod.defaultMinutes.toString()
-                                },
-                                label = { Text(suiteUiStr(isHindi, mod.labelHi, mod.labelEn)) },
-                                modifier = Modifier.heightIn(min = 48.dp)
+                                }
                             )
                         }
                     }
@@ -284,11 +278,10 @@ fun AiConnectorAndPaperStudioSheet(
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         AiPaperAction.entries.forEach { act ->
-                            FilterChip(
+                            GlassChip(
+                                label = suiteUiStr(isHindi, act.labelHi, act.labelEn),
                                 selected = paperAction == act,
-                                onClick = { paperAction = act },
-                                label = { Text(suiteUiStr(isHindi, act.labelHi, act.labelEn)) },
-                                modifier = Modifier.heightIn(min = 48.dp)
+                                onClick = { paperAction = act }
                             )
                         }
                     }
@@ -376,11 +369,10 @@ fun AiConnectorAndPaperStudioSheet(
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         PaperPrintLayout.entries.forEach { layout ->
-                            FilterChip(
+                            GlassChip(
+                                label = suiteUiStr(isHindi, layout.labelHi, layout.labelEn),
                                 selected = printLayout == layout,
-                                onClick = { printLayout = layout },
-                                label = { Text(suiteUiStr(isHindi, layout.labelHi, layout.labelEn)) },
-                                modifier = Modifier.heightIn(min = 48.dp)
+                                onClick = { printLayout = layout }
                             )
                         }
                     }

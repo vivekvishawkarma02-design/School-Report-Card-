@@ -46,7 +46,6 @@ import androidx.compose.ui.platform.testTag
 import com.example.domain.AppModule
 import com.example.domain.i18n.suiteUiStr
 import com.example.ui.designsystem.GlassCard
-import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.SectionHeader
 import com.example.ui.theme.AppTheme

@@ -466,34 +466,34 @@ fun StudentProfileParentAppCardContent(
                     }
                 }
 
-                GlassChip(
-                    label = primaryStateLabel,
-                    selected = cardState == ParentLinkCardState.GUARDIANS_LINKED ||
-                        cardState == ParentLinkCardState.CODE_ACTIVE,
-                    onClick = {},
+                com.example.ui.designsystem.StatusChip(
+                    text = primaryStateLabel,
+                    tone = when (cardState) {
+                        ParentLinkCardState.GUARDIANS_LINKED -> StatusMessageTone.SUCCESS
+                        ParentLinkCardState.CODE_ACTIVE -> StatusMessageTone.INFO
+                        else -> StatusMessageTone.NEUTRAL
+                    },
                     modifier = Modifier.testTag("parent_app_status_chip")
                 )
 
                 // If both a code is active AND guardians are linked, also show the linked guardian count badge
                 if (cardState == ParentLinkCardState.CODE_ACTIVE && linkState.linkedCount > 0) {
-                    GlassChip(
-                        label = suiteUiFmt(isHindi, "{0}/{1} अभिभावक जुड़े", "{0}/{1} guardian(s) linked", linkState.linkedCount, ChildSummaryContract.MAX_GUARDIANS_PER_CHILD),
-                        selected = true,
-                        onClick = {},
+                    com.example.ui.designsystem.StatusChip(
+                        text = suiteUiFmt(isHindi, "{0}/{1} अभिभावक जुड़े", "{0}/{1} guardian(s) linked", linkState.linkedCount, ChildSummaryContract.MAX_GUARDIANS_PER_CHILD),
+                        tone = StatusMessageTone.SUCCESS,
                         modifier = Modifier.testTag("parent_app_linked_count_chip")
                     )
                 }
 
                 if (!isStudentActive && linkState.readOnlyUntilMs > 0L) {
-                    GlassChip(
-                        label = suiteUiFmt(
+                    com.example.ui.designsystem.StatusChip(
+                        text = suiteUiFmt(
                             isHindi,
                             "रीड-ओनली अंतिम तिथि: {0}",
                             "Read-only until {0}",
                             formatEpochDateLabel(linkState.readOnlyUntilMs, isHindi)
                         ),
-                        selected = false,
-                        onClick = {},
+                        tone = StatusMessageTone.WARNING,
                         modifier = Modifier.testTag("parent_app_readonly_until_chip")
                     )
                 }

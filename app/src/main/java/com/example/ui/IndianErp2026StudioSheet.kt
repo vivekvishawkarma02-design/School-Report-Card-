@@ -52,8 +52,12 @@ import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
+import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSheet
+import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
+import com.example.ui.designsystem.StatusMessageBox
+import com.example.ui.designsystem.StatusMessageTone
 import com.example.domain.i18n.suiteUiStr
 import com.example.domain.i18n.suiteUiFmt
 
@@ -126,14 +130,13 @@ fun IndianErp2026StudioSheet(
                     if (realApaarRows.isNotEmpty()) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             realApaarRows.take(6).forEach { candidate ->
-                                FilterChip(
+                                GlassChip(
+                                    label = candidate.studentName,
                                     selected = studentName == candidate.studentName,
                                     onClick = {
                                         studentName = candidate.studentName
                                         className = candidate.className
-                                    },
-                                    label = { Text(candidate.studentName) },
-                                    modifier = Modifier.heightIn(min = 48.dp)
+                                    }
                                 )
                             }
                         }
@@ -149,17 +152,11 @@ fun IndianErp2026StudioSheet(
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = if (validation.readyForUdiseExport) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                    StatusMessageBox(
+                        tone = if (validation.readyForUdiseExport) StatusMessageTone.SUCCESS else StatusMessageTone.NEUTRAL,
+                        message = suiteUiStr(isHindi, validation.messageHi, validation.messageEn),
                         modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = suiteUiStr(isHindi, validation.messageHi, validation.messageEn),
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.padding(10.dp)
-                        )
-                    }
+                    )
                     GlassButton(
                         text = suiteUiStr(isHindi, "UDISE+ CSV एक्सपोर्ट (BOM सुरक्षित)", "Share UDISE+ Safe CSV"),
                         leadingIcon = Icons.Default.Share,
@@ -247,9 +244,11 @@ fun IndianErp2026StudioSheet(
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (proxyNotice.isNotBlank()) {
-                        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
-                            Text(proxyNotice, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(10.dp))
-                        }
+                        StatusMessageBox(
+                            tone = StatusMessageTone.INFO,
+                            message = proxyNotice,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
 
@@ -307,17 +306,11 @@ fun IndianErp2026StudioSheet(
                             } else {
                                 liveAlert.reasonsEn
                             }
-                            Surface(
-                                shape = MaterialTheme.shapes.small,
-                                color = if (liveAlert.severity == "HIGH") MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+                            StatusMessageBox(
+                                tone = if (liveAlert.severity == "HIGH") StatusMessageTone.DANGER else StatusMessageTone.WARNING,
+                                message = "${liveAlert.severity} · ${liveAlert.studentName} — ${rList.joinToString(" · ")}",
                                 modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = "${liveAlert.severity} · ${liveAlert.studentName} — ${rList.joinToString(" · ")}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.padding(8.dp)
-                                )
-                            }
+                            )
                         }
                         HorizontalDivider()
                     }
@@ -331,24 +324,18 @@ fun IndianErp2026StudioSheet(
                             GlassTextField(value = overdueDays, onValueChange = { overdueDays = it.filter(Char::isDigit).take(3) }, label = suiteUiStr(isHindi, "बकाया दिन", "Due days"), modifier = Modifier.weight(1f))
                         }
                     }
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = if (alert.severity == "HIGH") MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        val reasons = if (alert.reasonsHi.size == alert.reasonsEn.size) {
-                            alert.reasonsEn.mapIndexed { i, en -> suiteUiStr(isHindi, alert.reasonsHi[i], en) }
-                        } else if (isHindi) {
-                            alert.reasonsHi
-                        } else {
-                            alert.reasonsEn
-                        }
-                        Text(
-                            text = "Early Warning: ${alert.severity} — ${reasons.ifEmpty { listOf("Healthy") }.joinToString(" · ")}",
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.padding(10.dp)
-                        )
+                    val reasons = if (alert.reasonsHi.size == alert.reasonsEn.size) {
+                        alert.reasonsEn.mapIndexed { i, en -> suiteUiStr(isHindi, alert.reasonsHi[i], en) }
+                    } else if (isHindi) {
+                        alert.reasonsHi
+                    } else {
+                        alert.reasonsEn
                     }
+                    StatusMessageBox(
+                        tone = if (alert.severity == "HIGH") StatusMessageTone.DANGER else StatusMessageTone.INFO,
+                        message = "Early Warning: ${alert.severity} — ${reasons.ifEmpty { listOf("Healthy") }.joinToString(" · ")}",
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     HorizontalDivider()
                     GlassTextField(value = upiId, onValueChange = { upiId = it }, label = "School Bharat UPI ID (name@bank)")
                     GlassTextField(value = upiAmt, onValueChange = { upiAmt = it.filter(Char::isDigit).take(6) }, label = "Amount (₹)")

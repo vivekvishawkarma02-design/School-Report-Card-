@@ -47,6 +47,8 @@ import com.example.domain.SuiteTargetAudience
 import com.example.ui.design.StatusChip
 import com.example.ui.design.StatusTone
 import com.example.ui.designsystem.GlassChip
+import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.feedback.LocalFeedbackController
 import com.example.util.CompactQrEncoder
@@ -205,9 +207,8 @@ internal fun SuiteErpCommandStudioTab(
                 scoredStudentsCount = testSnapshot.totalStudentsScored,
             )
         }
-        Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+        GlassSurface(
+            intensity = GlassIntensity.Regular,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("suite_erp_health_snapshot_card"),
@@ -293,9 +294,8 @@ internal fun SuiteErpCommandStudioTab(
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (paymentProofs.isNotEmpty()) {
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                    GlassSurface(
+                        intensity = GlassIntensity.Subtle,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("erp_upi_proof_queue_card")
@@ -425,9 +425,8 @@ internal fun SuiteErpCommandStudioTab(
                         upiId = upiId,
                         isHindi = isHindi,
                     )
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    GlassSurface(
+                        intensity = GlassIntensity.Subtle,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
@@ -506,9 +505,8 @@ internal fun SuiteErpCommandStudioTab(
                     )
                 }
                 filteredRisks.take(8).forEach { risk ->
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    GlassSurface(
+                        intensity = GlassIntensity.Subtle,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
@@ -680,9 +678,8 @@ internal fun SuiteErpCommandStudioTab(
                         isHindi = isHindi,
                     )
                 }
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                GlassSurface(
+                    intensity = GlassIntensity.Subtle,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
@@ -766,9 +763,8 @@ internal fun SuiteErpCommandStudioTab(
                     val qrMatrix = remember(gateCode, key, todayIso) {
                         CompactQrEncoder.encodeText("CAMPUS-GP|$todayIso|$key|$gateCode")
                     }
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                    GlassSurface(
+                        intensity = GlassIntensity.Regular,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("erp_gate_pass_qr_card"),

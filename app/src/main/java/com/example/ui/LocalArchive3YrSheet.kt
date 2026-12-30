@@ -46,8 +46,13 @@ import com.example.domain.LocalArchiveRecord
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
+import com.example.ui.designsystem.GlassChip
+import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSheet
+import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
+import com.example.ui.designsystem.StatusMessageBox
+import com.example.ui.designsystem.StatusMessageTone
 import com.example.domain.i18n.suiteUiStr
 import com.example.domain.i18n.suiteUiFmt
 
@@ -148,23 +153,12 @@ fun LocalArchive3YrSheet(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Surface(
-                shape = MaterialTheme.shapes.small,
-                color = if (retention.ownerActionRequired) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+            StatusMessageBox(
+                tone = if (retention.ownerActionRequired) StatusMessageTone.DANGER else StatusMessageTone.INFO,
+                title = suiteUiFmt(isHindi, "3-वर्षीय क्लाउड नीति (1,095 दिन): सक्रिय {0} | लोकल बैकअप आवश्यक {1}", "3-Year Cloud Policy (1,095 days): Active {0} | >3yr Archive Needed: {1}", retention.activeCloudCount, retention.expiredArchiveRequiredCount),
+                message = suiteUiStr(isHindi, "ब्राउज़र की ज़रूरत नहीं — पेनड्राइव या फ़ोन की .srcarchive फ़ाइल सीधे इसी ऐप में खोलें, देखें और एडिट करें।", "No browser needed — open, inspect, and edit .srcarchive / .json files from phone or USB pendrive directly in-app."),
                 modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = suiteUiFmt(isHindi, "3-वर्षीय क्लाउड नीति (1,095 दिन): सक्रिय {0} | लोकल बैकअप आवश्यक {1}", "3-Year Cloud Policy (1,095 days): Active {0} | >3yr Archive Needed: {1}", retention.activeCloudCount, retention.expiredArchiveRequiredCount),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = suiteUiStr(isHindi, "ब्राउज़र की ज़रूरत नहीं — पेनड्राइव या फ़ोन की .srcarchive फ़ाइल सीधे इसी ऐप में खोलें, देखें और एडिट करें।", "No browser needed — open, inspect, and edit .srcarchive / .json files from phone or USB pendrive directly in-app."),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
+            )
 
             if (statusText.isNotBlank()) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -242,11 +236,10 @@ fun LocalArchive3YrSheet(
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("ALL", "STUDENT", "FEE", "ATTENDANCE", "EXAM", "RECEIPT", "NOTE").forEach { cat ->
-                    FilterChip(
+                    GlassChip(
+                        label = cat,
                         selected = filterCat == cat,
-                        onClick = { filterCat = cat },
-                        label = { Text(cat) },
-                        modifier = Modifier.heightIn(min = 48.dp)
+                        onClick = { filterCat = cat }
                     )
                 }
             }
@@ -256,9 +249,8 @@ fun LocalArchive3YrSheet(
                     (searchQuery.isBlank() || rec.title.contains(searchQuery, ignoreCase = true) || rec.subtitle.contains(searchQuery, ignoreCase = true))
             }
             visible.take(30).forEach { rec ->
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                GlassSurface(
+                    intensity = GlassIntensity.Subtle,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {

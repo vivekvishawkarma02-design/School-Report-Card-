@@ -199,10 +199,9 @@ fun DuplicateStudentWarningDialog(
                             match.reasonsEn
                         }
                         reasons.forEach { reason ->
-                            GlassChip(
-                                label = reason,
-                                selected = true,
-                                onClick = {}
+                            com.example.ui.designsystem.StatusChip(
+                                text = reason,
+                                tone = StatusMessageTone.WARNING
                             )
                         }
                     }

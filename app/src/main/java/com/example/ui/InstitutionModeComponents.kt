@@ -37,6 +37,7 @@ import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.GlassSurface
 import com.example.ui.theme.AppTheme
 import com.example.domain.i18n.suiteUiFmt
 import com.example.domain.i18n.suiteUiStr
@@ -195,9 +196,9 @@ fun InstitutionModeAndBatchCard(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         summaries.take(4).forEach { summary ->
-                            Surface(
+                            GlassSurface(
                                 shape = RoundedCornerShape(AppTheme.radii.md),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                intensity = GlassIntensity.Subtle
                             ) {
                                 Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
                                     Text(

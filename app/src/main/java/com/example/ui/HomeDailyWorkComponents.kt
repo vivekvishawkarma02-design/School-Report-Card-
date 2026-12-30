@@ -280,17 +280,40 @@ fun HomeStudentSearchCard(
             label = suiteUiStr(isHindi, "छात्र खोजें (नाम, प्रवेश क्र., फ़ोन)", "Search student (name, adm no, phone)"),
             placeholder = suiteUiStr(isHindi, "नाम / प्रवेश क्र. / मोबाइल...", "Type name, adm no or phone…"),
             leadingIcon = Icons.Default.Search,
-            trailingIcon = if (rawQuery.isNotEmpty()) {
+            trailingIcon = if (rawQuery.isNotEmpty() || onOpenQuickDesk != null) {
                 {
-                    IconButton(
-                        onClick = { rawQuery = "" },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("home_student_search_clear")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Clear,
-                            contentDescription = suiteUiStr(isHindi, "साफ़ करें", "Clear search"))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (onOpenQuickDesk != null) {
+                            IconButton(
+                                onClick = { onOpenQuickDesk(searchResults.firstOrNull()?.student) },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("home_quick_desk_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.VerifiedUser,
+                                    contentDescription = suiteUiStr(
+                                        isHindi,
+                                        "वन-टैप छात्र डेस्क व रसीद सत्यापन",
+                                        "1-Tap Student Desk & Verify"
+                                    ),
+                                    tint = colors.primaryAccent
+                                )
+                            }
+                        }
+                        if (rawQuery.isNotEmpty()) {
+                            IconButton(
+                                onClick = { rawQuery = "" },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("home_student_search_clear")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Clear,
+                                    contentDescription = suiteUiStr(isHindi, "साफ़ करें", "Clear search")
+                                )
+                            }
+                        }
                     }
                 }
             } else null,
@@ -298,22 +321,6 @@ fun HomeStudentSearchCard(
                 .fillMaxWidth()
                 .testTag(if (isFeeClerk) "fee_clerk_student_search" else "home_student_search_input")
         )
-
-        if (onOpenQuickDesk != null) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                GlassButton(
-                    text = suiteUiStr(isHindi, "वन-टैप छात्र डेस्क व रसीद सत्यापन", "1-Tap Student Desk & Verify"),
-                    leadingIcon = Icons.Default.VerifiedUser,
-                    variant = GlassButtonVariant.Secondary,
-                    onClick = { onOpenQuickDesk(searchResults.firstOrNull()?.student) },
-                    modifier = Modifier.testTag("home_quick_desk_button")
-                )
-            }
-        }
 
         if (rawQuery.isBlank()) {
             if (recentStudents.isNotEmpty()) {

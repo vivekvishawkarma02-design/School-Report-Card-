@@ -44,8 +44,13 @@ import com.example.domain.FeedbackEffectsCatalog
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
+import com.example.ui.designsystem.GlassChip
+import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSheet
+import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
+import com.example.ui.designsystem.StatusMessageBox
+import com.example.ui.designsystem.StatusMessageTone
 import java.util.Calendar
 import java.util.Locale
 import com.example.domain.i18n.suiteUiStr
@@ -165,14 +170,13 @@ fun AiCallingStudioSheet(
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 AiCallingProvider.entries.forEach { p ->
-                    FilterChip(
+                    GlassChip(
+                        label = "${p.label} (~₹${p.approxInrPerMinute}/m)",
                         selected = provider == p,
                         onClick = {
                             provider = p
                             prefs.setCallingProviderWire(p.wireValue)
-                        },
-                        label = { Text("${p.label} (~₹${p.approxInrPerMinute}/m)") },
-                        modifier = Modifier.heightIn(min = 48.dp)
+                        }
                     )
                 }
             }
@@ -187,23 +191,12 @@ fun AiCallingStudioSheet(
                 label = suiteUiStr(isHindi, "औसत कॉल अवधि (मिनट — 1 से 2 मिनट सुझाव)", "Avg Call Duration (minutes — 1–2 min recommended)"),
                 singleLine = true
             )
-            Surface(
-                shape = MaterialTheme.shapes.small,
-                color = if (estimate.isSustainableUnderPlan) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
+            StatusMessageBox(
+                tone = if (estimate.isSustainableUnderPlan) StatusMessageTone.INFO else StatusMessageTone.DANGER,
+                title = "${estimate.monthlyCalls} calls/mo · ${estimate.monthlyMinutes} min/mo · Est. vendor: ₹${estimate.estimatedVendorCostInr}",
+                message = suiteUiStr(isHindi, estimate.warningHi, estimate.warningEn),
                 modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "${estimate.monthlyCalls} calls/mo · ${estimate.monthlyMinutes} min/mo · Est. vendor: ₹${estimate.estimatedVendorCostInr}",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = suiteUiStr(isHindi, estimate.warningHi, estimate.warningEn),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
+            )
 
             HorizontalDivider()
 
@@ -229,15 +222,14 @@ fun AiCallingStudioSheet(
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     dueQueue.take(8).forEach { item ->
-                        FilterChip(
+                        GlassChip(
+                            label = "${item.studentName} · ₹${item.balanceDueInr}",
                             selected = sampleStudent == item.studentName && sampleDueInr == item.balanceDueInr.toString(),
                             onClick = {
                                 sampleStudent = item.studentName
                                 sampleDueInr = item.balanceDueInr.toString()
                                 dueDateText = item.receiptDateIso
-                            },
-                            label = { Text("${item.studentName} · ₹${item.balanceDueInr}") },
-                            modifier = Modifier.heightIn(min = 48.dp)
+                            }
                         )
                     }
                 }
@@ -246,7 +238,10 @@ fun AiCallingStudioSheet(
                 GlassTextField(value = sampleStudent, onValueChange = { sampleStudent = it }, label = suiteUiStr(isHindi, "छात्र नाम", "Student"), modifier = Modifier.weight(1f))
                 GlassTextField(value = sampleDueInr, onValueChange = { sampleDueInr = it.filter(Char::isDigit).take(6) }, label = "₹ Due", modifier = Modifier.weight(0.6f))
             }
-            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
+            GlassSurface(
+                intensity = GlassIntensity.Subtle,
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text(text = scriptPreview, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(10.dp))
             }
             if (notice.isNotBlank()) {

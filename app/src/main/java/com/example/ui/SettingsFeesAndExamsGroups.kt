@@ -262,16 +262,17 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
                     .testTag("settings_pass_threshold_input")
             )
 
-            Surface(
+            com.example.ui.designsystem.GlassSurface(
                 shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                intensity = GlassIntensity.Subtle,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(10.dp)) {
                     Text(
                         text = "Unified Exam Structure: IA (10) + U.T. (30) + Exam (60) = 100",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
