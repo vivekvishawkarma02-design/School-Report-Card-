@@ -214,7 +214,13 @@ fun StudentProfileConsentTab(
                                             val msg = ConsentRegisterEngine.buildWhatsAppPendingReminder(
                                                 studentName = student.name,
                                                 schoolName = uiState.activeSchool.name,
-                                                pendingPurposeNames = suiteUiStr(isHi, summary.pendingPurposeNamesHi, summary.pendingPurposeNamesEn),
+                                                pendingPurposeNames = if (summary.pendingPurposeNamesHi.size == summary.pendingPurposeNamesEn.size) {
+                                                    summary.pendingPurposeNamesHi.zip(summary.pendingPurposeNamesEn) { hi, en -> suiteUiStr(isHi, hi, en) }
+                                                } else if (isHi) {
+                                                    summary.pendingPurposeNamesHi
+                                                } else {
+                                                    summary.pendingPurposeNamesEn
+                                                },
                                                 grievanceContactLine = profile.grievanceOfficerPhone.ifBlank { profile.grievanceOfficerEmail },
                                                 isHindi = isHi
                                             )

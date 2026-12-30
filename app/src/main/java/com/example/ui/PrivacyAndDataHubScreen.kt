@@ -1030,8 +1030,12 @@ private fun ConsentRegisterHubTab(
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = (suiteUiStr(isHi, "लंबित: ", "Pending: ")) +
-                                        (suiteUiStr(isHi, row.pendingPurposesHi, row.pendingPurposesEn)).joinToString(", "),
+                                    text = suiteUiStr(isHi, "लंबित: ", "Pending: ") +
+                                        if (row.pendingPurposesHi.size == row.pendingPurposesEn.size) {
+                                            row.pendingPurposesHi.zip(row.pendingPurposesEn) { hi, en -> suiteUiStr(isHi, hi, en) }.joinToString(", ")
+                                        } else {
+                                            (if (isHi) row.pendingPurposesHi else row.pendingPurposesEn).joinToString(", ")
+                                        },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )
