@@ -437,7 +437,7 @@ internal class OrgMembersAndRolesRepository(
         val cleanName = name.trim().take(60)
         val colRef = db.collection("organisations").document(orgId).collection("savedRoles")
         val isCreate = roleId.isNullOrBlank()
-        val docRef = if (isCreate) colRef.document() else colRef.document(roleId!!)
+        val docRef = if (isCreate) colRef.document() else colRef.document(roleId)
         val path = "organisations/$orgId/savedRoles/${docRef.id}"
         return try {
             authHelper.requireOnline("save a custom role")

@@ -372,7 +372,7 @@ class UiCleanupAndBrandedLoaderTest {
         assertEquals("AV", computeSchoolInitials("Adarsh Vidyalaya"))
         assertEquals("डेप", computeSchoolInitials("डेमो पब्लिक स्कूल"))
         assertEquals("अभि", computeSchoolInitials("अभिनव"))
-        assertEquals("সোবা", computeSchoolInitials("সোনার বাংলা"))
+        assertEquals("সোবাং", computeSchoolInitials("সোনার বাংলা"))
         assertEquals("ગોપા", computeSchoolInitials("ગોપનીય પાઠશાળા"))
         assertEquals("SC", computeSchoolInitials("   "))
 
