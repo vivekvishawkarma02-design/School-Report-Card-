@@ -753,8 +753,12 @@ fun SchoolViewModel.endStuckTripForBus(
             _busLiveSnapshots.value = _busLiveSnapshots.value + (route.id to null)
             _busLiveCheckedAtMs.value = _busLiveCheckedAtMs.value + (route.id to System.currentTimeMillis())
             emitMessage(
-                if (isHi) "${route.routeName} की अटकी लाइव ट्रिप बंद की गई।"
-                else "Ended stuck live trip for ${route.routeName}."
+                com.example.domain.i18n.suiteUiFmt(
+                    isHi,
+                    "{0} की अटकी लाइव ट्रिप बंद की गई।",
+                    "Ended stuck live trip for {0}.",
+                    route.routeName
+                )
             )
             onResult(true, null)
         }.onFailure { e ->

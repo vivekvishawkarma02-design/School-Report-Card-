@@ -477,7 +477,12 @@ internal fun RetentionAndErasureHubTab(
 
         item {
             Text(
-                text = if (isHi) "समीक्षा हेतु चिह्नित पुराने छात्र (${flaggedLeftStudents.size})" else "Flagged Former Students for Review (${flaggedLeftStudents.size})",
+                text = com.example.domain.i18n.suiteUiFmt(
+                    isHi,
+                    "समीक्षा हेतु चिह्नित पुराने छात्र ({0})",
+                    "Flagged Former Students for Review ({0})",
+                    flaggedLeftStudents.size
+                ),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 6.dp)

@@ -685,7 +685,14 @@ fun SchoolViewModel.executeStudentErasurePlan(
                 _childLinkStates.value = _childLinkStates.value - plan.studentDocId
                 emitMessage(suiteUiStr(isHi, "छात्र डेटा अनामीकरण पूर्ण हुआ।", "Student erasure completed (audit counts logged)."))
             } else if (result.cancelled) {
-                emitMessage(if (isHi) "प्रक्रिया रोकी गई — आप बाद में वहीं से जारी रख सकते हैं।" else "Erasure paused — you can resume from step ${result.nextResumeStepIndex + 1}.")
+                emitMessage(
+                    com.example.domain.i18n.suiteUiFmt(
+                        isHi,
+                        "प्रक्रिया रोकी गई — आप चरण {0} से बाद में जारी रख सकते हैं।",
+                        "Erasure paused — you can resume from step {0}.",
+                        result.nextResumeStepIndex + 1
+                    )
+                )
             }
             onFinished(result, null)
         } catch (t: Throwable) {

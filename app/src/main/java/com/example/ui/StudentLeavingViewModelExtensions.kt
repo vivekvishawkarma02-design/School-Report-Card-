@@ -415,17 +415,25 @@ fun SchoolViewModel.readmitLeftStudent(
         is StudentLeavingEngine.ReadmitPlanResult.Ready -> {
             viewModelScope.launch {
                 feedbackController.showLoading(
-                    if (isHi) "${student.name} का पुनः प्रवेश हो रहा है..."
-                    else "Re-admitting ${student.name}..."
+                    com.example.domain.i18n.suiteUiFmt(
+                        isHi,
+                        "{0} का पुनः प्रवेश हो रहा है...",
+                        "Re-admitting {0}...",
+                        student.name
+                    )
                 )
                 try {
                     studentLeavingRepo.executeReadmitPlan(planRes.plan)
                         .onSuccess {
-                            val msg = if (isHi) {
-                                "${student.name} का पुनः प्रवेश ($cleanSession • $targetClassName-$targetSection) पूरा हुआ।"
-                            } else {
-                                "Re-admitted ${student.name} to $cleanSession • $targetClassName-$targetSection."
-                            }
+                            val msg = com.example.domain.i18n.suiteUiFmt(
+                                isHi,
+                                "{0} का पुनः प्रवेश ({1} • {2}-{3}) पूरा हुआ।",
+                                "Re-admitted {0} ({1} • {2}-{3}).",
+                                student.name,
+                                cleanSession,
+                                targetClassName,
+                                targetSection
+                            )
                             scheduleChildSummarySyncForStudent(
                                 student = student.copy(
                                     status = com.example.domain.StudentLifecycle.STATUS_ACTIVE,

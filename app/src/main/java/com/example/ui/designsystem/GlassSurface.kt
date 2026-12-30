@@ -134,7 +134,10 @@ fun GlassSurface(
         )
 
         CompositionLocalProvider(LocalContentColor provides colors.textPrimary) {
-            Box(content = content)
+            Box(
+                propagateMinConstraints = true,
+                content = content
+            )
         }
     }
 }

@@ -693,8 +693,12 @@ fun SchoolViewModel.generateParentLinkCodeForStudent(
                     )
                 )
                 feedbackController.showSuccess(
-                    if (isHi) "पैरेंट लिंक कोड ${record.code} तैयार है (7 दिन वैध)।"
-                    else "Parent link code ${record.code} created (valid 7 days)."
+                    com.example.domain.i18n.suiteUiFmt(
+                        isHi,
+                        "पैरेंट लिंक कोड {0} तैयार है (7 दिन वैध)।",
+                        "Parent link code {0} created (valid 7 days).",
+                        record.code
+                    )
                 )
                 loadChildParentLinkState(childKey)
                 onResult(true, record, null)
@@ -767,7 +771,12 @@ fun SchoolViewModel.revokeParentLinkCode(
             parentLinkRepo.revokeLinkCode(orgId, code)
                 .onSuccess {
                     feedbackController.showSuccess(
-                        if (isHi) "लिंक कोड $code रद्द किया गया।" else "Revoked link code $code."
+                        com.example.domain.i18n.suiteUiFmt(
+                            isHi,
+                            "लिंक कोड {0} रद्द किया गया।",
+                            "Revoked link code {0}.",
+                            code
+                        )
                     )
                     loadChildParentLinkState(childKey)
                     onResult(true)
@@ -968,15 +977,22 @@ fun SchoolViewModel.startManualParentDataSync(
     ) { progress: ParentSyncProgress ->
         if (progress.isCancelled) {
             feedbackController.showInfo(
-                if (isHi) "पैरेंट डेटा सिंक रोका गया (${progress.processed}/${progress.total})।"
-                else "Parent data sync paused (${progress.processed}/${progress.total})."
+                com.example.domain.i18n.suiteUiFmt(
+                    isHi,
+                    "पैरेंट डेटा सिंक रोका गया ({0}/{1})।",
+                    "Parent data sync paused ({0}/{1}).",
+                    progress.processed,
+                    progress.total
+                )
             )
         } else if (progress.isCompleted) {
-            val msg = if (isHi) {
-                "पैरेंट डेटा सिंक पूरा: ${progress.written} अपडेट, ${progress.skippedUnchanged} अपरिवर्तित।"
-            } else {
-                "Parent data sync complete: ${progress.written} written, ${progress.skippedUnchanged} unchanged."
-            }
+            val msg = com.example.domain.i18n.suiteUiFmt(
+                isHi,
+                "पैरेंट डेटा सिंक पूरा: {0} अपडेट, {1} अपरिवर्तित।",
+                "Parent data sync complete: {0} written, {1} unchanged.",
+                progress.written,
+                progress.skippedUnchanged
+            )
             if (progress.failed > 0) {
                 feedbackController.showInfo("$msg (${progress.failed} queued for retry)")
             } else {
