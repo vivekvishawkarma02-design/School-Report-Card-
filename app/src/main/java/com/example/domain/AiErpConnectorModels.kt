@@ -158,7 +158,13 @@ object AiErpConnectorEngine {
         val rawSchoolName = request.schoolName.ifBlank { "School / Coaching Institute" }
         val escapedSchool = esc(rawSchoolName)
         val escapedAddr = esc(request.schoolAddress)
-        val escapedLogo = esc(request.schoolLogoLabel.take(4).uppercase().ifBlank { rawSchoolName.take(2).uppercase() })
+        val fallbackLogo = computeMonogramInitials(rawSchoolName, fallback = "SC", singleWordMaxClusters = 2)
+        val escapedLogo = esc(
+            extractGraphemeClusters(request.schoolLogoLabel.trim(), 4)
+                .joinToString("")
+                .uppercase(java.util.Locale.ROOT)
+                .ifBlank { fallbackLogo }
+        )
         val escapedExam = esc("${request.examModule.labelEn} (${request.sessionLabel})")
         val escapedClass = esc(request.classOrBatch.ifBlank { "-" })
         val escapedSubj = esc(request.subject.ifBlank { "-" })

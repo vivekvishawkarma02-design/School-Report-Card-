@@ -234,7 +234,7 @@ object TimetableEngine {
         return if (meaningful.size == 1) {
             meaningful.first().take(10)
         } else {
-            val firstInitial = meaningful.first().first().uppercaseChar()
+            val firstInitial = extractGraphemeClusters(meaningful.first(), 1).firstOrNull().orEmpty().uppercase(java.util.Locale.ROOT)
             val last = meaningful.last().take(8)
             "$firstInitial. $last"
         }

@@ -115,37 +115,12 @@ object AppDateFormatter {
  * Computes crisp 1-2 character initials from a school name for the logo monogram fallback.
  * Never shows a generic graduation cap icon.
  */
-private fun extractGraphemeClusters(word: String, maxCount: Int): List<String> {
-    if (word.isEmpty() || maxCount <= 0) return emptyList()
-    val iterator = java.text.BreakIterator.getCharacterInstance(Locale.ROOT)
-    iterator.setText(word)
-    val clusters = mutableListOf<String>()
-    var start = iterator.first()
-    var end = iterator.next()
-    while (end != java.text.BreakIterator.DONE && clusters.size < maxCount) {
-        val cluster = word.substring(start, end)
-        if (cluster.isNotBlank()) clusters.add(cluster)
-        start = end
-        end = iterator.next()
-    }
-    return clusters
-}
-
-fun computeSchoolInitials(schoolName: String): String {
-    val parts = schoolName
-        .trim()
-        .split(Regex("[\\s.,/-]+"))
-        .filter { it.isNotBlank() }
-    return when {
-        parts.isEmpty() -> "SC"
-        parts.size == 1 -> extractGraphemeClusters(parts[0], 2).joinToString("").uppercase(Locale.ROOT)
-        else -> {
-            val first = extractGraphemeClusters(parts[0], 1).firstOrNull().orEmpty()
-            val second = extractGraphemeClusters(parts[1], 1).firstOrNull().orEmpty()
-            "$first$second".uppercase(Locale.ROOT).ifBlank { "SC" }
-        }
-    }
-}
+fun computeSchoolInitials(schoolName: String): String =
+    com.example.domain.computeMonogramInitials(
+        name = schoolName,
+        fallback = "SC",
+        singleWordMaxClusters = 2
+    )
 
 /**
  * Reusable school logo badge (rounded square + subtle light border):

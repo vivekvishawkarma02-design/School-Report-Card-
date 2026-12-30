@@ -851,7 +851,11 @@ object TimetablePdfGenerator {
         } else {
             drawFilledRect(canvas, logoRect.left, logoRect.top, logoRect.right, logoRect.bottom, COLOR_TINT)
             drawBorderRect(canvas, logoRect.left, logoRect.top, logoRect.right, logoRect.bottom, COLOR_BORDER, 0.6f)
-            val initials = school.name.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "SC" }
+            val initials = com.example.domain.computeMonogramInitials(
+                name = school.name,
+                fallback = "SC",
+                singleWordMaxClusters = 1
+            )
             drawCenteredText(canvas, initials, logoRect.centerX(), logoRect.centerY(), 11f, COLOR_BAND, bold = true, maxWidth = logoSize - 4f, context = context)
         }
 

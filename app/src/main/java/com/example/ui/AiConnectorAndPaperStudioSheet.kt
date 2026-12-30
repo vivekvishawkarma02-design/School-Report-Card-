@@ -92,7 +92,11 @@ fun AiConnectorAndPaperStudioSheet(
     var subject by remember { mutableStateOf("") }
     var maxMarksText by remember { mutableStateOf(examModule.defaultMarks.toString()) }
     var durationText by remember { mutableStateOf(examModule.defaultMinutes.toString()) }
-    var schoolLogoLabel by remember { mutableStateOf(schoolName.take(2).uppercase()) }
+    var schoolLogoLabel by remember {
+        mutableStateOf(
+            com.example.domain.computeMonogramInitials(schoolName, fallback = "SC", singleWordMaxClusters = 2)
+        )
+    }
     var syllabusText by remember { mutableStateOf("") }
     var roughNotesText by remember { mutableStateOf("") }
     var attachedNames by remember { mutableStateOf<List<String>>(emptyList()) }

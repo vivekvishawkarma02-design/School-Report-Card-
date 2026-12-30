@@ -676,12 +676,11 @@ object SalaryPdfGenerator {
             color = COLOR_NAVY
         }
         canvas.drawOval(dst, circlePaint)
-        val initials = schoolName.trim()
-            .split(Regex("\\s+"))
-            .filter { it.isNotBlank() }
-            .take(2)
-            .joinToString("") { it.take(1).uppercase() }
-            .ifBlank { "SC" }
+        val initials = com.example.domain.computeMonogramInitials(
+            name = schoolName,
+            fallback = "SC",
+            singleWordMaxClusters = 1
+        )
         val textPaint = PdfTypographyAndMoneyHelper.paint(
             context = context,
             sizePx = size * 0.38f,

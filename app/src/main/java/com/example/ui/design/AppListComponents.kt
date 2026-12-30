@@ -208,13 +208,11 @@ fun Avatar(
         }.getOrNull()
     }
     val initials = remember(name) {
-        name.trim()
-            .split(Regex("\\s+"))
-            .filter { it.isNotBlank() }
-            .take(2)
-            .mapNotNull { it.firstOrNull()?.uppercaseChar() }
-            .joinToString("")
-            .ifBlank { "?" }
+        com.example.domain.computeMonogramInitials(
+            name = name,
+            fallback = "?",
+            singleWordMaxClusters = 1
+        )
     }
 
     if (bitmap != null) {

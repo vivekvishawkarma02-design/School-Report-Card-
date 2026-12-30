@@ -148,7 +148,10 @@ fun OrgPickerAndOnboardingScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = userDisplayName.firstOrNull()?.uppercaseChar()?.toString() ?: "U",
+                                    text = com.example.domain.extractGraphemeClusters(userDisplayName.trim(), 1)
+                                        .firstOrNull()
+                                        ?.uppercase(java.util.Locale.ROOT)
+                                        ?: "U",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = colors.primaryAccent
@@ -299,6 +302,7 @@ fun OrgPickerAndOnboardingScreen(
                         itemsIndexed(pendingRequests, key = { _, req -> "req_${req.orgId}" }) { idx, req ->
                             PendingJoinRequestCard(
                                 req = req,
+                                isHindi = resolvedIsHindi,
                                 onRefresh = onRefresh,
                                 onCancel = { onCancelPendingRequest(req.orgId) },
                                 onReapply = onJoinOrgClick,
@@ -484,6 +488,7 @@ private fun OrganisationPickerCard(
 @Composable
 internal fun PendingJoinRequestCard(
     req: CloudPendingRequestRef,
+    isHindi: Boolean = false,
     onRefresh: () -> Unit,
     onCancel: () -> Unit,
     onReapply: (() -> Unit)? = null,
@@ -541,9 +546,9 @@ internal fun PendingJoinRequestCard(
                     )
                     Text(
                         text = when {
-                            isApproved -> "Approved — your access is ready"
-                            isRejected -> "Request was not approved"
-                            else -> "Waiting for approval from the school Owner"
+                            isApproved -> com.example.domain.i18n.suiteUiStr(isHindi, "मंज़ूरी मिली — आपकी पहुँच तैयार है", "Approved — your access is ready")
+                            isRejected -> com.example.domain.i18n.suiteUiStr(isHindi, "अनुरोध स्वीकार नहीं किया गया", "Request was not approved")
+                            else -> com.example.domain.i18n.suiteUiStr(isHindi, "स्कूल मालिक की मंज़ूरी की प्रतीक्षा है", "Waiting for approval from the school Owner")
                         },
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
@@ -561,7 +566,7 @@ internal fun PendingJoinRequestCard(
                 ) {
                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "Note from Owner:",
+                            text = com.example.domain.i18n.suiteUiStr(isHindi, "मालिक का नोट:", "Note from Owner:"),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = colors.negativeAmount
@@ -576,9 +581,9 @@ internal fun PendingJoinRequestCard(
             }
             Text(
                 text = when {
-                    isApproved -> "Tap Open Organisation to start working with the permissions granted by your school Owner."
-                    isRejected -> "You can dismiss this card or send a new join request later."
-                    else -> "School and student data remain completely hidden until the school Owner approves your request."
+                    isApproved -> com.example.domain.i18n.suiteUiStr(isHindi, "दिए गए अधिकारों के साथ काम शुरू करने के लिए 'संगठन खोलें' पर टैप करें।", "Tap Open Organisation to start working with the permissions granted by your school Owner.")
+                    isRejected -> com.example.domain.i18n.suiteUiStr(isHindi, "आप इस कार्ड को हटा सकते हैं या बाद में नया अनुरोध भेज सकते हैं।", "You can dismiss this card or send a new join request later.")
+                    else -> com.example.domain.i18n.suiteUiStr(isHindi, "मंज़ूरी मिलने तक स्कूल व छात्र डेटा पूरी तरह छिपा रहता है।", "School and student data remain completely hidden until the school Owner approves your request.")
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = statusAccent
@@ -590,14 +595,14 @@ internal fun PendingJoinRequestCard(
             ) {
                 if (isApproved && onOpenApproved != null) {
                     GlassButton(
-                        text = "Open Organisation",
+                        text = com.example.domain.i18n.suiteUiStr(isHindi, "संगठन खोलें", "Open Organisation"),
                         onClick = onOpenApproved,
                         variant = GlassButtonVariant.Primary,
                         modifier = Modifier.testTag("open_approved_org_${req.orgCode}")
                     )
                 } else {
                     GlassButton(
-                        text = "Check Status",
+                        text = com.example.domain.i18n.suiteUiStr(isHindi, "स्थिति जाँचें", "Check Status"),
                         onClick = onRefresh,
                         variant = GlassButtonVariant.Secondary,
                         leadingIcon = Icons.Default.Refresh,
@@ -605,14 +610,17 @@ internal fun PendingJoinRequestCard(
                     )
                     if (isRejected && onReapply != null) {
                         GlassButton(
-                            text = "Send New Request",
+                            text = com.example.domain.i18n.suiteUiStr(isHindi, "नया अनुरोध भेजें", "Send New Request"),
                             onClick = onReapply,
                             variant = GlassButtonVariant.Primary,
                             modifier = Modifier.testTag("reapply_request_${req.orgCode}")
                         )
                     }
                     GlassButton(
-                        text = if (isRejected) "Dismiss" else "Cancel Request",
+                        text = if (isRejected)
+                            com.example.domain.i18n.suiteUiStr(isHindi, "हटाएँ", "Dismiss")
+                        else
+                            com.example.domain.i18n.suiteUiStr(isHindi, "अनुरोध रद्द करें", "Cancel Request"),
                         onClick = onCancel,
                         variant = GlassButtonVariant.Text,
                         isDestructive = true,

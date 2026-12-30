@@ -872,12 +872,16 @@ fun JoinOrganisationScreen(
                                 is JoinOrgLookupState.Searching -> {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         com.example.ui.designsystem.LogoLoadingInline(size = 24.dp)
-                                        Text("Looking up '${lookup.code}'…", style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
+                                        Text(
+                                            com.example.domain.i18n.suiteUiFmt(resolvedIsHindi, "'{0}' खोजा जा रहा है…", "Looking up '{0}'…", lookup.code),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.textPrimary
+                                        )
                                     }
                                 }
                                 is JoinOrgLookupState.NotFound -> {
                                     Text(
-                                        text = "No organisation found with code '${lookup.code}'. Please verify the code.",
+                                        text = com.example.domain.i18n.suiteUiFmt(resolvedIsHindi, "कोड '{0}' से कोई संगठन नहीं मिला। कृपया कोड दोबारा जाँचें।", "No organisation found with code '{0}'. Please verify the code.", lookup.code),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.negativeAmount
                                     )
@@ -891,7 +895,7 @@ fun JoinOrganisationScreen(
                                 is JoinOrgLookupState.Found -> {
                                     StatusMessageBox(
                                         tone = StatusMessageTone.SUCCESS,
-                                        title = "Organisation Found",
+                                        title = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "संगठन मिल गया", "Organisation Found"),
                                         message = lookup.org.name,
                                         icon = Icons.Default.CheckCircle
                                     )
@@ -902,7 +906,8 @@ fun JoinOrganisationScreen(
                                             displayName = it.take(120)
                                             formError = null
                                         },
-                                        label = "Your Full Name *",
+                                        enabled = !state.isSubmitting,
+                                        label = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "आपका पूरा नाम *", "Your Full Name *"),
                                         singleLine = true,
                                         modifier = Modifier.testTag("join_name_input")
                                     )
@@ -913,8 +918,9 @@ fun JoinOrganisationScreen(
                                             phone = raw.filter { it.isDigit() || it == '+' || it == ' ' || it == '-' }.take(20)
                                             formError = null
                                         },
-                                        label = "Phone Number *",
-                                        placeholder = "e.g. 9876543210",
+                                        enabled = !state.isSubmitting,
+                                        label = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "फ़ोन नंबर *", "Phone Number *"),
+                                        placeholder = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "जैसे: 9876543210", "e.g. 9876543210"),
                                         singleLine = true,
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                                         modifier = Modifier.testTag("join_phone_input")
@@ -926,15 +932,16 @@ fun JoinOrganisationScreen(
                                             message = it.take(400)
                                             formError = null
                                         },
-                                        label = "Short Message (what you teach or do)",
-                                        placeholder = "e.g. Class 5 Math teacher / Office fee desk",
+                                        enabled = !state.isSubmitting,
+                                        label = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "संक्षिप्त संदेश (आप क्या पढ़ाते या करते हैं)", "Short Message (what you teach or do)"),
+                                        placeholder = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "जैसे: कक्षा 5 गणित शिक्षक / ऑफ़िस फ़ीस डेस्क", "e.g. Class 5 Math teacher / Office fee desk"),
                                         singleLine = false,
                                         maxLines = 4,
                                         modifier = Modifier.testTag("join_message_input")
                                     )
 
                                     Text(
-                                        text = "The school Owner will choose your role and permissions after reviewing your request.",
+                                        text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "अनुरोध की समीक्षा के बाद स्कूल मालिक आपकी भूमिका और अधिकार चुनेंगे।", "The school Owner will choose your role and permissions after reviewing your request."),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.textSecondary
                                     )
@@ -950,7 +957,10 @@ fun JoinOrganisationScreen(
 
                                     val validationError = com.example.domain.JoinRequestFormValidator.validate(displayName, phone, message)
                                     GlassButton(
-                                        text = if (state.isSubmitting) "Sending Request…" else "Send Join Request",
+                                        text = if (state.isSubmitting)
+                                            com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "अनुरोध भेजा जा रहा है…", "Sending Request…")
+                                        else
+                                            com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "जॉइन अनुरोध भेजें", "Send Join Request"),
                                         onClick = {
                                             if (validationError != null) {
                                                 formError = validationError

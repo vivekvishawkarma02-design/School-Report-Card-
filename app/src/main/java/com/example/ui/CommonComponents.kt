@@ -319,7 +319,9 @@ fun StudentPhotoThumbnail(
                 modifier = Modifier.size(size)
             )
         } else {
-            val initial = studentName.trim().firstOrNull()?.uppercaseChar()?.toString()
+            val initial = com.example.domain.extractGraphemeClusters(studentName.trim(), 1)
+                .firstOrNull()
+                ?.uppercase(java.util.Locale.ROOT)
             if (initial != null) {
                 Text(
                     text = initial,

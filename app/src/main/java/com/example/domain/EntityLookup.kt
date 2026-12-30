@@ -140,7 +140,10 @@ class EntityLookup(
             val parts = clean.split(Regex("\\s+")).filter { it.isNotBlank() }
             return when {
                 parts.size == 1 -> parts[0].take(10)
-                else -> "${parts.first().first().uppercaseChar()}. ${parts.last().take(9)}"
+                else -> {
+                    val firstCluster = extractGraphemeClusters(parts.first(), 1).firstOrNull().orEmpty().uppercase(java.util.Locale.ROOT)
+                    "$firstCluster. ${parts.last().take(9)}"
+                }
             }
         }
     }
