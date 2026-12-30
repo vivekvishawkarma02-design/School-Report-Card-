@@ -414,7 +414,12 @@ fun AiConnectorAndPaperStudioSheet(
                                 putExtra(Intent.EXTRA_TEXT, html)
                             }
                             runCatching { context.startActivity(Intent.createChooser(send, null)) }
-                            onTriggerEffect(FeedbackEffectsCatalog.find("EXAM_PAPER", "EXPORTED"))
+                                .onSuccess {
+                                    onTriggerEffect(FeedbackEffectsCatalog.find("EXAM_PAPER", "EXPORTED"))
+                                }
+                                .onFailure {
+                                    statusMessage = suiteUiStr(isHindi, "शेयर करने के लिए कोई ऐप उपलब्ध नहीं है।", "No app available to share paper HTML.")
+                                }
                         },
                         modifier = Modifier.fillMaxWidth()
                     )

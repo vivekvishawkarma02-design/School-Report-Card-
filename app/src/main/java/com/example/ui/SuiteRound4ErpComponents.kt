@@ -461,6 +461,9 @@ internal fun SuiteErpCommandStudioTab(
                                             putExtra(Intent.EXTRA_TEXT, msg)
                                         }
                                         runCatching { context.startActivity(Intent.createChooser(intent, null)) }
+                                            .onFailure {
+                                                feedback.showError(suiteUiStr(isHindi, "शेयर करने के लिए कोई ऐप उपलब्ध नहीं है।", "No app available to share reminder."))
+                                            }
                                     },
                                 )
                                 val waCheck = PhoneNormalizer.normalizeIndianMobile(row.student.mobile)
@@ -548,6 +551,9 @@ internal fun SuiteErpCommandStudioTab(
                                         putExtra(Intent.EXTRA_TEXT, text)
                                     }
                                     runCatching { context.startActivity(Intent.createChooser(intent, null)) }
+                                        .onFailure {
+                                            feedback.showError(suiteUiStr(isHindi, "शेयर करने के लिए कोई ऐप उपलब्ध नहीं है।", "No app available to share advisory."))
+                                        }
                                 },
                             )
                         }
@@ -629,6 +635,9 @@ internal fun SuiteErpCommandStudioTab(
                                 putExtra(Intent.EXTRA_TEXT, txt)
                             }
                             runCatching { context.startActivity(Intent.createChooser(intent, null)) }
+                                .onFailure {
+                                    feedback.showError(suiteUiStr(isHindi, "शेयर करने के लिए कोई ऐप उपलब्ध नहीं है।", "No app available to share report."))
+                                }
                         },
                     )
                 }
@@ -808,6 +817,9 @@ internal fun SuiteErpCommandStudioTab(
                                         putExtra(Intent.EXTRA_TEXT, passText)
                                     }
                                     runCatching { context.startActivity(Intent.createChooser(intent, null)) }
+                                        .onFailure {
+                                            feedback.showError(suiteUiStr(isHindi, "गेट पास शेयर करने के लिए कोई ऐप उपलब्ध नहीं है।", "No app available to share gate pass."))
+                                        }
                                 },
                             )
                         }

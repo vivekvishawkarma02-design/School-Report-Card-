@@ -157,6 +157,7 @@ fun IndianErp2026StudioSheet(
                         message = suiteUiStr(isHindi, validation.messageHi, validation.messageEn),
                         modifier = Modifier.fillMaxWidth()
                     )
+                    var csvShareError by remember { mutableStateOf(false) }
                     GlassButton(
                         text = suiteUiStr(isHindi, "UDISE+ CSV एक्सपोर्ट (BOM सुरक्षित)", "Share UDISE+ Safe CSV"),
                         leadingIcon = Icons.Default.Share,
@@ -168,10 +169,20 @@ fun IndianErp2026StudioSheet(
                                 putExtra(Intent.EXTRA_TEXT, csv)
                             }
                             runCatching { context.startActivity(Intent.createChooser(share, null)) }
-                            onTriggerEffect(FeedbackEffectsCatalog.find("REPORT_CARD", "EXPORTED"))
+                                .onSuccess {
+                                    csvShareError = false
+                                    onTriggerEffect(FeedbackEffectsCatalog.find("REPORT_CARD", "EXPORTED"))
+                                }
+                                .onFailure { csvShareError = true }
                         },
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (csvShareError) {
+                        StatusMessageBox(
+                            tone = StatusMessageTone.WARNING,
+                            message = suiteUiStr(isHindi, "CSV साझा करने के लिए कोई ऐप उपलब्ध नहीं है।", "No app available to share CSV.")
+                        )
+                    }
                 }
 
                 1 -> {

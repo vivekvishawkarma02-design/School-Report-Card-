@@ -546,6 +546,7 @@ fun StudentQuickDeskDialog(
                     }
                     val grouping = groupings[stuDocKey] ?: StudentGroupingRecord(studentKey = stuDocKey)
                     val quickContext = LocalContext.current
+                    val quickFeedback = com.example.ui.feedback.LocalFeedbackController.current
 
                     GlassSurface(
                         shape = RoundedCornerShape(radii.md),
@@ -690,15 +691,18 @@ fun StudentQuickDeskDialog(
                             variant = GlassButtonVariant.Secondary,
                             onClick = {
                                 val summaryText = buildString {
-                                    appendLine("${st.name} (${st.className}-${st.section}, Roll ${st.rollNo})")
-                                    if (st.admNo.isNotBlank()) appendLine("Adm No: ${st.admNo}")
-                                    attendancePct?.let { appendLine("Attendance: $it%") }
-                                    examAvgPct?.let { appendLine("Marks Avg: $it%") }
+                                    appendLine("${st.name} (${st.className}-${st.section}, ${com.example.domain.i18n.suiteUiFmt(isHindi, "रोल {0}", "Roll {0}", st.rollNo)})")
+                                    if (st.admNo.isNotBlank()) appendLine(com.example.domain.i18n.suiteUiFmt(isHindi, "प्रवेश सं.: {0}", "Adm No: {0}", st.admNo))
+                                    attendancePct?.let { appendLine(com.example.domain.i18n.suiteUiFmt(isHindi, "उपस्थिति: {0}%", "Attendance: {0}%", it)) }
+                                    examAvgPct?.let { appendLine(com.example.domain.i18n.suiteUiFmt(isHindi, "अंक औसत: {0}%", "Marks Avg: {0}%", it)) }
                                     appendLine(
-                                        if (feeAccount.totalRemainingDue > 0) "Fee Due: ${formatIndianRupees(feeAccount.totalRemainingDue)}"
-                                        else "Fees: Clear"
+                                        if (feeAccount.totalRemainingDue > 0)
+                                            com.example.domain.i18n.suiteUiFmt(isHindi, "बकाया शुल्क: {0}", "Fee Due: {0}", formatIndianRupees(feeAccount.totalRemainingDue))
+                                        else
+                                            com.example.domain.i18n.suiteUiStr(isHindi, "शुल्क: चुकता", "Fees: Clear")
                                     )
-                                    appendLine("Bus: ${if (st.usesTransport) st.transportRouteName.ifBlank { "Active" } else "Not subscribed"}")
+                                    val busStatus = if (st.usesTransport) st.transportRouteName.ifBlank { com.example.domain.i18n.suiteUiStr(isHindi, "सक्रिय", "Active") } else com.example.domain.i18n.suiteUiStr(isHindi, "लागू नहीं", "Not subscribed")
+                                    appendLine(com.example.domain.i18n.suiteUiFmt(isHindi, "बस: {0}", "Bus: {0}", busStatus))
                                 }.trim()
                                 val intent = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
@@ -706,6 +710,9 @@ fun StudentQuickDeskDialog(
                                     putExtra(Intent.EXTRA_TEXT, summaryText)
                                 }
                                 runCatching { quickContext.startActivity(Intent.createChooser(intent, null)) }
+                                    .onFailure {
+                                        quickFeedback.showError(com.example.domain.i18n.suiteUiStr(isHindi, "सारांश साझा करने के लिए कोई ऐप उपलब्ध नहीं है।", "No app available to share summary."))
+                                    }
                             },
                             modifier = Modifier.testTag("quick_desk_share_btn")
                         )
