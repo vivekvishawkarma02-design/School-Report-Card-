@@ -89,7 +89,9 @@ import com.example.ui.design.AppDatePickerField
 import com.example.ui.design.OfflineBanner
 import com.example.ui.theme.AppTheme
 import com.example.ui.designsystem.GlassCard
+import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassScrollableTabStrip
+import com.example.domain.i18n.suiteUiStr
 import com.example.ui.designsystem.StatusChip
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
@@ -912,16 +914,16 @@ private fun ConsentRegisterHubTab(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            FilterChip(
+                            GlassChip(
+                                label = suiteUiStr(isHi, "सभी कक्षाएँ", "All Classes"),
                                 selected = selectedClassFilter.isBlank(),
-                                onClick = { selectedClassFilter = "" },
-                                label = { Text(if (isHi) "सभी कक्षाएँ" else "All Classes") }
+                                onClick = { selectedClassFilter = "" }
                             )
                             classNames.forEach { cls ->
-                                FilterChip(
+                                GlassChip(
+                                    label = cls,
                                     selected = selectedClassFilter == cls,
-                                    onClick = { selectedClassFilter = cls },
-                                    label = { Text(cls) }
+                                    onClick = { selectedClassFilter = cls }
                                 )
                             }
                         }

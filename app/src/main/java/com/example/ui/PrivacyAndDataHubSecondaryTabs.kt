@@ -66,7 +66,9 @@ import com.example.ui.design.formatIstDateDdMmmYyyy
 import com.example.ui.theme.AppTheme
 import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassCard
+import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.StatusChip
+import com.example.domain.i18n.suiteUiStr
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.rememberScrollBottomPadding
@@ -123,20 +125,20 @@ internal fun DataPrincipalRequestsHubTab(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(
+                    GlassChip(
+                        label = suiteUiStr(isHi, "खुले", "Open"),
                         selected = filterMode == "OPEN",
-                        onClick = { filterMode = "OPEN" },
-                        label = { Text(if (isHi) "खुले" else "Open") }
+                        onClick = { filterMode = "OPEN" }
                     )
-                    FilterChip(
+                    GlassChip(
+                        label = suiteUiStr(isHi, "अतिदेय", "Overdue"),
                         selected = filterMode == "OVERDUE",
-                        onClick = { filterMode = "OVERDUE" },
-                        label = { Text(if (isHi) "अतिदेय" else "Overdue") }
+                        onClick = { filterMode = "OVERDUE" }
                     )
-                    FilterChip(
+                    GlassChip(
+                        label = suiteUiStr(isHi, "सभी", "All"),
                         selected = filterMode == "ALL",
-                        onClick = { filterMode = "ALL" },
-                        label = { Text(if (isHi) "सभी" else "All") }
+                        onClick = { filterMode = "ALL" }
                     )
                 }
                 Button(

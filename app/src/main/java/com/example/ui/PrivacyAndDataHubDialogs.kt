@@ -27,7 +27,9 @@ import com.example.domain.ConsentPurposeEffectKind
 import com.example.ui.design.AppDialog
 import com.example.ui.design.FormField
 import com.example.ui.design.focusFirstInvalidField
+import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.StatusMessageBox
+import com.example.domain.i18n.suiteUiStr
 import com.example.ui.designsystem.StatusMessageTone
 
 @Composable
@@ -149,10 +151,10 @@ internal fun AddConsentPurposeDialog(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 ConsentPurposeEffectKind.entries.forEach { kind ->
-                    FilterChip(
+                    GlassChip(
+                        label = suiteUiStr(isHi, kind.labelHi, kind.labelEn),
                         selected = effectKind == kind,
-                        onClick = { effectKind = kind },
-                        label = { Text(if (isHi) kind.labelHi else kind.labelEn) }
+                        onClick = { effectKind = kind }
                     )
                 }
             }
@@ -211,10 +213,10 @@ internal fun BulkMarkConsentDialog(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 purposes.forEach { p ->
-                    FilterChip(
+                    GlassChip(
+                        label = p.displayName(isHi),
                         selected = selectedPurpose.key == p.key,
-                        onClick = { selectedPurpose = p },
-                        label = { Text(p.displayName(isHi)) }
+                        onClick = { selectedPurpose = p }
                     )
                 }
             }
@@ -230,10 +232,10 @@ internal fun BulkMarkConsentDialog(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 ConsentChannel.entries.forEach { ch ->
-                    FilterChip(
+                    GlassChip(
+                        label = suiteUiStr(isHi, ch.labelHi, ch.labelEn),
                         selected = selectedChannel == ch,
-                        onClick = { selectedChannel = ch },
-                        label = { Text(if (isHi) ch.labelHi else ch.labelEn) }
+                        onClick = { selectedChannel = ch }
                     )
                 }
             }

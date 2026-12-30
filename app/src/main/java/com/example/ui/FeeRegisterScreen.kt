@@ -461,29 +461,15 @@ fun FeeRegisterScreen(
                             )
 
                             if (!studentIdFilter.isNullOrBlank()) {
-                                FilterChip(
+                                GlassChip(
+                                    label = suiteUiFmt(isHindi, "छात्र फ़िल्टर: {0} • हटाएं", "Student: {0} • Clear", studentLabelFilter ?: studentIdFilter),
                                     selected = true,
+                                    leadingIcon = Icons.Default.Person,
                                     onClick = {
                                         studentIdFilter = null
                                         studentLabelFilter = null
                                     },
-                                    label = {
-                                        Text(
-                                            text = suiteUiFmt(isHindi, "छात्र फ़िल्टर: {0} • हटाएं", "Student: {0} • Clear", studentLabelFilter ?: studentIdFilter),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Default.Person,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    },
-                                    modifier = Modifier
-                                        .heightIn(min = 48.dp)
-                                        .testTag("fee_register_student_filter_chip")
+                                    modifier = Modifier.testTag("fee_register_student_filter_chip")
                                 )
                             }
 

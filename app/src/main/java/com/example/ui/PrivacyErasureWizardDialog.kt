@@ -43,7 +43,9 @@ import com.example.domain.StudentErasurePlan
 import com.example.ui.design.AppDialog
 import com.example.ui.design.FormField
 import com.example.ui.theme.AppTheme
+import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.StatusChip
+import com.example.domain.i18n.suiteUiStr
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 
@@ -165,18 +167,18 @@ fun PrivacyErasureWizardDialog(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     matchingStudents.forEach { st ->
                         val statusTag = if (com.example.domain.StudentLifecycle.isActive(st)) {
-                            if (isHi) "सक्रिय" else "Active"
+                            suiteUiStr(isHi, "सक्रिय", "Active")
                         } else {
-                            if (isHi) "छोड़ा" else "Left"
+                            suiteUiStr(isHi, "छोड़ा", "Left")
                         }
-                        FilterChip(
+                        GlassChip(
+                            label = "${st.name} (${st.className} • $statusTag)",
                             selected = selectedStudent?.id == st.id,
                             onClick = {
                                 selectedStudent = st
                                 previewPlan = null
                                 lastResult = null
-                            },
-                            label = { Text("${st.name} (${st.className} • $statusTag)") }
+                            }
                         )
                     }
                 }

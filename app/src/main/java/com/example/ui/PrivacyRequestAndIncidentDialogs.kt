@@ -32,7 +32,9 @@ import com.example.domain.RetentionCategory
 import com.example.ui.design.AppDialog
 import com.example.ui.design.FormField
 import com.example.ui.design.focusFirstInvalidField
+import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.StatusMessageBox
+import com.example.domain.i18n.suiteUiStr
 import com.example.ui.designsystem.StatusMessageTone
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -112,10 +114,10 @@ internal fun DataRequestEditorDialog(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             DataPrincipalRequestType.entries.forEach { t ->
-                FilterChip(
+                GlassChip(
+                    label = suiteUiStr(isHi, t.labelHi, t.labelEn),
                     selected = reqType == t,
-                    onClick = { reqType = t },
-                    label = { Text(if (isHi) t.labelHi else t.labelEn) }
+                    onClick = { reqType = t }
                 )
             }
         }
@@ -132,13 +134,13 @@ internal fun DataRequestEditorDialog(
             ) {
                 matchingStudents.forEach { st ->
                     val docId = studentDocIdByLongId[st.id] ?: st.id.toString()
-                    FilterChip(
+                    GlassChip(
+                        label = "${st.name} (${st.className})",
                         selected = studentId == docId,
                         onClick = {
                             studentId = docId
                             studentName = "${st.name} (${st.className})"
-                        },
-                        label = { Text("${st.name} (${st.className})") }
+                        }
                     )
                 }
             }
@@ -196,10 +198,10 @@ internal fun DataRequestEditorDialog(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             DataPrincipalRequestStatus.entries.forEach { s ->
-                FilterChip(
+                GlassChip(
+                    label = suiteUiStr(isHi, s.labelHi, s.labelEn),
                     selected = status == s,
-                    onClick = { status = s },
-                    label = { Text(if (isHi) s.labelHi else s.labelEn) }
+                    onClick = { status = s }
                 )
             }
         }
@@ -342,14 +344,14 @@ internal fun IncidentLogEditorDialog(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             RetentionCategory.entries.take(8).forEach { cat ->
-                val label = if (isHi) cat.labelHi else cat.labelEn
+                val label = suiteUiStr(isHi, cat.labelHi, cat.labelEn)
                 val selected = cat.labelEn in selectedCats
-                FilterChip(
+                GlassChip(
+                    label = label,
                     selected = selected,
                     onClick = {
                         selectedCats = if (selected) selectedCats - cat.labelEn else selectedCats + cat.labelEn
-                    },
-                    label = { Text(label) }
+                    }
                 )
             }
         }
@@ -397,10 +399,10 @@ internal fun IncidentLogEditorDialog(
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             IncidentStatus.entries.forEach { st ->
-                FilterChip(
+                GlassChip(
+                    label = suiteUiStr(isHi, st.labelHi, st.labelEn),
                     selected = status == st,
-                    onClick = { status = st },
-                    label = { Text(if (isHi) st.labelHi else st.labelEn) }
+                    onClick = { status = st }
                 )
             }
         }

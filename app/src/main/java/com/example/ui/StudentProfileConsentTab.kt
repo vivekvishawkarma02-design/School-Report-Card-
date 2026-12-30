@@ -48,6 +48,8 @@ import com.example.ui.design.FormField
 import com.example.ui.design.LocalAppFeedbackHost
 import com.example.ui.design.focusFirstInvalidField
 import com.example.ui.design.formatIstDateDdMmmYyyy
+import com.example.ui.designsystem.GlassChip
+import com.example.domain.i18n.suiteUiStr
 import com.example.data.StudentEntity
 import com.example.domain.ConsentChannel
 import com.example.domain.ConsentEntry
@@ -476,10 +478,10 @@ internal fun MarkConsentReceivedDialog(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             ConsentChannel.entries.forEach { ch ->
-                FilterChip(
+                GlassChip(
+                    label = suiteUiStr(isHi, ch.labelHi, ch.labelEn),
                     selected = channel == ch,
-                    onClick = { channel = ch },
-                    label = { Text(if (isHi) ch.labelHi else ch.labelEn) }
+                    onClick = { channel = ch }
                 )
             }
         }

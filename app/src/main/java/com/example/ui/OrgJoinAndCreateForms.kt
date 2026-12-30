@@ -59,6 +59,7 @@ import com.example.ui.designsystem.GlassBackdropCanvas
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
+import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassScrollableTabStrip
 import com.example.ui.designsystem.GlassSurface
@@ -315,13 +316,13 @@ fun CreateOrganisationScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             InstitutionEnvironment.entries.forEach { env ->
-                                FilterChip(
+                                GlassChip(
+                                    label = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, env.labelHi, env.labelEn),
                                     selected = institutionEnvironment == env,
                                     onClick = {
                                         institutionEnvironment = env
                                         enabledModules = SuiteFeatureModule.defaultModulesFor(env)
                                     },
-                                    label = { Text(com.example.domain.i18n.suiteUiStr(resolvedIsHindi, env.labelHi, env.labelEn)) },
                                     modifier = Modifier.testTag("create_org_env_${env.wireValue}")
                                 )
                             }
@@ -337,7 +338,8 @@ fun CreateOrganisationScreen(
                         ) {
                             SuiteFeatureModule.entries.forEach { mod ->
                                 val isOn = mod in enabledModules
-                                FilterChip(
+                                GlassChip(
+                                    label = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, mod.labelHi, mod.labelEn),
                                     selected = isOn,
                                     onClick = {
                                         enabledModules = if (isOn && enabledModules.size > 1) {
@@ -346,7 +348,6 @@ fun CreateOrganisationScreen(
                                             enabledModules + mod
                                         }
                                     },
-                                    label = { Text(com.example.domain.i18n.suiteUiStr(resolvedIsHindi, mod.labelHi, mod.labelEn)) },
                                     modifier = Modifier.testTag("create_org_mod_${mod.wireKey}")
                                 )
                             }
