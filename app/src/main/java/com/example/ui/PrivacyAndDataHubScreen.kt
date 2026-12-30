@@ -165,7 +165,7 @@ fun PrivacyAndDataHubScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = if (isHi) "गोपनीयता और डेटा (DPDP)" else "Privacy & Data (DPDP)",
+                        text = suiteUiStr(isHi, "गोपनीयता और डेटा (DPDP)", "Privacy & Data (DPDP)"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
@@ -178,7 +178,7 @@ fun PrivacyAndDataHubScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = if (isHi) "वापस" else "Back"
+                            contentDescription = suiteUiStr(isHi, "वापस", "Back")
                         )
                     }
                 },
@@ -189,7 +189,7 @@ fun PrivacyAndDataHubScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = if (isHi) "रीफ़्रेश" else "Refresh"
+                            contentDescription = suiteUiStr(isHi, "रीफ़्रेश", "Refresh")
                         )
                     }
                 },
@@ -208,11 +208,11 @@ fun PrivacyAndDataHubScreen(
             GlassScrollableTabStrip(
                 selectedTabIndex = selectedTab,
                 tabs = listOf(
-                    (if (isHi) "प्रोफ़ाइल व सूचना" else "Profile & Notice") to "privacy_tab_profile",
-                    (if (isHi) "सहमति रजिस्टर" else "Consent Register") to "privacy_tab_consent",
+                    (suiteUiStr(isHi, "प्रोफ़ाइल व सूचना", "Profile & Notice")) to "privacy_tab_profile",
+                    (suiteUiStr(isHi, "सहमति रजिस्टर", "Consent Register")) to "privacy_tab_consent",
                     (if (isHi) "अनुरोध (${reqCounters.openCount})" else "Requests (${reqCounters.openCount})") to "privacy_tab_requests",
-                    (if (isHi) "अवधि व विलोपन" else "Retention & Erase") to "privacy_tab_retention",
-                    (if (isHi) "घटना लॉग" else "Incident Log") to "privacy_tab_incidents"
+                    (suiteUiStr(isHi, "अवधि व विलोपन", "Retention & Erase")) to "privacy_tab_retention",
+                    (suiteUiStr(isHi, "घटना लॉग", "Incident Log")) to "privacy_tab_incidents"
                 ),
                 onSelectTab = { selectedTab = it }
             )
@@ -250,7 +250,7 @@ fun PrivacyAndDataHubScreen(
                         .heightIn(min = 48.dp)
                         .testTag("privacy_hub_live_view_button")
                 ) {
-                    Text(if (isHi) "लाइव दृश्य" else "Live View")
+                    Text(suiteUiStr(isHi, "लाइव दृश्य", "Live View"))
                 }
             }
 
@@ -405,7 +405,7 @@ private fun PrivacyProfileAndNoticeTab(
         item {
             StatusMessageBox(
                 tone = StatusMessageTone.WARNING,
-                title = if (isHi) "कानूनी सूचना (सॉफ़्टवेयर सहायता, कानूनी सलाह नहीं)" else "School-Editable Notice (Not Legal Advice)",
+                title = suiteUiStr(isHi, "कानूनी सूचना (सॉफ़्टवेयर सहायता, कानूनी सलाह नहीं)", "School-Editable Notice (Not Legal Advice)"),
                 message = if (isHi) PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_HI else PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_EN,
                 modifier = Modifier.testTag("privacy_lawyer_ca_disclaimer")
             )
@@ -418,14 +418,14 @@ private fun PrivacyProfileAndNoticeTab(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = if (isHi) "1. स्कूल गोपनीयता प्रोफ़ाइल व शिकायत अधिकारी" else "1. School Privacy Profile & Grievance Officer",
+                        text = suiteUiStr(isHi, "1. स्कूल गोपनीयता प्रोफ़ाइल व शिकायत अधिकारी", "1. School Privacy Profile & Grievance Officer"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
                     GlassTextField(
                         value = controllerName,
                         onValueChange = { controllerName = it.take(140) },
-                        label = if (isHi) "डेटा नियंत्रक (स्कूल / ट्रस्ट का नाम)" else "Data Controller (School / Trust Legal Name)",
+                        label = suiteUiStr(isHi, "डेटा नियंत्रक (स्कूल / ट्रस्ट का नाम)", "Data Controller (School / Trust Legal Name)"),
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -434,7 +434,7 @@ private fun PrivacyProfileAndNoticeTab(
                     GlassTextField(
                         value = officerName,
                         onValueChange = { officerName = it.take(120) },
-                        label = if (isHi) "शिकायत अधिकारी का नाम" else "Grievance Officer Name",
+                        label = suiteUiStr(isHi, "शिकायत अधिकारी का नाम", "Grievance Officer Name"),
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -444,14 +444,14 @@ private fun PrivacyProfileAndNoticeTab(
                         GlassTextField(
                             value = officerPhone,
                             onValueChange = { officerPhone = it.take(40) },
-                            label = if (isHi) "फ़ोन" else "Phone",
+                            label = suiteUiStr(isHi, "फ़ोन", "Phone"),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
                         GlassTextField(
                             value = officerEmail,
                             onValueChange = { officerEmail = it.take(120) },
-                            label = if (isHi) "ईमेल" else "Email",
+                            label = suiteUiStr(isHi, "ईमेल", "Email"),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
@@ -459,7 +459,7 @@ private fun PrivacyProfileAndNoticeTab(
                     GlassTextField(
                         value = officerAddress,
                         onValueChange = { officerAddress = it.take(240) },
-                        label = if (isHi) "कार्यालय का पता" else "Office Address",
+                        label = suiteUiStr(isHi, "कार्यालय का पता", "Office Address"),
                         singleLine = false,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -467,14 +467,14 @@ private fun PrivacyProfileAndNoticeTab(
                         GlassTextField(
                             value = officeHours,
                             onValueChange = { officeHours = it.take(80) },
-                            label = if (isHi) "कार्यालय समय" else "Office Hours",
+                            label = suiteUiStr(isHi, "कार्यालय समय", "Office Hours"),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
                         GlassTextField(
                             value = responseDaysText,
                             onValueChange = { responseDaysText = it.filter(Char::isDigit).take(3) },
-                            label = if (isHi) "उत्तर अवधि (दिन, वैकल्पिक)" else "Response Days (Optional)",
+                            label = suiteUiStr(isHi, "उत्तर अवधि (दिन, वैकल्पिक)", "Response Days (Optional)"),
                             singleLine = true,
                             modifier = Modifier
                                 .weight(1f)
@@ -482,22 +482,21 @@ private fun PrivacyProfileAndNoticeTab(
                         )
                     }
                     Text(
-                        text = if (isHi) "कोई डिफ़ॉल्ट अवधि पूर्व-निर्धारित नहीं है — अपने स्कूल/वकील द्वारा तय दिन दर्ज करें (या खाली छोड़ें)।"
-                        else "No legal period is pre-filled — enter your school-approved response days or leave blank.",
+                        text = suiteUiStr(isHi, "कोई डिफ़ॉल्ट अवधि पूर्व-निर्धारित नहीं है — अपने स्कूल/वकील द्वारा तय दिन दर्ज करें (या खाली छोड़ें)।", "No legal period is pre-filled — enter your school-approved response days or leave blank."),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
 
                     HorizontalDivider()
                     Text(
-                        text = if (isHi) "डेटा संरक्षण अधिकारी (DPO — वैकल्पिक)" else "Data Protection Officer (DPO — Optional)",
+                        text = suiteUiStr(isHi, "डेटा संरक्षण अधिकारी (DPO — वैकल्पिक)", "Data Protection Officer (DPO — Optional)"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
                     GlassTextField(
                         value = dpoName,
                         onValueChange = { dpoName = it.take(120) },
-                        label = if (isHi) "DPO नाम (यदि लागू हो)" else "DPO Name (if applicable)",
+                        label = suiteUiStr(isHi, "DPO नाम (यदि लागू हो)", "DPO Name (if applicable)"),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -505,14 +504,14 @@ private fun PrivacyProfileAndNoticeTab(
                         GlassTextField(
                             value = dpoPhone,
                             onValueChange = { dpoPhone = it.take(40) },
-                            label = if (isHi) "DPO फ़ोन" else "DPO Phone",
+                            label = suiteUiStr(isHi, "DPO फ़ोन", "DPO Phone"),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
                         GlassTextField(
                             value = dpoEmail,
                             onValueChange = { dpoEmail = it.take(120) },
-                            label = if (isHi) "DPO ईमेल" else "DPO Email",
+                            label = suiteUiStr(isHi, "DPO ईमेल", "DPO Email"),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
@@ -523,14 +522,14 @@ private fun PrivacyProfileAndNoticeTab(
                         GlassTextField(
                             value = noticeVersion,
                             onValueChange = { noticeVersion = it.take(30) },
-                            label = if (isHi) "सूचना संस्करण" else "Notice Version",
+                            label = suiteUiStr(isHi, "सूचना संस्करण", "Notice Version"),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
                         AppDatePickerField(
                             isoDateValue = noticeDateIso,
                             onIsoDateSelected = { noticeDateIso = it },
-                            label = if (isHi) "प्रभावी तिथि" else "Effective Date",
+                            label = suiteUiStr(isHi, "प्रभावी तिथि", "Effective Date"),
                             isHindi = isHi,
                             modifier = Modifier.weight(1f)
                         )
@@ -538,7 +537,7 @@ private fun PrivacyProfileAndNoticeTab(
                     GlassTextField(
                         value = noticeIntro,
                         onValueChange = { noticeIntro = it.take(PrivacyDpdpNotices.MAX_NOTICE_SECTION_LEN) },
-                        label = if (isHi) "सूचना परिचय (संपादन योग्य)" else "Privacy Notice Intro (Editable)",
+                        label = suiteUiStr(isHi, "सूचना परिचय (संपादन योग्य)", "Privacy Notice Intro (Editable)"),
                         singleLine = false,
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth()
@@ -546,7 +545,7 @@ private fun PrivacyProfileAndNoticeTab(
                     GlassTextField(
                         value = noticeRights,
                         onValueChange = { noticeRights = it.take(PrivacyDpdpNotices.MAX_NOTICE_SECTION_LEN) },
-                        label = if (isHi) "अभिभावक/डेटा अधिकार अनुभाग (संपादन योग्य)" else "Parent / Data Principal Rights Text (Editable)",
+                        label = suiteUiStr(isHi, "अभिभावक/डेटा अधिकार अनुभाग (संपादन योग्य)", "Parent / Data Principal Rights Text (Editable)"),
                         singleLine = false,
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth()
@@ -554,7 +553,7 @@ private fun PrivacyProfileAndNoticeTab(
                     GlassTextField(
                         value = noticeSharing,
                         onValueChange = { noticeSharing = it.take(PrivacyDpdpNotices.MAX_NOTICE_SECTION_LEN) },
-                        label = if (isHi) "डेटा साझाकरण विवरण (संपादन योग्य)" else "Data Sharing Disclosure (Editable)",
+                        label = suiteUiStr(isHi, "डेटा साझाकरण विवरण (संपादन योग्य)", "Data Sharing Disclosure (Editable)"),
                         singleLine = false,
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth()
@@ -562,7 +561,7 @@ private fun PrivacyProfileAndNoticeTab(
                     GlassTextField(
                         value = noticeSecurity,
                         onValueChange = { noticeSecurity = it.take(PrivacyDpdpNotices.MAX_NOTICE_SECTION_LEN) },
-                        label = if (isHi) "सुरक्षा उपाय (संपादन योग्य)" else "Security Measures Text (Editable)",
+                        label = suiteUiStr(isHi, "सुरक्षा उपाय (संपादन योग्य)", "Security Measures Text (Editable)"),
                         singleLine = false,
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth()
@@ -570,8 +569,7 @@ private fun PrivacyProfileAndNoticeTab(
                     GlassTextField(
                         value = liveBusNoticeDraft,
                         onValueChange = { liveBusNoticeDraft = it.take(PrivacyDpdpNotices.MAX_LIVE_BUS_NOTICE_LEN) },
-                        label = if (isHi) "लाइव बस स्थान सूचना (संपादन योग्य — डिफ़ॉल्ट के लिए खाली छोड़ें)"
-                        else "Live Bus Location Notice (Editable — blank uses default)",
+                        label = suiteUiStr(isHi, "लाइव बस स्थान सूचना (संपादन योग्य — डिफ़ॉल्ट के लिए खाली छोड़ें)", "Live Bus Location Notice (Editable — blank uses default)"),
                         placeholder = if (isHi) PrivacyDpdpNotices.DEFAULT_LIVE_BUS_NOTICE_HI
                         else PrivacyDpdpNotices.DEFAULT_LIVE_BUS_NOTICE_EN,
                         supportingText = if (isHi) {
@@ -595,12 +593,12 @@ private fun PrivacyProfileAndNoticeTab(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (isHi) "प्रवेश से पहले आवश्यक सहमति अनिवार्य करें" else "Require mandatory consents before completing admission",
+                                text = suiteUiStr(isHi, "प्रवेश से पहले आवश्यक सहमति अनिवार्य करें", "Require mandatory consents before completing admission"),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = if (isHi) "डिफ़ॉल्ट बंद (गैर-अवरोधक)।" else "Default OFF (non-blocking checklist).",
+                                text = suiteUiStr(isHi, "डिफ़ॉल्ट बंद (गैर-अवरोधक)।", "Default OFF (non-blocking checklist)."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )
@@ -655,7 +653,7 @@ private fun PrivacyProfileAndNoticeTab(
                         ) {
                             Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(if (isHi) "प्रोफ़ाइल सहेजें" else "Save Profile")
+                            Text(suiteUiStr(isHi, "प्रोफ़ाइल सहेजें", "Save Profile"))
                         }
                         OutlinedButton(
                             onClick = onExportPdf,
@@ -665,7 +663,7 @@ private fun PrivacyProfileAndNoticeTab(
                         ) {
                             Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(if (isHi) "सूचना PDF (A4)" else "Notice PDF (A4)")
+                            Text(suiteUiStr(isHi, "सूचना PDF (A4)", "Notice PDF (A4)"))
                         }
                         OutlinedButton(
                             onClick = onExportHtml,
@@ -675,7 +673,7 @@ private fun PrivacyProfileAndNoticeTab(
                         ) {
                             Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(if (isHi) "वेबसाइट HTML" else "Website HTML")
+                            Text(suiteUiStr(isHi, "वेबसाइट HTML", "Website HTML"))
                         }
                     }
                 }
@@ -703,7 +701,7 @@ private fun PrivacyProfileAndNoticeTab(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (isHi) row.labelHi else row.labelEn,
+                            text = suiteUiStr(isHi, row.labelHi, row.labelEn),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.weight(1f)
@@ -716,7 +714,7 @@ private fun PrivacyProfileAndNoticeTab(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Edit,
-                                contentDescription = if (isHi) "उद्देश्य संपादित करें" else "Edit purpose"
+                                contentDescription = suiteUiStr(isHi, "उद्देश्य संपादित करें", "Edit purpose")
                             )
                         }
                     }
@@ -739,12 +737,12 @@ private fun PrivacyProfileAndNoticeTab(
                         )
                         if (row.parentAppAllowedFields.isNotEmpty()) {
                             StatusChip(
-                                text = (if (isHi) "अभिभावक ऐप: " else "Parent app: ") + row.parentAppAllowedFields.joinToString(", "),
+                                text = (suiteUiStr(isHi, "अभिभावक ऐप: ", "Parent app: ")) + row.parentAppAllowedFields.joinToString(", "),
                                 tone = StatusMessageTone.SUCCESS
                             )
                         } else {
                             StatusChip(
-                                text = if (isHi) "अभिभावक ऐप में साझा नहीं" else "Not shared with Parent app",
+                                text = suiteUiStr(isHi, "अभिभावक ऐप में साझा नहीं", "Not shared with Parent app"),
                                 tone = StatusMessageTone.NEUTRAL
                             )
                         }
@@ -831,9 +829,8 @@ private fun ConsentRegisterHubTab(
                     if (activePurposes.isEmpty()) {
                         StatusMessageBox(
                             tone = StatusMessageTone.INFO,
-                            title = if (isHi) "अभी कोई सहमति उद्देश्य नहीं" else "No consent purposes configured yet",
-                            message = if (isHi) "हर स्कूल अपने उद्देश्य स्वयं तय करता है। आप 5 सामान्य उद्देश्य तुरंत जोड़कर संपादित कर सकते हैं या नया बना सकते हैं।"
-                            else "Every school defines its own consent purposes. Use Quick-Start to add 5 common editable purposes or add your own."
+                            title = suiteUiStr(isHi, "अभी कोई सहमति उद्देश्य नहीं", "No consent purposes configured yet"),
+                            message = suiteUiStr(isHi, "हर स्कूल अपने उद्देश्य स्वयं तय करता है। आप 5 सामान्य उद्देश्य तुरंत जोड़कर संपादित कर सकते हैं या नया बना सकते हैं।", "Every school defines its own consent purposes. Use Quick-Start to add 5 common editable purposes or add your own.")
                         )
                     } else {
                         activePurposes.forEach { p ->
@@ -849,8 +846,8 @@ private fun ConsentRegisterHubTab(
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Text(
-                                        text = (if (isHi) p.effectKind.labelHi else p.effectKind.labelEn) +
-                                            if (p.requiredForAdmission) (if (isHi) " • प्रवेश हेतु आवश्यक" else " • Required") else "",
+                                        text = (suiteUiStr(isHi, p.effectKind.labelHi, p.effectKind.labelEn)) +
+                                            if (p.requiredForAdmission) (suiteUiStr(isHi, " • प्रवेश हेतु आवश्यक", " • Required")) else "",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.textSecondary
                                     )
@@ -863,7 +860,7 @@ private fun ConsentRegisterHubTab(
                                         viewModel?.saveSchoolPrivacyProfile(profile.copy(consentPurposes = updated))
                                     }
                                 ) {
-                                    Text(if (isHi) "निष्क्रिय" else "Archive")
+                                    Text(suiteUiStr(isHi, "निष्क्रिय", "Archive"))
                                 }
                             }
                         }
@@ -881,7 +878,7 @@ private fun ConsentRegisterHubTab(
                         ) {
                             Icon(Icons.Default.GppGood, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(if (isHi) "त्वरित प्रारंभ (5 उद्देश्य)" else "Quick-Start (5 Purposes)")
+                            Text(suiteUiStr(isHi, "त्वरित प्रारंभ (5 उद्देश्य)", "Quick-Start (5 Purposes)"))
                         }
                         OutlinedButton(
                             onClick = { showAddPurposeDialog = true },
@@ -891,7 +888,7 @@ private fun ConsentRegisterHubTab(
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text(if (isHi) "नया उद्देश्य" else "Add Purpose")
+                            Text(suiteUiStr(isHi, "नया उद्देश्य", "Add Purpose"))
                         }
                     }
                 }
@@ -906,7 +903,7 @@ private fun ConsentRegisterHubTab(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = if (isHi) "कक्षा फ़िल्टर, बल्क सहमति व रिपोर्ट" else "Class Filter, Bulk Mark & Reports",
+                            text = suiteUiStr(isHi, "कक्षा फ़िल्टर, बल्क सहमति व रिपोर्ट", "Class Filter, Bulk Mark & Reports"),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -940,7 +937,7 @@ private fun ConsentRegisterHubTab(
                             ) {
                                 Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text(if (isHi) "बल्क सहमति दर्ज करें" else "Bulk Mark Received")
+                                Text(suiteUiStr(isHi, "बल्क सहमति दर्ज करें", "Bulk Mark Received"))
                             }
                             if (uiState.lastBulkConsentUndo != null) {
                                 OutlinedButton(
@@ -951,7 +948,7 @@ private fun ConsentRegisterHubTab(
                                 ) {
                                     Icon(Icons.Default.Undo, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text(if (isHi) "बल्क पूर्ववत करें" else "Undo Last Bulk")
+                                    Text(suiteUiStr(isHi, "बल्क पूर्ववत करें", "Undo Last Bulk"))
                                 }
                             }
                             OutlinedButton(
@@ -964,7 +961,7 @@ private fun ConsentRegisterHubTab(
                             ) {
                                 Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text(if (isHi) "लंबित PDF" else "Pending PDF")
+                                Text(suiteUiStr(isHi, "लंबित PDF", "Pending PDF"))
                             }
                             OutlinedButton(
                                 onClick = {
@@ -976,7 +973,7 @@ private fun ConsentRegisterHubTab(
                             ) {
                                 Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text(if (isHi) "लंबित CSV" else "Pending CSV")
+                                Text(suiteUiStr(isHi, "लंबित CSV", "Pending CSV"))
                             }
                             OutlinedButton(
                                 onClick = {
@@ -991,7 +988,7 @@ private fun ConsentRegisterHubTab(
                             ) {
                                 Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text(if (isHi) "कक्षा सहमति फ़ॉर्म PDF" else "Class Forms PDF")
+                                Text(suiteUiStr(isHi, "कक्षा सहमति फ़ॉर्म PDF", "Class Forms PDF"))
                             }
                         }
                     }
@@ -1010,7 +1007,7 @@ private fun ConsentRegisterHubTab(
                 item {
                     StatusMessageBox(
                         tone = StatusMessageTone.SUCCESS,
-                        message = if (isHi) "चयनित कक्षा में कोई लंबित सहमति नहीं है।" else "No pending consents in the selected class filter."
+                        message = suiteUiStr(isHi, "चयनित कक्षा में कोई लंबित सहमति नहीं है।", "No pending consents in the selected class filter.")
                     )
                 }
             } else {
@@ -1033,8 +1030,8 @@ private fun ConsentRegisterHubTab(
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = (if (isHi) "लंबित: " else "Pending: ") +
-                                        (if (isHi) row.pendingPurposesHi else row.pendingPurposesEn).joinToString(", "),
+                                    text = (suiteUiStr(isHi, "लंबित: ", "Pending: ")) +
+                                        (suiteUiStr(isHi, row.pendingPurposesHi, row.pendingPurposesEn)).joinToString(", "),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )
@@ -1048,7 +1045,7 @@ private fun ConsentRegisterHubTab(
                                     onClick = { onOpenStudentConsent(studentObj) },
                                     modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
-                                    Text(if (isHi) "खोलें" else "Open")
+                                    Text(suiteUiStr(isHi, "खोलें", "Open"))
                                 }
                             }
                         }
@@ -1079,7 +1076,7 @@ private fun ConsentRegisterHubTab(
             targetStudents = activeStudents.filter {
                 selectedClassFilter.isBlank() || it.className.equals(selectedClassFilter, ignoreCase = true)
             },
-            classLabel = selectedClassFilter.ifBlank { if (isHi) "सभी कक्षाएँ" else "All Classes" },
+            classLabel = selectedClassFilter.ifBlank { suiteUiStr(isHi, "सभी कक्षाएँ", "All Classes") },
             onDismiss = { showBulkMarkDialog = false },
             onConfirm = { purpose, channel ->
                 val list = activeStudents.filter {

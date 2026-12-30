@@ -70,11 +70,11 @@ internal fun DataRequestEditorDialog(
     AppDialog(
         onDismissRequest = onDismiss,
         title = if (initial.id.isBlank()) {
-            if (isHi) "नया डेटा अनुरोध दर्ज करें" else "Log Data-Principal Request"
+            suiteUiStr(isHi, "नया डेटा अनुरोध दर्ज करें", "Log Data-Principal Request")
         } else {
-            if (isHi) "डेटा अनुरोध अपडेट करें" else "Update Data-Principal Request"
+            suiteUiStr(isHi, "डेटा अनुरोध अपडेट करें", "Update Data-Principal Request")
         },
-        confirmLabel = if (isHi) "सहेजें" else "Save",
+        confirmLabel = suiteUiStr(isHi, "सहेजें", "Save"),
         onConfirm = {
             val candidate = initial.copy(
                 type = reqType,
@@ -90,7 +90,7 @@ internal fun DataRequestEditorDialog(
             )
             val check = DataRequestEngine.validate(candidate)
             if (!check.isValid) {
-                validationError = if (isHi) check.errorHi else check.errorEn
+                validationError = suiteUiStr(isHi, check.errorHi, check.errorEn)
                 if (requestedByName.isBlank()) {
                     focusFirstInvalidField(listOf(true to requestedByFocus))
                 }
@@ -99,14 +99,14 @@ internal fun DataRequestEditorDialog(
                 onSave(candidate)
             }
         },
-        dismissLabel = if (isHi) "रद्द करें" else "Cancel",
+        dismissLabel = suiteUiStr(isHi, "रद्द करें", "Cancel"),
         isHindi = isHi
     ) {
         validationError?.let { err ->
             StatusMessageBox(tone = StatusMessageTone.DANGER, message = err)
         }
         Text(
-            text = if (isHi) "अनुरोध प्रकार:" else "Request Type:",
+            text = suiteUiStr(isHi, "अनुरोध प्रकार:", "Request Type:"),
             style = MaterialTheme.typography.labelMedium
         )
         FlowRow(
@@ -125,7 +125,7 @@ internal fun DataRequestEditorDialog(
             FormField(
                 value = studentSearch,
                 onValueChange = { studentSearch = it },
-                label = if (isHi) "छात्र खोजें (वैकल्पिक)" else "Find Student (optional)",
+                label = suiteUiStr(isHi, "छात्र खोजें (वैकल्पिक)", "Find Student (optional)"),
                 isHindi = isHi
             )
             FlowRow(
@@ -151,7 +151,7 @@ internal fun DataRequestEditorDialog(
                 requestedByName = it.take(120)
                 if (requestedByName.isNotBlank()) validationError = null
             },
-            label = if (isHi) "अनुरोधकर्ता का नाम *" else "Requested By (Name) *",
+            label = suiteUiStr(isHi, "अनुरोधकर्ता का नाम *", "Requested By (Name) *"),
             errorText = if (requestedByName.isBlank() && validationError != null) validationError else null,
             focusRequester = requestedByFocus,
             isHindi = isHi
@@ -159,7 +159,7 @@ internal fun DataRequestEditorDialog(
         FormField(
             value = requestedByRelation,
             onValueChange = { requestedByRelation = it.take(40) },
-            label = if (isHi) "संबंध (पिता/माता/अभिभावक)" else "Relation (Father / Mother / Guardian)",
+            label = suiteUiStr(isHi, "संबंध (पिता/माता/अभिभावक)", "Relation (Father / Mother / Guardian)"),
             isHindi = isHi
         )
         Row(
@@ -169,14 +169,14 @@ internal fun DataRequestEditorDialog(
             FormField(
                 value = receivedDateIso,
                 onValueChange = { receivedDateIso = it.take(20) },
-                label = if (isHi) "प्राप्ति तिथि" else "Received Date",
+                label = suiteUiStr(isHi, "प्राप्ति तिथि", "Received Date"),
                 isHindi = isHi,
                 modifier = Modifier.weight(1f)
             )
             FormField(
                 value = dueDateIso,
                 onValueChange = { dueDateIso = it.take(20) },
-                label = if (isHi) "नियत तिथि" else "Due Date",
+                label = suiteUiStr(isHi, "नियत तिथि", "Due Date"),
                 isHindi = isHi,
                 modifier = Modifier.weight(1f)
             )
@@ -184,13 +184,13 @@ internal fun DataRequestEditorDialog(
         FormField(
             value = details,
             onValueChange = { details = it.take(PrivacyDpdpNotices.MAX_FREE_TEXT_LEN) },
-            label = if (isHi) "विवरण (कोई आईडी नंबर न लिखें)" else "Details (do not enter Aadhaar/PAN)",
+            label = suiteUiStr(isHi, "विवरण (कोई आईडी नंबर न लिखें)", "Details (do not enter Aadhaar/PAN)"),
             singleLine = false,
             maxLines = 3,
             isHindi = isHi
         )
         Text(
-            text = if (isHi) "स्थिति:" else "Status:",
+            text = suiteUiStr(isHi, "स्थिति:", "Status:"),
             style = MaterialTheme.typography.labelMedium
         )
         FlowRow(
@@ -208,7 +208,7 @@ internal fun DataRequestEditorDialog(
         FormField(
             value = resolutionNote,
             onValueChange = { resolutionNote = it.take(PrivacyDpdpNotices.MAX_FREE_TEXT_LEN) },
-            label = if (isHi) "समाधान टिप्पणी" else "Resolution Note",
+            label = suiteUiStr(isHi, "समाधान टिप्पणी", "Resolution Note"),
             singleLine = false,
             maxLines = 3,
             isHindi = isHi
@@ -227,16 +227,16 @@ internal fun EditIncidentGuidanceDialog(
 
     AppDialog(
         onDismissRequest = onDismiss,
-        title = if (isHi) "घटना मार्गदर्शन संपादित करें" else "Edit Incident Guidance",
-        confirmLabel = if (isHi) "सहेजें" else "Save",
+        title = suiteUiStr(isHi, "घटना मार्गदर्शन संपादित करें", "Edit Incident Guidance"),
+        confirmLabel = suiteUiStr(isHi, "सहेजें", "Save"),
         onConfirm = { onSave(draftGuidance.trim()) },
-        dismissLabel = if (isHi) "रद्द करें" else "Cancel",
+        dismissLabel = suiteUiStr(isHi, "रद्द करें", "Cancel"),
         isHindi = isHi
     ) {
         FormField(
             value = draftGuidance,
             onValueChange = { draftGuidance = it.take(PrivacyDpdpNotices.MAX_NOTICE_SECTION_LEN) },
-            label = if (isHi) "मार्गदर्शन पाठ" else "Incident Guidance Text",
+            label = suiteUiStr(isHi, "मार्गदर्शन पाठ", "Incident Guidance Text"),
             singleLine = false,
             maxLines = 6,
             isHindi = isHi
@@ -268,11 +268,11 @@ internal fun IncidentLogEditorDialog(
     AppDialog(
         onDismissRequest = onDismiss,
         title = if (initial.id.isBlank()) {
-            if (isHi) "नई डेटा घटना दर्ज करें" else "Log Privacy / Data Incident"
+            suiteUiStr(isHi, "नई डेटा घटना दर्ज करें", "Log Privacy / Data Incident")
         } else {
-            if (isHi) "घटना अपडेट करें" else "Update Incident"
+            suiteUiStr(isHi, "घटना अपडेट करें", "Update Incident")
         },
-        confirmLabel = if (isHi) "सहेजें" else "Save",
+        confirmLabel = suiteUiStr(isHi, "सहेजें", "Save"),
         onConfirm = {
             val candidate = initial.copy(
                 discoveredDateIso = discoveredDateIso.trim(),
@@ -288,7 +288,7 @@ internal fun IncidentLogEditorDialog(
             )
             val check = IncidentLogValidator.validate(candidate)
             if (!check.isValid) {
-                errorMsg = if (isHi) check.errorHi else check.errorEn
+                errorMsg = suiteUiStr(isHi, check.errorHi, check.errorEn)
                 if (whatHappened.isBlank()) {
                     focusFirstInvalidField(listOf(true to whatHappenedFocus))
                 }
@@ -297,7 +297,7 @@ internal fun IncidentLogEditorDialog(
                 onSave(candidate)
             }
         },
-        dismissLabel = if (isHi) "रद्द करें" else "Cancel",
+        dismissLabel = suiteUiStr(isHi, "रद्द करें", "Cancel"),
         isHindi = isHi
     ) {
         errorMsg?.let { err ->
@@ -310,14 +310,14 @@ internal fun IncidentLogEditorDialog(
             FormField(
                 value = discoveredDateIso,
                 onValueChange = { discoveredDateIso = it.take(20) },
-                label = if (isHi) "घटना तिथि" else "Discovered Date",
+                label = suiteUiStr(isHi, "घटना तिथि", "Discovered Date"),
                 isHindi = isHi,
                 modifier = Modifier.weight(1f)
             )
             FormField(
                 value = approxCountText,
                 onValueChange = { approxCountText = it.filter(Char::isDigit).take(6) },
-                label = if (isHi) "लगभग छात्र संख्या" else "Approx Students",
+                label = suiteUiStr(isHi, "लगभग छात्र संख्या", "Approx Students"),
                 isHindi = isHi,
                 modifier = Modifier.weight(1f)
             )
@@ -328,7 +328,7 @@ internal fun IncidentLogEditorDialog(
                 whatHappened = it.take(PrivacyDpdpNotices.MAX_FREE_TEXT_LEN)
                 if (whatHappened.isNotBlank()) errorMsg = null
             },
-            label = if (isHi) "क्या हुआ? *" else "What happened? *",
+            label = suiteUiStr(isHi, "क्या हुआ? *", "What happened? *"),
             singleLine = false,
             maxLines = 3,
             errorText = if (whatHappened.isBlank() && errorMsg != null) errorMsg else null,
@@ -336,7 +336,7 @@ internal fun IncidentLogEditorDialog(
             isHindi = isHi
         )
         Text(
-            text = if (isHi) "प्रभावित डेटा श्रेणियाँ:" else "Affected Data Categories:",
+            text = suiteUiStr(isHi, "प्रभावित डेटा श्रेणियाँ:", "Affected Data Categories:"),
             style = MaterialTheme.typography.labelMedium
         )
         FlowRow(
@@ -358,7 +358,7 @@ internal fun IncidentLogEditorDialog(
         FormField(
             value = containmentSteps,
             onValueChange = { containmentSteps = it.take(PrivacyDpdpNotices.MAX_FREE_TEXT_LEN) },
-            label = if (isHi) "रोकथाम के कदम" else "Containment Steps Taken",
+            label = suiteUiStr(isHi, "रोकथाम के कदम", "Containment Steps Taken"),
             singleLine = false,
             maxLines = 3,
             isHindi = isHi
@@ -368,13 +368,13 @@ internal fun IncidentLogEditorDialog(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Checkbox(checked = reportedAuthority, onCheckedChange = { reportedAuthority = it })
-            Text(if (isHi) "प्राधिकरण को सूचित किया" else "Reported to authority (manual)")
+            Text(suiteUiStr(isHi, "प्राधिकरण को सूचित किया", "Reported to authority (manual)"))
         }
         if (reportedAuthority) {
             FormField(
                 value = authorityDate,
                 onValueChange = { authorityDate = it.take(20) },
-                label = if (isHi) "प्राधिकरण सूचना तिथि" else "Authority Report Date",
+                label = suiteUiStr(isHi, "प्राधिकरण सूचना तिथि", "Authority Report Date"),
                 isHindi = isHi
             )
         }
@@ -383,18 +383,18 @@ internal fun IncidentLogEditorDialog(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Checkbox(checked = reportedParents, onCheckedChange = { reportedParents = it })
-            Text(if (isHi) "अभिभावकों को सूचित किया" else "Reported to parents (manual)")
+            Text(suiteUiStr(isHi, "अभिभावकों को सूचित किया", "Reported to parents (manual)"))
         }
         if (reportedParents) {
             FormField(
                 value = parentsDate,
                 onValueChange = { parentsDate = it.take(20) },
-                label = if (isHi) "अभिभावक सूचना तिथि" else "Parents Notification Date",
+                label = suiteUiStr(isHi, "अभिभावक सूचना तिथि", "Parents Notification Date"),
                 isHindi = isHi
             )
         }
         Text(
-            text = if (isHi) "स्थिति:" else "Status:",
+            text = suiteUiStr(isHi, "स्थिति:", "Status:"),
             style = MaterialTheme.typography.labelMedium
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

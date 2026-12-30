@@ -135,12 +135,12 @@ fun StudentProfileConsentTab(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (isHi) "अभिभावक सहमति स्थिति" else "Guardian Consent Status",
+                            text = suiteUiStr(isHi, "अभिभावक सहमति स्थिति", "Guardian Consent Status"),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         StatusChip(
-                            text = "${summary.givenCount}/${summary.totalActivePurposes} " + if (isHi) "प्राप्त" else "Given",
+                            text = "${summary.givenCount}/${summary.totalActivePurposes} " + suiteUiStr(isHi, "प्राप्त", "Given"),
                             tone = when {
                                 summary.totalActivePurposes == 0 -> StatusMessageTone.NEUTRAL
                                 summary.withdrawnCount > 0 -> StatusMessageTone.WARNING
@@ -154,21 +154,21 @@ fun StudentProfileConsentTab(
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (parentAppWithdrawn) {
                                 StatusChip(
-                                    text = if (isHi) "अभिभावक ऐप सहमति वापस — लिंक रद्द" else "Parent app consent withdrawn",
+                                    text = suiteUiStr(isHi, "अभिभावक ऐप सहमति वापस — लिंक रद्द", "Parent app consent withdrawn"),
                                     tone = StatusMessageTone.DANGER,
                                     leadingIcon = Icons.Default.Block
                                 )
                             }
                             if (photoWithdrawn) {
                                 StatusChip(
-                                    text = if (isHi) "फ़ोटो सहमति वापस — फ़ोटो छिपी है" else "Photo consent withdrawn — hidden",
+                                    text = suiteUiStr(isHi, "फ़ोटो सहमति वापस — फ़ोटो छिपी है", "Photo consent withdrawn — hidden"),
                                     tone = StatusMessageTone.WARNING,
                                     leadingIcon = Icons.Default.Warning
                                 )
                             }
                             if (whatsAppWithdrawn) {
                                 StatusChip(
-                                    text = if (isHi) "व्हाट्सऐप सहमति वापस — संदेश बंद" else "WhatsApp consent withdrawn — disabled",
+                                    text = suiteUiStr(isHi, "व्हाट्सऐप सहमति वापस — संदेश बंद", "WhatsApp consent withdrawn — disabled"),
                                     tone = StatusMessageTone.WARNING,
                                     leadingIcon = Icons.Default.Block
                                 )
@@ -192,13 +192,13 @@ fun StudentProfileConsentTab(
                         ) {
                             Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(if (isHi) "सहमति फ़ॉर्म PDF" else "Consent Form PDF")
+                            Text(suiteUiStr(isHi, "सहमति फ़ॉर्म PDF", "Consent Form PDF"))
                         }
 
                         if (summary.hasAnyPending) {
                             if (whatsAppWithdrawn) {
                                 StatusChip(
-                                    text = if (isHi) "व्हाट्सऐप अनुस्मारक अक्षम (सहमति वापस)" else "WhatsApp reminder disabled (consent withdrawn)",
+                                    text = suiteUiStr(isHi, "व्हाट्सऐप अनुस्मारक अक्षम (सहमति वापस)", "WhatsApp reminder disabled (consent withdrawn)"),
                                     tone = StatusMessageTone.WARNING,
                                     leadingIcon = Icons.Default.Block,
                                     modifier = Modifier.testTag("student_consent_whatsapp_disabled_chip")
@@ -209,12 +209,12 @@ fun StudentProfileConsentTab(
                                     onClick = {
                                         val phone = WhatsAppPhoneNormalizer.normalizeOrNull(student.mobile)?.waMeDigits
                                         if (phone.isNullOrBlank()) {
-                                            viewModel?.emitMessage(if (isHi) "वैध मोबाइल नंबर दर्ज नहीं है।" else "Valid guardian mobile number not found.")
+                                            viewModel?.emitMessage(suiteUiStr(isHi, "वैध मोबाइल नंबर दर्ज नहीं है।", "Valid guardian mobile number not found."))
                                         } else {
                                             val msg = ConsentRegisterEngine.buildWhatsAppPendingReminder(
                                                 studentName = student.name,
                                                 schoolName = uiState.activeSchool.name,
-                                                pendingPurposeNames = if (isHi) summary.pendingPurposeNamesHi else summary.pendingPurposeNamesEn,
+                                                pendingPurposeNames = suiteUiStr(isHi, summary.pendingPurposeNamesHi, summary.pendingPurposeNamesEn),
                                                 grievanceContactLine = profile.grievanceOfficerPhone.ifBlank { profile.grievanceOfficerEmail },
                                                 isHindi = isHi
                                             )
@@ -227,7 +227,7 @@ fun StudentProfileConsentTab(
                                 ) {
                                     Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text(if (isHi) "व्हाट्सऐप अनुस्मारक" else "WhatsApp Reminder")
+                                    Text(suiteUiStr(isHi, "व्हाट्सऐप अनुस्मारक", "WhatsApp Reminder"))
                                 }
                             }
                         }
@@ -249,7 +249,7 @@ fun StudentProfileConsentTab(
                             ) {
                                 Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text(if (isHi) "डेटा प्रति (PDF व JSON)" else "Data Copy (PDF & JSON)")
+                                Text(suiteUiStr(isHi, "डेटा प्रति (PDF व JSON)", "Data Copy (PDF & JSON)"))
                             }
                         }
                     }
@@ -261,9 +261,8 @@ fun StudentProfileConsentTab(
             item {
                 StatusMessageBox(
                     tone = StatusMessageTone.INFO,
-                    title = if (isHi) "कोई सहमति उद्देश्य परिभाषित नहीं" else "No consent purposes configured",
-                    message = if (isHi) "सेटिंग्स -> गोपनीयता और डेटा में जाकर स्कूल के सहमति उद्देश्य जोड़ें।"
-                    else "Add your school's consent purposes in Settings -> Privacy & Data."
+                    title = suiteUiStr(isHi, "कोई सहमति उद्देश्य परिभाषित नहीं", "No consent purposes configured"),
+                    message = suiteUiStr(isHi, "सेटिंग्स -> गोपनीयता और डेटा में जाकर स्कूल के सहमति उद्देश्य जोड़ें।", "Add your school's consent purposes in Settings -> Privacy & Data.")
                 )
                 if (onOpenPrivacyHub != null && uiState.canManagePrivacyHub) {
                     Spacer(Modifier.heightIn(min = 6.dp))
@@ -271,7 +270,7 @@ fun StudentProfileConsentTab(
                         onClick = onOpenPrivacyHub,
                         modifier = Modifier.heightIn(min = 48.dp)
                     ) {
-                        Text(if (isHi) "गोपनीयता और डेटा खोलें" else "Open Privacy & Data")
+                        Text(suiteUiStr(isHi, "गोपनीयता और डेटा खोलें", "Open Privacy & Data"))
                     }
                 }
             }
@@ -296,7 +295,7 @@ fun StudentProfileConsentTab(
                                 modifier = Modifier.weight(1f)
                             )
                             StatusChip(
-                                text = if (isHi) status.labelHi else status.labelEn,
+                                text = suiteUiStr(isHi, status.labelHi, status.labelEn),
                                 tone = when (status) {
                                     ConsentStatus.GIVEN -> StatusMessageTone.SUCCESS
                                     ConsentStatus.WITHDRAWN -> StatusMessageTone.DANGER
@@ -313,9 +312,9 @@ fun StudentProfileConsentTab(
                                 text = buildString {
                                     if (entry.givenByName.isNotBlank()) append("${entry.givenByName} (${entry.givenByRelation})")
                                     if (entry.consentDateIso.isNotBlank()) append(" • ${formatIstDateDdMmmYyyy(entry.consentDateIso)}")
-                                    append(" • ${if (isHi) entry.channel.labelHi else entry.channel.labelEn}")
+                                    append(" • ${suiteUiStr(isHi, entry.channel.labelHi, entry.channel.labelEn)}")
                                     if (status == ConsentStatus.WITHDRAWN && entry.withdrawalDateIso.isNotBlank()) {
-                                        val withdrawnLabel = if (isHi) "वापस" else "Withdrawn"
+                                        val withdrawnLabel = suiteUiStr(isHi, "वापस", "Withdrawn")
                                         append("\n$withdrawnLabel ${formatIstDateDdMmmYyyy(entry.withdrawalDateIso)}: ${entry.withdrawalReason}")
                                     }
                                 },
@@ -335,7 +334,7 @@ fun StudentProfileConsentTab(
                                     ) {
                                         Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(4.dp))
-                                        Text(if (isHi) "प्राप्त दर्ज करें" else "Mark Received")
+                                        Text(suiteUiStr(isHi, "प्राप्त दर्ज करें", "Mark Received"))
                                     }
                                 }
                                 if (status == ConsentStatus.GIVEN) {
@@ -347,7 +346,7 @@ fun StudentProfileConsentTab(
                                     ) {
                                         Icon(Icons.Default.Block, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(4.dp))
-                                        Text(if (isHi) "वापस लें" else "Withdraw")
+                                        Text(suiteUiStr(isHi, "वापस लें", "Withdraw"))
                                     }
                                 }
                             }
@@ -412,8 +411,8 @@ internal fun MarkConsentReceivedDialog(
 
     AppDialog(
         onDismissRequest = onDismiss,
-        title = if (isHi) "सहमति प्राप्त दर्ज करें" else "Mark Consent Received",
-        confirmLabel = if (isHi) "सहेजें" else "Save",
+        title = suiteUiStr(isHi, "सहमति प्राप्त दर्ज करें", "Mark Consent Received"),
+        confirmLabel = suiteUiStr(isHi, "सहेजें", "Save"),
         onConfirm = {
             val entry = ConsentEntry(
                 purposeKey = purpose.key,
@@ -426,18 +425,18 @@ internal fun MarkConsentReceivedDialog(
             )
             val check = ConsentRegisterEngine.validateConsentEntry(entry)
             if (!check.isValid) {
-                errorMsg = if (isHi) check.errorHi else check.errorEn
+                errorMsg = suiteUiStr(isHi, check.errorHi, check.errorEn)
                 if (guardianName.isBlank()) {
                     focusFirstInvalidField(listOf(true to guardianFocus))
                 }
             } else {
                 feedback?.showSuccess(
-                    if (isHi) "सहमति सहेजी गई।" else "Consent recorded."
+                    suiteUiStr(isHi, "सहमति सहेजी गई।", "Consent recorded.")
                 )
                 onSave(entry)
             }
         },
-        dismissLabel = if (isHi) "रद्द करें" else "Cancel",
+        dismissLabel = suiteUiStr(isHi, "रद्द करें", "Cancel"),
         isHindi = isHi
     ) {
         Text(
@@ -454,7 +453,7 @@ internal fun MarkConsentReceivedDialog(
                 guardianName = it.take(120)
                 if (guardianName.isNotBlank()) errorMsg = null
             },
-            label = if (isHi) "अभिभावक का नाम *" else "Guardian Name *",
+            label = suiteUiStr(isHi, "अभिभावक का नाम *", "Guardian Name *"),
             errorText = if (guardianName.isBlank()) errorMsg else null,
             focusRequester = guardianFocus,
             isHindi = isHi
@@ -462,13 +461,13 @@ internal fun MarkConsentReceivedDialog(
         FormField(
             value = relation,
             onValueChange = { relation = it.take(40) },
-            label = if (isHi) "संबंध" else "Relation",
+            label = suiteUiStr(isHi, "संबंध", "Relation"),
             isHindi = isHi
         )
         AppDatePickerField(
             isoDateValue = dateIso,
             onIsoDateSelected = { dateIso = it },
-            label = if (isHi) "तिथि" else "Date",
+            label = suiteUiStr(isHi, "तिथि", "Date"),
             isHindi = isHi,
             required = true,
             allowClear = false
@@ -527,8 +526,8 @@ internal fun WithdrawConsentDialog(
 
     AppDialog(
         onDismissRequest = onDismiss,
-        title = if (isHi) "सहमति वापस लें" else "Withdraw Consent",
-        confirmLabel = if (isHi) "वापसी की पुष्टि करें" else "Confirm Withdrawal",
+        title = suiteUiStr(isHi, "सहमति वापस लें", "Withdraw Consent"),
+        confirmLabel = suiteUiStr(isHi, "वापसी की पुष्टि करें", "Confirm Withdrawal"),
         onConfirm = {
             val entry = (existingEntry ?: ConsentEntry(purposeKey = purpose.key)).copy(
                 status = ConsentStatus.WITHDRAWN,
@@ -537,15 +536,15 @@ internal fun WithdrawConsentDialog(
             )
             val check = ConsentRegisterEngine.validateConsentEntry(entry)
             if (!check.isValid) {
-                errorMsg = if (isHi) check.errorHi else check.errorEn
+                errorMsg = suiteUiStr(isHi, check.errorHi, check.errorEn)
             } else {
                 feedback?.showInfo(
-                    if (isHi) "सहमति वापस दर्ज हुई।" else "Consent withdrawal saved."
+                    suiteUiStr(isHi, "सहमति वापस दर्ज हुई।", "Consent withdrawal saved.")
                 )
                 onConfirmWithdraw(entry)
             }
         },
-        dismissLabel = if (isHi) "रद्द करें" else "Cancel",
+        dismissLabel = suiteUiStr(isHi, "रद्द करें", "Cancel"),
         destructive = true,
         isHindi = isHi
     ) {
@@ -561,7 +560,7 @@ internal fun WithdrawConsentDialog(
         FormField(
             value = reason,
             onValueChange = { reason = it.take(PrivacyDpdpNotices.MAX_FREE_TEXT_LEN) },
-            label = if (isHi) "कारण (वैकल्पिक)" else "Withdrawal reason (optional)",
+            label = suiteUiStr(isHi, "कारण (वैकल्पिक)", "Withdrawal reason (optional)"),
             singleLine = false,
             maxLines = 3,
             isHindi = isHi

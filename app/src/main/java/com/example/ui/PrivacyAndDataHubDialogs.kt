@@ -43,16 +43,16 @@ internal fun EditCategoryPurposeDialog(
 
     AppDialog(
         onDismissRequest = onDismiss,
-        title = if (isHi) "डेटा श्रेणी का उद्देश्य संपादित करें" else "Edit Category Purpose",
-        confirmLabel = if (isHi) "लागू करें" else "Apply",
+        title = suiteUiStr(isHi, "डेटा श्रेणी का उद्देश्य संपादित करें", "Edit Category Purpose"),
+        confirmLabel = suiteUiStr(isHi, "लागू करें", "Apply"),
         onConfirm = { onApply(draft) },
-        dismissLabel = if (isHi) "रद्द करें" else "Cancel",
+        dismissLabel = suiteUiStr(isHi, "रद्द करें", "Cancel"),
         isHindi = isHi
     ) {
         FormField(
             value = draft,
             onValueChange = { draft = it.take(300) },
-            label = if (isHi) "स्कूल का उद्देश्य" else "School Purpose Description",
+            label = suiteUiStr(isHi, "स्कूल का उद्देश्य", "School Purpose Description"),
             singleLine = false,
             maxLines = 4,
             helperText = if (isHi) {
@@ -83,8 +83,8 @@ internal fun AddConsentPurposeDialog(
 
     AppDialog(
         onDismissRequest = onDismiss,
-        title = if (isHi) "नया सहमति उद्देश्य जोड़ें" else "Add Consent Purpose",
-        confirmLabel = if (isHi) "जोड़ें" else "Add",
+        title = suiteUiStr(isHi, "नया सहमति उद्देश्य जोड़ें", "Add Consent Purpose"),
+        confirmLabel = suiteUiStr(isHi, "जोड़ें", "Add"),
         onConfirm = {
             if (nameEn.isBlank() && nameHi.isBlank()) {
                 nameError = if (isHi) {
@@ -109,7 +109,7 @@ internal fun AddConsentPurposeDialog(
                 )
             }
         },
-        dismissLabel = if (isHi) "रद्द करें" else "Cancel",
+        dismissLabel = suiteUiStr(isHi, "रद्द करें", "Cancel"),
         isHindi = isHi
     ) {
         FormField(
@@ -118,7 +118,7 @@ internal fun AddConsentPurposeDialog(
                 nameEn = it.take(100)
                 if (nameEn.isNotBlank() || nameHi.isNotBlank()) nameError = null
             },
-            label = if (isHi) "अंग्रेज़ी नाम *" else "Purpose Name (English) *",
+            label = suiteUiStr(isHi, "अंग्रेज़ी नाम *", "Purpose Name (English) *"),
             errorText = nameError,
             focusRequester = nameFocus,
             isHindi = isHi
@@ -129,20 +129,20 @@ internal fun AddConsentPurposeDialog(
                 nameHi = it.take(100)
                 if (nameEn.isNotBlank() || nameHi.isNotBlank()) nameError = null
             },
-            label = if (isHi) "नाम (हिंदी, वैकल्पिक)" else "Name (Hindi, optional)",
+            label = suiteUiStr(isHi, "नाम (हिंदी, वैकल्पिक)", "Name (Hindi, optional)"),
             isHindi = isHi
         )
         FormField(
             value = descEn,
             onValueChange = { descEn = it.take(300) },
-            label = if (isHi) "विवरण" else "Description",
+            label = suiteUiStr(isHi, "विवरण", "Description"),
             singleLine = false,
             maxLines = 3,
             isHindi = isHi
         )
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = if (isHi) "वापसी प्रभाव:" else "Withdrawal Effect:",
+                text = suiteUiStr(isHi, "वापसी प्रभाव:", "Withdrawal Effect:"),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -165,7 +165,7 @@ internal fun AddConsentPurposeDialog(
         ) {
             Checkbox(checked = required, onCheckedChange = { required = it })
             Text(
-                text = if (isHi) "प्रवेश के लिए आवश्यक चिह्नित करें" else "Mark as required for admission",
+                text = suiteUiStr(isHi, "प्रवेश के लिए आवश्यक चिह्नित करें", "Mark as required for admission"),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -187,11 +187,11 @@ internal fun BulkMarkConsentDialog(
 
     AppDialog(
         onDismissRequest = onDismiss,
-        title = if (isHi) "बल्क सहमति दर्ज करें" else "Bulk Mark Consent Received",
+        title = suiteUiStr(isHi, "बल्क सहमति दर्ज करें", "Bulk Mark Consent Received"),
         confirmLabel = if (isHi) "पुष्टि करें (${targetStudents.size})" else "Confirm (${targetStudents.size})",
         onConfirm = { onConfirm(selectedPurpose, selectedChannel) },
         confirmEnabled = targetStudents.isNotEmpty(),
-        dismissLabel = if (isHi) "रद्द करें" else "Cancel",
+        dismissLabel = suiteUiStr(isHi, "रद्द करें", "Cancel"),
         isHindi = isHi
     ) {
         StatusMessageBox(
@@ -204,7 +204,7 @@ internal fun BulkMarkConsentDialog(
         )
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = if (isHi) "उद्देश्य चुनें:" else "Select Purpose:",
+                text = suiteUiStr(isHi, "उद्देश्य चुनें:", "Select Purpose:"),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -223,7 +223,7 @@ internal fun BulkMarkConsentDialog(
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = if (isHi) "माध्यम:" else "Channel:",
+                text = suiteUiStr(isHi, "माध्यम:", "Channel:"),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold
             )

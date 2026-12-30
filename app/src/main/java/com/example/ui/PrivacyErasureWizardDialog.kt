@@ -105,11 +105,11 @@ fun PrivacyErasureWizardDialog(
 
     AppDialog(
         onDismissRequest = onDismiss,
-        title = if (isHi) "छात्र डेटा समीक्षा व विलोपन (केवल स्वामी)" else "Review & Erase Student Data (Owner Only)",
+        title = suiteUiStr(isHi, "छात्र डेटा समीक्षा व विलोपन (केवल स्वामी)", "Review & Erase Student Data (Owner Only)"),
         confirmLabel = when {
-            !uiState.isOwner -> if (isHi) "बंद करें" else "Close"
-            dryRunMode -> if (isHi) "ड्राई-रन चलाएँ" else "Run Dry-Run"
-            else -> if (isHi) "स्थायी रूप से मिटाएँ" else "Erase / Anonymise Now"
+            !uiState.isOwner -> suiteUiStr(isHi, "बंद करें", "Close")
+            dryRunMode -> suiteUiStr(isHi, "ड्राई-रन चलाएँ", "Run Dry-Run")
+            else -> suiteUiStr(isHi, "स्थायी रूप से मिटाएँ", "Erase / Anonymise Now")
         },
         onConfirm = {
             if (!uiState.isOwner) {
@@ -122,7 +122,7 @@ fun PrivacyErasureWizardDialog(
                 }
             }
         },
-        dismissLabel = if (uiState.isOwner) (if (isHi) "बंद करें" else "Close") else null,
+        dismissLabel = if (uiState.isOwner) (suiteUiStr(isHi, "बंद करें", "Close")) else null,
         confirmEnabled = if (uiState.isOwner) canExecuteLive else true,
         destructive = uiState.isOwner && !dryRunMode,
         isHindi = isHi,
@@ -137,7 +137,7 @@ fun PrivacyErasureWizardDialog(
             if (!uiState.isOwner) {
                 StatusMessageBox(
                     tone = StatusMessageTone.DANGER,
-                    message = if (isHi) "यह उपकरण केवल संस्था स्वामी के लिए है।" else "Only the Organisation Owner can run student erasure."
+                    message = suiteUiStr(isHi, "यह उपकरण केवल संस्था स्वामी के लिए है।", "Only the Organisation Owner can run student erasure.")
                 )
                 return@Column
             }
@@ -153,7 +153,7 @@ fun PrivacyErasureWizardDialog(
 
             // Step 1: Pick Student
             Text(
-                text = if (isHi) "1. छात्र चुनें" else "1. Select Student",
+                text = suiteUiStr(isHi, "1. छात्र चुनें", "1. Select Student"),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -161,7 +161,7 @@ fun PrivacyErasureWizardDialog(
                 FormField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    label = if (isHi) "नाम / प्रवेश संख्या खोजें" else "Search student name or admission no.",
+                    label = suiteUiStr(isHi, "नाम / प्रवेश संख्या खोजें", "Search student name or admission no."),
                     isHindi = isHi
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -192,7 +192,7 @@ fun PrivacyErasureWizardDialog(
             // Step 2: Options
             HorizontalDivider()
             Text(
-                text = if (isHi) "2. विलोपन विकल्प" else "2. Erasure Options",
+                text = suiteUiStr(isHi, "2. विलोपन विकल्प", "2. Erasure Options"),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -203,13 +203,12 @@ fun PrivacyErasureWizardDialog(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isHi) "शुल्क खाता व रसीद संख्या सुरक्षित रखें" else "Keep fee ledger & receipt numbering",
+                        text = suiteUiStr(isHi, "शुल्क खाता व रसीद संख्या सुरक्षित रखें", "Keep fee ledger & receipt numbering"),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = if (isHi) "डिफ़ॉल्ट चालू: रसीदों में नाम 'Former student #XXXX' से बदला जाएगा।"
-                        else "Default ON: replaces name on receipts with 'Former student #XXXX'.",
+                        text = suiteUiStr(isHi, "डिफ़ॉल्ट चालू: रसीदों में नाम 'Former student #XXXX' से बदला जाएगा।", "Default ON: replaces name on receipts with 'Former student #XXXX'."),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
@@ -229,7 +228,7 @@ fun PrivacyErasureWizardDialog(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = if (isHi) "परीक्षा अंक भी हटाएँ" else "Also delete academic marks",
+                    text = suiteUiStr(isHi, "परीक्षा अंक भी हटाएँ", "Also delete academic marks"),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
@@ -247,7 +246,7 @@ fun PrivacyErasureWizardDialog(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = if (isHi) "केवल ड्राई-रन पूर्वावलोकन (कुछ नहीं बदलेगा)" else "Dry-run preview only (writes nothing)",
+                    text = suiteUiStr(isHi, "केवल ड्राई-रन पूर्वावलोकन (कुछ नहीं बदलेगा)", "Dry-run preview only (writes nothing)"),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
@@ -288,7 +287,7 @@ fun PrivacyErasureWizardDialog(
             ) {
                 Icon(Icons.Default.Preview, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(if (isHi) "योजना की जाँच व पूर्वावलोकन करें" else "Inspect & Preview Exact Plan")
+                Text(suiteUiStr(isHi, "योजना की जाँच व पूर्वावलोकन करें", "Inspect & Preview Exact Plan"))
             }
 
             previewPlan?.let { plan ->
@@ -303,12 +302,12 @@ fun PrivacyErasureWizardDialog(
                     fontWeight = FontWeight.Bold
                 )
                 StatusChip(
-                    text = (if (isHi) "नया लेबल: " else "Anonymised label: ") + plan.anonymisedDisplayLabel,
+                    text = (suiteUiStr(isHi, "नया लेबल: ", "Anonymised label: ")) + plan.anonymisedDisplayLabel,
                     tone = StatusMessageTone.INFO
                 )
                 plan.actions.forEach { act ->
                     Text(
-                        text = "• ${act.stepIndex + 1}. ${if (isHi) act.descriptionHi else act.descriptionEn}",
+                        text = "• ${act.stepIndex + 1}. ${suiteUiStr(isHi, act.descriptionHi, act.descriptionEn)}",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -316,7 +315,7 @@ fun PrivacyErasureWizardDialog(
                 if (!dryRunMode) {
                     HorizontalDivider()
                     Text(
-                        text = if (isHi) "4. बैकअप व स्वामी पुष्टि" else "4. Backup Gate & Owner Confirmation",
+                        text = suiteUiStr(isHi, "4. बैकअप व स्वामी पुष्टि", "4. Backup Gate & Owner Confirmation"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -328,7 +327,7 @@ fun PrivacyErasureWizardDialog(
                     ) {
                         Icon(Icons.Default.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(if (isHi) "पहले बैकअप निर्यात खोलें" else "Open Backup Export First")
+                        Text(suiteUiStr(isHi, "पहले बैकअप निर्यात खोलें", "Open Backup Export First"))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(
@@ -337,8 +336,7 @@ fun PrivacyErasureWizardDialog(
                             modifier = Modifier.testTag("erasure_backup_checkbox")
                         )
                         Text(
-                            text = if (isHi) "मैंने हाल ही में बैकअप लिया है / मेरे पास अपना बैकअप है।"
-                            else "I have completed a recent backup / I have my own backup.",
+                            text = suiteUiStr(isHi, "मैंने हाल ही में बैकअप लिया है / मेरे पास अपना बैकअप है।", "I have completed a recent backup / I have my own backup."),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -357,7 +355,7 @@ fun PrivacyErasureWizardDialog(
                     FormField(
                         value = typedConfirmation,
                         onValueChange = { typedConfirmation = it.take(12) },
-                        label = if (isHi) "पुष्टि के लिए ERASE टाइप करें" else "Type ERASE to confirm",
+                        label = suiteUiStr(isHi, "पुष्टि के लिए ERASE टाइप करें", "Type ERASE to confirm"),
                         isHindi = isHi,
                         fieldTestTag = "erasure_type_confirm_input"
                     )
@@ -368,14 +366,14 @@ fun PrivacyErasureWizardDialog(
                 StatusMessageBox(
                     tone = if (res.completed) StatusMessageTone.SUCCESS else StatusMessageTone.WARNING,
                     title = if (res.dryRun) {
-                        if (isHi) "ड्राई-रन पूर्ण (कोई डेटा नहीं बदला)" else "Dry-Run Complete (Zero Writes)"
+                        suiteUiStr(isHi, "ड्राई-रन पूर्ण (कोई डेटा नहीं बदला)", "Dry-Run Complete (Zero Writes)")
                     } else if (res.completed) {
-                        if (isHi) "विलोपन पूर्ण (गणना ऑडिट लॉग सहेजा गया)" else "Erasure Complete (Counts-Only Audit Logged)"
+                        suiteUiStr(isHi, "विलोपन पूर्ण (गणना ऑडिट लॉग सहेजा गया)", "Erasure Complete (Counts-Only Audit Logged)")
                     } else {
-                        if (isHi) "प्रक्रिया रोकी गई — आगे से जारी रखें" else "Paused — Ready to Resume"
+                        suiteUiStr(isHi, "प्रक्रिया रोकी गई — आगे से जारी रखें", "Paused — Ready to Resume")
                     },
                     message = res.auditSummaryCountsOnly.ifBlank {
-                        if (isHi) "किसी दस्तावेज़ कार्रवाई की आवश्यकता नहीं है।" else "No document operations required."
+                        suiteUiStr(isHi, "किसी दस्तावेज़ कार्रवाई की आवश्यकता नहीं है।", "No document operations required.")
                     }
                 )
                 val planToResume = previewPlan

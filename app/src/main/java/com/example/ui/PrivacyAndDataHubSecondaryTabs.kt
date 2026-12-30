@@ -149,7 +149,7 @@ internal fun DataPrincipalRequestsHubTab(
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text(if (isHi) "अनुरोध दर्ज करें" else "Log Request")
+                    Text(suiteUiStr(isHi, "अनुरोध दर्ज करें", "Log Request"))
                 }
             }
         }
@@ -157,8 +157,8 @@ internal fun DataPrincipalRequestsHubTab(
         if (filtered.isEmpty()) {
             item {
                 EmptyState(
-                    title = if (isHi) "कोई अनुरोध नहीं मिला" else "No requests found",
-                    message = if (isHi) "इस फ़िल्टर में कोई डेटा-प्रिंसिपल अनुरोध नहीं है।" else "No data-principal requests in this filter."
+                    title = suiteUiStr(isHi, "कोई अनुरोध नहीं मिला", "No requests found"),
+                    message = suiteUiStr(isHi, "इस फ़िल्टर में कोई डेटा-प्रिंसिपल अनुरोध नहीं है।", "No data-principal requests in this filter.")
                 )
             }
         } else {
@@ -178,14 +178,14 @@ internal fun DataPrincipalRequestsHubTab(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = (if (isHi) req.type.labelHi else req.type.labelEn) +
+                                text = (suiteUiStr(isHi, req.type.labelHi, req.type.labelEn)) +
                                     if (req.studentDisplayName.isNotBlank()) " — ${req.studentDisplayName}" else "",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f)
                             )
                             StatusChip(
-                                text = if (isHi) req.status.labelHi else req.status.labelEn,
+                                text = suiteUiStr(isHi, req.status.labelHi, req.status.labelEn),
                                 tone = when (req.status) {
                                     DataPrincipalRequestStatus.DONE -> StatusMessageTone.SUCCESS
                                     DataPrincipalRequestStatus.REJECTED -> StatusMessageTone.NEUTRAL
@@ -203,11 +203,11 @@ internal fun DataPrincipalRequestsHubTab(
                             )
                         }
                         val relationLabel = req.requestedByRelation.ifBlank {
-                            if (isHi) "अभिभावक" else "Guardian"
+                            suiteUiStr(isHi, "अभिभावक", "Guardian")
                         }
                         val receivedDisplay = formatIstDateDdMmmYyyy(req.receivedDateIso)
                         val dueSuffix = if (req.dueDateIso.isNotBlank()) {
-                            " • ${if (isHi) "नियत" else "Due"}: ${formatIstDateDdMmmYyyy(req.dueDateIso)}"
+                            " • ${suiteUiStr(isHi, "नियत", "Due")}: ${formatIstDateDdMmmYyyy(req.dueDateIso)}"
                         } else ""
                         Text(
                             text = "${req.requestedByName} ($relationLabel) • $receivedDisplay$dueSuffix",
@@ -219,7 +219,7 @@ internal fun DataPrincipalRequestsHubTab(
                         }
                         if (req.resolutionNote.isNotBlank()) {
                             Text(
-                                text = (if (isHi) "समाधान: " else "Resolution: ") + req.resolutionNote,
+                                text = (suiteUiStr(isHi, "समाधान: ", "Resolution: ")) + req.resolutionNote,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )
@@ -233,7 +233,7 @@ internal fun DataPrincipalRequestsHubTab(
                                 onClick = { editingRequest = req },
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) {
-                                Text(if (isHi) "स्थिति बदलें" else "Update Status")
+                                Text(suiteUiStr(isHi, "स्थिति बदलें", "Update Status"))
                             }
                             if (studentObj != null) {
                                 when (req.type) {
@@ -252,7 +252,7 @@ internal fun DataPrincipalRequestsHubTab(
                                         ) {
                                             Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(Modifier.width(4.dp))
-                                            Text(if (isHi) "डेटा-प्रति निर्यात" else "Export Data Copy")
+                                            Text(suiteUiStr(isHi, "डेटा-प्रति निर्यात", "Export Data Copy"))
                                         }
                                     }
                                     DataPrincipalRequestType.CORRECTION -> {
@@ -262,7 +262,7 @@ internal fun DataPrincipalRequestsHubTab(
                                         ) {
                                             Icon(Icons.Default.PersonSearch, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(Modifier.width(4.dp))
-                                            Text(if (isHi) "छात्र प्रोफ़ाइल सुधारें" else "Open Profile to Edit")
+                                            Text(suiteUiStr(isHi, "छात्र प्रोफ़ाइल सुधारें", "Open Profile to Edit"))
                                         }
                                     }
                                     DataPrincipalRequestType.ERASURE -> {
@@ -273,7 +273,7 @@ internal fun DataPrincipalRequestsHubTab(
                                             ) {
                                                 Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(16.dp))
                                                 Spacer(Modifier.width(4.dp))
-                                                Text(if (isHi) "विलोपन समीक्षा" else "Review & Erase")
+                                                Text(suiteUiStr(isHi, "विलोपन समीक्षा", "Review & Erase"))
                                             }
                                         }
                                     }
@@ -363,9 +363,8 @@ internal fun RetentionAndErasureHubTab(
         item {
             StatusMessageBox(
                 tone = StatusMessageTone.INFO,
-                title = if (isHi) "कुछ भी अपने-आप नहीं हटता" else "Nothing Auto-Deletes",
-                message = if (isHi) "सभी श्रेणियाँ डिफ़ॉल्ट रूप से 'सुरक्षित रखें (बंद)' पर हैं। कोई भी नियम चालू करने पर केवल विद्यालय छोड़ चुके छात्र समीक्षा सूची में दिखेंगे; वास्तविक विलोपन केवल संस्था स्वामी ही कर सकते हैं।"
-                else "Every category defaults to Keep (OFF). Turning a rule on only flags LEFT students for manual review — deletion/anonymisation is strictly Owner-only."
+                title = suiteUiStr(isHi, "कुछ भी अपने-आप नहीं हटता", "Nothing Auto-Deletes"),
+                message = suiteUiStr(isHi, "सभी श्रेणियाँ डिफ़ॉल्ट रूप से 'सुरक्षित रखें (बंद)' पर हैं। कोई भी नियम चालू करने पर केवल विद्यालय छोड़ चुके छात्र समीक्षा सूची में दिखेंगे; वास्तविक विलोपन केवल संस्था स्वामी ही कर सकते हैं।", "Every category defaults to Keep (OFF). Turning a rule on only flags LEFT students for manual review — deletion/anonymisation is strictly Owner-only.")
             )
         }
 
@@ -382,7 +381,7 @@ internal fun RetentionAndErasureHubTab(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = if (isHi) cat.labelHi else cat.labelEn,
+                            text = suiteUiStr(isHi, cat.labelHi, cat.labelEn),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.weight(1f)
@@ -424,14 +423,13 @@ internal fun RetentionAndErasureHubTab(
                                 val yrs = raw.filter(Char::isDigit).take(2).toIntOrNull()?.coerceIn(0, 50) ?: 0
                                 draftRules = draftRules + (cat.id to rule.copy(years = yrs))
                             },
-                            label = if (isHi) "छात्र छोड़ने के कितने वर्ष बाद समीक्षा हेतु चिह्नित करें? (स्कूल द्वारा तय)"
-                            else "Flag for review after N years of leaving (school-set, no default)",
+                            label = suiteUiStr(isHi, "छात्र छोड़ने के कितने वर्ष बाद समीक्षा हेतु चिह्नित करें? (स्कूल द्वारा तय)", "Flag for review after N years of leaving (school-set, no default)"),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
                     } else {
                         Text(
-                            text = if (isHi) "स्थिति: सुरक्षित रखें (कोई स्वचालित चिह्नांकन नहीं)" else "Mode: Keep indefinitely (OFF)",
+                            text = suiteUiStr(isHi, "स्थिति: सुरक्षित रखें (कोई स्वचालित चिह्नांकन नहीं)", "Mode: Keep indefinitely (OFF)"),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )
@@ -452,7 +450,7 @@ internal fun RetentionAndErasureHubTab(
             ) {
                 Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(if (isHi) "नियम सहेजें" else "Save Retention Rules")
+                Text(suiteUiStr(isHi, "नियम सहेजें", "Save Retention Rules"))
             }
         }
 
@@ -471,7 +469,7 @@ internal fun RetentionAndErasureHubTab(
                 ) {
                     Icon(Icons.Default.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(if (isHi) "समीक्षा व विलोपन (स्वामी)" else "Review & Erase (Owner)")
+                    Text(suiteUiStr(isHi, "समीक्षा व विलोपन (स्वामी)", "Review & Erase (Owner)"))
                 }
             }
         }
@@ -489,7 +487,7 @@ internal fun RetentionAndErasureHubTab(
             item {
                 StatusMessageBox(
                     tone = StatusMessageTone.NEUTRAL,
-                    message = if (isHi) "वर्तमान नियमों के अनुसार कोई छात्र समीक्षा हेतु चिह्नित नहीं है।" else "No former students are currently flagged under your saved rules."
+                    message = suiteUiStr(isHi, "वर्तमान नियमों के अनुसार कोई छात्र समीक्षा हेतु चिह्नित नहीं है।", "No former students are currently flagged under your saved rules.")
                 )
             }
         } else {
@@ -509,8 +507,8 @@ internal fun RetentionAndErasureHubTab(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = (if (isHi) "छोड़ने की तिथि: " else "Left: ") + formatIstDateDdMmmYyyy(item.leftDateIso) +
-                                    " • " + item.flaggedCategories.joinToString(", ") { if (isHi) it.labelHi else it.labelEn },
+                                text = (suiteUiStr(isHi, "छोड़ने की तिथि: ", "Left: ")) + formatIstDateDdMmmYyyy(item.leftDateIso) +
+                                    " • " + item.flaggedCategories.joinToString(", ") { suiteUiStr(isHi, it.labelHi, it.labelEn) },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )
@@ -520,7 +518,7 @@ internal fun RetentionAndErasureHubTab(
                                 onClick = { onOpenErasureWizard(item.student) },
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) {
-                                Text(if (isHi) "समीक्षा करें" else "Review")
+                                Text(suiteUiStr(isHi, "समीक्षा करें", "Review"))
                             }
                         }
                     }
@@ -577,13 +575,13 @@ internal fun IncidentLogHubTab(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(Icons.Default.Info, contentDescription = null, tint = colors.primaryAccent)
                             Text(
-                                text = if (isHi) "यदि कुछ गलत हो जाए (मार्गदर्शन)" else "If Something Goes Wrong (Guidance)",
+                                text = suiteUiStr(isHi, "यदि कुछ गलत हो जाए (मार्गदर्शन)", "If Something Goes Wrong (Guidance)"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                         IconButton(onClick = { showGuidanceEditDialog = true }) {
-                            Icon(Icons.Default.Edit, contentDescription = if (isHi) "संपादित करें" else "Edit guidance")
+                            Icon(Icons.Default.Edit, contentDescription = suiteUiStr(isHi, "संपादित करें", "Edit guidance"))
                         }
                     }
                     Text(
@@ -593,7 +591,7 @@ internal fun IncidentLogHubTab(
                     if (profile.hasGrievanceContact) {
                         StatusMessageBox(
                             tone = StatusMessageTone.INFO,
-                            message = (if (isHi) "शिकायत अधिकारी: " else "Grievance Officer: ") +
+                            message = (suiteUiStr(isHi, "शिकायत अधिकारी: ", "Grievance Officer: ")) +
                                 listOf(profile.grievanceOfficerName, profile.grievanceOfficerPhone, profile.grievanceOfficerEmail)
                                     .filter { it.isNotBlank() }.joinToString(" • ")
                         )
@@ -620,7 +618,7 @@ internal fun IncidentLogHubTab(
                 ) {
                     Icon(Icons.Default.ReportProblem, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(if (isHi) "घटना दर्ज करें" else "Log Incident")
+                    Text(suiteUiStr(isHi, "घटना दर्ज करें", "Log Incident"))
                 }
                 OutlinedButton(
                     onClick = {
@@ -634,7 +632,7 @@ internal fun IncidentLogHubTab(
                 ) {
                     Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(if (isHi) "घटना लॉग PDF" else "Export Incident PDF")
+                    Text(suiteUiStr(isHi, "घटना लॉग PDF", "Export Incident PDF"))
                 }
             }
         }
@@ -643,7 +641,7 @@ internal fun IncidentLogHubTab(
             item {
                 StatusMessageBox(
                     tone = StatusMessageTone.SUCCESS,
-                    message = if (isHi) "अभी कोई डेटा घटना दर्ज नहीं है।" else "No data/privacy incidents logged."
+                    message = suiteUiStr(isHi, "अभी कोई डेटा घटना दर्ज नहीं है।", "No data/privacy incidents logged.")
                 )
             }
         } else {
@@ -659,12 +657,12 @@ internal fun IncidentLogHubTab(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "${formatIstDateDdMmmYyyy(inc.discoveredDateIso)} • ~${inc.approxStudentCount} " + if (isHi) "छात्र" else "student(s)",
+                                text = "${formatIstDateDdMmmYyyy(inc.discoveredDateIso)} • ~${inc.approxStudentCount} " + suiteUiStr(isHi, "छात्र", "student(s)"),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                             StatusChip(
-                                text = if (isHi) inc.status.labelHi else inc.status.labelEn,
+                                text = suiteUiStr(isHi, inc.status.labelHi, inc.status.labelEn),
                                 tone = when (inc.status) {
                                     IncidentStatus.OPEN -> StatusMessageTone.DANGER
                                     IncidentStatus.CONTAINED -> StatusMessageTone.WARNING
@@ -675,21 +673,21 @@ internal fun IncidentLogHubTab(
                         Text(text = inc.whatHappened, style = MaterialTheme.typography.bodySmall)
                         if (inc.containmentSteps.isNotBlank()) {
                             Text(
-                                text = (if (isHi) "रोकथाम: " else "Containment: ") + inc.containmentSteps,
+                                text = (suiteUiStr(isHi, "रोकथाम: ", "Containment: ")) + inc.containmentSteps,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )
                         }
-                        val yesLabel = if (isHi) "हाँ" else "Yes"
-                        val noLabel = if (isHi) "नहीं" else "No"
+                        val yesLabel = suiteUiStr(isHi, "हाँ", "Yes")
+                        val noLabel = suiteUiStr(isHi, "नहीं", "No")
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             StatusChip(
-                                text = (if (isHi) "प्राधिकरण सूचित: " else "Authority notified: ") +
+                                text = (suiteUiStr(isHi, "प्राधिकरण सूचित: ", "Authority notified: ")) +
                                     if (inc.reportedToAuthority) formatIstDateDdMmmYyyy(inc.authorityReportedDateIso).ifBlank { yesLabel } else noLabel,
                                 tone = if (inc.reportedToAuthority) StatusMessageTone.INFO else StatusMessageTone.NEUTRAL
                             )
                             StatusChip(
-                                text = (if (isHi) "अभिभावक सूचित: " else "Parents notified: ") +
+                                text = (suiteUiStr(isHi, "अभिभावक सूचित: ", "Parents notified: ")) +
                                     if (inc.reportedToParents) formatIstDateDdMmmYyyy(inc.parentsReportedDateIso).ifBlank { yesLabel } else noLabel,
                                 tone = if (inc.reportedToParents) StatusMessageTone.INFO else StatusMessageTone.NEUTRAL
                             )
@@ -698,7 +696,7 @@ internal fun IncidentLogHubTab(
                             onClick = { editingIncident = inc },
                             modifier = Modifier.heightIn(min = 48.dp)
                         ) {
-                            Text(if (isHi) "अपडेट करें" else "Edit / Update")
+                            Text(suiteUiStr(isHi, "अपडेट करें", "Edit / Update"))
                         }
                     }
                 }
