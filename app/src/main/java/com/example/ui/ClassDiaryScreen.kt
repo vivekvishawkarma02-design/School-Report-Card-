@@ -153,7 +153,7 @@ fun ClassDiaryScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.WarningAmber,
-                                contentDescription = "No Access",
+                                contentDescription = p10Label(hi, "अनुमति नहीं", "No Access"),
                                 tint = semanticColorsFor(StatusTone.ERROR).content,
                                 modifier = Modifier.size(48.dp)
                             )
@@ -706,7 +706,7 @@ fun ClassDiaryScreen(
                                             if (thumbBmp != null) {
                                                 Image(
                                                     bitmap = thumbBmp.asImageBitmap(),
-                                                    contentDescription = "Attached blackboard photo",
+                                                    contentDescription = p10Label(hi, "संलग्न ब्लैकबोर्ड फोटो", "Attached blackboard photo"),
                                                     contentScale = ContentScale.Crop,
                                                     modifier = Modifier
                                                         .size(48.dp)
@@ -723,7 +723,7 @@ fun ClassDiaryScreen(
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.Close,
-                                                    contentDescription = "Remove photo",
+                                                    contentDescription = p10Label(hi, "फोटो हटाएँ", "Remove photo"),
                                                     tint = semanticColorsFor(StatusTone.ERROR).content
                                                 )
                                             }

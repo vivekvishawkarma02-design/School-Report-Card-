@@ -771,14 +771,14 @@ internal fun ConcessionAndCheckoutCard(
                         FormField(
                             value = paymentModeRef,
                             onValueChange = onPaymentModeRefChange,
-                            label = "${paymentMode.label} Ref / Cheque No.",
+                            label = p10Fmt(isHindi, "{0} संदर्भ / चेक नं.", "{0} Ref / Cheque No.", localizePaymentMode(paymentMode, isHindi)),
                             isHindi = isHindi
                         )
                     }
                     FormField(
                         value = receiptNote,
                         onValueChange = onReceiptNoteChange,
-                        label = "Receipt Note (optional)",
+                        label = p10Label(isHindi, "रसीद टिप्पणी (वैकल्पिक)", "Receipt Note (optional)"),
                         isHindi = isHindi
                     )
                 }
@@ -789,7 +789,7 @@ internal fun ConcessionAndCheckoutCard(
                             FormField(
                                 value = paymentModeRef,
                                 onValueChange = onPaymentModeRefChange,
-                                label = "${paymentMode.label} Ref / Cheque No.",
+                                label = p10Fmt(isHindi, "{0} संदर्भ / चेक नं.", "{0} Ref / Cheque No.", localizePaymentMode(paymentMode, isHindi)),
                                 isHindi = isHindi
                             )
                         }
@@ -798,7 +798,7 @@ internal fun ConcessionAndCheckoutCard(
                         FormField(
                             value = receiptNote,
                             onValueChange = onReceiptNoteChange,
-                            label = "Receipt Note (optional)",
+                            label = p10Label(isHindi, "रसीद टिप्पणी (वैकल्पिक)", "Receipt Note (optional)"),
                             isHindi = isHindi
                         )
                     }
@@ -834,12 +834,12 @@ internal fun ConcessionAndCheckoutCard(
                     ) {
                         Icon(
                             Icons.Default.Warning,
-                            contentDescription = "Low stock warning",
+                            contentDescription = p10Label(isHindi, "कम स्टॉक चेतावनी", "Low stock warning"),
                             tint = colors.negativeAmount,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "Low Stock Warning (Below Zero)",
+                            text = p10Label(isHindi, "कम स्टॉक चेतावनी (शून्य से नीचे)", "Low Stock Warning (Below Zero)"),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = colors.negativeAmount

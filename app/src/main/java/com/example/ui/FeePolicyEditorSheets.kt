@@ -514,7 +514,7 @@ internal fun InstallmentPolicyEditorDialog(
                             },
                             modifier = Modifier.minimumInteractiveComponentSize()
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = "Remove plan")
+                            Icon(Icons.Default.Delete, contentDescription = suiteUiStr(isHindi, "योजना हटाएँ", "Remove plan"))
                         }
                     }
 
@@ -545,7 +545,7 @@ internal fun InstallmentPolicyEditorDialog(
                                 },
                                 modifier = Modifier.minimumInteractiveComponentSize()
                             ) {
-                                Icon(Icons.Default.Delete, contentDescription = "Remove part", modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Delete, contentDescription = suiteUiStr(isHindi, "किस्त हटाएँ", "Remove part"), modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -766,7 +766,7 @@ internal fun SiblingDiscountPolicyEditorDialog(
                     onClick = { tiers.removeAt(idx) },
                     modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
-                    Icon(Icons.Default.Delete, contentDescription = "Remove tier")
+                    Icon(Icons.Default.Delete, contentDescription = suiteUiStr(isHindi, "स्तर हटाएँ", "Remove tier"))
                 }
             }
         }

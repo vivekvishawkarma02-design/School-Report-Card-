@@ -452,7 +452,7 @@ fun FeeRegisterScreen(
                                                 .size(48.dp)
                                                 .testTag("fee_register_clear_search_btn")
                                         ) {
-                                            Icon(Icons.Default.Clear, contentDescription = "Clear search")
+                                            Icon(Icons.Default.Clear, contentDescription = p10Label(isHindi, "खोज साफ़ करें", "Clear search"))
                                         }
                                     }
                                 } else null,

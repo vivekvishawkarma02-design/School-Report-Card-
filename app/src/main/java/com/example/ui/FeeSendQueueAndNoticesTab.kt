@@ -953,7 +953,7 @@ fun FeeSendQueueAndNoticesTab(
                                             ) {
                                                 Icon(
                                                     Icons.Default.Delete,
-                                                    contentDescription = "Delete notice",
+                                                    contentDescription = p10Label(isHindi, "सूचना हटाएँ", "Delete notice"),
                                                     tint = semanticColorsFor(StatusTone.ERROR).content
                                                 )
                                             }
