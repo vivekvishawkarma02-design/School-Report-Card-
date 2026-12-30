@@ -860,15 +860,15 @@ fun SchoolWhatsAppTemplatesDialog(
         onDismiss = onDismiss
     ) {
         if (!isOwner) {
-            Surface(
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+            GlassSurface(
+                intensity = GlassIntensity.Subtle,
                 shape = RoundedCornerShape(radii.sm),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = suiteUiStr(isHindi, "टेम्पलेट केवल स्कूल स्वामी ही संपादित कर सकते हैं।", "Only the School Owner can edit school WhatsApp templates."),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = colors.textSecondary,
                     modifier = Modifier.padding(10.dp)
                 )
             }

@@ -85,6 +85,7 @@ import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.SchoolLogoBadge
 import com.example.ui.designsystem.StatusMessageBox
@@ -801,9 +802,9 @@ fun EmailVerificationGateScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Surface(
+                        GlassSurface(
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
+                            intensity = GlassIntensity.Subtle,
                             modifier = Modifier.size(64.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {

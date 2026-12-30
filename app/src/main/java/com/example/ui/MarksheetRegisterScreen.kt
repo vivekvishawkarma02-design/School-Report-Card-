@@ -962,15 +962,15 @@ private fun MarksheetRegisterCard(
                         color = if (record.isCancelled) errorPalette.content else colors.primaryAccent,
                         modifier = Modifier.testTag("marksheet_serial_${record.serial}")
                     )
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                    com.example.ui.designsystem.GlassSurface(
+                        intensity = com.example.ui.designsystem.GlassIntensity.Subtle,
                         shape = RoundedCornerShape(radii.xs)
                     ) {
                         Text(
                             text = record.examScopeKey,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = colors.primaryAccent,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }

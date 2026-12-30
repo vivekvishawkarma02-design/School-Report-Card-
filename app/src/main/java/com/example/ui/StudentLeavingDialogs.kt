@@ -320,8 +320,8 @@ fun LeaveSchoolConfirmDialog(
         dismissTestTag = "leave_school_cancel_button",
         onDismiss = onDismiss
     ) {
-        Surface(
-            color = cs.surfaceVariant.copy(alpha = 0.65f),
+        com.example.ui.designsystem.GlassSurface(
+            intensity = com.example.ui.designsystem.GlassIntensity.Subtle,
             shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
             modifier = Modifier
                 .fillMaxWidth()
@@ -467,8 +467,8 @@ fun TcCancelChecklistDialog(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        Surface(
-            color = cs.secondaryContainer.copy(alpha = 0.55f),
+        com.example.ui.designsystem.GlassSurface(
+            intensity = com.example.ui.designsystem.GlassIntensity.Subtle,
             shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
             modifier = Modifier
                 .fillMaxWidth()

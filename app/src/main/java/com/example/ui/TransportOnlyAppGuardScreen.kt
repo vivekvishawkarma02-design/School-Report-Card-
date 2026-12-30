@@ -42,6 +42,7 @@ import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassBackdropCanvas
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.GlassSurface
 import com.example.ui.theme.AppTheme
 import com.example.domain.i18n.suiteUiStr
 
@@ -104,16 +105,16 @@ fun TransportOnlyAppGuardScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(spacing.md)
                 ) {
-                    Surface(
+                    GlassSurface(
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        intensity = GlassIntensity.Subtle,
                         modifier = Modifier.size(64.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.DirectionsBus,
                                 contentDescription = appBadgeTitle,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                tint = colors.primaryAccent,
                                 modifier = Modifier.size(34.dp)
                             )
                         }

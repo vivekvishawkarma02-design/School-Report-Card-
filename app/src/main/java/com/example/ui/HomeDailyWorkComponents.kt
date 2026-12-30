@@ -96,6 +96,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.SectionHeader
 import com.example.ui.designsystem.UniversalSchoolHeader
@@ -906,16 +907,16 @@ private fun HomeShortcutTile(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Surface(
+                GlassSurface(
                     shape = badgeShape,
-                    color = palette.primaryContainer,
+                    intensity = GlassIntensity.Subtle,
                     modifier = Modifier.size(32.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = iconForHomeShortcut(shortcut),
                             contentDescription = label,
-                            tint = palette.onPrimaryContainer,
+                            tint = colors.primaryAccent,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -943,16 +944,16 @@ private fun HomeShortcutTile(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
             ) {
-                Surface(
+                GlassSurface(
                     shape = badgeShape,
-                    color = palette.primaryContainer,
+                    intensity = GlassIntensity.Subtle,
                     modifier = Modifier.size(34.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = iconForHomeShortcut(shortcut),
                             contentDescription = label,
-                            tint = palette.onPrimaryContainer,
+                            tint = colors.primaryAccent,
                             modifier = Modifier.size(18.dp)
                         )
                     }
