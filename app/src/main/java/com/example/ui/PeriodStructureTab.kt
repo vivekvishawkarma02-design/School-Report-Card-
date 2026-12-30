@@ -160,7 +160,7 @@ fun PeriodStructureTab(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.RestartAlt,
-                                    contentDescription = "Load default template",
+                                    contentDescription = p10Label(uiState.phase10HindiLabels, "डिफ़ॉल्ट टेम्प्लेट लोड करें", "Load default template"),
                                     tint = colors.primaryAccent
                                 )
                             }

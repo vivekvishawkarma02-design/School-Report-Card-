@@ -622,7 +622,7 @@ fun TeacherWorkloadTab(
                                 onClick = { searchQuery = "" },
                                 modifier = Modifier.minimumInteractiveComponentSize()
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                Icon(Icons.Default.Close, contentDescription = p10Label(uiState.phase10HindiLabels, "खोज साफ़ करें", "Clear search"))
                             }
                         }
                     } else null,

@@ -214,18 +214,23 @@ fun LeaveAndSubstitutionsTab(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.WarningAmber,
-                        contentDescription = "Leave or substitution conflict",
+                        contentDescription = p10Label(uiState.phase10HindiLabels, "अवकाश या प्रतिस्थापन टकराव", "Leave or substitution conflict"),
                         tint = colors.warningMoneyDue,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "Some leave/substitution edits were replaced by newer ones (${uiState.leaveSubConflicts.size}).",
+                        text = p10Fmt(
+                            uiState.phase10HindiLabels,
+                            "कुछ अवकाश/प्रतिस्थापन बदलाव नए बदलावों से बदल दिए गए ({0})।",
+                            "Some leave/substitution edits were replaced by newer ones ({0}).",
+                            uiState.leaveSubConflicts.size
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onWarningContainer,
                         modifier = Modifier.weight(1f)
                     )
                     GlassButton(
-                        text = "Details",
+                        text = p10Label(uiState.phase10HindiLabels, "विवरण", "Details"),
                         onClick = { showConflictDetailDialog = true },
                         variant = GlassButtonVariant.Text
                     )
@@ -233,7 +238,11 @@ fun LeaveAndSubstitutionsTab(
                         onClick = viewModel::dismissLeaveSubConflictBanner,
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
-                        Icon(Icons.Filled.Close, contentDescription = "Dismiss conflict banner", tint = colors.onWarningContainer)
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = p10Label(uiState.phase10HindiLabels, "टकराव बैनर बंद करें", "Dismiss conflict banner"),
+                            tint = colors.onWarningContainer
+                        )
                     }
                 }
             }
