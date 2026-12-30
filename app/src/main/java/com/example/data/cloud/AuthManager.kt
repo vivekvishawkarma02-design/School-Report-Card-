@@ -51,6 +51,12 @@ object FirestoreProvider {
         return getDatabaseById(dbId)
     }
 
+    /** Returns the already-configured named database instance for contexts where no Android Context is handy. */
+    fun getConfiguredDatabaseOrDefault(): FirebaseFirestore {
+        val dbId = configuredDbId
+        return if (!dbId.isNullOrBlank()) FirebaseFirestore.getInstance(dbId) else FirebaseFirestore.getInstance()
+    }
+
     fun getDatabaseById(databaseId: String): FirebaseFirestore {
         val db = FirebaseFirestore.getInstance(databaseId)
         if (configuredDbId != databaseId) {

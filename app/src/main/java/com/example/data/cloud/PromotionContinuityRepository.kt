@@ -40,7 +40,7 @@ data class PromotionContinuityExecutionResult(
  *               Phase 2 clears ALL new `childSummaries/{newDocId}` SECOND (`P1`).
  */
 class PromotionContinuityRepository(
-    private val dbProvider: () -> FirebaseFirestore = { FirebaseFirestore.getInstance() }
+    private val dbProvider: () -> FirebaseFirestore = { FirestoreProvider.getConfiguredDatabaseOrDefault() }
 ) {
     companion object {
         const val PAGE_SIZE: Long = 300L

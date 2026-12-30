@@ -45,7 +45,7 @@ data class RepairUndoExecutionResult(
  * 5. Logs contain counts/error codes ONLY — NEVER student names, guardian names, mobiles, or UIDs.
  */
 class PromotionParentRepairRepository(
-    private val dbProvider: () -> FirebaseFirestore = { FirebaseFirestore.getInstance() }
+    private val dbProvider: () -> FirebaseFirestore = { FirestoreProvider.getConfiguredDatabaseOrDefault() }
 ) {
     companion object {
         private const val TAG = "PromotionParentRepair"

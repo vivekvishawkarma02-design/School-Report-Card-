@@ -1,4 +1,5 @@
 import * as admin from "firebase-admin";
+import { getFirestore } from "firebase-admin/firestore";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { HttpsError, onCall, onRequest } from "firebase-functions/v2/https";
 import { onMessagePublished } from "firebase-functions/v2/pubsub";
@@ -28,7 +29,9 @@ import {
 } from "./suiteSyncLogic";
 
 admin.initializeApp();
-const db = admin.firestore();
+const FIRESTORE_DATABASE_ID =
+  process.env.FIRESTORE_DATABASE_ID || "ai-studio-android-cpirepor-c096c7ab-e70c-4a6e-a857-45480b7c6954";
+const db = getFirestore(admin.app(), FIRESTORE_DATABASE_ID);
 
 const REGION = "asia-south1";
 const RTDN_TOPIC = "play-billing-rtdn";
@@ -271,10 +274,10 @@ function createFirestoreAdMobSsvStore(): AdMobSsvStore {
         }
 
         const memberData = memberSnap.data() || {};
-        const adFreeUntilTs = memberData.adFreeUntil as admin.firestore.Timestamp | undefined;
+        const adFreeUntilTs = memberData.adFreeUntil instanceof admin.firestore.Timestamp ? memberData.adFreeUntil : undefined;
         const win = (memberData.adsWatchedWindow || {}) as Record<string, unknown>;
-        const winStartTs = win.windowStartAt as admin.firestore.Timestamp | undefined;
-        const lastRewTs = win.lastRewardedAt as admin.firestore.Timestamp | undefined;
+        const winStartTs = win.windowStartAt instanceof admin.firestore.Timestamp ? win.windowStartAt : undefined;
+        const lastRewTs = win.lastRewardedAt instanceof admin.firestore.Timestamp ? win.lastRewardedAt : undefined;
 
         const current: ServerMemberRewardState = {
           adFreeUntilMs: adFreeUntilTs ? adFreeUntilTs.toMillis() : 0,
@@ -324,8 +327,7 @@ function mapErrorToHttps(err: unknown): HttpsError {
   if (err instanceof DomainFunctionError) {
     return new HttpsError(err.code, err.message);
   }
-  const message = err instanceof Error ? err.message : "Unexpected server error.";
-  return new HttpsError("internal", message);
+  return new HttpsError("internal", "Unexpected server error.");
 }
 
 /**
@@ -400,8 +402,20 @@ export const handlePlayRtdn = onMessagePublished(
   async (event) => {
     try {
       const rawData = event.data.message.data;
-      const decoded = Buffer.from(rawData, "base64").toString("utf8");
-      const payload = JSON.parse(decoded) as PlayRtdnPayload;
+      if (typeof rawData !== "string" || !rawData.trim()) {
+        logger.warn("handlePlayRtdn ignored empty or non-string message data");
+        return;
+      }
+      let payload: PlayRtdnPayload;
+      try {
+        const decoded = Buffer.from(rawData, "base64").toString("utf8");
+        payload = JSON.parse(decoded) as PlayRtdnPayload;
+      } catch (parseErr) {
+        logger.warn("handlePlayRtdn ignored malformed JSON payload", {
+          message: parseErr instanceof Error ? parseErr.message : String(parseErr),
+        });
+        return;
+      }
 
       const playApi = new GooglePlayDeveloperApiClient(process.env.PLAY_SERVICE_ACCOUNT_JSON);
       const store = createFirestoreSubscriptionStore();
@@ -456,7 +470,7 @@ export const admobRewardedSsv = onRequest({ region: REGION }, async (req, res) =
     const rawQuery = qIdx >= 0 ? rawUrl.slice(qIdx + 1) : "";
 
     const store = createFirestoreAdMobSsvStore();
-    const outcome = await processAdMobSsvCallbackCore(
+      const outcome = await processAdMobSsvCallbackCore(
       {
         store,
         getPublicKeys: fetchGoogleAdMobVerifierKeys,
@@ -482,8 +496,8 @@ function createFirestoreSuiteSyncStore(): SuiteSyncDataStore {
       const snap = await db.doc(`organisations/${orgId}/members/${uid}`).get();
       if (!snap.exists) return false;
       const d = snap.data() || {};
-      return String(d.role || "").toUpperCase() === "OWNER" &&
-        String(d.status || "").toLowerCase() === "active";
+      const role = String(d.role || d.orgRole || "").trim().toUpperCase();
+      return role === "OWNER" && String(d.status || "").trim().toLowerCase() === "active";
     },
     async hasLinkedGuardianChild(orgId: string, uid: string): Promise<boolean> {
       const nowMs = Date.now();
@@ -522,8 +536,14 @@ function createFirestoreSuiteSyncStore(): SuiteSyncDataStore {
       );
     },
     async saveGatewayIntent(params): Promise<void> {
-      await db.doc(`organisations/${params.orgId}/cashBookAuditLogs/pay_${params.referenceId}`).set(
-        {
+      // Write to dedicated feePaymentIntents collection instead of colliding with C8 cashBookAuditLogs schema.
+      const ref = db.doc(`organisations/${params.orgId}/feePaymentIntents/${params.referenceId}`);
+      await db.runTransaction(async (tx) => {
+        const existing = await tx.get(ref);
+        if (existing.exists) {
+          throw new DomainFunctionError("already-exists", "Payment reference already recorded.");
+        }
+        tx.set(ref, {
           orgId: params.orgId,
           studentId: params.studentId,
           referenceId: params.referenceId,
@@ -531,10 +551,9 @@ function createFirestoreSuiteSyncStore(): SuiteSyncDataStore {
           payerUid: params.payerUid,
           upiUri: params.upiUri,
           recordedAtMs: params.recordedAtMs,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        },
-        { merge: true }
-      );
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      });
     },
   };
 }

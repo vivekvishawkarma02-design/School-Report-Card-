@@ -4,7 +4,16 @@ export const ALLOWED_UI_PATTERNS = new Set([
   "AURORA_GLASS",
   "CLEAN_PAPER",
   "ROYAL_CAMPUS",
+  "CARTOON_POP",
+  "EMERALD_SCHOLAR",
+  "SUNSET_TERRACOTTA",
+  "MIDNIGHT_CYBER",
+  "PASTEL_CLOUD",
+  "CLASSIC_SLATE",
+  "WARM_PARCHMENT",
 ]);
+
+const SAFE_DOC_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 
 export interface SuiteSyncDataStore {
   hasLinkedGuardianChild(orgId: string, uid: string): Promise<boolean>;
@@ -32,8 +41,8 @@ export async function registerParentSuiteAccessCore(
   if (!uid) {
     throw new DomainFunctionError("unauthenticated", "Sign in required.");
   }
-  if (!orgId) {
-    throw new DomainFunctionError("invalid-argument", "Organisation ID is required.");
+  if (!orgId || !SAFE_DOC_ID_RE.test(orgId)) {
+    throw new DomainFunctionError("invalid-argument", "Invalid organisation ID.");
   }
 
   const isMember = await store.isActiveOrgMember(orgId, uid);
@@ -80,6 +89,12 @@ export async function verifyOnlineFeeGatewayIntentCore(
     throw new DomainFunctionError(
       "invalid-argument",
       "orgId, studentId, and referenceId are required."
+    );
+  }
+  if (!SAFE_DOC_ID_RE.test(orgId) || !SAFE_DOC_ID_RE.test(studentId)) {
+    throw new DomainFunctionError(
+      "invalid-argument",
+      "Invalid organisation or student ID format."
     );
   }
   if (!/^[A-Za-z0-9_-]{3,80}$/.test(referenceId)) {

@@ -57,7 +57,7 @@ data class AuxUndoExecutionResult(
  * 6. Checks existing `firestore.rules` permissions per collection before reading or writing.
  */
 class PromotionAuxCarryRepository(
-    private val dbProvider: () -> FirebaseFirestore = { FirebaseFirestore.getInstance() },
+    private val dbProvider: () -> FirebaseFirestore = { FirestoreProvider.getConfiguredDatabaseOrDefault() },
     private val authProvider: () -> FirebaseAuth = { Firebase.auth }
 ) {
     companion object {

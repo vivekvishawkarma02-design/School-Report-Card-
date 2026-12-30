@@ -139,7 +139,11 @@ internal fun SettingsAppearanceLanguageGroupContent(
     val orgId = uiState.activeOrgId
     val modulePrefs = remember(context) { OfflinePrefsStore(context) }
     val moduleSyncScope = rememberCoroutineScope()
-    val moduleSyncRepo = remember { com.example.data.cloud.SuiteLiveSyncRepository() }
+    val moduleSyncRepo = remember(context) {
+        com.example.data.cloud.SuiteLiveSyncRepository(
+            dbProvider = { com.example.data.cloud.FirestoreProvider.getDatabase(context) }
+        )
+    }
     var activeModules by remember(orgId) {
         mutableStateOf(modulePrefs.loadOrgModuleToggles(orgId))
     }
@@ -278,7 +282,9 @@ internal fun SuiteUiPatternSelectorCard(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val offlinePrefs = remember(context) { OfflinePrefsStore(context) }
-    val liveSync = remember { SuiteLiveSyncRepository() }
+    val liveSync = remember(context) {
+        SuiteLiveSyncRepository(dbProvider = { com.example.data.cloud.FirestoreProvider.getDatabase(context) })
+    }
 
     GlassCard(
         modifier = Modifier

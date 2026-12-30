@@ -30,7 +30,7 @@ import kotlinx.coroutines.tasks.await
  * Strictly capped single-shot queries (`.limit(...)`) so read counts remain bounded and predictable.
  */
 class SuiteLiveSyncRepository(
-    private val dbProvider: () -> FirebaseFirestore = { FirebaseFirestore.getInstance() },
+    private val dbProvider: () -> FirebaseFirestore = { FirestoreProvider.getConfiguredDatabaseOrDefault() },
     private val authProvider: () -> FirebaseAuth = { FirebaseAuth.getInstance() }
 ) {
     private val currentUid: String get() = authProvider().currentUser?.uid.orEmpty()
@@ -235,14 +235,11 @@ class SuiteLiveSyncRepository(
                 "likesCount" to FieldValue.increment(1L),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
-            runCatching {
+            if (isCrossSchoolGlobal) {
+                db.collection("crossSchoolPosts").document(postId).update(updateMap).await()
+            } else {
                 db.collection("organisations").document(orgId)
                     .collection("communityPosts").document(postId).update(updateMap).await()
-            }
-            if (isCrossSchoolGlobal) {
-                runCatching {
-                    db.collection("crossSchoolPosts").document(postId).update(updateMap).await()
-                }
             }
             Result.success(Unit)
         } catch (ce: CancellationException) {

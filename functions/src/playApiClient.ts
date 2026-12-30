@@ -50,6 +50,7 @@ export class GooglePlayDeveloperApiClient implements PlayDeveloperApiClient {
         Authorization: `Bearer ${accessToken}`,
         Accept: "application/json",
       },
+      signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) {
       const bodyText = await res.text().catch(() => "");
@@ -77,6 +78,7 @@ export class GooglePlayDeveloperApiClient implements PlayDeveloperApiClient {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({}),
+      signal: AbortSignal.timeout(8000),
     });
     if (!res.ok && res.status !== 204) {
       const bodyText = await res.text().catch(() => "");
@@ -88,12 +90,15 @@ export class GooglePlayDeveloperApiClient implements PlayDeveloperApiClient {
 let cachedAdMobKeys: { fetchedAtMs: number; keys: Map<string, string> } | null = null;
 const KEYS_CACHE_TTL_MS = 12 * 3_600_000;
 
-export async function fetchGoogleAdMobVerifierKeys(): Promise<Map<string, string>> {
+export async function fetchGoogleAdMobVerifierKeys(forceRefresh = false): Promise<Map<string, string>> {
   const now = Date.now();
-  if (cachedAdMobKeys && now - cachedAdMobKeys.fetchedAtMs < KEYS_CACHE_TTL_MS) {
+  if (!forceRefresh && cachedAdMobKeys && now - cachedAdMobKeys.fetchedAtMs < KEYS_CACHE_TTL_MS) {
     return cachedAdMobKeys.keys;
   }
-  const res = await fetch(ADMOB_VERIFIER_KEYS_URL, { method: "GET" });
+  const res = await fetch(ADMOB_VERIFIER_KEYS_URL, {
+    method: "GET",
+    signal: AbortSignal.timeout(8000),
+  });
   if (!res.ok) {
     if (cachedAdMobKeys) return cachedAdMobKeys.keys;
     throw new Error(`Failed to fetch AdMob verifier keys (${res.status})`);

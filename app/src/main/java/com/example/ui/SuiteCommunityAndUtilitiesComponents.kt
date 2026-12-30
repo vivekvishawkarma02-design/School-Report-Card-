@@ -414,7 +414,9 @@ private fun SuiteCommunityAndAiModal(
 ) {
     val context = LocalContext.current
     val offlinePrefs = remember(context) { OfflinePrefsStore(context) }
-    val liveSyncRepo = remember { SuiteLiveSyncRepository() }
+    val liveSyncRepo = remember(context) {
+        SuiteLiveSyncRepository(dbProvider = { com.example.data.cloud.FirestoreProvider.getDatabase(context) })
+    }
     val coroutineScope = rememberCoroutineScope()
     val feedback = LocalFeedbackController.current
     val appearanceController = LocalAppearanceController.current

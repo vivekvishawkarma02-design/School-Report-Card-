@@ -496,8 +496,8 @@ service cloud.firestore {
       return 'adsWatchedWindow' in a && ((c is map) &&
         b4(c, 6, 'verifiedByServer') &&
         c.windowStartAt is timestamp && c.lastRewardedAt is timestamp && g6(c, 'countInWindow', 1, 4, 'dailyCount', 1, 8) &&
-        (c.dailyDateKey is string) && U(c.dailyDateKey, 10) &&
-        f5(c.totalCount) && c7(c, 'verifiedByServer')) &&
+        (c.dailyDateKey is string) && U(c.dailyDateKey, 10) && c.dailyDateKey.matches('^20[0-9]{2}-[0-1][0-9]-[0-3][0-9]$') &&
+        f5(c.totalCount) && (!('verifiedByServer' in c) || c.verifiedByServer == false)) &&
         'adFreeUntil' in a && (a.adFreeUntil is timestamp) &&
         a.adFreeUntil <= request.time + duration.value(24, 'h') &&
         (R(b, 'adFreeUntil') || a.adFreeUntil >= b.adFreeUntil) &&
@@ -521,7 +521,7 @@ service cloud.firestore {
         function z9(a, b, c, d, e, f) {
       let g = f3(d3(a)).ownerUid;
       return g0(f.status) && (
-        ((L(f) || q(f, 'members')) && d.role != 'OWNER' &&
+        ((L(f) || (q(f, 'members') && !G(b))) && d.role != 'OWNER' &&
           i7(c.role) &&
           (L(f) || (c.permissions.get('salary', 'none') == d.permissions.get('salary', 'none'))) &&
           e.hasOnly(['uid', 'name', 'email', 'mobile', 'role', 'status', 'allSchools', 'schools', 'permissions', 'assignedClassSubjects', 'customRoleName', 'savedRoleId', 'updatedAt'])) ||
@@ -2550,8 +2550,13 @@ service cloud.firestore {
         allow get: if B(I) && (G(I) || e4(O));
         allow list: if e4(O);
         allow create, update: if B(I) &&
-          (Q(O) || r(O, 'students')) && U(A(), 4) && A().uid == I && A().orgId == O && s(A().active) && b6(A());
+          (Q(O) || a6(O, 'students')) && U(A(), 4) && A().uid == I && A().orgId == O && s(A().active) && b6(A());
         allow delete: if B(I) && (G(I) || u(O));
+      }
+
+      match /feePaymentIntents/{I} {
+        allow get, list: if a9() && (Q(O) || a6(O, 'fees') || G(E().payerUid));
+        allow create, update, delete: if false;
       }
 
       match /suitePolicies/{I} {
@@ -2570,7 +2575,7 @@ service cloud.firestore {
             M(a.announcementBanner, 280) && b8(a.updatedByName) && n0(a);
         }
 
-        allow get: if a9() && I == 'default';
+        allow get: if I == 'default' && (e4(O) || (a9() && exists(f0(O, 'guardianLinks', p())) && get(f0(O, 'guardianLinks', p())).data.active == true));
         allow list: if e4(O);
         allow create, update: if B(I) && I == 'default' && Q(O) && sp0(A());
         allow delete: if u(O) && I == 'default';
@@ -2585,13 +2590,15 @@ service cloud.firestore {
             a.channel in ['campus', 'group', 'parents', 'transport', 'network'] &&
             H(a.groupTag, 1, 60) && H(a.authorName, 1, 80) &&
             a.authorRole in ['Owner', 'Admin', 'Teacher', 'Parent', 'Driver', 'Staff'] &&
+            (!(a.authorRole in ['Owner', 'Admin']) || Q(O)) &&
             G(a.authorUid) && H(a.message, 1, 800) && N(a.likesCount) &&
             s(a.isCrossSchool) && N(a.createdAtMs) && c0(a);
         }
 
         allow get, list: if cp0(O);
         allow create: if B(I) && cp0(O) && cp1(A());
-        allow update: if B(I) && cp0(O) && c8(['likesCount', 'updatedAt']) && N(A().likesCount) && b6(A());
+        allow update: if B(I) && cp0(O) && c8(['likesCount', 'updatedAt']) && N(A().likesCount) &&
+          (A().likesCount == E().likesCount + 1 || (E().likesCount > 0 && A().likesCount == E().likesCount - 1)) && b6(A());
         allow delete: if B(I) && (u(O) || Q(O) || (cp0(O) && G(E().authorUid)));
       }
 
@@ -2609,7 +2616,7 @@ service cloud.firestore {
         }
 
         allow get, list: if vr0(O);
-        allow create: if B(I) && e4(O) && vr1(A());
+        allow create: if B(I) && e4(O) && (Q(O) || a6(O, 'classDiary') || a6(O, 'transport') || a6(O, 'students')) && vr1(A());
         allow update: if B(I) && (Q(O) || (e4(O) && G(E().createdByUid))) && c8(['active', 'updatedAt']) && s(A().active) && b6(A());
         allow delete: if B(I) && (Q(O) || u(O));
       }
@@ -2630,15 +2637,15 @@ service cloud.firestore {
         }
 
         allow get, list: if sr0(O);
-        allow create, update: if B(I) && e4(O) && (Q(O) || r(O, 'classDiary') || r(O, 'transport') || r(O, 'marks')) && sr1(A());
+        allow create: if B(I) && e4(O) && (Q(O) || a6(O, 'classDiary') || a6(O, 'transport') || a6(O, 'marks')) && sr1(A());
+        allow update: if B(I) && e4(O) && (Q(O) || G(E().createdByUid)) && c2('createdByUid') && c3() && sr1(A());
         allow delete: if B(I) && (Q(O) || u(O));
       }
 
     }
 
     match /{P=**}/childSummaries/{I} {
-      allow get: if r9(E());
-      allow list: if a9() && p() in E().guardianUids;
+      allow get, list: if r9(E());
     }
 
     match /{P=**}/busSummaries/{I} {
@@ -2691,9 +2698,16 @@ service cloud.firestore {
       }
 
       allow get, list: if a9();
-      allow create: if B(I) && cs0(A()) && exists(/databases/$(database)/documents/organisations/$(A().orgId)/members/$(p()));
-      allow update: if B(I) && a9() && c8(['likesCount', 'updatedAt']) && N(A().likesCount) && b6(A());
-      allow delete: if B(I) && (G(E().authorUid) || (exists(/databases/$(database)/documents/organisations/$(E().orgId)/members/$(p())) && get(/databases/$(database)/documents/organisations/$(E().orgId)/members/$(p())).data.role == 'OWNER'));
+      allow create: if B(I) && cs0(A()) &&
+        exists(/databases/$(database)/documents/organisations/$(A().orgId)/members/$(p())) &&
+        get(/databases/$(database)/documents/organisations/$(A().orgId)/members/$(p())).data.status == 'active';
+      allow update: if B(I) && a9() && c8(['likesCount', 'updatedAt']) && N(A().likesCount) &&
+        (A().likesCount == E().likesCount + 1 || (E().likesCount > 0 && A().likesCount == E().likesCount - 1)) && b6(A());
+      allow delete: if B(I) && (G(E().authorUid) || (
+        exists(/databases/$(database)/documents/organisations/$(E().orgId)/members/$(p())) &&
+        get(/databases/$(database)/documents/organisations/$(E().orgId)/members/$(p())).data.status == 'active' &&
+        get(/databases/$(database)/documents/organisations/$(E().orgId)/members/$(p())).data.role == 'OWNER'
+      ));
     }
   }
 }

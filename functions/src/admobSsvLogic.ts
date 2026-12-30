@@ -109,7 +109,8 @@ export function computeNextServerRewardState(
   }
 
   const boundedUntil = Math.min(Math.max(candidateUntil, current.adFreeUntilMs), maxAllowedUntil);
-  const safeUntil = Math.max(boundedUntil, current.adFreeUntilMs);
+  // Keep existing higher adFreeUntil if it was already set beyond maxAllowedUntil, otherwise cap new grants to +24h.
+  const safeUntil = current.adFreeUntilMs > maxAllowedUntil ? current.adFreeUntilMs : boundedUntil;
 
   return {
     adFreeUntilMs: safeUntil,
@@ -137,7 +138,7 @@ export async function createRewardedAdNonceCore(
   if (!callerUid) {
     throw new DomainFunctionError("unauthenticated", "Sign in first.");
   }
-  if (!orgId) {
+  if (!orgId || !/^[A-Za-z0-9_-]{1,128}$/.test(orgId)) {
     throw new DomainFunctionError("invalid-argument", "Organisation ID is required.");
   }
 
@@ -172,7 +173,7 @@ export function verifyAdMobSsvSignature(
 ): { valid: boolean; params: URLSearchParams; reason?: string } {
   const cleaned = rawQueryString.startsWith("?") ? rawQueryString.slice(1) : rawQueryString;
   const sigMarker = "&signature=";
-  const sigIdx = cleaned.indexOf(sigMarker);
+  const sigIdx = cleaned.lastIndexOf(sigMarker);
   const params = new URLSearchParams(cleaned);
 
   if (sigIdx <= 0) {
@@ -210,7 +211,7 @@ export function verifyAdMobSsvSignature(
 export async function processAdMobSsvCallbackCore(
   deps: {
     store: AdMobSsvStore;
-    getPublicKeys: () => Promise<Map<string, string>>;
+    getPublicKeys: (forceRefresh?: boolean) => Promise<Map<string, string>>;
   },
   rawQueryString: string,
   nowMs = Date.now()
@@ -225,8 +226,12 @@ export async function processAdMobSsvCallbackCore(
     | "cap_reached";
   updated?: ServerMemberRewardState;
 }> {
-  const keys = await deps.getPublicKeys();
-  const check = verifyAdMobSsvSignature(rawQueryString, keys);
+  const keys = await deps.getPublicKeys(false);
+  let check = verifyAdMobSsvSignature(rawQueryString, keys);
+  if (!check.valid && check.reason === "unknown_key_id") {
+    const refreshedKeys = await deps.getPublicKeys(true);
+    check = verifyAdMobSsvSignature(rawQueryString, refreshedKeys);
+  }
   if (!check.valid) {
     return { httpStatus: 400, outcome: "invalid_signature" };
   }

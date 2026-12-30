@@ -370,6 +370,9 @@ export async function verifyPurchaseCore(
   if (!orgId || !purchaseToken) {
     throw new DomainFunctionError("invalid-argument", "Organisation ID and purchase token are required.");
   }
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(orgId)) {
+    throw new DomainFunctionError("invalid-argument", "Invalid organisation ID format.");
+  }
   if (requestedPkg && requestedPkg !== input.packageName) {
     throw new DomainFunctionError("invalid-argument", "Invalid application package name.");
   }
@@ -611,6 +614,10 @@ export async function handleRtdnNotificationCore(
   });
 
   if (existingLock) {
+    // Never let a late RTDN for a replaced/upgraded purchase token overwrite the org's newer active plan.
+    if (existingLock.status === "replaced") {
+      return { handled: false, reason: "token_replaced", orgId };
+    }
     await deps.store.updateOrgSubscriptionOnly(orgId, mapped, orgPlan, linkedTokenHash);
   } else {
     const saveRes = await deps.store.savePurchaseLockAndOrgSubscription({

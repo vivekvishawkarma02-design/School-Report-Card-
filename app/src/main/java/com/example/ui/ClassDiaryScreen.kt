@@ -121,7 +121,9 @@ fun ClassDiaryScreen(
     val waController = rememberWhatsAppShareController(uiState, viewModel)
     val coroutineScope = rememberCoroutineScope()
     val offlinePrefs = remember(context) { OfflinePrefsStore(context) }
-    val liveSyncRepo = remember { SuiteLiveSyncRepository() }
+    val liveSyncRepo = remember(context) {
+        SuiteLiveSyncRepository(dbProvider = { com.example.data.cloud.FirestoreProvider.getDatabase(context) })
+    }
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
 
