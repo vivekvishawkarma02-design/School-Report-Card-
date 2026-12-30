@@ -120,7 +120,10 @@ async function httpJson(url, options) {
   let res;
   let text = "";
   try {
-    res = await fetch(url, options);
+    res = await fetch(url, {
+      ...options,
+      signal: options?.signal ?? AbortSignal.timeout(15000),
+    });
     text = await res.text();
   } catch (networkErr) {
     const err = new Error(`Network request failed for ${url}: ${networkErr.message}`);

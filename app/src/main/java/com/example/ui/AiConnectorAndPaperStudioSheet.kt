@@ -386,7 +386,7 @@ fun AiConnectorAndPaperStudioSheet(
                         text = suiteUiStr(isHindi, "A4 प्रिंट / PDF सेव करें", "Print A4 / Save as PDF"),
                         leadingIcon = Icons.Default.Print,
                         onClick = {
-                            val html = AiErpConnectorEngine.buildA4PrintHtml(currentRequest, paperOutput)
+                            val html = AiErpConnectorEngine.buildA4PrintHtml(currentRequest, paperOutput, isHindi = isHindi)
                             printHtmlViaAndroid(context, "${examModule.wireValue}_${subject.ifBlank { "Paper" }}", html, printLayout == PaperPrintLayout.TWO_PER_A4)
                             statusMessage = suiteUiFmt(
                                 isHindi,
@@ -403,7 +403,7 @@ fun AiConnectorAndPaperStudioSheet(
                         variant = GlassButtonVariant.Secondary,
                         leadingIcon = Icons.Default.Share,
                         onClick = {
-                            val html = AiErpConnectorEngine.buildA4PrintHtml(currentRequest, paperOutput)
+                            val html = AiErpConnectorEngine.buildA4PrintHtml(currentRequest, paperOutput, isHindi = isHindi)
                             val send = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/html"
                                 putExtra(Intent.EXTRA_SUBJECT, "${schoolName} - ${examModule.labelEn}")

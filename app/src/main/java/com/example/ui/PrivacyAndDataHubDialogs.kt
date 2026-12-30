@@ -30,6 +30,7 @@ import com.example.ui.design.focusFirstInvalidField
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 import com.example.ui.designsystem.StatusMessageTone
 
 @Composable
@@ -55,11 +56,11 @@ internal fun EditCategoryPurposeDialog(
             label = suiteUiStr(isHi, "स्कूल का उद्देश्य", "School Purpose Description"),
             singleLine = false,
             maxLines = 4,
-            helperText = if (isHi) {
-                "परिवर्तन सहेजने के लिए ऊपर 'प्रोफ़ाइल सहेजें' दबाएँ।"
-            } else {
+            helperText = suiteUiStr(
+                isHi,
+                "परिवर्तन सहेजने के लिए ऊपर 'प्रोफ़ाइल सहेजें' दबाएँ।",
                 "Tap 'Save Profile' after editing to save changes."
-            },
+            ),
             isHindi = isHi
         )
     }
@@ -87,11 +88,11 @@ internal fun AddConsentPurposeDialog(
         confirmLabel = suiteUiStr(isHi, "जोड़ें", "Add"),
         onConfirm = {
             if (nameEn.isBlank() && nameHi.isBlank()) {
-                nameError = if (isHi) {
-                    "कृपया कम से कम अंग्रेज़ी या हिंदी नाम लिखें।"
-                } else {
+                nameError = suiteUiStr(
+                    isHi,
+                    "कृपया कम से कम अंग्रेज़ी या हिंदी नाम लिखें।",
                     "Please enter at least an English or Hindi purpose name."
-                }
+                )
                 focusFirstInvalidField(listOf(true to nameFocus))
             } else {
                 val key = ConsentPurposeDefinition.makeKey(nameEn.ifBlank { nameHi })
@@ -188,7 +189,7 @@ internal fun BulkMarkConsentDialog(
     AppDialog(
         onDismissRequest = onDismiss,
         title = suiteUiStr(isHi, "बल्क सहमति दर्ज करें", "Bulk Mark Consent Received"),
-        confirmLabel = if (isHi) "पुष्टि करें (${targetStudents.size})" else "Confirm (${targetStudents.size})",
+        confirmLabel = suiteUiFmt(isHi, "पुष्टि करें ({0})", "Confirm ({0})", targetStudents.size),
         onConfirm = { onConfirm(selectedPurpose, selectedChannel) },
         confirmEnabled = targetStudents.isNotEmpty(),
         dismissLabel = suiteUiStr(isHi, "रद्द करें", "Cancel"),
@@ -196,11 +197,13 @@ internal fun BulkMarkConsentDialog(
     ) {
         StatusMessageBox(
             tone = StatusMessageTone.INFO,
-            message = if (isHi) {
-                "पूर्वावलोकन: $classLabel के ${targetStudents.size} सक्रिय छात्रों के लिए सहमति 'प्राप्त' चिह्नित होगी (बाद में Undo उपलब्ध है)।"
-            } else {
-                "Preview: ${targetStudents.size} active student(s) in $classLabel will be marked GIVEN (Undo is available right after)."
-            }
+            message = suiteUiFmt(
+                isHi,
+                "पूर्वावलोकन: {0} के {1} सक्रिय छात्रों के लिए सहमति 'प्राप्त' चिह्नित होगी (बाद में Undo उपलब्ध है)।",
+                "Preview: {1} active student(s) in {0} will be marked GIVEN (Undo is available right after).",
+                classLabel,
+                targetStudents.size
+            )
         )
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(

@@ -199,7 +199,7 @@ fun IndianErp2026StudioSheet(
                         text = suiteUiStr(isHindi, "A4 होलिस्टिक कार्ड प्रिंट करें", "Print A4 Holistic Card"),
                         leadingIcon = Icons.Default.Print,
                         onClick = {
-                            val html = IndianErp2026ModulesEngine.buildHolisticProgressHtml(hpc)
+                            val html = IndianErp2026ModulesEngine.buildHolisticProgressHtml(hpc, isHindi = isHindi)
                             printErpHtml(context, "HPC_${studentName.ifBlank { "Student" }}", html)
                             onTriggerEffect(FeedbackEffectsCatalog.find("REPORT_CARD", "PRINTED"))
                         },

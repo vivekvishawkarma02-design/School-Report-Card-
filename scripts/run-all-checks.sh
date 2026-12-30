@@ -30,16 +30,19 @@ node scripts/check-firestore-rules-functions.mjs firestore.rules 100
 echo "[2/4] Firestore rules compiled AST size guard (<= 215,000 B)..."
 node scripts/check-firestore-rules-size.mjs firestore.rules 215000
 
-echo "[3/4] Kotlin imports safety net..."
+echo "[3/5] Kotlin imports safety net..."
 node scripts/check-kotlin-imports.mjs
 
+echo "[4/5] Legal site verification..."
+node scripts/check-legal-site.mjs
+
 if [[ "$WITH_EMULATOR" -eq 1 ]]; then
-  echo "[4/4-emu] Running Firestore emulator audit & differential suites..."
+  echo "[5/5-emu] Running Firestore emulator audit & differential suites..."
   firebase emulators:exec --only firestore --project demo-no-project \
-    'node --test firestore.m16-security-audit.test.js && node --test firestore.differential.test.js && for f in firestore.*.test.js; do [ "$f" = "firestore.differential.test.js" ] && continue; [ "$f" = "firestore.m16-security-audit.test.js" ] && continue; node --test "$f" || exit 1; done'
+    'node --test firestore.m16-security-audit.test.js && node --test firestore.differential.test.js && for f in firestore.*.test.js tests/firestore.*.test.js; do [ -f "$f" ] || continue; [ "$f" = "firestore.differential.test.js" ] && continue; [ "$f" = "firestore.m16-security-audit.test.js" ] && continue; node --test "$f" || exit 1; done'
   rm -f firestore-debug.log
 else
-  echo "[4/4] Static checks PASS (pass --with-emulator and/or --with-gradle for full runtime suites)."
+  echo "[5/5] Static checks PASS (pass --with-emulator and/or --with-gradle for full runtime suites)."
 fi
 
 if [[ "$WITH_GRADLE" -eq 1 ]]; then

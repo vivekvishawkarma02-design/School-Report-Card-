@@ -267,19 +267,22 @@ fun LeaveSchoolConfirmDialog(
             )
             if (student.usesTransport || student.transportRouteName.isNotBlank()) {
                 add(
-                    if (isHindi) {
-                        "परिवहन (${student.transportRouteName.ifBlank { "रूट" }}) इस माह के अंत तक रुक जाएगा और पिछला बकाया सुरक्षित रहेगा।"
-                    } else {
-                        "Transport (${student.transportRouteName.ifBlank { "Route" }}) will stop at end of leaving month while preserving past unpaid dues."
-                    }
+                    suiteUiFmt(
+                        isHindi,
+                        "परिवहन ({0}) इस माह के अंत तक रुक जाएगा और पिछला बकाया सुरक्षित रहेगा।",
+                        "Transport ({0}) will stop at end of leaving month while preserving past unpaid dues.",
+                        student.transportRouteName.ifBlank { suiteUiStr(isHindi, "रूट", "Route") }
+                    )
                 )
             }
             add(
-                if (isHindi) {
-                    "अधिकृत पिकअप व्यक्ति बंद किए जाएंगे${if (activePickupsCount > 0) " ($activePickupsCount)" else ""} और आगामी गेट पास रद्द होंगे${if (openGatePassesCount > 0) " ($openGatePassesCount)" else ""}।"
-                } else {
-                    "Authorized pickup persons will be closed${if (activePickupsCount > 0) " ($activePickupsCount)" else ""} and open/future gate passes cancelled${if (openGatePassesCount > 0) " ($openGatePassesCount)" else ""}."
-                }
+                suiteUiFmt(
+                    isHindi,
+                    "अधिकृत पिकअप व्यक्ति बंद किए जाएंगे{0} और आगामी गेट पास रद्द होंगे{1}।",
+                    "Authorized pickup persons will be closed{0} and open/future gate passes cancelled{1}.",
+                    if (activePickupsCount > 0) " ($activePickupsCount)" else "",
+                    if (openGatePassesCount > 0) " ($openGatePassesCount)" else ""
+                )
             )
             add(
                 suiteUiStr(isHindi, "सभी बदलाव एक ही चरण में सुरक्षित होंगे और ऑडिट लॉग में दर्ज होंगे।", "All updates commit in ONE atomic step and are recorded in the audit log.")
@@ -358,11 +361,12 @@ fun LeaveSchoolConfirmDialog(
                 tone = com.example.ui.designsystem.StatusMessageTone.WARNING,
                 icon = Icons.Default.WarningAmber,
                 title = suiteUiFmt(isHindi, "लौटाने योग्य मूल दस्तावेज़ ({0})", "Documents to Return ({0})", originalDocumentsToReturn.size),
-                message = if (isHindi) {
-                    "विद्यालय के पास रखे मूल दस्तावेज़ छात्र/अभिभावक को लौटाएं: ${originalDocumentsToReturn.joinToString(", ")}"
-                } else {
-                    "Original documents held by the school to hand back on leaving: ${originalDocumentsToReturn.joinToString(", ")}"
-                },
+                message = suiteUiFmt(
+                    isHindi,
+                    "विद्यालय के पास रखे मूल दस्तावेज़ छात्र/अभिभावक को लौटाएं: {0}",
+                    "Original documents held by the school to hand back on leaving: {0}",
+                    originalDocumentsToReturn.joinToString(", ")
+                ),
                 modifier = Modifier.testTag("leave_school_documents_to_return_banner")
             )
         }
@@ -375,18 +379,35 @@ fun LeaveSchoolConfirmDialog(
             val fineText = if (libraryClearance.totalPendingFinePaise > 0L) {
                 com.example.domain.LibraryMoneyFormat.formatPaise(libraryClearance.totalPendingFinePaise)
             } else ""
-            val msgText = if (isHindi) {
-                buildString {
-                    if (libraryClearance.heldCount > 0) append("जारी पुस्तकें (${libraryClearance.heldCount}): $heldTitles। ")
-                    if (fineText.isNotEmpty()) append("बकाया पुस्तकालय जुर्माना: $fineText। ")
-                    append("आप चाहें तो बाद में पुस्तकालय से वापस ले सकते हैं।")
+            val msgText = buildString {
+                if (libraryClearance.heldCount > 0) {
+                    append(
+                        suiteUiFmt(
+                            isHindi,
+                            "जारी पुस्तकें ({0}): {1}। ",
+                            "Books still held ({0}): {1}. ",
+                            libraryClearance.heldCount,
+                            heldTitles
+                        )
+                    )
                 }
-            } else {
-                buildString {
-                    if (libraryClearance.heldCount > 0) append("Books still held (${libraryClearance.heldCount}): $heldTitles. ")
-                    if (fineText.isNotEmpty()) append("Pending library dues: $fineText. ")
-                    append("You can still proceed — returned books can be checked in later.")
+                if (fineText.isNotEmpty()) {
+                    append(
+                        suiteUiFmt(
+                            isHindi,
+                            "बकाया पुस्तकालय जुर्माना: {0}। ",
+                            "Pending library dues: {0}. ",
+                            fineText
+                        )
+                    )
                 }
+                append(
+                    suiteUiStr(
+                        isHindi,
+                        "आप चाहें तो बाद में पुस्तकालय से वापस ले सकते हैं।",
+                        "You can still proceed — returned books can be checked in later."
+                    )
+                )
             }
             com.example.ui.designsystem.StatusMessageBox(
                 tone = com.example.ui.designsystem.StatusMessageTone.WARNING,
@@ -479,11 +500,12 @@ fun TcCancelChecklistDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val transportLine = if (checklist.hadTransport) {
-                    if (isHindi) {
-                        "• क्या परिवहन फिर से असाइन करना है? (पूर्व रूट: ${checklist.previousRouteLabel.ifBlank { "हाँ" }})"
-                    } else {
-                        "• Re-assign transport? (Previous: ${checklist.previousRouteLabel.ifBlank { "Yes" }})"
-                    }
+                    suiteUiFmt(
+                        isHindi,
+                        "• क्या परिवहन फिर से असाइन करना है? (पूर्व रूट: {0})",
+                        "• Re-assign transport? (Previous: {0})",
+                        checklist.previousRouteLabel.ifBlank { suiteUiStr(isHindi, "हाँ", "Yes") }
+                    )
                 } else {
                     suiteUiStr(isHindi, "• क्या परिवहन फिर से असाइन करना है? (पहले परिवहन नहीं था)", "• Re-assign transport? (No previous transport)")
                 }
@@ -760,11 +782,12 @@ fun BonafideWarningConfirmDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = if (isHindi) {
-                            "• यह छात्र पहले ही विद्यालय छोड़ चुके हैं${if (warning.existingTcNumber.isNotBlank()) " (TC: ${warning.existingTcNumber})" else ""}। क्या आप फिर भी बोनाफाइड जारी करना चाहते हैं?"
-                        } else {
-                            "• This student has already Left school${if (warning.existingTcNumber.isNotBlank()) " (TC: ${warning.existingTcNumber})" else ""}. Are you sure you want to issue a Bonafide?"
-                        },
+                        text = suiteUiFmt(
+                            isHindi,
+                            "• यह छात्र पहले ही विद्यालय छोड़ चुके हैं{0}। क्या आप फिर भी बोनाफाइड जारी करना चाहते हैं?",
+                            "• This student has already Left school{0}. Are you sure you want to issue a Bonafide?",
+                            if (warning.existingTcNumber.isNotBlank()) " (TC: ${warning.existingTcNumber})" else ""
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(10.dp)
                     )

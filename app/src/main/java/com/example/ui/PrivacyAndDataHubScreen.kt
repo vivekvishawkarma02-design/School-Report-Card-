@@ -92,6 +92,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassScrollableTabStrip
 import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 import com.example.ui.designsystem.StatusChip
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
@@ -210,7 +211,7 @@ fun PrivacyAndDataHubScreen(
                 tabs = listOf(
                     (suiteUiStr(isHi, "प्रोफ़ाइल व सूचना", "Profile & Notice")) to "privacy_tab_profile",
                     (suiteUiStr(isHi, "सहमति रजिस्टर", "Consent Register")) to "privacy_tab_consent",
-                    (if (isHi) "अनुरोध (${reqCounters.openCount})" else "Requests (${reqCounters.openCount})") to "privacy_tab_requests",
+                    suiteUiFmt(isHi, "अनुरोध ({0})", "Requests ({0})", reqCounters.openCount) to "privacy_tab_requests",
                     (suiteUiStr(isHi, "अवधि व विलोपन", "Retention & Erase")) to "privacy_tab_retention",
                     (suiteUiStr(isHi, "घटना लॉग", "Incident Log")) to "privacy_tab_incidents"
                 ),
@@ -233,12 +234,12 @@ fun PrivacyAndDataHubScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 StatusChip(
-                    text = if (isHi) "खुले अनुरोध: ${reqCounters.openCount}" else "Open: ${reqCounters.openCount}",
+                    text = suiteUiFmt(isHi, "खुले अनुरोध: {0}", "Open: {0}", reqCounters.openCount),
                     tone = if (reqCounters.openCount > 0) StatusMessageTone.INFO else StatusMessageTone.NEUTRAL
                 )
                 if (reqCounters.overdueCount > 0) {
                     StatusChip(
-                        text = if (isHi) "अतिदेय: ${reqCounters.overdueCount}" else "Overdue: ${reqCounters.overdueCount}",
+                        text = suiteUiFmt(isHi, "अतिदेय: {0}", "Overdue: {0}", reqCounters.overdueCount),
                         tone = StatusMessageTone.DANGER,
                         leadingIcon = Icons.Default.Warning
                     )
@@ -682,7 +683,7 @@ private fun PrivacyProfileAndNoticeTab(
 
         item {
             Text(
-                text = if (isHi) "2. हम कौन-सा डेटा रखते हैं और क्यों (${inventory.size} श्रेणियाँ)" else "2. What Data We Keep & Why (${inventory.size} Categories)",
+                text = suiteUiFmt(isHi, "2. हम कौन-सा डेटा रखते हैं और क्यों ({0} श्रेणियाँ)", "2. What Data We Keep & Why ({0} Categories)", inventory.size),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 4.dp)
@@ -728,11 +729,11 @@ private fun PrivacyProfileAndNoticeTab(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         StatusChip(
-                            text = if (isHi) "पहुँच: ${row.whoCanSeeHi}" else "Access: ${row.whoCanSeeEn}",
+                            text = suiteUiFmt(isHi, "पहुँच: {0}", "Access: {0}", suiteUiStr(isHi, row.whoCanSeeHi, row.whoCanSeeEn)),
                             tone = StatusMessageTone.NEUTRAL
                         )
                         StatusChip(
-                            text = if (isHi) "अवधि: ${row.retentionSummaryHi}" else "Retention: ${row.retentionSummaryEn}",
+                            text = suiteUiFmt(isHi, "अवधि: {0}", "Retention: {0}", suiteUiStr(isHi, row.retentionSummaryHi, row.retentionSummaryEn)),
                             tone = StatusMessageTone.INFO
                         )
                         if (row.parentAppAllowedFields.isNotEmpty()) {
@@ -822,7 +823,7 @@ private fun ConsentRegisterHubTab(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = if (isHi) "स्कूल के सहमति उद्देश्य (${activePurposes.size})" else "School Consent Purposes (${activePurposes.size})",
+                        text = suiteUiFmt(isHi, "स्कूल के सहमति उद्देश्य ({0})", "School Consent Purposes ({0})", activePurposes.size),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -997,7 +998,7 @@ private fun ConsentRegisterHubTab(
 
             item {
                 Text(
-                    text = if (isHi) "लंबित सहमति वाले छात्र (${pendingRows.size})" else "Students with Pending Consent (${pendingRows.size})",
+                    text = suiteUiFmt(isHi, "लंबित सहमति वाले छात्र ({0})", "Students with Pending Consent ({0})", pendingRows.size),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )

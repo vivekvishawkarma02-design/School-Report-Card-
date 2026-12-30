@@ -602,7 +602,7 @@ fun GlassBottomBar(
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val isCompactTabs = items.size >= 5
-                val allowTwoLineLabels = fontScale >= 1.6f || maxWidth < 250.dp
+                val allowTwoLineLabels = fontScale >= 1.35f || maxWidth < 300.dp
                 val rowHorizontalPad = if (isCompactTabs) 2.dp else spacing.sm
                 val itemGap = if (isCompactTabs) 1.dp else spacing.xs
                 val itemHorizontalPad = when {

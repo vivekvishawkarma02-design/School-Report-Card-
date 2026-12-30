@@ -348,8 +348,12 @@ fun PrivacyErasureWizardDialog(
                             modifier = Modifier.testTag("erasure_owner_reconfirm_checkbox")
                         )
                         Text(
-                            text = if (isHi) "स्वामी पुष्टि ($ownerEmail): मैं समझता/समझती हूँ कि यह क्रिया वापस नहीं ली जा सकती।"
-                            else "Owner confirmation ($ownerEmail): I understand this cannot be undone.",
+                            text = suiteUiFmt(
+                                isHi,
+                                "स्वामी पुष्टि ({0}): मैं समझता/समझती हूँ कि यह क्रिया वापस नहीं ली जा सकती।",
+                                "Owner confirmation ({0}): I understand this cannot be undone.",
+                                ownerEmail
+                            ),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }

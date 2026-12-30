@@ -508,26 +508,26 @@ internal fun WithdrawConsentDialog(
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
     val effectPreview = when {
-        effect.revokeParentAppAccess -> if (isHi) {
-            "प्रभाव: इस छात्र के सभी सक्रिय अभिभावक ऐप लिंक कोड रद्द होंगे और लिंक किए गए अभिभावक हटाए जाएँगे।"
-        } else {
+        effect.revokeParentAppAccess -> suiteUiStr(
+            isHi,
+            "प्रभाव: इस छात्र के सभी सक्रिय अभिभावक ऐप लिंक कोड रद्द होंगे और लिंक किए गए अभिभावक हटाए जाएँगे।",
             "Effect: Revokes all active Parent app link codes and unlinks guardians for this student."
-        }
-        effect.hideStudentPhoto -> if (isHi) {
-            "प्रभाव: प्रोफ़ाइल, आईडी कार्ड, निर्यात और अभिभावक सारांश से छात्र की फ़ोटो छिपा दी जाएगी।"
-        } else {
+        )
+        effect.hideStudentPhoto -> suiteUiStr(
+            isHi,
+            "प्रभाव: प्रोफ़ाइल, आईडी कार्ड, निर्यात और अभिभावक सारांश से छात्र की फ़ोटो छिपा दी जाएगी।",
             "Effect: Hides student photo in profile, ID cards, exports, and Parent app summary."
-        }
-        effect.disableWhatsAppShare -> if (isHi) {
-            "प्रभाव: इस छात्र के लिए व्हाट्सऐप संदेश बटन अक्षम हो जाएँगे।"
-        } else {
+        )
+        effect.disableWhatsAppShare -> suiteUiStr(
+            isHi,
+            "प्रभाव: इस छात्र के लिए व्हाट्सऐप संदेश बटन अक्षम हो जाएँगे।",
             "Effect: Disables WhatsApp sharing buttons for this student with an explanatory chip."
-        }
-        else -> if (isHi) {
-            "प्रभाव: छात्र प्रोफ़ाइल में चेतावनी चिप दिखाई देगी।"
-        } else {
+        )
+        else -> suiteUiStr(
+            isHi,
+            "प्रभाव: छात्र प्रोफ़ाइल में चेतावनी चिप दिखाई देगी।",
             "Effect: Shows a visible withdrawal warning chip on this student's consent profile."
-        }
+        )
     }
 
     AppDialog(

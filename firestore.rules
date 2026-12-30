@@ -2645,7 +2645,8 @@ service cloud.firestore {
     }
 
     match /{P=**}/childSummaries/{I} {
-      allow get, list: if r9(E());
+      allow get: if r9(E());
+      allow list: if a9() && p() in E().guardianUids;
     }
 
     match /{P=**}/busSummaries/{I} {

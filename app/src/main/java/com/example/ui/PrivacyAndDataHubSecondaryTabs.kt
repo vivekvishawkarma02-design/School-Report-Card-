@@ -69,6 +69,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.StatusChip
 import com.example.domain.i18n.suiteUiStr
+import com.example.domain.i18n.suiteUiFmt
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.rememberScrollBottomPadding
@@ -197,7 +198,7 @@ internal fun DataPrincipalRequestsHubTab(
                         if (isOverdue) {
                             val dueDisplay = formatIstDateDdMmmYyyy(req.dueDateIso)
                             StatusChip(
-                                text = if (isHi) "अतिदेय (नियत तिथि: $dueDisplay)" else "Overdue (Due: $dueDisplay)",
+                                text = suiteUiFmt(isHi, "अतिदेय (नियत तिथि: {0})", "Overdue (Due: {0})", dueDisplay),
                                 tone = StatusMessageTone.DANGER,
                                 leadingIcon = Icons.Default.Warning
                             )

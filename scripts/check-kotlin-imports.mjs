@@ -134,7 +134,7 @@ const MODIFIERS =
   "(?:(?:public|private|internal|protected|final|open|abstract|sealed|data|value|inline|noinline|crossinline|inner|enum|annotation|expect|actual|override|lateinit|const|suspend|tailrec|operator|infix|external|companion|vararg)\\s+)*";
 
 const TYPE_DECL_RE = new RegExp(
-  `^\\s*(?:@[A-Za-z0-9_.:]+(?:\\([^)]*\\))?\\s*)*${MODIFIERS}(class|interface|object|typealias)\\s+([A-Za-z_][A-Za-z0-9_]*|\`[^\`]+\`)`
+  `^\\s*(?:@[A-Za-z0-9_.:]+(?:\\([^)]*\\))?\\s*)*${MODIFIERS}(class|fun\\s+interface|interface|object|typealias)\\s+([A-Za-z_][A-Za-z0-9_]*|\`[^\`]+\`)`
 );
 
 const COMPANION_RE = new RegExp(

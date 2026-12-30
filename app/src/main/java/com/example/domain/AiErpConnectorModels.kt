@@ -146,7 +146,8 @@ object AiErpConnectorEngine {
      */
     fun buildA4PrintHtml(
         request: PaperStudioRequest,
-        paperBody: String
+        paperBody: String,
+        isHindi: Boolean = false
     ): String {
         val isTwoUp = request.layout == PaperPrintLayout.TWO_PER_A4
         val pageCss = if (isTwoUp) {
@@ -175,13 +176,13 @@ object AiErpConnectorEngine {
                 </div>
               </div>
               <div class="meta-bar">
-                <span><b>Class/Batch:</b> $escapedClass</span>
-                <span><b>Subject:</b> $escapedSubj</span>
-                <span><b>Time:</b> ${request.durationMinutes} min</span>
-                <span><b>Max Marks:</b> ${request.maxMarks}</span>
+                <span><b>${if (isHindi) "कक्षा/बैच:" else "Class/Batch:"}</b> $escapedClass</span>
+                <span><b>${if (isHindi) "विषय:" else "Subject:"}</b> $escapedSubj</span>
+                <span><b>${if (isHindi) "समय:" else "Time:"}</b> ${request.durationMinutes} ${if (isHindi) "मि." else "min"}</span>
+                <span><b>${if (isHindi) "पूर्णांक:" else "Max Marks:"}</b> ${request.maxMarks}</span>
               </div>
               <div class="paper-body">$bodyHtml</div>
-              <div class="footer">Best of luck · Generated via Universal AI ERP Connector</div>
+              <div class="footer">${if (isHindi) "शुभकामनाएँ · Universal AI ERP Connector" else "Best of luck · Generated via Universal AI ERP Connector"}</div>
             </div>
         """.trimIndent()
 

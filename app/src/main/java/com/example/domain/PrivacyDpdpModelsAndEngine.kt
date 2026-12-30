@@ -692,7 +692,7 @@ object PrivacyNoticeTemplateRenderer {
             appendLine("<head>")
             appendLine("  <meta charset=\"UTF-8\" />")
             appendLine("  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />")
-            appendLine("  <title>Privacy Notice — $controller</title>")
+            appendLine("  <title>${if (isHindi) "गोपनीयता सूचना" else "Privacy Notice"} — $controller</title>")
             appendLine("  <style>")
             appendLine("    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1f2937; max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; line-height: 1.6; }")
             appendLine("    h1 { color: #0f4c81; margin-bottom: 4px; }")
@@ -707,25 +707,25 @@ object PrivacyNoticeTemplateRenderer {
             appendLine("  </style>")
             appendLine("</head>")
             appendLine("<body>")
-            appendLine("  <h1>Privacy Notice — $controller</h1>")
-            appendLine("  <div class=\"meta\">Version $version &bull; Effective Date: $effective &bull; Languages: ${escapeHtml(profile.languages.joinToString(", "))}</div>")
-            appendLine("  <div class=\"disclaimer\"><strong>Review before publishing:</strong> ${escapeHtml(PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_EN)}<br/>${escapeHtml(PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_HI)}</div>")
+            appendLine("  <h1>${if (isHindi) "गोपनीयता सूचना" else "Privacy Notice"} — $controller</h1>")
+            appendLine("  <div class=\"meta\">${if (isHindi) "संस्करण" else "Version"} $version &bull; ${if (isHindi) "प्रभावी तिथि" else "Effective Date"}: $effective &bull; ${if (isHindi) "भाषाएँ" else "Languages"}: ${escapeHtml(profile.languages.joinToString(", "))}</div>")
+            appendLine("  <div class=\"disclaimer\"><strong>${if (isHindi) "प्रकाशित करने से पहले समीक्षा करें:" else "Review before publishing:"}</strong> ${escapeHtml(PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_EN)}<br/>${escapeHtml(PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_HI)}</div>")
             sections.drop(1).forEach { sec ->
                 val title = escapeHtml(suiteUiStr(isHindi, sec.titleHi, sec.titleEn))
-                val badge = if (sec.isEditableBySchool) "<span class=\"editable-tag\">School-editable</span>" else ""
+                val badge = if (sec.isEditableBySchool) "<span class=\"editable-tag\">${if (isHindi) "स्कूल द्वारा संपादनीय" else "School-editable"}</span>" else ""
                 appendLine("  <h2>$title$badge</h2>")
                 if (sec.titleEn.startsWith("2.")) {
                     appendLine("  <table>")
-                    appendLine("    <thead><tr><th>Data Category</th><th>Purpose (School-Editable)</th><th>Who Can See</th><th>Retention</th><th>Shared with Parent App</th></tr></thead>")
+                    appendLine("    <thead><tr><th>${if (isHindi) "डेटा श्रेणी" else "Data Category"}</th><th>${if (isHindi) "उद्देश्य (स्कूल संपादनीय)" else "Purpose (School-Editable)"}</th><th>${if (isHindi) "कौन देख सकता है" else "Who Can See"}</th><th>${if (isHindi) "संग्रहण अवधि" else "Retention"}</th><th>${if (isHindi) "अभिभावक ऐप के साथ साझा" else "Shared with Parent App"}</th></tr></thead>")
                     appendLine("    <tbody>")
                     rows.forEach { r ->
-                        val sharedText = if (r.sharedWithParentApp) "Yes (${r.parentAppAllowedFields.joinToString(", ")})" else "No"
+                        val sharedText = if (r.sharedWithParentApp) "${if (isHindi) "हाँ" else "Yes"} (${r.parentAppAllowedFields.joinToString(", ")})" else if (isHindi) "नहीं" else "No"
                         appendLine(
                             "      <tr>" +
-                                "<td>${escapeHtml(if (isHindi) r.labelHi else r.labelEn)}</td>" +
+                                "<td>${escapeHtml(suiteUiStr(isHindi, r.labelHi, r.labelEn))}</td>" +
                                 "<td>${escapeHtml(r.purposeText)}</td>" +
-                                "<td>${escapeHtml(if (isHindi) r.whoCanSeeHi else r.whoCanSeeEn)}</td>" +
-                                "<td>${escapeHtml(if (isHindi) r.retentionSummaryHi else r.retentionSummaryEn)}</td>" +
+                                "<td>${escapeHtml(suiteUiStr(isHindi, r.whoCanSeeHi, r.whoCanSeeEn))}</td>" +
+                                "<td>${escapeHtml(suiteUiStr(isHindi, r.retentionSummaryHi, r.retentionSummaryEn))}</td>" +
                                 "<td>${escapeHtml(sharedText)}</td>" +
                                 "</tr>"
                         )
