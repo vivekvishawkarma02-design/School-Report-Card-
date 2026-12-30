@@ -237,7 +237,7 @@ internal fun CashBookAddEditEntryDialog(
         ) {
             categories.forEach { cat ->
                 GlassChip(
-                    label = cat,
+                    label = localizeCashBookCategory(cat, isHindi),
                     selected = selectedCategory == cat,
                     onClick = {
                         selectedCategory = cat
@@ -281,7 +281,7 @@ internal fun CashBookAddEditEntryDialog(
                     PaymentMode.OTHER -> Icons.Default.AccountBalance
                 }
                 GlassChip(
-                    label = mode.label,
+                    label = localizePaymentMode(mode, isHindi),
                     selected = selectedMode == mode,
                     leadingIcon = modeIcon,
                     onClick = { selectedMode = mode }

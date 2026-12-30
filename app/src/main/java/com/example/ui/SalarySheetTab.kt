@@ -121,7 +121,7 @@ internal fun MonthlySalarySheetTab(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                contentDescription = "Previous month",
+                                contentDescription = com.example.domain.i18n.suiteUiStr(isHindi, "पिछला माह", "Previous month"),
                                 tint = colors.primaryAccent
                             )
                         }
@@ -139,7 +139,7 @@ internal fun MonthlySalarySheetTab(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = "Next month",
+                                contentDescription = com.example.domain.i18n.suiteUiStr(isHindi, "अगला माह", "Next month"),
                                 tint = colors.primaryAccent
                             )
                         }

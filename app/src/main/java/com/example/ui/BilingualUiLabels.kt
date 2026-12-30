@@ -1,5 +1,6 @@
 package com.example.ui
 
+import com.example.domain.PaymentMode
 import com.example.domain.RegionalLanguageRegistry
 import com.example.domain.RegionalStringKey
 import com.example.domain.i18n.SuiteUiCatalogRegistry
@@ -58,3 +59,40 @@ internal fun regionalLabel(
 
 fun standardLanguageToggleLabel(isHindi: Boolean): String =
     if (isHindi) "हिं / EN" else "EN / हिं"
+
+internal fun localizePaymentMode(mode: PaymentMode, isHindi: Boolean): String = when (mode) {
+    PaymentMode.CASH -> p10Label(isHindi, "नकद", "Cash")
+    PaymentMode.UPI -> "UPI"
+    PaymentMode.CHEQUE -> p10Label(isHindi, "चेक", "Cheque")
+    PaymentMode.OTHER -> p10Label(isHindi, "अन्य", "Other")
+}
+
+internal fun localizeCashBookCategory(category: String, isHindi: Boolean): String =
+    when (category.trim().lowercase()) {
+        "electricity" -> p10Label(isHindi, "बिजली", category)
+        "stationery" -> p10Label(isHindi, "स्टेशनरी", category)
+        "repairs" -> p10Label(isHindi, "मरम्मत", category)
+        "salary" -> p10Label(isHindi, "वेतन", category)
+        "transport fuel" -> p10Label(isHindi, "वाहन ईंधन", category)
+        "maintenance" -> p10Label(isHindi, "रखरखाव", category)
+        "refreshments" -> p10Label(isHindi, "जलपान", category)
+        "other" -> p10Label(isHindi, "अन्य", category)
+        "donation" -> p10Label(isHindi, "दान", category)
+        "admission form sale" -> p10Label(isHindi, "प्रवेश फ़ॉर्म बिक्री", category)
+        "book/uniform misc" -> p10Label(isHindi, "पुस्तक/वर्दी अन्य", category)
+        "hall/rent" -> p10Label(isHindi, "हॉल/किराया", category)
+        "other income" -> p10Label(isHindi, "अन्य आय", category)
+        else -> category
+    }
+
+internal fun localizeDefaultGroupName(name: String, isHindi: Boolean): String =
+    when (name.trim().lowercase()) {
+        "foundation track (8-10)" -> p10Label(isHindi, "फ़ाउंडेशन ट्रैक (8-10)", name)
+        "engineering / jee batches" -> p10Label(isHindi, "इंजीनियरिंग / JEE बैच", name)
+        "medical / neet batches" -> p10Label(isHindi, "मेडिकल / NEET बैच", name)
+        "competitive & test series" -> p10Label(isHindi, "प्रतियोगी व टेस्ट सीरीज़", name)
+        "junior academic wing (6-8)" -> p10Label(isHindi, "जूनियर एकेडमिक विंग (6-8)", name)
+        "senior academic wing (9-12)" -> p10Label(isHindi, "सीनियर एकेडमिक विंग (9-12)", name)
+        "skill & practical labs" -> p10Label(isHindi, "कौशल व प्रैक्टिकल लैब", name)
+        else -> name
+    }

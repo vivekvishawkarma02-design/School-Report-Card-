@@ -220,7 +220,7 @@ internal fun OwnerSubscriptionStatusCard(
                 progress = planStatus.usageFraction.coerceIn(0f, 1f),
                 label = ringLabel,
                 subLabel = p10Label(isHindi, "बच्चे", "children"),
-                size = 84.dp,
+                size = 100.dp,
                 strokeWidth = 7.dp,
                 tone = ringTone,
                 isHindi = isHindi,

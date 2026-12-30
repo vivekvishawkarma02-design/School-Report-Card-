@@ -247,18 +247,22 @@ fun GlassChip(
     val shape = chipShapeForArchitecture(arch)
 
     val containerColor = when {
+        !enabled -> colors.solidSubtleSurface
         selected && isWarning -> colors.warningMoneyDueContainer
         selected -> MaterialTheme.colorScheme.primary
         glass.glassEnabled -> colors.glassTintSubtle
         else -> colors.solidSurface
     }
     val textColor = when {
+        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
         selected && isWarning -> colors.warningMoneyDue
         selected -> MaterialTheme.colorScheme.onPrimary
         isWarning -> colors.warningMoneyDue
         else -> colors.textPrimary
     }
     val border = when {
+        !enabled && selected -> BorderStroke(arch.borderWidthDp.dp, MaterialTheme.colorScheme.outline)
+        !enabled -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         selected && isWarning -> BorderStroke(arch.borderWidthDp.dp, colors.warningMoneyDue.copy(alpha = 0.6f))
         selected -> BorderStroke(arch.borderWidthDp.dp, palette.primary)
         glass.glassEnabled && arch.supportsLiquidGlass -> BorderStroke(1.dp, colors.glassSubtleBorder)
@@ -303,7 +307,7 @@ fun GlassChip(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (enabled) textColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = textColor,
                 maxLines = 2,
                 softWrap = true,
                 overflow = TextOverflow.Ellipsis

@@ -138,7 +138,7 @@ fun AiCallingStudioSheet(
                                 extraSlabs--
                                 prefs.setCallingExtraSlabs(extraSlabs)
                             }
-                        }) { Icon(Icons.Default.Remove, contentDescription = "Decrease slab") }
+                        }) { Icon(Icons.Default.Remove, contentDescription = suiteUiStr(isHindi, "स्लैब घटाएँ", "Decrease slab")) }
                         Text(
                             text = suiteUiFmt(isHindi, "अतिरिक्त स्लैब: {0}", "Extra Slabs: {0}", extraSlabs),
                             style = MaterialTheme.typography.labelLarge,
@@ -150,7 +150,7 @@ fun AiCallingStudioSheet(
                                 prefs.setCallingExtraSlabs(extraSlabs)
                                 onTriggerEffect(FeedbackEffectsCatalog.find("SUBSCRIPTION", "UPDATED"))
                             }
-                        }) { Icon(Icons.Default.Add, contentDescription = "Increase slab") }
+                        }) { Icon(Icons.Default.Add, contentDescription = suiteUiStr(isHindi, "स्लैब बढ़ाएँ", "Increase slab")) }
                     }
                     LinearProgressIndicator(
                         progress = { (usedToday.toFloat() / quote.maxDailyCalls.toFloat()).coerceIn(0f, 1f) },

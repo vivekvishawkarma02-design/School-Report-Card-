@@ -132,7 +132,7 @@ object AppNavigationRegistry {
             editDescriptionHi = "छात्र जोड़ें/संपादित करें, परिवहन, भाई-बहन व आईडी कार्ड",
             canEditResolver = { it.canEditStudentRegister || it.canEdit(AppModule.STUDENTS) },
             canAccess = { it.canViewStudentRegister || it.canView(AppModule.STUDENTS) },
-            statusBadge = { state ->
+            statusBadge = { state, isHindi ->
                 val activeCount = state.allStudents.count {
                     it.schoolId == state.activeSchool.id &&
                         StudentLifecycle.isActiveInSession(
@@ -143,7 +143,7 @@ object AppNavigationRegistry {
                             schoolDocId = state.activeSchoolDocId
                         )
                 }
-                if (activeCount > 0) "$activeCount active" to false else null
+                if (activeCount > 0) p10Fmt(isHindi, "{0} सक्रिय", "{0} active", activeCount) to false else null
             }
         ),
         RouteInfo(
@@ -164,12 +164,12 @@ object AppNavigationRegistry {
             editDescriptionHi = "पूछताछ, फॉलो-अप, व्हाट्सएप व प्रवेश रूपांतरण",
             canEditResolver = { it.canEditEnquiry },
             canAccess = { it.canViewEnquiry },
-            statusBadge = { state ->
+            statusBadge = { state, isHindi ->
                 val count = state.admissionEnquiries.count {
                     it.schoolId == state.activeSchoolDocId &&
                         it.status.name in setOf("NEW", "FOLLOW_UP", "INTERESTED")
                 }
-                if (count > 0) "$count open" to false else null
+                if (count > 0) p10Fmt(isHindi, "{0} खुली", "{0} open", count) to false else null
             }
         ),
         RouteInfo(
@@ -247,11 +247,11 @@ object AppNavigationRegistry {
             editDescriptionHi = "A5 छुट्टी पर्ची, गेट रजिस्टर व आगंतुक",
             canEditResolver = { it.canEditGateModule },
             canAccess = { it.canViewGateModule },
-            statusBadge = { state ->
+            statusBadge = { state, isHindi ->
                 val inside = state.visitorEntries.count {
                     it.schoolId == state.activeSchoolDocId && it.timeOut.isBlank()
                 }
-                if (inside > 0) "$inside inside" to false else null
+                if (inside > 0) p10Fmt(isHindi, "{0} अंदर", "{0} inside", inside) to false else null
             }
         ),
         RouteInfo(
@@ -311,8 +311,8 @@ object AppNavigationRegistry {
             viewOnlyDescriptionHi = "दर्ज अंक देखें (IA 10, UT 30, परीक्षा 60)",
             editDescriptionHi = "अंक दर्ज करें: IA 10, UT 30, परीक्षा 60",
             canAccess = { it.canView(AppModule.MARKS) },
-            statusBadge = { state ->
-                if (state.marksCompletionPercent > 0) "${state.marksCompletionPercent}% done" to false else null
+            statusBadge = { state, isHindi ->
+                if (state.marksCompletionPercent > 0) p10Fmt(isHindi, "{0}% पूर्ण", "{0}% done", state.marksCompletionPercent) to false else null
             }
         ),
         RouteInfo(
@@ -392,9 +392,9 @@ object AppNavigationRegistry {
                     state.resolveOwnLinkedTeacher() != null ||
                     state.ownExamDuties.isNotEmpty()
             },
-            statusBadge = { state ->
+            statusBadge = { state, isHindi ->
                 if (state.ownExamDuties.isNotEmpty()) {
-                    "${state.ownExamDuties.size} duty" to false
+                    p10Fmt(isHindi, "{0} ड्यूटी", "{0} duty", state.ownExamDuties.size) to false
                 } else null
             }
         ),
@@ -490,9 +490,9 @@ object AppNavigationRegistry {
             viewOnlyDescriptionHi = "कक्षा व शिक्षक समय-सारिणी देखें",
             editDescriptionHi = "समय-सारिणी, टकराव, प्रतिस्थापन व PDF",
             canAccess = { it.canView(AppModule.TIMETABLE) },
-            statusBadge = { state ->
+            statusBadge = { state, isHindi ->
                 val clashes = state.timetableClashes().size
-                if (clashes > 0) "$clashes clash" to true else null
+                if (clashes > 0) p10Fmt(isHindi, "{0} टकराव", "{0} clash", clashes) to true else null
             }
         ),
         RouteInfo(
@@ -532,9 +532,9 @@ object AppNavigationRegistry {
             editDescriptionHi = "पुस्तक सूची, CSV इम्पोर्ट, जारी/वापसी, जुर्माना व रिपोर्ट",
             canEditResolver = { it.canManageLibrary },
             canAccess = { it.canViewLibrary },
-            statusBadge = { state ->
+            statusBadge = { state, isHindi ->
                 val ov = state.libraryHubSummary().overdueCount
-                if (ov > 0) "$ov overdue" to true else null
+                if (ov > 0) p10Fmt(isHindi, "{0} विलंबित", "{0} overdue", ov) to true else null
             }
         ),
         RouteInfo(
@@ -592,9 +592,9 @@ object AppNavigationRegistry {
             viewOnlyDescriptionHi = "शिक्षक प्रोफाइल, पीरियड व विषय भार देखें",
             editDescriptionHi = "शिक्षक, पीरियड संरचना व कक्षा असाइनमेंट",
             canAccess = { it.canView(AppModule.TEACHERS) },
-            statusBadge = { state ->
+            statusBadge = { state, isHindi ->
                 val count = state.teachers.count { it.active }
-                if (count > 0) "$count active" to false else null
+                if (count > 0) p10Fmt(isHindi, "{0} सक्रिय", "{0} active", count) to false else null
             }
         ),
         RouteInfo(
@@ -696,9 +696,9 @@ object AppNavigationRegistry {
             editDescriptionHi = "विलंब शुल्क, किस्तें, भाई-बहन छूट, छात्रवृत्ति व प्रवेश शुल्क सेट करें",
             canEditResolver = { it.canEditFeePolicy },
             canAccess = { it.canViewFees || it.canView(AppModule.SETTINGS) || it.isAdmin },
-            statusBadge = { state ->
+            statusBadge = { state, isHindi ->
                 val policy = state.feePolicyForSchool(state.activeSchoolDocId)
-                if (policy.isAllOff) null else "Active" to false
+                if (policy.isAllOff) null else p10Label(isHindi, "सक्रिय", "Active") to false
             }
         ),
         RouteInfo(
@@ -757,11 +757,11 @@ object AppNavigationRegistry {
             editDescriptionHi = "रूट, स्टॉप, वाहन कागज़ात व ड्राइवर सूची",
             canEditResolver = { it.canEditTransport },
             canAccess = { it.canViewTransport },
-            statusBadge = { state ->
+            statusBadge = { state, isHindi ->
                 val activeRoutes = state.transportRoutes.count {
                     it.schoolId == state.activeSchoolDocId && it.active
                 }
-                if (activeRoutes > 0) "$activeRoutes routes" to false else null
+                if (activeRoutes > 0) p10Fmt(isHindi, "{0} रूट", "{0} routes", activeRoutes) to false else null
             }
         ),
         RouteInfo(
@@ -782,9 +782,9 @@ object AppNavigationRegistry {
             editDescriptionHi = "खरीद, बिक्री व कम स्टॉक चेतावनी",
             canEditResolver = { it.canEditStock },
             canAccess = { it.canViewStock },
-            statusBadge = { state ->
+            statusBadge = { state, isHindi ->
                 val lowCount = state.lowStockCountForSchool()
-                if (lowCount > 0) "$lowCount low" to true else null
+                if (lowCount > 0) p10Fmt(isHindi, "{0} कम", "{0} low", lowCount) to true else null
             }
         ),
 
@@ -807,12 +807,12 @@ object AppNavigationRegistry {
             editDescriptionHi = "अनुरोध स्वीकृति, आमंत्रण कोड व भूमिकाएँ",
             canEditResolver = { it.canManageMembers() },
             canAccess = { it.canView(AppModule.MEMBERS) || it.isAdmin },
-            statusBadge = { state ->
+            statusBadge = { state, isHindi ->
                 if (state.pendingJoinRequestCount > 0) {
-                    "${state.pendingJoinRequestCount} pending" to true
+                    p10Fmt(isHindi, "{0} लंबित", "{0} pending", state.pendingJoinRequestCount) to true
                 } else {
                     val active = state.orgMembers.count { it.status == "active" }
-                    if (active > 0) "$active members" to false else null
+                    if (active > 0) p10Fmt(isHindi, "{0} सदस्य", "{0} members", active) to false else null
                 }
             }
         ),
@@ -834,8 +834,8 @@ object AppNavigationRegistry {
             editDescriptionHi = "शाखाएँ, लोगो, संपर्क व कक्षा सेटअप",
             canEditResolver = { it.canEdit(AppModule.SETTINGS) },
             canAccess = { it.canEdit(AppModule.SETTINGS) },
-            statusBadge = { state ->
-                "${state.activeSchools.size} active" to false
+            statusBadge = { state, isHindi ->
+                p10Fmt(isHindi, "{0} सक्रिय", "{0} active", state.activeSchools.size) to false
             }
         ),
         RouteInfo(
@@ -894,10 +894,10 @@ object AppNavigationRegistry {
             editDescriptionHi = "पूर्ण JSON / CSV ZIP बैकअप व इतिहास",
             canEditResolver = { it.canUseBackupExport },
             canAccess = { it.canUseBackupExport },
-            statusBadge = { state ->
+            statusBadge = { state, isHindi ->
                 val status = state.backupReminderStatus
                 if (status.isOverdue30Days) {
-                    "Overdue" to true
+                    p10Label(isHindi, "विलंबित", "Overdue") to true
                 } else {
                     null
                 }

@@ -572,7 +572,7 @@ internal fun TransportTopHeader(
                             .testTag("transport_header_title")
                     )
                     Text(
-                        text = "$schoolName • $session • $activeRouteCount route(s)",
+                        text = suiteUiFmt(isHindi, "{0} • {1} • {2} रूट", "{0} • {1} • {2} route(s)", schoolName, session, activeRouteCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                         maxLines = 1,

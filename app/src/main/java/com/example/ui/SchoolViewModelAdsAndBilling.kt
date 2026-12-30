@@ -300,9 +300,6 @@ private fun SchoolViewModel.ensurePlayBillingManager(): com.example.billing.Play
                     offersByTier = if (offersByTier.isNotEmpty()) offersByTier else _billingUiState.value.offersByTier,
                     errorMessage = errText
                 )
-                if (errorCode == PlayBillingErrorCode.DEVELOPER_ERROR || errorCode == PlayBillingErrorCode.BILLING_UNAVAILABLE) {
-                    errText?.let { feedbackController.showError(it) }
-                }
             }
 
             override fun onActiveOwnedPurchaseDetected(owned: PlayOwnedSubscriptionSummary?) {

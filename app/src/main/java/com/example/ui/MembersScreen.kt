@@ -480,6 +480,7 @@ fun MembersScreen(
                                 orgMembers = uiState.orgMembers,
                                 actorIsOwner = isOwner,
                                 actorIsAdmin = isAdmin,
+                                isHindi = isHindi,
                                 onSaveRole = { roleId, name, perms, applyToMembers, onDone ->
                                     viewModel.saveSavedRole(
                                         roleId = roleId,

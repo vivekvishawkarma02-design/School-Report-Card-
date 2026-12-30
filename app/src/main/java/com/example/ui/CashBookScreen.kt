@@ -444,7 +444,7 @@ fun CashBookScreen(
             confirmTestTag = "cashbook_confirm_cancel_button"
         ) {
             Text(
-                text = "${target.category} • ${formatIndianRupees(target.amount)} (${target.paymentMode.label})",
+                text = "${localizeCashBookCategory(target.category, isHindi)} • ${formatIndianRupees(target.amount)} (${localizePaymentMode(target.paymentMode, isHindi)})",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textPrimary

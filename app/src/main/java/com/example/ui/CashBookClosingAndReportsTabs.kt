@@ -453,8 +453,13 @@ internal fun CashBookReportsAndSettingsTab(
                 onValueChange = { limitText = it.filter(Char::isDigit) },
                 label = p10Label(
                     isHindi,
-                    "बड़े खर्च की स्वामी स्वीकृति सीमा (₹) — केवल Owner बदल सकते हैं",
-                    "Large Expense Owner Approval Limit (₹) — Owner only"
+                    "बड़े खर्च की स्वीकृति सीमा (₹)",
+                    "Large Expense Approval Limit (₹)"
+                ),
+                helperText = p10Label(
+                    isHindi,
+                    "केवल Owner बदल सकते हैं",
+                    "Owner only"
                 ),
                 enabled = isAdmin,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -485,8 +490,9 @@ internal fun CashBookReportsAndSettingsTab(
             ) {
                 expenseCats.forEach { cat ->
                     val removable = canEdit && expenseCats.size > 1
+                    val catDisplay = localizeCashBookCategory(cat, isHindi)
                     GlassChip(
-                        label = if (removable) "$cat ×" else cat,
+                        label = if (removable) "$catDisplay ×" else catDisplay,
                         selected = true,
                         enabled = removable,
                         onClick = {

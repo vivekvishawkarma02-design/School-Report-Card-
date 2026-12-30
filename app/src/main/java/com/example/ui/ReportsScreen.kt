@@ -739,7 +739,7 @@ fun ReportsScreen(
                                                 enabled = currentPageIndex > 0,
                                                 modifier = Modifier.minimumInteractiveComponentSize()
                                             ) {
-                                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous page")
+                                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = com.example.domain.i18n.suiteUiStr(isHindi, "पिछला पृष्ठ", "Previous page"))
                                             }
                                             Text(
                                                 text = "${currentPageIndex + 1}/${pdfState.previewPages.size}",
@@ -752,7 +752,7 @@ fun ReportsScreen(
                                                 enabled = currentPageIndex < pdfState.previewPages.lastIndex,
                                                 modifier = Modifier.minimumInteractiveComponentSize()
                                             ) {
-                                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next page")
+                                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = com.example.domain.i18n.suiteUiStr(isHindi, "अगला पृष्ठ", "Next page"))
                                             }
                                         }
                                     }

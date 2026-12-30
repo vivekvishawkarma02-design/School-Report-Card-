@@ -118,5 +118,5 @@ data class RouteInfo(
         controllingModule != null && state.canEdit(controllingModule)
     },
     val canAccess: (SchoolUiState) -> Boolean,
-    val statusBadge: (SchoolUiState) -> Pair<String, Boolean>? = { null }
+    val statusBadge: (SchoolUiState, Boolean) -> Pair<String, Boolean>? = { _, _ -> null }
 )

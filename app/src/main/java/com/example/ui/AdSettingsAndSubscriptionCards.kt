@@ -516,7 +516,13 @@ fun DebugAdsSimulationSection(
                 checked = bypassInstallGrace,
                 onCheckedChange = onBypassInstallGraceChanged,
                 modifier = Modifier
-                    .semantics { contentDescription = "Bypass 24h first install grace" }
+                    .semantics {
+                        contentDescription = p10Label(
+                            isHindi,
+                            "24 घंटे नया-इंस्टॉल इंतजार छोड़ें",
+                            "Bypass 24h first install grace"
+                        )
+                    }
                     .testTag("debug_bypass_install_grace_switch")
             )
         }

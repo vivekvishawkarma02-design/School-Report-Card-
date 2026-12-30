@@ -30,7 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material.icons.filled.CurrencyRupee
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
@@ -311,7 +311,7 @@ internal fun CashBookTodayTab(
                                 }
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "${rcp.receiptNumber} • ${rcp.paymentMode.label} • ${p10Label(isHindi, "फीस से ऑटो", "Auto from Fees")}",
+                                    text = "${rcp.receiptNumber} • ${localizePaymentMode(rcp.paymentMode, isHindi)} • ${p10Label(isHindi, "फीस से ऑटो", "Auto from Fees")}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary,
                                     maxLines = 2,
@@ -474,7 +474,7 @@ internal fun CashBookTodayTab(
                     text = p10Label(isHindi, "अन्य आय", "Other Income"),
                     onClick = onAddOtherIncome,
                     variant = GlassButtonVariant.Secondary,
-                    leadingIcon = Icons.Default.AttachMoney,
+                    leadingIcon = Icons.Default.CurrencyRupee,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("cashbook_add_income_button")
@@ -684,7 +684,7 @@ internal fun CashBookEntryCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = entry.category,
+                        text = localizeCashBookCategory(entry.category, isHindi),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = if (entry.isCancelled) colors.textSecondary else colors.textPrimary,
@@ -699,7 +699,7 @@ internal fun CashBookEntryCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     StatusChip(
-                        label = entry.paymentMode.label,
+                        label = localizePaymentMode(entry.paymentMode, isHindi),
                         tone = if (entry.isCancelled) StatusTone.ERROR else StatusTone.NEUTRAL,
                         isHindi = isHindi
                     )

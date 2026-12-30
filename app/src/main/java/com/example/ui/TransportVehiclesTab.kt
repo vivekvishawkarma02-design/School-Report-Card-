@@ -520,7 +520,7 @@ internal fun TransportVehiclesTab(
                             accentColor = colors.negativeAmount
                         ),
                         SummaryDetailMetric(
-                            label = "Exp / Due",
+                            label = p10Label(isHindi, "अपेक्षित / बकाया", "Exp / Due"),
                             value = "${formatIndianRupees(monthlyReport.totalExpectedIncomeRs)} / ${formatIndianRupees(monthlyReport.totalDuesRs)}"
                         )
                     ),

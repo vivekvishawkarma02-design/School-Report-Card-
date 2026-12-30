@@ -90,6 +90,7 @@ fun GroupedModulePermissionsEditor(
     actorIsOwner: Boolean,
     lockedAsAdmin: Boolean = false,
     initiallyExpandAll: Boolean = false,
+    isHindi: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val colors = AppTheme.colors
@@ -107,7 +108,7 @@ fun GroupedModulePermissionsEditor(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = "Module Permissions (grouped by 5 app sections)",
+            text = p10Label(isHindi, "मॉड्यूल अनुमतियाँ (5 ऐप सेक्शन के अनुसार)", "Module Permissions (grouped by 5 app sections)"),
             style = MaterialTheme.typography.labelLarge,
             color = colors.primaryAccent
         )
@@ -138,8 +139,15 @@ fun GroupedModulePermissionsEditor(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
+                            val sectionTitle = when (section) {
+                                PermissionSection.STUDENTS_ADMISSIONS -> p10Label(isHindi, "छात्र व प्रवेश", section.title)
+                                PermissionSection.ACADEMICS_EXAMS -> p10Label(isHindi, "पढ़ाई व परीक्षा", section.title)
+                                PermissionSection.DAILY_CAMPUS -> p10Label(isHindi, "दैनिक परिसर व शिक्षण", section.title)
+                                PermissionSection.FINANCE_OPERATIONS -> p10Label(isHindi, "फीस, रोकड़ व संचालन", section.title)
+                                PermissionSection.ADMINISTRATION -> p10Label(isHindi, "स्टाफ व स्कूल सेटअप", section.title)
+                            }
                             Text(
-                                text = section.title,
+                                text = sectionTitle,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.textPrimary,
@@ -154,7 +162,11 @@ fun GroupedModulePermissionsEditor(
                         }
                         Icon(
                             imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                            contentDescription = if (isExpanded) "Collapse ${section.title}" else "Expand ${section.title}",
+                            contentDescription = if (isExpanded) {
+                                p10Fmt(isHindi, "{0} समेटें", "Collapse {0}", section.title)
+                            } else {
+                                p10Fmt(isHindi, "{0} खोलें", "Expand {0}", section.title)
+                            },
                             tint = colors.textSecondary
                         )
                     }
@@ -178,8 +190,8 @@ fun GroupedModulePermissionsEditor(
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
                                     text = when {
-                                        isSalary -> "${module.label} (Owner-only)"
-                                        isViewOnly -> "${module.label} (View-only)"
+                                        isSalary -> p10Fmt(isHindi, "{0} (केवल Owner)", "{0} (Owner-only)", module.label)
+                                        isViewOnly -> p10Fmt(isHindi, "{0} (केवल देखें)", "{0} (View-only)", module.label)
                                         else -> module.label
                                     },
                                     style = MaterialTheme.typography.labelMedium,
@@ -193,9 +205,9 @@ fun GroupedModulePermissionsEditor(
                                     allowedLevels.forEach { lvl ->
                                         GlassChip(
                                             label = when (lvl) {
-                                                AccessLevel.NONE -> "None"
-                                                AccessLevel.VIEW -> "View"
-                                                AccessLevel.EDIT -> "Edit"
+                                                AccessLevel.NONE -> p10Label(isHindi, "नहीं", "None")
+                                                AccessLevel.VIEW -> p10Label(isHindi, "देखें", "View")
+                                                AccessLevel.EDIT -> p10Label(isHindi, "संपादित करें", "Edit")
                                             },
                                             selected = effectiveLevel == lvl ||
                                                 (isViewOnly && lvl == AccessLevel.VIEW && effectiveLevel == AccessLevel.EDIT),
@@ -627,7 +639,8 @@ fun MemberAccessAndApprovalDialog(
                 permissions = permissions,
                 onPermissionsChange = { permissions = it },
                 actorIsOwner = actorIsOwner,
-                lockedAsAdmin = false
+                lockedAsAdmin = false,
+                isHindi = isHindi
             )
         }
     }
@@ -747,7 +760,8 @@ fun SavedRolesManagementSection(
     actorIsAdmin: Boolean,
     onSaveRole: (roleId: String?, name: String, permissions: MemberPermissions, applyToMembers: Boolean, onDone: (Boolean) -> Unit) -> Unit,
     onDeleteRole: (CloudSavedRole) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHindi: Boolean = false
 ) {
     val colors = AppTheme.colors
     var showCreateDialog by remember { mutableStateOf(false) }
@@ -760,7 +774,7 @@ fun SavedRolesManagementSection(
     ) {
         if (actorIsAdmin) {
             GlassButton(
-                text = "New Saved Role",
+                text = p10Label(isHindi, "नई सहेजी भूमिका", "New Saved Role"),
                 onClick = { showCreateDialog = true },
                 variant = GlassButtonVariant.Primary,
                 leadingIcon = Icons.Default.Add,
@@ -781,7 +795,11 @@ fun SavedRolesManagementSection(
                 ) {
                     Icon(Icons.Default.Security, contentDescription = null, tint = colors.primaryAccent)
                     Text(
-                        text = "No custom saved roles yet. Save a reusable role (e.g. Exam Coordinator or Library Staff) to assign it in one tap.",
+                        text = p10Label(
+                            isHindi,
+                            "अभी कोई कस्टम भूमिका नहीं है। एक टैप में देने के लिए 'परीक्षा समन्वयक' या 'पुस्तकालय स्टाफ' जैसी भूमिका सहेजें।",
+                            "No custom saved roles yet. Save a reusable role (e.g. Exam Coordinator or Library Staff) to assign it in one tap."
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
@@ -823,7 +841,11 @@ fun SavedRolesManagementSection(
                                 else colors.solidSubtleSurface
                             ) {
                                 Text(
-                                    text = if (assignedCount == 0) "Unused" else "$assignedCount member(s)",
+                                    text = if (assignedCount == 0) {
+                                        p10Label(isHindi, "उपयोग में नहीं", "Unused")
+                                    } else {
+                                        p10Fmt(isHindi, "{0} सदस्य", "{0} member(s)", assignedCount)
+                                    },
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.textPrimary,
@@ -838,7 +860,7 @@ fun SavedRolesManagementSection(
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 GlassButton(
-                                    text = "Edit / Rename",
+                                    text = p10Label(isHindi, "संपादित करें / नाम बदलें", "Edit / Rename"),
                                     onClick = { editingRole = role },
                                     variant = GlassButtonVariant.Secondary,
                                     leadingIcon = Icons.Default.Edit,
@@ -854,14 +876,19 @@ fun SavedRolesManagementSection(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.DeleteOutline,
-                                        contentDescription = "Delete saved role ${role.name}",
+                                        contentDescription = p10Fmt(isHindi, "भूमिका हटाएँ {0}", "Delete saved role {0}", role.name),
                                         tint = if (canDelete) MaterialTheme.colorScheme.error else colors.textSecondary.copy(alpha = 0.4f)
                                     )
                                 }
                             }
                             if (!canDelete) {
                                 Text(
-                                    text = "In use by $assignedCount active member(s) — reassign them before deleting.",
+                                    text = p10Fmt(
+                                        isHindi,
+                                        "{0} सक्रिय सदस्य इसका उपयोग कर रहे हैं — हटाने से पहले उनकी भूमिका बदलें।",
+                                        "In use by {0} active member(s) — reassign them before deleting.",
+                                        assignedCount
+                                    ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary
                                 )
@@ -879,6 +906,7 @@ fun SavedRolesManagementSection(
             existingRoleNames = savedRoles.map { it.name },
             assignedMemberCount = 0,
             actorIsOwner = actorIsOwner,
+            isHindi = isHindi,
             onSave = { name, perms, applyToMembers ->
                 onSaveRole(null, name, perms, applyToMembers) { ok ->
                     if (ok) showCreateDialog = false
@@ -897,6 +925,7 @@ fun SavedRolesManagementSection(
             existingRoleNames = savedRoles.map { it.name },
             assignedMemberCount = assignedCount,
             actorIsOwner = actorIsOwner,
+            isHindi = isHindi,
             onSave = { name, perms, applyToMembers ->
                 onSaveRole(target.id, name, perms, applyToMembers) { ok ->
                     if (ok) editingRole = null
@@ -909,15 +938,19 @@ fun SavedRolesManagementSection(
     deletingRole?.let { target ->
         GlassDialog(
             onDismissRequest = { deletingRole = null },
-            title = "Delete '${target.name}'?",
-            subtitle = "No active members use this saved role. Deleting it removes it from role templates.",
-            confirmLabel = "Delete Role",
+            title = p10Fmt(isHindi, "'{0}' हटाएँ?", "Delete '{0}'?", target.name),
+            subtitle = p10Label(
+                isHindi,
+                "कोई सक्रिय सदस्य इस भूमिका का उपयोग नहीं कर रहा है। हटाने से यह भूमिका टेम्प्लेट से हट जाएगी।",
+                "No active members use this saved role. Deleting it removes it from role templates."
+            ),
+            confirmLabel = p10Label(isHindi, "भूमिका हटाएँ", "Delete Role"),
             isDestructiveConfirm = true,
             onConfirm = {
                 onDeleteRole(target)
                 deletingRole = null
             },
-            dismissLabel = "Cancel",
+            dismissLabel = p10Label(isHindi, "रद्द", "Cancel"),
             onDismiss = { deletingRole = null },
             confirmTestTag = "confirm_delete_saved_role_button"
         ) {}
@@ -931,7 +964,8 @@ fun SavedRoleEditorDialog(
     assignedMemberCount: Int,
     actorIsOwner: Boolean,
     onSave: (name: String, permissions: MemberPermissions, applyToMembers: Boolean) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = false
 ) {
     var name by remember { mutableStateOf(existingRole?.name.orEmpty()) }
     var permissions by remember { mutableStateOf(existingRole?.parsedPermissions ?: MemberPermissions()) }
@@ -945,9 +979,21 @@ fun SavedRoleEditorDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (existingRole == null) "New Saved Role" else "Edit Saved Role",
-        subtitle = "Define reusable permissions across all 5 app sections.",
-        confirmLabel = if (existingRole == null) "Create Role" else "Save Role",
+        title = if (existingRole == null) {
+            p10Label(isHindi, "नई सहेजी भूमिका", "New Saved Role")
+        } else {
+            p10Label(isHindi, "सहेजी भूमिका संपादित करें", "Edit Saved Role")
+        },
+        subtitle = p10Label(
+            isHindi,
+            "सभी 5 ऐप सेक्शन में फिर से उपयोग होने वाली अनुमतियाँ सेट करें।",
+            "Define reusable permissions across all 5 app sections."
+        ),
+        confirmLabel = if (existingRole == null) {
+            p10Label(isHindi, "भूमिका बनाएँ", "Create Role")
+        } else {
+            p10Label(isHindi, "भूमिका सेव करें", "Save Role")
+        },
         confirmEnabled = nameError == null,
         onConfirm = {
             if (existingRole != null && assignedMemberCount > 0) {
@@ -956,15 +1002,15 @@ fun SavedRoleEditorDialog(
                 onSave(name.trim(), SavedRoleValidator.sanitizePermissions(permissions, actorIsOwner), false)
             }
         },
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द", "Cancel"),
         onDismiss = onDismiss,
         confirmTestTag = "confirm_save_role_button"
     ) {
         GlassTextField(
             value = name,
             onValueChange = { name = it.take(SavedRoleValidator.MAX_NAME_LEN) },
-            label = "Role Name *",
-            placeholder = "e.g. Exam Coordinator",
+            label = p10Label(isHindi, "भूमिका का नाम *", "Role Name *"),
+            placeholder = p10Label(isHindi, "जैसे: परीक्षा समन्वयक", "e.g. Exam Coordinator"),
             singleLine = true,
             modifier = Modifier.testTag("saved_role_name_input")
         )
@@ -975,7 +1021,8 @@ fun SavedRoleEditorDialog(
             permissions = permissions,
             onPermissionsChange = { permissions = it },
             actorIsOwner = actorIsOwner,
-            lockedAsAdmin = false
+            lockedAsAdmin = false,
+            isHindi = isHindi
         )
     }
 
@@ -983,14 +1030,25 @@ fun SavedRoleEditorDialog(
         val safePerms = SavedRoleValidator.sanitizePermissions(permissions, actorIsOwner)
         GlassDialog(
             onDismissRequest = { askApplyPrompt = false },
-            title = "Apply to Existing Members?",
-            subtitle = "$assignedMemberCount active member(s) currently have '${existingRole.name}'. Do you want to update their permissions right away?",
-            confirmLabel = "Update Role & $assignedMemberCount Member(s)",
+            title = p10Label(isHindi, "मौजूदा सदस्यों पर लागू करें?", "Apply to Existing Members?"),
+            subtitle = p10Fmt(
+                isHindi,
+                "{0} सक्रिय सदस्यों की भूमिका '{1}' है। क्या आप उनकी अनुमतियाँ अभी अपडेट करना चाहते हैं?",
+                "{0} active member(s) currently have '{1}'. Do you want to update their permissions right away?",
+                assignedMemberCount,
+                existingRole.name
+            ),
+            confirmLabel = p10Fmt(
+                isHindi,
+                "भूमिका व {0} सदस्य अपडेट करें",
+                "Update Role & {0} Member(s)",
+                assignedMemberCount
+            ),
             onConfirm = {
                 askApplyPrompt = false
                 onSave(name.trim(), safePerms, true)
             },
-            dismissLabel = "Save Role Only",
+            dismissLabel = p10Label(isHindi, "केवल भूमिका सेव करें", "Save Role Only"),
             onDismiss = {
                 askApplyPrompt = false
                 onSave(name.trim(), safePerms, false)

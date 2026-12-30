@@ -113,6 +113,7 @@ internal fun SettingsMembersPermissionsGroupContent(
             orgMembers = uiState.orgMembers,
             actorIsOwner = uiState.isOwner,
             actorIsAdmin = uiState.isAdmin,
+            isHindi = hi,
             onSaveRole = { roleId, name, perms, applyToMembers, onDone ->
                 val vm = viewModel
                 if (vm != null) {

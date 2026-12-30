@@ -866,6 +866,7 @@ internal fun SchoolClassesManagerDialog(
     viewModel: SchoolViewModel,
     onDismiss: () -> Unit
 ) {
+    val isHindi = uiState.phase10HindiLabels
     val classes = uiState.classesForSchool(school.id)
     val groups = uiState.classGroupsForSchool(school.id)
     val groupById = remember(groups) { groups.associateBy { it.id } }
@@ -883,9 +884,9 @@ internal fun SchoolClassesManagerDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = "${school.name} — Classes",
-        subtitle = "${classes.size} class(es)  •  ${groups.size} class group(s)",
-        confirmLabel = "Done",
+        title = suiteUiFmt(isHindi, "{0} — कक्षाएँ", "{0} — Classes", school.name),
+        subtitle = suiteUiFmt(isHindi, "{0} कक्षाएँ  •  {1} कक्षा समूह", "{0} class(es)  •  {1} class group(s)", classes.size, groups.size),
+        confirmLabel = p10Label(isHindi, "पूर्ण", "Done"),
         onConfirm = onDismiss,
         dismissLabel = null,
         onDismiss = null
@@ -898,7 +899,7 @@ internal fun SchoolClassesManagerDialog(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             GlassButton(
-                text = "Add Class",
+                text = p10Label(isHindi, "कक्षा जोड़ें", "Add Class"),
                 onClick = { showAddClassDialog = true },
                 enabled = groups.isNotEmpty(),
                 variant = GlassButtonVariant.Secondary,
@@ -906,7 +907,7 @@ internal fun SchoolClassesManagerDialog(
                 modifier = Modifier.testTag("add_class_button")
             )
             GlassButton(
-                text = "Add Group",
+                text = p10Label(isHindi, "समूह जोड़ें", "Add Group"),
                 onClick = { showAddGroupDialog = true },
                 variant = GlassButtonVariant.Secondary,
                 leadingIcon = Icons.Default.Add,
@@ -916,7 +917,7 @@ internal fun SchoolClassesManagerDialog(
 
         if (uiState.isAdmin && classes.isNotEmpty()) {
             GlassButton(
-                text = "Rename Section with Alias",
+                text = p10Label(isHindi, "उपनाम के साथ सेक्शन बदलें", "Rename Section with Alias"),
                 onClick = { showSectionRenameDialog = true },
                 variant = GlassButtonVariant.Secondary,
                 leadingIcon = Icons.Default.Edit,
@@ -928,13 +929,17 @@ internal fun SchoolClassesManagerDialog(
 
         if (classes.isEmpty()) {
             Text(
-                text = "No classes yet. Tap 'Add Class' to create classes such as Nursery, 1st, 9th, or 10th.",
+                text = p10Label(
+                    isHindi,
+                    "अभी कोई कक्षा नहीं है। नर्सरी, 1, 9 या 10 जैसी कक्षाएँ बनाने के लिए 'कक्षा जोड़ें' दबाएँ।",
+                    "No classes yet. Tap 'Add Class' to create classes such as Nursery, 1st, 9th, or 10th."
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
         } else {
             classes.forEachIndexed { idx, sc ->
-                val grpName = groupById[sc.classGroupId]?.shortLabel ?: "Unassigned"
+                val grpName = groupById[sc.classGroupId]?.shortLabel ?: p10Label(isHindi, "असाइन नहीं", "Unassigned")
                 val stCount = uiState.studentCountForClass(sc)
                 Row(
                     modifier = Modifier
@@ -952,7 +957,7 @@ internal fun SchoolClassesManagerDialog(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "$grpName  •  $stCount student(s)",
+                            text = suiteUiFmt(isHindi, "{0}  •  {1} छात्र", "{0}  •  {1} student(s)", grpName, stCount),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textSecondary
                         )
@@ -964,7 +969,7 @@ internal fun SchoolClassesManagerDialog(
                             .minimumInteractiveComponentSize()
                             .size(48.dp)
                     ) {
-                        Icon(Icons.Default.ArrowUpward, contentDescription = "Move class up", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.ArrowUpward, contentDescription = p10Label(isHindi, "कक्षा ऊपर ले जाएँ", "Move class up"), modifier = Modifier.size(18.dp))
                     }
                     IconButton(
                         onClick = { viewModel.moveSchoolClass(school.id, sc.id, moveUp = false) },
@@ -973,7 +978,7 @@ internal fun SchoolClassesManagerDialog(
                             .minimumInteractiveComponentSize()
                             .size(48.dp)
                     ) {
-                        Icon(Icons.Default.ArrowDownward, contentDescription = "Move class down", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.ArrowDownward, contentDescription = p10Label(isHindi, "कक्षा नीचे ले जाएँ", "Move class down"), modifier = Modifier.size(18.dp))
                     }
                     IconButton(
                         onClick = { editingClass = sc },
@@ -981,7 +986,7 @@ internal fun SchoolClassesManagerDialog(
                             .minimumInteractiveComponentSize()
                             .size(48.dp)
                     ) {
-                        Icon(Icons.Default.Edit, contentDescription = "Edit class", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Edit, contentDescription = p10Label(isHindi, "कक्षा संपादित करें", "Edit class"), modifier = Modifier.size(18.dp))
                     }
                     IconButton(
                         onClick = { deletingClass = sc },
@@ -992,7 +997,7 @@ internal fun SchoolClassesManagerDialog(
                     ) {
                         Icon(
                             Icons.Default.DeleteOutline,
-                            contentDescription = "Delete class",
+                            contentDescription = p10Label(isHindi, "कक्षा हटाएँ", "Delete class"),
                             tint = if (stCount == 0 && uiState.isAdmin) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(18.dp)
                         )
@@ -1008,7 +1013,7 @@ internal fun SchoolClassesManagerDialog(
         if (uiState.isAdmin && savedAliases.isNotEmpty()) {
             HorizontalDivider(color = colors.solidBorder)
             Text(
-                text = "Saved Name Aliases (${savedAliases.size})",
+                text = suiteUiFmt(isHindi, "सहेजे गए नाम उपनाम ({0})", "Saved Name Aliases ({0})", savedAliases.size),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = colors.primaryAccent
@@ -1028,7 +1033,7 @@ internal fun SchoolClassesManagerDialog(
                         overflow = TextOverflow.Ellipsis
                     )
                     GlassButton(
-                        text = "Sync",
+                        text = p10Label(isHindi, "सिंक", "Sync"),
                         onClick = {
                             viewModel.clearPropagationState()
                             activePropagationAlias = al

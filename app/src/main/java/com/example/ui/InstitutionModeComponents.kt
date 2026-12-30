@@ -202,7 +202,7 @@ fun InstitutionModeAndBatchCard(
                             ) {
                                 Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
                                     Text(
-                                        text = summary.groupName,
+                                        text = localizeDefaultGroupName(summary.groupName, isHindi),
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         color = colors.textPrimary,

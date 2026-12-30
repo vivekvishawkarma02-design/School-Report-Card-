@@ -219,7 +219,7 @@ fun SectionHomePage(
                                             canEdit -> routeInfo.editDescriptionEn.ifBlank { routeInfo.viewOnlyDescriptionEn }
                                             else -> routeInfo.viewOnlyDescriptionEn.ifBlank { routeInfo.editDescriptionEn }
                                         }
-                                        val badge = routeInfo.statusBadge(uiState)
+                                        val badge = routeInfo.statusBadge(uiState, isHindi)
                                         GlassListItem(
                                             headline = title,
                                             supportingText = description.ifBlank { null },
@@ -261,7 +261,7 @@ fun SectionHomePage(
                                     canEdit -> routeInfo.editDescriptionEn.ifBlank { routeInfo.viewOnlyDescriptionEn }
                                     else -> routeInfo.viewOnlyDescriptionEn.ifBlank { routeInfo.editDescriptionEn }
                                 }
-                                val badge = routeInfo.statusBadge(uiState)
+                                val badge = routeInfo.statusBadge(uiState, isHindi)
 
                                 GlassListItem(
                                     headline = title,

@@ -166,7 +166,7 @@ object GlassBottomBarDefaults {
     val FloatingTopMargin: Dp = 4.dp
     val FloatingShadowElevation: Dp = 6.dp
     val FloatingTotalReservedSpace: Dp = 84.dp
-    const val TranslucentPillAlpha: Float = 0.84f
+    const val TranslucentPillAlpha: Float = 0.88f
     const val SLIDING_PILL_DURATION_MS: Int = 250
 
     fun resolveHorizontalMargin(containerWidthDp: Dp): Dp =
