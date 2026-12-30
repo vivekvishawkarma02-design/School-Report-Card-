@@ -88,8 +88,8 @@ internal fun localizeCashBookCategory(category: String, isHindi: Boolean): Strin
 internal fun localizeDefaultGroupName(name: String, isHindi: Boolean): String =
     when (name.trim().lowercase()) {
         "foundation track (8-10)" -> p10Label(isHindi, "फ़ाउंडेशन ट्रैक (8-10)", name)
-        "engineering / jee batches" -> p10Label(isHindi, "इंजीनियरिंग / JEE बैच", name)
-        "medical / neet batches" -> p10Label(isHindi, "मेडिकल / NEET बैच", name)
+        "engineering / jee batches" -> p10Label(isHindi, "इंजीनियरिंग व जेईई बैच", name)
+        "medical / neet batches" -> p10Label(isHindi, "मेडिकल व नीट बैच", name)
         "competitive & test series" -> p10Label(isHindi, "प्रतियोगी व टेस्ट सीरीज़", name)
         "junior academic wing (6-8)" -> p10Label(isHindi, "जूनियर एकेडमिक विंग (6-8)", name)
         "senior academic wing (9-12)" -> p10Label(isHindi, "सीनियर एकेडमिक विंग (9-12)", name)
