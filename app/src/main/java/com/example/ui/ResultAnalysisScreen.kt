@@ -386,8 +386,17 @@ fun ResultAnalysisScreen(
                     .padding(horizontal = DesignTokens.Spacing.screenHorizontal, vertical = DesignTokens.Spacing.xs),
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
             ) {
+                val localizedScopeLabel = remember(bundle.scopeLabel, hi) {
+                    if (!hi) {
+                        bundle.scopeLabel
+                    } else {
+                        bundle.scopeLabel
+                            .replace("All Classes", p10Label(true, "सभी कक्षाएँ", "All Classes"))
+                            .replace("All Sections", p10Label(true, "सभी सेक्शन", "All Sections"))
+                    }
+                }
                 CollapsibleGlassSection(
-                    title = "${bundle.scopeLabel} • ${selectedExam.labelEn}",
+                    title = "$localizedScopeLabel • ${suiteUiStr(hi, selectedExam.labelHi, selectedExam.labelEn)}",
                     subtitle = selectedSession,
                     initiallyExpanded = true
                 ) {

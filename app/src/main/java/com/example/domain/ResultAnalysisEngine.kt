@@ -38,14 +38,14 @@ enum class ResultAnalysisExamFilter(
     HALF_YEARLY(
         key = "HALF_YEARLY",
         labelEn = "Half-Yearly",
-        labelHi = "अर्धवार्षिक (H.Y.)",
+        labelHi = "अर्धवार्षिक",
         maxPerSubject = 100,
         requiredComponents = MarkComponent.term1Components()
     ),
     YEARLY(
         key = "YEARLY",
         labelEn = "Yearly",
-        labelHi = "वार्षिक (Yearly)",
+        labelHi = "वार्षिक",
         maxPerSubject = 100,
         requiredComponents = MarkComponent.term2Components()
     ),

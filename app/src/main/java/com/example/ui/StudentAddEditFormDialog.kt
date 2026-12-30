@@ -540,7 +540,7 @@ internal fun StudentRegisterAddEditDialog(
                                     start = DesignTokens.Spacing.xl,
                                     end = DesignTokens.Spacing.xl,
                                     top = DesignTokens.Spacing.md,
-                                    bottom = actionBarClearanceDp
+                                    bottom = DesignTokens.Spacing.lg
                                 ),
                             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.lg)
                         ) {
@@ -792,11 +792,11 @@ internal fun StudentRegisterAddEditDialog(
                             }
                         }
                     }
+                    }
 
-                        // Transparent bottom action row (no filled strip, no elevation band, conditional 1dp divider)
+                        // Transparent bottom action row placed below scroll viewport so scrolled fields never bleed behind buttons
                         Column(
                             modifier = Modifier
-                                .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
                                 .onSizeChanged { actionBarHeightPx = it.height }
                                 .semantics { dialogActionRowTransparent = true }
@@ -886,7 +886,6 @@ internal fun StudentRegisterAddEditDialog(
                                 }
                             }
                         }
-                    }
                 }
             }
         }

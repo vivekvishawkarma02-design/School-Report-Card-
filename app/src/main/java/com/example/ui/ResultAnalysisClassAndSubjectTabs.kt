@@ -103,7 +103,13 @@ internal fun OverviewTabContent(
             ) {
                 SectionHeader(
                     title = p10Label(hi, "कक्षा परिणाम सारांश", "Class Overview"),
-                    subtitle = bundle.scopeLabel,
+                    subtitle = if (!hi) {
+                        bundle.scopeLabel
+                    } else {
+                        bundle.scopeLabel
+                            .replace("All Classes", p10Label(true, "सभी कक्षाएँ", "All Classes"))
+                            .replace("All Sections", p10Label(true, "सभी सेक्शन", "All Sections"))
+                    },
                     isHindi = hi,
                     modifier = Modifier.weight(1f)
                 )
