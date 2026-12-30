@@ -140,7 +140,7 @@ fun SettingsIdCardConfigurationCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Lock,
-                            contentDescription = "Owner only",
+                            contentDescription = suiteUiStr(isHindi, "केवल स्कूल ओनर", "Owner only"),
                             tint = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.size(18.dp)
                         )
@@ -485,7 +485,7 @@ fun SettingsIdCardConfigurationCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.QrCode2,
-                        contentDescription = "QR Zone",
+                        contentDescription = suiteUiStr(isHindi, "QR ज़ोन", "QR Zone"),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -508,7 +508,11 @@ fun SettingsIdCardConfigurationCard(
                         modifier = Modifier
                             .semantics {
                                 disabled()
-                                contentDescription = "QR Code Zone Coming with Transport"
+                                contentDescription = suiteUiStr(
+                                    isHindi,
+                                    "QR कोड ज़ोन ट्रांसपोर्ट के साथ आएगा",
+                                    "QR Code Zone Coming with Transport"
+                                )
                             }
                             .testTag("id_card_toggle_qr_zone_locked")
                     )

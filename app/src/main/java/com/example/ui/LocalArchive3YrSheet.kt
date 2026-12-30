@@ -273,7 +273,7 @@ fun LocalArchive3YrSheet(
                                 Text(rec.payloadNote, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             }
                         }
-                        Icon(Icons.Default.Edit, contentDescription = "Edit")
+                        Icon(Icons.Default.Edit, contentDescription = suiteUiStr(isHindi, "संपादित करें", "Edit"))
                     }
                 }
             }

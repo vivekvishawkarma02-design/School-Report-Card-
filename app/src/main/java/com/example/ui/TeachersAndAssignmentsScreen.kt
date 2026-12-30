@@ -466,7 +466,7 @@ private fun TeachersDirectoryTab(
                                 onClick = { searchQuery = "" },
                                 modifier = Modifier.minimumInteractiveComponentSize()
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                Icon(Icons.Default.Close, contentDescription = suiteUiStr(isHindi, "खोज साफ़ करें", "Clear search"))
                             }
                         }
                     } else null,
