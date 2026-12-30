@@ -58,6 +58,8 @@ import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
+import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
@@ -380,15 +382,15 @@ private fun CertificateRegisterCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
+            GlassSurface(
+                intensity = GlassIntensity.Subtle,
                 shape = RoundedCornerShape(radii.xs)
             ) {
                 Text(
                     text = cert.certificateType.shortLabel,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = colors.primaryAccent,
                     modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs)
                 )
             }

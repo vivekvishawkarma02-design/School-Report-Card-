@@ -63,6 +63,7 @@ import com.example.ui.designsystem.AppDateFormatter
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.SectionHeader
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
@@ -265,16 +266,16 @@ fun HomeTodayScheduleCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Surface(
+                        GlassSurface(
                             shape = RoundedCornerShape(radii.sm),
-                            color = MaterialTheme.colorScheme.primaryContainer,
+                            intensity = GlassIntensity.Subtle,
                             modifier = Modifier.size(34.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = icon,
                                     contentDescription = badgeLabel,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    tint = colors.primaryAccent,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -297,15 +298,15 @@ fun HomeTodayScheduleCard(
                             )
                         }
                         if (item.timeLabel.isNotBlank()) {
-                            Surface(
+                            GlassSurface(
                                 shape = RoundedCornerShape(radii.sm),
-                                color = MaterialTheme.colorScheme.primaryContainer
+                                intensity = GlassIntensity.Subtle
                             ) {
                                 Text(
                                     text = item.timeLabel,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    color = colors.primaryAccent,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
@@ -499,16 +500,16 @@ fun HomeRecentActivityCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Surface(
+                            GlassSurface(
                                 shape = RoundedCornerShape(AppTheme.radii.sm),
-                                color = MaterialTheme.colorScheme.primaryContainer,
+                                intensity = GlassIntensity.Subtle,
                                 modifier = Modifier.size(34.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Default.PersonAdd,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        tint = AppTheme.colors.primaryAccent,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -822,16 +823,16 @@ fun HomeNoAccessCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Surface(
+            GlassSurface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
+                intensity = GlassIntensity.Subtle,
                 modifier = Modifier.size(DesignTokens.Spacing.minTouchTarget)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.Lock,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        tint = colors.primaryAccent,
                         modifier = Modifier.size(24.dp)
                     )
                 }

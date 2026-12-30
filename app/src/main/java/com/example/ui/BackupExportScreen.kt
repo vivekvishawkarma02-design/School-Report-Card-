@@ -155,7 +155,7 @@ fun BackupExportScreen(
                         tintOverride = if (reminder.isOverdue30Days) {
                             colors.negativeAmountContainer
                         } else {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                            colors.secondaryContainer
                         },
                         borderOverride = if (reminder.isOverdue30Days) {
                             BorderStroke(1.dp, colors.negativeAmount.copy(alpha = 0.45f))

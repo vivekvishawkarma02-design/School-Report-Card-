@@ -72,6 +72,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassScrollableTabStrip
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
@@ -426,9 +427,9 @@ fun CertificatesScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(spacing.md)
                             ) {
-                                Surface(
+                                GlassSurface(
                                     shape = RoundedCornerShape(radii.sm),
-                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    intensity = GlassIntensity.Subtle,
                                     modifier = Modifier.size(40.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {

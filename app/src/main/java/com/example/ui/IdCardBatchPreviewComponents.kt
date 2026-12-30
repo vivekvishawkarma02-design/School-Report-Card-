@@ -78,6 +78,8 @@ import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassDialog
+import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.feedback.LocalFeedbackController
 import com.example.ui.theme.AppTheme
@@ -307,9 +309,9 @@ fun IdCardBatchPreviewAndGenerateDialog(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.sm)
         ) {
-            Surface(
+            GlassSurface(
                 shape = RoundedCornerShape(radii.md),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                intensity = GlassIntensity.Regular,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("id_card_batch_summary_banner")
@@ -645,9 +647,9 @@ fun IdCardBatchPreviewAndGenerateDialog(
             }
 
             if (isGeneratingPdf) {
-                Surface(
+                GlassSurface(
                     shape = RoundedCornerShape(radii.md),
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                    intensity = GlassIntensity.Regular,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("id_card_generation_progress_card")

@@ -52,6 +52,8 @@ import com.example.ui.design.DestructiveButton
 import com.example.ui.design.InfoCard
 import com.example.ui.design.SecondaryButton
 import com.example.ui.designsystem.GlassChip
+import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
@@ -565,14 +567,10 @@ internal fun DriverMetaBadge(
     highlight: Boolean,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    GlassSurface(
         shape = RoundedCornerShape(DesignTokens.Radius.chip),
-        color = if (highlight) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-        },
-        border = BorderStroke(
+        intensity = if (highlight) GlassIntensity.Regular else GlassIntensity.Subtle,
+        borderOverride = BorderStroke(
             width = 1.dp,
             color = if (highlight) {
                 MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
@@ -586,7 +584,7 @@ internal fun DriverMetaBadge(
             text = text,
             style = MaterialTheme.typography.labelSmall,
             color = if (highlight) {
-                MaterialTheme.colorScheme.onPrimaryContainer
+                MaterialTheme.colorScheme.primary
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
