@@ -78,7 +78,7 @@ internal fun DiaryPhotoZoomDialog(
         if (fullBmp != null) {
             Image(
                 bitmap = fullBmp.asImageBitmap(),
-                contentDescription = "Zoomed blackboard photo",
+                contentDescription = p10Label(hi, "बड़ी ब्लैकबोर्ड फोटो", "Zoomed blackboard photo"),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxWidth()

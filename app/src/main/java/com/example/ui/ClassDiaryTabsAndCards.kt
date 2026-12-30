@@ -197,7 +197,7 @@ internal fun LazyListScope.classDiaryEntriesSection(
                     ) {
                         Image(
                             bitmap = entryBmp.asImageBitmap(),
-                            contentDescription = "Blackboard or homework photo",
+                            contentDescription = p10Label(hi, "ब्लैकबोर्ड या होमवर्क फोटो", "Blackboard or homework photo"),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(64.dp)

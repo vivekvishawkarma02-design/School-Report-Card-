@@ -272,7 +272,7 @@ fun WorkloadReportScreen(
                             ) {
                                 Icon(
                                     Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                    contentDescription = "Previous period",
+                                    contentDescription = p10Label(isHindi, "पिछली अवधि", "Previous period"),
                                     tint = colors.primaryAccent
                                 )
                             }
@@ -293,7 +293,7 @@ fun WorkloadReportScreen(
                             ) {
                                 Icon(
                                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = "Next period",
+                                    contentDescription = p10Label(isHindi, "अगली अवधि", "Next period"),
                                     tint = colors.primaryAccent
                                 )
                             }

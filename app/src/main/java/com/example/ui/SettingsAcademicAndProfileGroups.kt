@@ -774,7 +774,7 @@ internal fun SettingsClassesSubjectsGroupContent(
                             },
                             enabled = canEditSettings && idx > 0
                         ) {
-                            Icon(Icons.Default.ArrowUpward, contentDescription = "Move up", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.ArrowUpward, contentDescription = p10Label(hi, "ऊपर ले जाएँ", "Move up"), modifier = Modifier.size(18.dp))
                         }
                         IconButton(
                             onClick = {
@@ -782,13 +782,13 @@ internal fun SettingsClassesSubjectsGroupContent(
                             },
                             enabled = canEditSettings && idx < groupSubjects.lastIndex
                         ) {
-                            Icon(Icons.Default.ArrowDownward, contentDescription = "Move down", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.ArrowDownward, contentDescription = p10Label(hi, "नीचे ले जाएँ", "Move down"), modifier = Modifier.size(18.dp))
                         }
                         IconButton(
                             onClick = { renamingSubject = subject },
                             enabled = canEditSettings && isAdmin
                         ) {
-                            Icon(Icons.Default.Edit, contentDescription = "Rename subject", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Edit, contentDescription = p10Label(hi, "विषय का नाम बदलें", "Rename subject"), modifier = Modifier.size(18.dp))
                         }
                         IconButton(
                             onClick = { deletingSubject = subject },
@@ -796,7 +796,7 @@ internal fun SettingsClassesSubjectsGroupContent(
                         ) {
                             Icon(
                                 Icons.Default.DeleteOutline,
-                                contentDescription = "Delete subject",
+                                contentDescription = p10Label(hi, "विषय हटाएँ", "Delete subject"),
                                 tint = if (isAdmin) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
                                 modifier = Modifier.size(18.dp)
                             )

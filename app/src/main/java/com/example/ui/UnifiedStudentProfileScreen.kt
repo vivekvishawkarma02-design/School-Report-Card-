@@ -922,7 +922,7 @@ private fun StudentProfileAlwaysVisibleHeader(
                     ) {
                         Icon(
                             imageVector = Icons.Default.CloudOff,
-                            contentDescription = "Offline data",
+                            contentDescription = suiteUiStr(isHindi, "ऑफ़लाइन डेटा", "Offline data"),
                             modifier = Modifier.size(13.dp),
                             tint = appColors.warningMoneyDue
                         )

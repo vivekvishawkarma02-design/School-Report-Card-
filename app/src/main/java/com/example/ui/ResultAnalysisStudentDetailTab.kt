@@ -282,7 +282,7 @@ internal fun StudentProgressTabContent(
                         trailingIcon = if (searchQuery.isNotEmpty()) {
                             {
                                 IconButton(onClick = { onSearchChange("") }, modifier = Modifier.minimumInteractiveComponentSize()) {
-                                    Icon(Icons.Default.Close, contentDescription = "Clear")
+                                    Icon(Icons.Default.Close, contentDescription = p10Label(hi, "साफ़ करें", "Clear"))
                                 }
                             }
                         } else null,

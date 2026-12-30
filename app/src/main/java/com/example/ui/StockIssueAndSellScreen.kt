@@ -319,7 +319,7 @@ fun StockIssueAndSellTabContent(
                                     onClick = { cart.removeAt(idx) },
                                     modifier = Modifier.minimumInteractiveComponentSize()
                                 ) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Remove line", tint = colors.negativeAmount)
+                                    Icon(Icons.Default.Delete, contentDescription = p10Label(isHindi, "पंक्ति हटाएँ", "Remove line"), tint = colors.negativeAmount)
                                 }
                             }
                         }

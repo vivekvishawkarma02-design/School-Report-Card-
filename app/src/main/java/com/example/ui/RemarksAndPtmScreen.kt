@@ -98,7 +98,7 @@ fun RemarksAndPtmScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.WarningAmber,
-                                contentDescription = "No Access",
+                                contentDescription = p10Label(hi, "अनुमति नहीं", "No Access"),
                                 tint = semanticColorsFor(StatusTone.ERROR).content,
                                 modifier = Modifier.size(48.dp)
                             )

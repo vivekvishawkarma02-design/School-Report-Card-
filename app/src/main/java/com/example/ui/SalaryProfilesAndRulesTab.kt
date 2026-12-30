@@ -140,7 +140,7 @@ internal fun StaffSalarySetupTab(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.Edit,
-                                            contentDescription = "Edit staff salary",
+                                            contentDescription = p10Label(isHindi, "स्टाफ़ वेतन संपादित करें", "Edit staff salary"),
                                             tint = colors.primaryAccent
                                         )
                                     }
@@ -150,7 +150,7 @@ internal fun StaffSalarySetupTab(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.Delete,
-                                            contentDescription = "Delete staff salary",
+                                            contentDescription = p10Label(isHindi, "स्टाफ़ वेतन हटाएँ", "Delete staff salary"),
                                             tint = colors.negativeAmount
                                         )
                                     }
