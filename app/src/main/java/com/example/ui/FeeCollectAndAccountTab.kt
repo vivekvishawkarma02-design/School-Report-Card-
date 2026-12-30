@@ -1028,11 +1028,12 @@ internal fun FeeCollectAndAccountContent(
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 }
                                 appFeedback?.showSuccess(
-                                    if (isHi) {
-                                        "रसीद ${issuedReceipt.receiptNumber} सफलतापूर्वक जारी हुई।"
-                                    } else {
-                                        "Fee receipt ${issuedReceipt.receiptNumber} saved."
-                                    }
+                                    suiteUiFmt(
+                                        isHi,
+                                        "रसीद {0} सफलतापूर्वक जारी हुई।",
+                                        "Fee receipt {0} saved.",
+                                        issuedReceipt.receiptNumber
+                                    )
                                 )
                                 onGenerateFeeReceiptPdf(issuedReceipt)
                             } else if (!err.isNullOrBlank()) {

@@ -403,17 +403,17 @@ internal fun RetentionAndErasureHubTab(
                     if (cat.isFeeOrAccountsRelated) {
                         StatusMessageBox(
                             tone = StatusMessageTone.WARNING,
-                            message = if (isHi) PrivacyDpdpNotices.FEE_RETENTION_CA_BANNER_HI else PrivacyDpdpNotices.FEE_RETENTION_CA_BANNER_EN
+                            message = suiteUiStr(isHi, PrivacyDpdpNotices.FEE_RETENTION_CA_BANNER_HI, PrivacyDpdpNotices.FEE_RETENTION_CA_BANNER_EN)
                         )
                     }
                     if (cat == RetentionCategory.DRIVER_APP_LINK_DATA) {
                         StatusMessageBox(
                             tone = StatusMessageTone.INFO,
-                            message = if (isHi) {
-                                "कोई GPS इतिहास सहेजा नहीं जाता: busLive केवल चालू यात्रा का वर्तमान स्थान रखता है। दैनिक बोर्डिंग मार्क (childBusStatus) और ट्रिप सारांश (busTrips — केवल गिनती व स्टॉप समय, कोई निर्देशांक नहीं) लगभग 8 दिन (अधिकतम 10 दिन) बाद Firestore TTL से स्वतः हटते हैं। छात्र छोड़ने/आर्काइव/विलोपन पर busSummaries.childKeys व busViewers तुरंत अपडेट होते हैं। कृपया अपने वकील/CA से अनुमोदन कराएँ।"
-                            } else {
+                            message = suiteUiStr(
+                                isHi,
+                                "कोई GPS इतिहास सहेजा नहीं जाता: busLive केवल चालू यात्रा का वर्तमान स्थान रखता है। दैनिक बोर्डिंग मार्क (childBusStatus) और ट्रिप सारांश (busTrips — केवल गिनती व स्टॉप समय, कोई निर्देशांक नहीं) लगभग 8 दिन (अधिकतम 10 दिन) बाद Firestore TTL से स्वतः हटते हैं। छात्र छोड़ने/आर्काइव/विलोपन पर busSummaries.childKeys व busViewers तुरंत अपडेट होते हैं। कृपया अपने वकील/CA से अनुमोदन कराएँ।",
                                 "No GPS location history is stored: busLive holds only the current trip's latest coordinate. Daily boarding marks (childBusStatus) and trip summaries (busTrips — counts and stop timestamps only, zero coordinates) auto-expire after ~8 days (max 10 days) via Firestore TTL. Student leave/archive/erasure revokes busSummaries.childKeys and busViewers immediately. Have your lawyer/CA approve this retention note."
-                            },
+                            ),
                             modifier = Modifier.testTag("retention_driver_live_bus_note")
                         )
                     }
@@ -603,7 +603,7 @@ internal fun IncidentLogHubTab(
                         )
                     }
                     Text(
-                        text = if (isHi) PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_HI else PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_EN,
+                        text = suiteUiStr(isHi, PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_HI, PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_EN),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary
                     )

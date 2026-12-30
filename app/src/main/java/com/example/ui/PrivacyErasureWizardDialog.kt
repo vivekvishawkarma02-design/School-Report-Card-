@@ -145,7 +145,7 @@ fun PrivacyErasureWizardDialog(
 
             StatusMessageBox(
                 tone = StatusMessageTone.WARNING,
-                message = if (isHi) PrivacyDpdpNotices.FEE_RETENTION_CA_BANNER_HI else PrivacyDpdpNotices.FEE_RETENTION_CA_BANNER_EN
+                message = suiteUiStr(isHi, PrivacyDpdpNotices.FEE_RETENTION_CA_BANNER_HI, PrivacyDpdpNotices.FEE_RETENTION_CA_BANNER_EN)
             )
 
             errorMessage?.let { err ->
@@ -294,11 +294,13 @@ fun PrivacyErasureWizardDialog(
             previewPlan?.let { plan ->
                 HorizontalDivider()
                 Text(
-                    text = if (isHi) {
-                        "3. पूर्वावलोकन योजना — ${plan.actions.size} चरण, ${plan.totalPlannedDocOps} दस्तावेज़ कार्य"
-                    } else {
-                        "3. Exact Plan — ${plan.actions.size} step(s), ${plan.totalPlannedDocOps} doc op(s)"
-                    },
+                    text = suiteUiFmt(
+                        isHi,
+                        "3. पूर्वावलोकन योजना — {0} चरण, {1} दस्तावेज़ कार्य",
+                        "3. Exact Plan — {0} step(s), {1} doc op(s)",
+                        plan.actions.size,
+                        plan.totalPlannedDocOps
+                    ),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )

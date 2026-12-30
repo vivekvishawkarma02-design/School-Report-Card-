@@ -407,7 +407,7 @@ private fun PrivacyProfileAndNoticeTab(
             StatusMessageBox(
                 tone = StatusMessageTone.WARNING,
                 title = suiteUiStr(isHi, "कानूनी सूचना (सॉफ़्टवेयर सहायता, कानूनी सलाह नहीं)", "School-Editable Notice (Not Legal Advice)"),
-                message = if (isHi) PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_HI else PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_EN,
+                message = suiteUiStr(isHi, PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_HI, PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_EN),
                 modifier = Modifier.testTag("privacy_lawyer_ca_disclaimer")
             )
         }
@@ -571,13 +571,14 @@ private fun PrivacyProfileAndNoticeTab(
                         value = liveBusNoticeDraft,
                         onValueChange = { liveBusNoticeDraft = it.take(PrivacyDpdpNotices.MAX_LIVE_BUS_NOTICE_LEN) },
                         label = suiteUiStr(isHi, "लाइव बस स्थान सूचना (संपादन योग्य — डिफ़ॉल्ट के लिए खाली छोड़ें)", "Live Bus Location Notice (Editable — blank uses default)"),
-                        placeholder = if (isHi) PrivacyDpdpNotices.DEFAULT_LIVE_BUS_NOTICE_HI
-                        else PrivacyDpdpNotices.DEFAULT_LIVE_BUS_NOTICE_EN,
-                        supportingText = if (isHi) {
-                            "${liveBusNoticeDraft.length}/${PrivacyDpdpNotices.MAX_LIVE_BUS_NOTICE_LEN} • केवल सॉफ़्टवेयर सहायता — उपयोग से पहले अपने वकील/CA से पुष्टि कराएँ।"
-                        } else {
-                            "${liveBusNoticeDraft.length}/${PrivacyDpdpNotices.MAX_LIVE_BUS_NOTICE_LEN} • Software template only (not legal advice) — have your lawyer/CA approve before publishing."
-                        },
+                        placeholder = suiteUiStr(isHi, PrivacyDpdpNotices.DEFAULT_LIVE_BUS_NOTICE_HI, PrivacyDpdpNotices.DEFAULT_LIVE_BUS_NOTICE_EN),
+                        supportingText = suiteUiFmt(
+                            isHi,
+                            "{0}/{1} • केवल सॉफ़्टवेयर सहायता — उपयोग से पहले अपने वकील/CA से पुष्टि कराएँ।",
+                            "{0}/{1} • Software template only (not legal advice) — have your lawyer/CA approve before publishing.",
+                            liveBusNoticeDraft.length,
+                            PrivacyDpdpNotices.MAX_LIVE_BUS_NOTICE_LEN
+                        ),
                         singleLine = false,
                         minLines = 2,
                         modifier = Modifier
