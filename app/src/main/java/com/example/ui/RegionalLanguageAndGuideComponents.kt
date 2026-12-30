@@ -1,4 +1,5 @@
 package com.example.ui
+import com.example.domain.i18n.suiteUiStr
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
@@ -185,7 +186,7 @@ fun BeginnerQuickGuideDialog(
         title = RegionalLanguageRegistry.resolve(RegionalStringKey.BEGINNER_GUIDE_TITLE, effectiveCode),
         subtitle = RegionalLanguageRegistry.resolve(RegionalStringKey.BEGINNER_GUIDE_SUBTITLE, effectiveCode),
         icon = Icons.Default.HelpOutline,
-        confirmLabel = if (isHindi) "ठीक है" else "Got It",
+        confirmLabel = suiteUiStr(isHindi, "ठीक है", "Got It"),
         confirmTestTag = "beginner_guide_close_button",
         onConfirm = onDismiss,
         dismissLabel = null,

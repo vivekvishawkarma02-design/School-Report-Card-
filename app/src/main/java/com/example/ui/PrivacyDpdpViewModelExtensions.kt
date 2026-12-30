@@ -1,4 +1,5 @@
 package com.example.ui
+import com.example.domain.i18n.suiteUiStr
 
 import androidx.lifecycle.viewModelScope
 import com.example.data.StudentEntity
@@ -474,7 +475,7 @@ fun SchoolViewModel.exportStudentDataCopy(
     lateinit var jobRef: Job
     jobRef = viewModelScope.launch {
         feedbackController.showLoading(
-            message = if (isHi) "छात्र डेटा-प्रति तैयार हो रही है…" else "Preparing Student Data Copy…",
+            message = suiteUiStr(isHi, "छात्र डेटा-प्रति तैयार हो रही है…", "Preparing Student Data Copy…"),
             progress = 0f,
             progressLabel = "0 / 8",
             onCancel = { jobRef.cancel() }
@@ -560,7 +561,7 @@ fun SchoolViewModel.exportStudentDataCopy(
             onReady(pdfFile, jsonFile)
         } catch (_: CancellationException) {
             feedbackController.hideLoading(immediate = true)
-            emitMessage(if (isHi) "डेटा-प्रति निर्माण रद्द किया गया।" else "Data copy export cancelled.")
+            emitMessage(suiteUiStr(isHi, "डेटा-प्रति निर्माण रद्द किया गया।", "Data copy export cancelled."))
             onReady(null, null)
         } catch (t: Throwable) {
             feedbackController.hideLoading(immediate = true)
@@ -634,9 +635,9 @@ fun SchoolViewModel.executeStudentErasurePlan(
     jobRef = viewModelScope.launch {
         feedbackController.showLoading(
             message = if (plan.options.dryRun) {
-                if (isHi) "ड्राई-रन पूर्वावलोकन चल रहा है…" else "Running dry-run preview…"
+                suiteUiStr(isHi, "ड्राई-रन पूर्वावलोकन चल रहा है…", "Running dry-run preview…")
             } else {
-                if (isHi) "छात्र डेटा अनामीकरण/विलोपन चल रहा है…" else "Executing student erasure…"
+                suiteUiStr(isHi, "छात्र डेटा अनामीकरण/विलोपन चल रहा है…", "Executing student erasure…")
             },
             progress = 0f,
             progressLabel = "0 / ${plan.actions.size}",
@@ -682,7 +683,7 @@ fun SchoolViewModel.executeStudentErasurePlan(
                 _studentInfoByDocId.value = _studentInfoByDocId.value - plan.studentDocId
                 _studentDocumentsByDocId.value = _studentDocumentsByDocId.value - plan.studentDocId
                 _childLinkStates.value = _childLinkStates.value - plan.studentDocId
-                emitMessage(if (isHi) "छात्र डेटा अनामीकरण पूर्ण हुआ।" else "Student erasure completed (audit counts logged).")
+                emitMessage(suiteUiStr(isHi, "छात्र डेटा अनामीकरण पूर्ण हुआ।", "Student erasure completed (audit counts logged)."))
             } else if (result.cancelled) {
                 emitMessage(if (isHi) "प्रक्रिया रोकी गई — आप बाद में वहीं से जारी रख सकते हैं।" else "Erasure paused — you can resume from step ${result.nextResumeStepIndex + 1}.")
             }

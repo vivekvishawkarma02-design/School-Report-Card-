@@ -1,4 +1,5 @@
 package com.example.ui
+import com.example.domain.i18n.suiteUiStr
 
 import androidx.lifecycle.viewModelScope
 import com.example.data.StudentEntity
@@ -79,7 +80,7 @@ fun SchoolViewModel.executeAtomicStudentLeave(
     val state = uiState.value
     val isHi = state.phase10HindiLabels
     val rec = activeSchoolRecord(student.schoolId) ?: activeSchoolRecord() ?: run {
-        val msg = if (isHi) "स्कूल रिकॉर्ड नहीं मिला।" else "School not found."
+        val msg = suiteUiStr(isHi, "स्कूल रिकॉर्ड नहीं मिला।", "School not found.")
         feedbackController.showError(msg)
         onResult(false, msg, null)
         return
@@ -96,7 +97,7 @@ fun SchoolViewModel.executeAtomicStudentLeave(
     }
     val studentDocId = state.studentDocIdFor(student.id)
     if (studentDocId.isBlank()) {
-        val msg = if (isHi) "छात्र का रिकॉर्ड अभी सिंक नहीं हुआ है।" else "Student record not synced yet."
+        val msg = suiteUiStr(isHi, "छात्र का रिकॉर्ड अभी सिंक नहीं हुआ है।", "Student record not synced yet.")
         feedbackController.showError(msg)
         onResult(false, msg, null)
         return
@@ -212,8 +213,7 @@ fun SchoolViewModel.executeAtomicStudentLeave(
                     }.onFailure { err ->
                         val msg = friendlyFirestoreErrorMessage(
                             err,
-                            if (isHi) "प्रक्रिया पूरी नहीं हो सकी। कोई बदलाव नहीं किया गया।"
-                            else "Could not complete leave action. No changes were written."
+                            suiteUiStr(isHi, "प्रक्रिया पूरी नहीं हो सकी। कोई बदलाव नहीं किया गया।", "Could not complete leave action. No changes were written.")
                         )
                         feedbackController.showError(msg)
                         onResult(false, msg, null)
@@ -258,8 +258,7 @@ fun SchoolViewModel.cancelTcAndRestoreStudent(
 
     viewModelScope.launch {
         feedbackController.showLoading(
-            if (isHi) "TC रद्द हो रहा है और छात्र को पुनः सक्रिय किया जा रहा है..."
-            else "Cancelling TC and restoring student..."
+            suiteUiStr(isHi, "TC रद्द हो रहा है और छात्र को पुनः सक्रिय किया जा रहा है...", "Cancelling TC and restoring student...")
         )
         try {
             val closedPickups = if (ModuleKey.GATE_VISITOR in _loadedModules.value) {
@@ -317,7 +316,7 @@ fun SchoolViewModel.cancelTcAndRestoreStudent(
                         .onFailure { err ->
                             val msg = friendlyFirestoreErrorMessage(
                                 err,
-                                if (isHi) "TC रद्द नहीं हो सका।" else "Unable to cancel TC."
+                                suiteUiStr(isHi, "TC रद्द नहीं हो सका।", "Unable to cancel TC.")
                             )
                             feedbackController.showError(msg)
                             onResult(false, msg, null)
@@ -356,14 +355,14 @@ fun SchoolViewModel.readmitLeftStudent(
         return
     }
     val rec = activeSchoolRecord(student.schoolId) ?: activeSchoolRecord() ?: run {
-        val msg = if (isHi) "स्कूल रिकॉर्ड नहीं मिला।" else "School not found."
+        val msg = suiteUiStr(isHi, "स्कूल रिकॉर्ड नहीं मिला।", "School not found.")
         feedbackController.showError(msg)
         onResult(false, msg)
         return
     }
     val studentDocId = state.studentDocIdFor(student.id)
     if (studentDocId.isBlank()) {
-        val msg = if (isHi) "छात्र का रिकॉर्ड सिंक नहीं हुआ है।" else "Student record not synced yet."
+        val msg = suiteUiStr(isHi, "छात्र का रिकॉर्ड सिंक नहीं हुआ है।", "Student record not synced yet.")
         feedbackController.showError(msg)
         onResult(false, msg)
         return
@@ -447,7 +446,7 @@ fun SchoolViewModel.readmitLeftStudent(
                         .onFailure { err ->
                             val msg = friendlyFirestoreErrorMessage(
                                 err,
-                                if (isHi) "पुनः प्रवेश पूरा नहीं हो सका।" else "Unable to re-admit student."
+                                suiteUiStr(isHi, "पुनः प्रवेश पूरा नहीं हो सका।", "Unable to re-admit student.")
                             )
                             feedbackController.showError(msg)
                             onResult(false, msg)

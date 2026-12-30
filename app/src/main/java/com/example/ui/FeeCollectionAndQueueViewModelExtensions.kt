@@ -1,4 +1,5 @@
 package com.example.ui
+import com.example.domain.i18n.suiteUiStr
 
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
@@ -382,7 +383,7 @@ fun SchoolViewModel.generateOfficialCircularPdfPreview(
     val isHi = uiState.value.phase10HindiLabels
     launchSignedDocumentPdfJob(
         requiredModules = arrayOf(ModuleKey.SIGNATURE),
-        title = title.trim().ifBlank { if (isHi) "विद्यालय सूचना" else "School Circular" },
+        title = title.trim().ifBlank { suiteUiStr(isHi, "विद्यालय सूचना", "School Circular") },
         sizeLabel = "A4 Portrait",
         onTogglePrintSignatures = { enabled ->
             generateOfficialCircularPdfPreview(

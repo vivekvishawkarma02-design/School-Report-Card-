@@ -1,4 +1,5 @@
 package com.example.ui
+import com.example.domain.i18n.suiteUiStr
 
 import android.graphics.Bitmap
 import android.net.Uri
@@ -909,12 +910,12 @@ fun SchoolViewModel.saveTeacherLeave(
     }
     if (!LeaveSubDateUtils.isValidIsoDate(startDate) || !LeaveSubDateUtils.isValidIsoDate(endDate)) {
         val isHi = state.phase10HindiLabels
-        emitMessage(if (isHi) "कृपया मान्य प्रारंभ और समाप्ति तिथि चुनें।" else "Please select valid start and end dates.")
+        emitMessage(suiteUiStr(isHi, "कृपया मान्य प्रारंभ और समाप्ति तिथि चुनें।", "Please select valid start and end dates."))
         return
     }
     if (endDate < startDate) {
         val isHi = state.phase10HindiLabels
-        emitMessage(if (isHi) "समाप्ति तिथि, प्रारंभ तिथि से पहले नहीं हो सकती।" else "End date cannot be before start date.")
+        emitMessage(suiteUiStr(isHi, "समाप्ति तिथि, प्रारंभ तिथि से पहले नहीं हो सकती।", "End date cannot be before start date."))
         return
     }
     val editorName = state.currentMember?.name?.ifBlank { orgRepo.currentUserName() } ?: orgRepo.currentUserName()

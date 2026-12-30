@@ -1,4 +1,5 @@
 package com.example.ui
+import com.example.domain.i18n.suiteUiStr
 
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
@@ -511,13 +512,13 @@ fun SchoolViewModel.parseStudentImportFileUri(
     val state = uiState.value
     val isHi = state.phase10HindiLabels
     if (!SessionBackupAccessEvaluator.canUseBulkStudentImport(state.accessProfile)) {
-        val msg = if (isHi) "बल्क छात्र इम्पोर्ट केवल संस्था स्वामी के लिए है।" else "Only the Owner can use Bulk Student Import."
+        val msg = suiteUiStr(isHi, "बल्क छात्र इम्पोर्ट केवल संस्था स्वामी के लिए है।", "Only the Owner can use Bulk Student Import.")
         feedbackController.showError(msg)
         onResult(Result.failure(SecurityException(msg)))
         return
     }
     viewModelScope.launch {
-        val loadingMsg = if (isHi) "इम्पोर्ट फ़ाइल पढ़ी जा रही है…" else "Reading student import file…"
+        val loadingMsg = suiteUiStr(isHi, "इम्पोर्ट फ़ाइल पढ़ी जा रही है…", "Reading student import file…")
         val res = feedbackController.withLoading(loadingMsg) {
             withContext(Dispatchers.IO) {
                 runCatching {
@@ -536,7 +537,7 @@ fun SchoolViewModel.parseStudentImportFileUri(
             }
         }
         res.onFailure { err ->
-            feedbackController.showError(err.message ?: if (isHi) "फ़ाइल पढ़ी नहीं जा सकी।" else "Could not read file.")
+            feedbackController.showError(err.message ?: suiteUiStr(isHi, "फ़ाइल पढ़ी नहीं जा सकी।", "Could not read file."))
         }
         onResult(res)
     }
@@ -557,13 +558,13 @@ fun SchoolViewModel.commitBulkStudentImportRows(
     val schoolDocId = state.activeSchoolDocId
     val schoolRecord = activeSchoolRecord(state.activeSchool.id)
     if (schoolDocId.isBlank() || schoolRecord == null) {
-        val msg = if (isHi) "कृपया पहले स्कूल चुनें।" else "Please select a school first."
+        val msg = suiteUiStr(isHi, "कृपया पहले स्कूल चुनें।", "Please select a school first.")
         feedbackController.showError(msg)
         onResult(Result.failure(IllegalStateException(msg)))
         return
     }
     if (!SessionBackupAccessEvaluator.canUseBulkStudentImport(state.accessProfile)) {
-        val msg = if (isHi) "बल्क छात्र इम्पोर्ट केवल संस्था स्वामी कर सकते हैं।" else "Only the Owner can import students in bulk."
+        val msg = suiteUiStr(isHi, "बल्क छात्र इम्पोर्ट केवल संस्था स्वामी कर सकते हैं।", "Only the Owner can import students in bulk.")
         feedbackController.showError(msg)
         onResult(Result.failure(SecurityException(msg)))
         return
@@ -644,7 +645,7 @@ fun SchoolViewModel.commitBulkStudentImportRows(
             }
         }.onFailure { err ->
             feedbackController.showError(
-                err.message ?: if (isHi) "बल्क छात्र इम्पोर्ट विफल रहा।" else "Bulk student import failed."
+                err.message ?: suiteUiStr(isHi, "बल्क छात्र इम्पोर्ट विफल रहा।", "Bulk student import failed.")
             )
         }
         onResult(res)
@@ -657,7 +658,7 @@ fun SchoolViewModel.generateBulkImportReportPdfFile(
 ) {
     val isHi = uiState.value.phase10HindiLabels
     viewModelScope.launch {
-        val res = feedbackController.withLoading(if (isHi) "इम्पोर्ट रिपोर्ट PDF बन रही है…" else "Generating Import Report PDF…") {
+        val res = feedbackController.withLoading(suiteUiStr(isHi, "इम्पोर्ट रिपोर्ट PDF बन रही है…", "Generating Import Report PDF…")) {
             withContext(Dispatchers.IO) {
                 runCatching { SessionPromotionAndImportPdfGenerator.generateBulkImportReportPdf(appContext, report) }
             }
@@ -675,7 +676,7 @@ fun SchoolViewModel.generateBulkImportErrorReportPdfFile(
 ) {
     val isHi = uiState.value.phase10HindiLabels
     viewModelScope.launch {
-        val res = feedbackController.withLoading(if (isHi) "त्रुटि रिपोर्ट PDF बन रही है…" else "Generating Error Report PDF…") {
+        val res = feedbackController.withLoading(suiteUiStr(isHi, "त्रुटि रिपोर्ट PDF बन रही है…", "Generating Error Report PDF…")) {
             withContext(Dispatchers.IO) {
                 runCatching {
                     SessionPromotionAndImportPdfGenerator.generateBulkImportErrorReportPdf(

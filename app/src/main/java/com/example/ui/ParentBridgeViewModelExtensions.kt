@@ -1,4 +1,5 @@
 package com.example.ui
+import com.example.domain.i18n.suiteUiStr
 
 import androidx.lifecycle.viewModelScope
 import com.example.data.StudentEntity
@@ -530,7 +531,7 @@ fun SchoolViewModel.bootstrapSingleStudentSummaryNow(
     val childKey = state.studentDocIdFor(student.id)
 
     if (orgId.isBlank() || childKey.isBlank() || schoolDocId.isBlank()) {
-        val msg = if (isHi) "छात्र का रिकॉर्ड अभी सिंक नहीं हुआ है।" else "Student record is not synced yet."
+        val msg = suiteUiStr(isHi, "छात्र का रिकॉर्ड अभी सिंक नहीं हुआ है।", "Student record is not synced yet.")
         feedbackController.showError(msg)
         onResult(false, msg)
         return
@@ -573,7 +574,7 @@ fun SchoolViewModel.bootstrapSingleStudentSummaryNow(
                         )
                     )
                     feedbackController.showSuccess(
-                        if (isHi) "अभिभावक सारांश तैयार हो गया है।" else "Parent summary created and synced."
+                        suiteUiStr(isHi, "अभिभावक सारांश तैयार हो गया है।", "Parent summary created and synced.")
                     )
                     loadChildParentLinkState(childKey)
                     onResult(true, null)
@@ -623,7 +624,7 @@ fun SchoolViewModel.generateParentLinkCodeForStudent(
         return
     }
     if (childKey.isBlank() || schoolDocId.isBlank()) {
-        val msg = if (isHi) "छात्र का रिकॉर्ड अभी सिंक नहीं हुआ है।" else "Student record is not synced yet."
+        val msg = suiteUiStr(isHi, "छात्र का रिकॉर्ड अभी सिंक नहीं हुआ है।", "Student record is not synced yet.")
         feedbackController.showError(msg)
         onResult(false, null, msg)
         return
@@ -845,8 +846,7 @@ fun SchoolViewModel.removeLinkedGuardian(
                         )
                     }
                     feedbackController.showSuccess(
-                        if (isHi) "अभिभावक का Parent App एक्सेस हटाया गया।"
-                        else "Removed guardian from Parent App access."
+                        suiteUiStr(isHi, "अभिभावक का Parent App एक्सेस हटाया गया।", "Removed guardian from Parent App access.")
                     )
                     loadChildParentLinkState(childKey)
                     onResult(true)
@@ -932,8 +932,7 @@ fun SchoolViewModel.startManualParentDataSync(
     val isHi = state.phase10HindiLabels
     if (!ParentBridgeAccessPolicy.canRunManualParentSync(state.accessProfile)) {
         feedbackController.showError(
-            if (isHi) "केवल संस्था स्वामी या एडमिन ही अभिभावक ऐप डेटा सिंक कर सकते हैं।"
-            else "Only Owner / Admin can sync Parent App data."
+            suiteUiStr(isHi, "केवल संस्था स्वामी या एडमिन ही अभिभावक ऐप डेटा सिंक कर सकते हैं।", "Only Owner / Admin can sync Parent App data.")
         )
         return
     }
@@ -957,8 +956,7 @@ fun SchoolViewModel.startManualParentDataSync(
 
     if (summaries.isEmpty()) {
         feedbackController.showInfo(
-            if (isHi) "सिंक करने के लिए कोई सक्रिय छात्र नहीं मिला।"
-            else "No active students found to sync for this session."
+            suiteUiStr(isHi, "सिंक करने के लिए कोई सक्रिय छात्र नहीं मिला।", "No active students found to sync for this session.")
         )
         return
     }
