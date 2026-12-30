@@ -191,7 +191,7 @@ fun GlassSheet(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Close sheet",
+                            contentDescription = com.example.domain.i18n.suiteUiStr(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "शीट बंद करें", "Close sheet"),
                             tint = colors.textSecondary
                         )
                     }

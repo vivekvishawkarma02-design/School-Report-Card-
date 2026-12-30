@@ -159,7 +159,7 @@ fun StudentDashboardHeaderControls(
             trailingIcon = if (searchQuery.isNotEmpty()) {
                 {
                     IconButton(onClick = { onSearchQueryChange("") }) {
-                        Icon(Icons.Default.Clear, contentDescription = "Clear student search")
+                        Icon(Icons.Default.Clear, contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "छात्र खोज साफ़ करें", "Clear student search"))
                     }
                 }
             } else null,

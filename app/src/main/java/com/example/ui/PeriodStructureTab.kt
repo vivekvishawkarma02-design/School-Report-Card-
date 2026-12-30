@@ -502,20 +502,20 @@ private fun PeriodSlotCard(
                         enabled = canMoveUp,
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
-                        Icon(Icons.Default.ArrowUpward, contentDescription = "Move up", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.ArrowUpward, contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "ऊपर ले जाएँ", "Move up"), modifier = Modifier.size(18.dp))
                     }
                     IconButton(
                         onClick = onMoveDown,
                         enabled = canMoveDown,
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
-                        Icon(Icons.Default.ArrowDownward, contentDescription = "Move down", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.ArrowDownward, contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "नीचे ले जाएँ", "Move down"), modifier = Modifier.size(18.dp))
                     }
                     IconButton(
                         onClick = onEdit,
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
-                        Icon(Icons.Default.Edit, contentDescription = "Edit slot", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Edit, contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "स्लॉट संपादित करें", "Edit slot"), modifier = Modifier.size(18.dp))
                     }
                     IconButton(
                         onClick = onDelete,
@@ -523,7 +523,7 @@ private fun PeriodSlotCard(
                     ) {
                         Icon(
                             Icons.Default.DeleteOutline,
-                            contentDescription = "Delete slot",
+                            contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "स्लॉट हटाएँ", "Delete slot"),
                             tint = colors.negativeAmount,
                             modifier = Modifier.size(18.dp)
                         )

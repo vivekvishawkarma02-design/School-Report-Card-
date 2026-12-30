@@ -176,7 +176,8 @@ fun ConflictNoticeBanner(
     conflicts: List<MarkConflictNotice>,
     onViewLog: () -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHindi: Boolean = false
 ) {
     if (conflicts.isEmpty()) return
     val palette = statusMessagePalette(StatusMessageTone.WARNING, AppTheme.colors)
@@ -196,22 +197,27 @@ fun ConflictNoticeBanner(
         ) {
             Icon(
                 imageVector = Icons.Default.Info,
-                contentDescription = "Marks updated",
+                contentDescription = p10Label(isHindi, "अंक अपडेट किए गए", "Marks updated"),
                 tint = palette.iconTint,
                 modifier = Modifier.size(18.dp)
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Some of your changes were replaced by newer ones",
+                    text = p10Label(isHindi, "आपके कुछ बदलाव नए बदलावों से बदल दिए गए", "Some of your changes were replaced by newer ones"),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = palette.titleColor
                 )
                 val first = conflicts.first()
                 val summary = if (conflicts.size == 1) {
-                    "${first.studentName} (${first.subjectName}): ${first.yourValue} → ${first.winningValue} by ${first.winnerName}"
+                    "${first.studentName} (${first.subjectName}): ${first.yourValue} → ${first.winningValue} ${p10Fmt(isHindi, "{0} द्वारा", "by {0}", first.winnerName)}"
                 } else {
-                    "${conflicts.size} mark entries were updated by a newer edit on another device."
+                    p10Fmt(
+                        isHindi,
+                        "अन्य डिवाइस पर नए संपादन से {0} अंक प्रविष्टियाँ अपडेट हुईं।",
+                        "{0} mark entries were updated by a newer edit on another device.",
+                        conflicts.size
+                    )
                 }
                 Text(
                     text = summary,
@@ -222,7 +228,7 @@ fun ConflictNoticeBanner(
                 )
             }
             GlassButton(
-                text = "View Log",
+                text = p10Label(isHindi, "लॉग देखें", "View Log"),
                 onClick = onViewLog,
                 variant = GlassButtonVariant.Text,
                 modifier = Modifier.testTag("conflict_banner_view_log_button")
@@ -233,7 +239,7 @@ fun ConflictNoticeBanner(
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Dismiss conflict notice",
+                    contentDescription = p10Label(isHindi, "टकराव सूचना बंद करें", "Dismiss conflict notice"),
                     tint = palette.contentColor,
                     modifier = Modifier.size(18.dp)
                 )

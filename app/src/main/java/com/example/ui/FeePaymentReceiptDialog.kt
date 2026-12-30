@@ -100,7 +100,8 @@ internal fun OptionalItemsAndCustomChargesSection(
     customChargeMonth: String,
     onCustomChargeMonthChange: (String) -> Unit,
     customChargeAddToCatalogue: Boolean,
-    onCustomChargeAddToCatalogueChange: (Boolean) -> Unit
+    onCustomChargeAddToCatalogueChange: (Boolean) -> Unit,
+    isHindi: Boolean = false
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -189,7 +190,7 @@ internal fun OptionalItemsAndCustomChargesSection(
                                 }
                             )
                             IconButton(onClick = { selectedOptionalItems.removeAt(idx) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Remove item", tint = colors.negativeAmount)
+                                Icon(Icons.Default.Delete, contentDescription = p10Label(isHindi, "आइटम हटाएँ", "Remove item"), tint = colors.negativeAmount)
                             }
                         }
                         if (tight) {
@@ -379,7 +380,7 @@ internal fun OptionalItemsAndCustomChargesSection(
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = { customCharges.removeAt(idx) }) {
-                    Icon(Icons.Default.Delete, contentDescription = "Remove custom charge", tint = colors.negativeAmount)
+                    Icon(Icons.Default.Delete, contentDescription = p10Label(isHindi, "अतिरिक्त शुल्क हटाएँ", "Remove custom charge"), tint = colors.negativeAmount)
                 }
             }
         }

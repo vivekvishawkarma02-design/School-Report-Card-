@@ -653,7 +653,7 @@ private fun ClashReportBadgePill(
         ) {
             Icon(
                 imageVector = if (clashCount > 0) Icons.Default.WarningAmber else Icons.Default.CheckCircle,
-                contentDescription = "Clash report",
+                contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "टकराव रिपोर्ट", "Clash report"),
                 tint = if (clashCount > 0) colors.negativeAmount else colors.positiveAmount,
                 modifier = Modifier.size(16.dp)
             )

@@ -464,14 +464,14 @@ internal fun ClassTimetableTab(
                                             if (hasClash) {
                                                 Icon(
                                                     imageVector = Icons.Default.ErrorOutline,
-                                                    contentDescription = "Clash detected",
+                                                    contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "टकराव मिला", "Clash detected"),
                                                     tint = colors.negativeAmount
                                                 )
                                             }
                                             if (cell?.locked == true) {
                                                 Icon(
                                                     imageVector = Icons.Default.Lock,
-                                                    contentDescription = "Locked",
+                                                    contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "लॉक किया गया", "Locked"),
                                                     tint = colors.primaryAccent
                                                 )
                                             }
@@ -755,7 +755,7 @@ private fun ClassTimetableGridCell(
                 if (cell.locked) {
                     Icon(
                         imageVector = Icons.Default.Lock,
-                        contentDescription = "Locked",
+                        contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "लॉक किया गया", "Locked"),
                         tint = colors.primaryAccent,
                         modifier = Modifier
                             .size(13.dp)
@@ -765,7 +765,7 @@ private fun ClassTimetableGridCell(
                 if (hasClash) {
                     Icon(
                         imageVector = Icons.Default.ErrorOutline,
-                        contentDescription = "Clash detected",
+                        contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "टकराव मिला", "Clash detected"),
                         tint = colors.negativeAmount,
                         modifier = Modifier
                             .size(14.dp)
@@ -801,7 +801,7 @@ internal fun TimetableZoomControls(
                 .minimumInteractiveComponentSize()
                 .testTag("tt_zoom_out")
         ) {
-            Icon(Icons.Default.ZoomOut, contentDescription = "Zoom out", modifier = Modifier.size(20.dp))
+            Icon(Icons.Default.ZoomOut, contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "ज़ूम आउट", "Zoom out"), modifier = Modifier.size(20.dp))
         }
         Text(
             text = "${(zoomScale * 100).toInt()}%",
@@ -818,7 +818,7 @@ internal fun TimetableZoomControls(
                 .minimumInteractiveComponentSize()
                 .testTag("tt_zoom_in")
         ) {
-            Icon(Icons.Default.ZoomIn, contentDescription = "Zoom in", modifier = Modifier.size(20.dp))
+            Icon(Icons.Default.ZoomIn, contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "ज़ूम इन", "Zoom in"), modifier = Modifier.size(20.dp))
         }
     }
 }

@@ -1128,7 +1128,7 @@ internal fun FeeGridTickableCell(
             if (isPaid) {
                 Icon(
                     Icons.Default.CheckCircle,
-                    contentDescription = "Paid",
+                    contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "जमा", "Paid"),
                     tint = colors.positiveAmount,
                     modifier = Modifier.size(18.dp)
                 )

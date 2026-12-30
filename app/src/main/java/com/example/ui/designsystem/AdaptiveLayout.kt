@@ -594,7 +594,7 @@ fun AdaptiveActionRow(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.MoreVert,
-                                contentDescription = "More actions",
+                                contentDescription = com.example.domain.i18n.suiteUiStr(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "अन्य विकल्प", "More actions"),
                                 tint = colors.primaryAccent
                             )
                         }

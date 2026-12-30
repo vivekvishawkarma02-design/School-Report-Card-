@@ -195,7 +195,7 @@ fun AutoGenerateConfigDialog(
                         .minimumInteractiveComponentSize()
                         .testTag("autogen_random_seed_btn")
                 ) {
-                    Icon(Icons.Default.Casino, contentDescription = "Generate new random seed")
+                    Icon(Icons.Default.Casino, contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "नया रैंडम सीड बनाएँ", "Generate new random seed"))
                 }
             },
             modifier = Modifier.testTag("autogen_seed_input")

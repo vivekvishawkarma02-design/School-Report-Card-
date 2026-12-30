@@ -139,7 +139,8 @@ fun SchoolSwitcherBar(
             ConflictNoticeBanner(
                 conflicts = uiState.markConflicts,
                 onViewLog = onOpenConflictLog,
-                onDismiss = onDismissConflicts
+                onDismiss = onDismissConflicts,
+                isHindi = uiState.phase10HindiLabels
             )
         }
     }
@@ -332,7 +333,7 @@ fun StudentPhotoThumbnail(
             } else {
                 Icon(
                     imageVector = Icons.Default.Person,
-                    contentDescription = "Student placeholder",
+                    contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "छात्र प्लेसहोल्डर", "Student placeholder"),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }

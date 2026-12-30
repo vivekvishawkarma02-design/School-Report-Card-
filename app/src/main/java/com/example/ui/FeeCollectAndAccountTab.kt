@@ -838,7 +838,8 @@ internal fun FeeCollectAndAccountContent(
                             customChargeMonth = customChargeMonth,
                             onCustomChargeMonthChange = { customChargeMonth = it },
                             customChargeAddToCatalogue = customChargeAddToCatalogue,
-                            onCustomChargeAddToCatalogueChange = { customChargeAddToCatalogue = it }
+                            onCustomChargeAddToCatalogueChange = { customChargeAddToCatalogue = it },
+                            isHindi = isHindi
                         )
                     }
                 }

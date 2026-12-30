@@ -503,7 +503,7 @@ internal fun DailySubstitutionsView(
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            contentDescription = "Previous day",
+                            contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "पिछला दिन", "Previous day"),
                             tint = colors.primaryAccent
                         )
                     }
@@ -545,7 +545,7 @@ internal fun DailySubstitutionsView(
                     ) {
                         Icon(
                             Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = "Next day",
+                            contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "अगला दिन", "Next day"),
                             tint = colors.primaryAccent
                         )
                     }
@@ -789,7 +789,7 @@ private fun SubstitutionNeedCard(
                                 .minimumInteractiveComponentSize()
                                 .testTag("p6_clear_sub_${item.slotId}")
                         ) {
-                            Icon(Icons.Filled.DeleteOutline, contentDescription = "Clear substitution", tint = colors.negativeAmount)
+                            Icon(Icons.Filled.DeleteOutline, contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "प्रतिस्थापन हटाएँ", "Clear substitution"), tint = colors.negativeAmount)
                         }
                     }
                 }
@@ -964,7 +964,7 @@ internal fun SubstitutePickerDialog(
                                     color = colors.negativeAmount
                                 )
                             }
-                            Icon(Icons.Filled.WarningAmber, contentDescription = "Assign with override", tint = colors.negativeAmount)
+                            Icon(Icons.Filled.WarningAmber, contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "ओवरराइड के साथ असाइन करें", "Assign with override"), tint = colors.negativeAmount)
                         }
                     }
                 }

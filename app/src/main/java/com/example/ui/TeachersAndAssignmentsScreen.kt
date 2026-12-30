@@ -856,7 +856,7 @@ private fun TeacherDirectoryCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.WarningAmber,
-                    contentDescription = "Warnings",
+                    contentDescription = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "चेतावनियाँ", "Warnings"),
                     tint = colors.warningMoneyDue,
                     modifier = Modifier.size(16.dp)
                 )
