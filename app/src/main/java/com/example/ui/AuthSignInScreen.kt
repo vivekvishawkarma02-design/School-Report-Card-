@@ -383,7 +383,7 @@ fun AuthScreen(
                                 if (emailMode != EmailAuthMode.FORGOT_PASSWORD) {
                                     FlowRow(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         listOf(EmailAuthMode.SIGN_IN, EmailAuthMode.SIGN_UP).forEach { tab ->

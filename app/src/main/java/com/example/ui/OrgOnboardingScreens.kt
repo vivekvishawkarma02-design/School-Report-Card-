@@ -143,7 +143,10 @@ fun OrgPickerAndOnboardingScreen(
                             intensity = GlassIntensity.Subtle,
                             modifier = Modifier.size(42.dp)
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 Text(
                                     text = userDisplayName.firstOrNull()?.uppercaseChar()?.toString() ?: "U",
                                     style = MaterialTheme.typography.titleMedium,
@@ -152,33 +155,30 @@ fun OrgPickerAndOnboardingScreen(
                                 )
                             }
                         }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                AdaptiveTitleText(
-                                    text = userDisplayName.ifBlank { com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "साइन इन", "Signed In") },
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = colors.textPrimary,
-                                    maxLines = 1,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                                SyncStatusChip(
-                                    syncUiState = com.example.domain.SyncUiState(
-                                        status = if (!state.isOnline) SyncStatus.OFFLINE
-                                        else if (state.isSyncingMemberships) SyncStatus.SYNCING
-                                        else SyncStatus.ONLINE
-                                    ),
-                                    isHindi = resolvedIsHindi
-                                )
-                            }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            AdaptiveTitleText(
+                                text = userDisplayName.ifBlank { com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "साइन इन", "Signed In") },
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.textPrimary,
+                                maxLines = 1
+                            )
                             Text(
                                 text = userEmail.ifBlank { com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "Google खाता", "Google Account") },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
+                            )
+                            SyncStatusChip(
+                                syncUiState = com.example.domain.SyncUiState(
+                                    status = if (!state.isOnline) SyncStatus.OFFLINE
+                                    else if (state.isSyncingMemberships) SyncStatus.SYNCING
+                                    else SyncStatus.ONLINE
+                                ),
+                                isHindi = resolvedIsHindi
                             )
                         }
                         IconButton(
@@ -212,8 +212,10 @@ fun OrgPickerAndOnboardingScreen(
             if (state.isLoadingAccount && account == null) {
                 LoadingState(
                     itemCount = 4,
-                    message = "Loading your organisations…",
-                    modifier = Modifier.fillMaxSize()
+                    message = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "आपके संगठन लोड हो रहे हैं…", "Loading your organisations…"),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp)
                 )
                 return@GlassBackdropCanvas
             }
@@ -264,6 +266,7 @@ fun OrgPickerAndOnboardingScreen(
                         itemsIndexed(memberships, key = { _, item -> item.orgId }) { index, entry ->
                             OrganisationPickerCard(
                                 entry = entry,
+                                isHindi = resolvedIsHindi,
                                 onClick = { onSelectOrg(entry.orgId) },
                                 modifier = Modifier.calmEnterOnce(index = index)
                             )
@@ -349,7 +352,13 @@ fun OrgPickerAndOnboardingScreen(
                             StatusMessageBox(
                                 tone = StatusMessageTone.INFO,
                                 icon = Icons.Default.CloudDone,
-                                message = "Existing local data found on this phone (${state.localMigrationSummary.schoolCount} school(s), ${state.localMigrationSummary.studentCount} student(s)). After creating an organisation, you can upload it to the cloud in one tap."
+                                message = com.example.domain.i18n.suiteUiFmt(
+                                    resolvedIsHindi,
+                                    "इस फ़ोन पर स्थानीय डेटा मिला ({0} स्कूल, {1} छात्र)। संगठन बनाने के बाद आप इसे एक टैप में क्लाउड पर अपलोड कर सकते हैं।",
+                                    "Existing local data found on this phone ({0} school(s), {1} student(s)). After creating an organisation, you can upload it to the cloud in one tap.",
+                                    state.localMigrationSummary.schoolCount,
+                                    state.localMigrationSummary.studentCount
+                                )
                             )
                         }
                     }
@@ -364,19 +373,19 @@ fun OrgPickerAndOnboardingScreen(
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 GlassButton(
-                                    text = "Privacy Policy",
+                                    text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "गोपनीयता नीति", "Privacy Policy"),
                                     onClick = { onOpenLegalDoc(LegalDocType.PRIVACY_POLICY) },
                                     variant = GlassButtonVariant.Text,
                                     leadingIcon = Icons.Default.Policy
                                 )
                                 GlassButton(
-                                    text = "Terms of Service",
+                                    text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "सेवा की शर्तें", "Terms of Service"),
                                     onClick = { onOpenLegalDoc(LegalDocType.TERMS_OF_SERVICE) },
                                     variant = GlassButtonVariant.Text
                                 )
                             }
                             GlassButton(
-                                text = "Delete My Account",
+                                text = com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "मेरा खाता हटाएँ", "Delete My Account"),
                                 onClick = onDeleteAccountClick,
                                 variant = GlassButtonVariant.Secondary,
                                 isDestructive = true,
@@ -398,6 +407,7 @@ fun OrgPickerAndOnboardingScreen(
 @Composable
 private fun OrganisationPickerCard(
     entry: CloudMembershipEntry,
+    isHindi: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -459,7 +469,11 @@ private fun OrganisationPickerCard(
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = "Enter organisation",
+                contentDescription = com.example.domain.i18n.suiteUiStr(
+                    isHindi,
+                    "संगठन खोलें",
+                    "Enter organisation"
+                ),
                 tint = colors.primaryAccent
             )
         }

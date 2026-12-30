@@ -155,6 +155,7 @@ fun GlassButton(
             ) {
                 Row(
                     modifier = Modifier
+                        .align(Alignment.Center)
                         .heightIn(min = 48.dp)
                         .padding(horizontal = spacing.lg, vertical = spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,

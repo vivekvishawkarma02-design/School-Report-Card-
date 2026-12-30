@@ -42,6 +42,8 @@ import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
+import com.example.ui.designsystem.StatusMessageBox
+import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import com.example.domain.i18n.suiteUiStr
@@ -343,11 +345,12 @@ fun PrivacyAndTermsScreen(
                             .testTag("legal_doc_open_web_button")
                     )
                 } else {
-                    Text(
-                        text = suiteUiStr(isHindi, "वेब लिंक अभी उपलब्ध नहीं है।", "Web page link not available."),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.textSecondary,
-                        modifier = Modifier.testTag("legal_doc_web_unavailable_text")
+                    StatusMessageBox(
+                        tone = StatusMessageTone.NEUTRAL,
+                        message = suiteUiStr(isHindi, "वेब लिंक अभी उपलब्ध नहीं है।", "Web page link not available."),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("legal_doc_web_unavailable_text")
                     )
                 }
                 Spacer(modifier = Modifier.height(rememberScrollBottomPadding()))

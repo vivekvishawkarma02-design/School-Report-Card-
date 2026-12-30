@@ -370,6 +370,9 @@ class UiCleanupAndBrandedLoaderTest {
         assertNull("Corrupt Base64 must safely return null", ImageUtils.resolveSchoolLogoBitmap("%%%not-valid-base64%%%"))
         assertEquals("SP", computeSchoolInitials("Sunrise Public School"))
         assertEquals("AV", computeSchoolInitials("Adarsh Vidyalaya"))
+        assertEquals("डेप", computeSchoolInitials("डेमो पब्लिक स्कूल"))
+        assertEquals("अभि", computeSchoolInitials("अभिनव"))
+        assertEquals("SC", computeSchoolInitials("   "))
 
         val schoolWithLogo = SchoolEntity(
             id = 1L,

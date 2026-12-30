@@ -149,6 +149,9 @@ jobs:
           node scripts/check-firestore-rules-size.mjs firestore.rules 230000
           node scripts/check-firestore-rules-functions.mjs firestore.rules 100
           node scripts/test-check-firestore-rules-functions.mjs
+          node scripts/check-legal-site.mjs
+          npm --prefix functions ci --no-audit --no-fund
+          npm --prefix functions test
 
       - name: Install @firebase/rules-unit-testing in runner temp directory
         shell: bash
