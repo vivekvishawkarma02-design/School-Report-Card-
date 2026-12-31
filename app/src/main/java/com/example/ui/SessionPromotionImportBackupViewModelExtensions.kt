@@ -51,15 +51,18 @@ fun SchoolViewModel.saveClassOrderForActiveSchool(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (schoolDocId.isBlank()) {
-        emitMessage("Please select a school first.")
-        onResult(false, "No active school")
+        val msg = p10Label(hi, "कृपया पहले एक स्कूल चुनें।", "Please select a school first.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     if (!SessionBackupAccessEvaluator.canEditSessionPromotion(state.accessProfile, schoolDocId)) {
-        emitMessage("You do not have permission to edit Session & Promotion settings.")
-        onResult(false, "Permission denied")
+        val msg = p10Label(hi, "सत्र और पदोन्नति सेटिंग संपादित करने की अनुमति नहीं है।", "You do not have permission to edit Session & Promotion settings.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     val actorName = state.currentMember?.name?.ifBlank { "Owner" } ?: "Owner"
@@ -70,10 +73,11 @@ fun SchoolViewModel.saveClassOrderForActiveSchool(
         actorName = actorName
     )
     res.onSuccess {
-        emitMessage("Class promotion order saved.")
-        onResult(true, "Saved")
+        val msg = p10Label(hi, "कक्षा पदोन्नति क्रम सेव हो गया।", "Class promotion order saved.")
+        emitMessage(msg)
+        onResult(true, msg)
     }.onFailure { err ->
-        val msg = err.message ?: "Could not save class order."
+        val msg = err.message ?: p10Label(hi, "कक्षा क्रम सेव नहीं हो सका।", "Could not save class order.")
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -142,17 +146,18 @@ fun SchoolViewModel.applyNewSessionAndPromotion(
     onResult: (Result<SessionTransitionRecord>) -> Unit
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     val schoolRecord = activeSchoolRecord(state.activeSchool.id)
     if (schoolDocId.isBlank() || schoolRecord == null) {
-        val msg = "Please select an active school first."
+        val msg = p10Label(hi, "कृपया पहले एक सक्रिय स्कूल चुनें।", "Please select an active school first.")
         val err = IllegalStateException(msg)
         emitMessage(msg)
         onResult(Result.failure(err))
         return
     }
     if (!SessionBackupAccessEvaluator.canEditSessionPromotion(state.accessProfile, schoolDocId)) {
-        val msg = "You do not have edit access for Session and Promotion."
+        val msg = p10Label(hi, "सत्र और पदोन्नति के लिए संपादन अनुमति नहीं है।", "You do not have edit access for Session and Promotion.")
         val err = SecurityException(msg)
         emitMessage(msg)
         onResult(Result.failure(err))
@@ -187,7 +192,7 @@ fun SchoolViewModel.applyNewSessionAndPromotion(
     )
 
     val plan = planResult.getOrElse { err ->
-        emitMessage(err.message ?: "Cannot apply promotion yet.")
+        emitMessage(err.message ?: p10Label(hi, "अभी पदोन्नति लागू नहीं की जा सकती।", "Cannot apply promotion yet."))
         onResult(Result.failure(err))
         return
     }
@@ -285,10 +290,25 @@ fun SchoolViewModel.applyNewSessionAndPromotion(
                             trigger = com.example.domain.BusViewerTrigger.STUDENT_TRANSPORT_CHANGE,
                             forceLookup = true
                         )
-                        emitMessage("Parent links carried: ${summary.carriedCount}, old cards detached: ${summary.detachedCount}.")
+                        emitMessage(
+                            p10Fmt(
+                                uiState.value.phase10HindiLabels,
+                                "अभिभावक लिंक स्थानांतरित: {0}, पुराने कार्ड अलग किए: {1}।",
+                                "Parent links carried: {0}, old cards detached: {1}.",
+                                summary.carriedCount,
+                                summary.detachedCount
+                            )
+                        )
                     }
                 }.onFailure { err ->
-                    emitMessage("Promotion saved; parent link carry can be retried safely (${err.message ?: "error"}). ")
+                    emitMessage(
+                        p10Fmt(
+                            uiState.value.phase10HindiLabels,
+                            "पदोन्नति सेव हो गई; अभिभावक लिंक स्थानांतरण सुरक्षित रूप से पुनः प्रयास किया जा सकता है ({0})।",
+                            "Promotion saved; parent link carry can be retried safely ({0}).",
+                            err.message ?: p10Label(uiState.value.phase10HindiLabels, "त्रुटि", "error")
+                        )
+                    )
                 }
             }
         }
@@ -315,9 +335,19 @@ fun SchoolViewModel.applyNewSessionAndPromotion(
                 actorName = actorName
             )
         }
-        emitMessage("Session $toSession started! ${rec.promotedCount + rec.gracePromotedCount} promoted, ${rec.detainedCount} detained, ${rec.passedOutCount} alumni.")
+        emitMessage(
+            p10Fmt(
+                hi,
+                "सत्र {0} शुरू हुआ! {1} पदोन्नत, {2} रोके गए, {3} पूर्व-छात्र।",
+                "Session {0} started! {1} promoted, {2} detained, {3} alumni.",
+                toSession,
+                rec.promotedCount + rec.gracePromotedCount,
+                rec.detainedCount,
+                rec.passedOutCount
+            )
+        )
     }.onFailure { err ->
-        emitMessage(err.message ?: "Failed to apply new session.")
+        emitMessage(err.message ?: p10Label(hi, "नया सत्र लागू नहीं हो सका।", "Failed to apply new session."))
     }
     onResult(applyResult)
 }
@@ -366,10 +396,12 @@ fun SchoolViewModel.undoSessionStartAsOwner(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val eligibility = evaluateUndoForTransition(transition)
     if (!eligibility.allowed) {
-        emitMessage(eligibility.reasonEn)
-        onResult(false, eligibility.reasonEn)
+        val reason = p10Label(hi, eligibility.reasonHi, eligibility.reasonEn)
+        emitMessage(reason)
+        onResult(false, reason)
         return
     }
     val currentSettings = state.activeOrg?.settings ?: CloudOrgSettings.fromEntity(state.settings)
@@ -385,10 +417,11 @@ fun SchoolViewModel.undoSessionStartAsOwner(
         res.onSuccess {
             val restored = transition.previousCurrentSession.ifBlank { transition.fromSession }
             _filter.value = _filter.value.copy(session = restored, selectedStudentId = null)
-            emitMessage("Session ${transition.toSession} undone. Restored $restored.")
-            onResult(true, "Undone")
+            val msg = p10Fmt(hi, "सत्र {0} वापस लिया गया। {1} पुनर्स्थापित हुआ।", "Session {0} undone. Restored {1}.", transition.toSession, restored)
+            emitMessage(msg)
+            onResult(true, msg)
         }.onFailure { err ->
-            val msg = err.message ?: "Could not undo session start."
+            val msg = err.message ?: p10Label(hi, "सत्र प्रारंभ वापस नहीं लिया जा सका।", "Could not undo session start.")
             emitMessage(msg)
             onResult(false, msg)
         }
@@ -420,9 +453,11 @@ fun SchoolViewModel.rollbackIncompleteTransition(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!SessionBackupAccessEvaluator.canEditSessionPromotion(state.accessProfile, transition.schoolId)) {
-        emitMessage("You do not have permission to roll back this session start.")
-        onResult(false, "Permission denied")
+        val msg = p10Label(hi, "इस सत्र प्रारंभ को रोलबैक करने की अनुमति नहीं है।", "You do not have permission to roll back this session start.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     val currentSettings = state.activeOrg?.settings ?: CloudOrgSettings.fromEntity(state.settings)
@@ -436,11 +471,13 @@ fun SchoolViewModel.rollbackIncompleteTransition(
             actorName = actorName
         )
         res.onSuccess {
-            emitMessage("Incomplete session start rolled back cleanly.")
-            onResult(true, "Rolled back")
+            val msg = p10Label(hi, "अधूरा सत्र प्रारंभ सफलतापूर्वक रोलबैक हुआ।", "Incomplete session start rolled back cleanly.")
+            emitMessage(msg)
+            onResult(true, msg)
         }.onFailure { err ->
-            emitMessage(err.message ?: "Rollback failed.")
-            onResult(false, err.message ?: "Rollback failed")
+            val msg = err.message ?: p10Label(hi, "रोलबैक विफल रहा।", "Rollback failed.")
+            emitMessage(msg)
+            onResult(false, msg)
         }
     }
     if (com.example.data.cloud.PromotionContinuityFlags.isCarryParentLinksActive() ||
@@ -478,7 +515,7 @@ fun SchoolViewModel.generatePromotionRegisterPdfFile(
         ?: state.currentMember?.name.orEmpty()
     val confirmedAt = records.maxOfOrNull { it.confirmedAtMs } ?: System.currentTimeMillis()
     viewModelScope.launch {
-        val res = feedbackController.withLoading("Generating Promotion Register PDF…") {
+        val res = feedbackController.withLoading(p10Label(state.phase10HindiLabels, "पदोन्नति रजिस्टर PDF बन रही है…", "Generating Promotion Register PDF…")) {
             withContext(Dispatchers.IO) {
                 runCatching {
                     SessionPromotionAndImportPdfGenerator.generatePromotionRegisterPdf(
@@ -575,11 +612,15 @@ fun SchoolViewModel.commitBulkStudentImportRows(
     val importEval = evaluateBulkImportForPlan(addRowsCount = addCount, updateRowsCount = updateCount)
     if (!importEval.allowed) {
         val nextName = importEval.recommendedPlan.displayName(isHi)
-        val msg = if (isHi) {
-            "${importEval.rowsOverLimit} पंक्तियाँ वर्तमान प्लान सीमा (${importEval.activeCount}/${importEval.currentLimit}) से अधिक हैं। मौजूदा छात्रों का अपडेट चालू रहेगा; नए छात्र जोड़ने के लिए $nextName प्लान चुनें।"
-        } else {
-            "${importEval.rowsOverLimit} row(s) exceed current plan limit (${importEval.activeCount}/${importEval.currentLimit}). Existing student updates remain allowed; upgrade to $nextName to add new rows."
-        }
+        val msg = p10Fmt(
+            isHi,
+            "{0} पंक्तियाँ वर्तमान प्लान सीमा ({1}/{2}) से अधिक हैं। मौजूदा छात्रों का अपडेट चालू रहेगा; नए छात्र जोड़ने के लिए {3} प्लान चुनें।",
+            "{0} row(s) exceed current plan limit ({1}/{2}). Existing student updates remain allowed; upgrade to {3} to add new rows.",
+            importEval.rowsOverLimit,
+            importEval.activeCount,
+            importEval.currentLimit,
+            nextName
+        )
         feedbackController.showError(msg)
         onResult(Result.failure(IllegalStateException(msg)))
         return
@@ -629,18 +670,23 @@ fun SchoolViewModel.commitBulkStudentImportRows(
                 }
             }
             if (rep.hasChunkFailures) {
-                val msg = if (isHi) {
-                    "${rep.addedCount + rep.updatedCount} छात्र सहेजे गए, पर ${rep.failedRowNumbers.size} पंक्तियाँ विफल रहीं। केवल विफल पंक्तियाँ पुनः प्रयास करें।"
-                } else {
-                    "Saved ${rep.addedCount + rep.updatedCount} row(s), but ${rep.failedRowNumbers.size} row(s) failed. Use 'Retry failed rows only'."
-                }
+                val msg = p10Fmt(
+                    isHi,
+                    "{0} छात्र सहेजे गए, पर {1} पंक्तियाँ विफल रहीं। केवल विफल पंक्तियाँ पुनः प्रयास करें।",
+                    "Saved {0} row(s), but {1} row(s) failed. Use 'Retry failed rows only'.",
+                    rep.addedCount + rep.updatedCount,
+                    rep.failedRowNumbers.size
+                )
                 feedbackController.showError(msg)
             } else {
-                val msg = if (isHi) {
-                    "इम्पोर्ट पूरा: ${rep.addedCount} जोड़े, ${rep.updatedCount} अपडेट, ${rep.skippedCount} छोड़े गए।"
-                } else {
-                    "Import complete: ${rep.addedCount} added, ${rep.updatedCount} updated, ${rep.skippedCount} skipped."
-                }
+                val msg = p10Fmt(
+                    isHi,
+                    "इम्पोर्ट पूरा: {0} जोड़े, {1} अपडेट, {2} छोड़े गए।",
+                    "Import complete: {0} added, {1} updated, {2} skipped.",
+                    rep.addedCount,
+                    rep.updatedCount,
+                    rep.skippedCount
+                )
                 feedbackController.showSuccess(msg)
             }
         }.onFailure { err ->
@@ -702,16 +748,15 @@ fun SchoolViewModel.buildBackupExportZip(
     onResult: (Result<BackupExportZipResult>) -> Unit
 ) {
     val initialState = uiState.value
+    val hi = initialState.phase10HindiLabels
     if (!SessionBackupAccessEvaluator.canUseBackupExport(initialState.accessProfile)) {
-        val msg = "Only the Owner can export a data backup."
-        val err = SecurityException(msg)
-        emitMessage(msg)
-        onResult(Result.failure(err))
+        val msg = p10Label(hi, "डेटा बैकअप केवल संस्था स्वामी एक्सपोर्ट कर सकते हैं।", "Only the Owner can export a data backup.")
+        onResult(Result.failure(SecurityException(msg)))
         return
     }
 
     viewModelScope.launch {
-        feedbackController.withLoading("Building Backup ZIP…") {
+        feedbackController.withLoading(p10Label(hi, "बैकअप ZIP बन रही है…", "Building Backup ZIP…")) {
             withModuleDemandAndReady(
                 ModuleKey.SESSION_BACKUP,
                 ModuleKey.CERTIFICATES,

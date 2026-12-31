@@ -89,15 +89,16 @@ fun SchoolViewModel.saveDocumentType(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = config.schoolId.ifBlank { state.activeSchoolDocId }
     if (!FeeAccessEvaluator.canEditStudentRegister(state.accessProfile, schoolDocId)) {
-        val msg = "You do not have permission to edit document types."
+        val msg = p10Label(hi, "दस्तावेज़ प्रकार संपादित करने की अनुमति नहीं है।", "You do not have permission to edit document types.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     if (config.name.trim().isEmpty()) {
-        onResult(false, "Please enter a document name.")
+        onResult(false, p10Label(hi, "कृपया दस्तावेज़ का नाम दर्ज करें।", "Please enter a document name."))
         return
     }
     val existingList = _documentTypesBySchool.value[schoolDocId].orEmpty()
@@ -108,10 +109,10 @@ fun SchoolViewModel.saveDocumentType(
             val updated = (existingList.filterNot { it.id == saved.id } + saved)
                 .sortedWith(compareBy<DocumentTypeConfig> { it.sortOrder }.thenBy { it.name.lowercase() })
             _documentTypesBySchool.value = _documentTypesBySchool.value + (schoolDocId to updated)
-            emitMessage(if (exists) "Document type updated." else "Document type added.")
+            emitMessage(if (exists) p10Label(hi, "दस्तावेज़ प्रकार अपडेट हो गया।", "Document type updated.") else p10Label(hi, "दस्तावेज़ प्रकार जोड़ा गया।", "Document type added."))
             onResult(true, null)
         }.onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Unable to save document type.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "दस्तावेज़ प्रकार सेव नहीं हो सका।", "Unable to save document type."))
             emitMessage(msg)
             onResult(false, msg)
         }
@@ -123,9 +124,10 @@ fun SchoolViewModel.applyDocumentQuickStartTypes(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (!FeeAccessEvaluator.canEditStudentRegister(state.accessProfile, schoolDocId)) {
-        val msg = "You do not have permission to edit document types."
+        val msg = p10Label(hi, "दस्तावेज़ प्रकार संपादित करने की अनुमति नहीं है।", "You do not have permission to edit document types.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -146,7 +148,7 @@ fun SchoolViewModel.applyDocumentQuickStartTypes(
             )
         }
     if (toAdd.isEmpty()) {
-        emitMessage("Selected document types already exist.")
+        emitMessage(p10Label(hi, "चुने गए दस्तावेज़ प्रकार पहले से मौजूद हैं।", "Selected document types already exist."))
         onResult(true, null)
         return
     }
@@ -156,10 +158,10 @@ fun SchoolViewModel.applyDocumentQuickStartTypes(
             val merged = (existing + added)
                 .sortedWith(compareBy<DocumentTypeConfig> { it.sortOrder }.thenBy { it.name.lowercase() })
             _documentTypesBySchool.value = _documentTypesBySchool.value + (schoolDocId to merged)
-            emitMessage("Added ${added.size} document types.")
+            emitMessage(p10Fmt(hi, "{0} दस्तावेज़ प्रकार जोड़े गए।", "Added {0} document types.", added.size))
             onResult(true, null)
         }.onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Unable to add document types.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "दस्तावेज़ प्रकार जोड़े नहीं जा सके।", "Unable to add document types."))
             emitMessage(msg)
             onResult(false, msg)
         }
@@ -173,16 +175,17 @@ fun SchoolViewModel.updateStudentDocumentEntry(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (!FeeAccessEvaluator.canEditStudentRegister(state.accessProfile, schoolDocId)) {
-        val msg = "You do not have permission to update student documents."
+        val msg = p10Label(hi, "छात्र दस्तावेज़ अपडेट करने की अनुमति नहीं है।", "You do not have permission to update student documents.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     val noteValidation = StudentDocumentEngine.validateNoteShort(entry.noteShort)
     if (!noteValidation.isValid) {
-        val msg = if (state.phase10HindiLabels) noteValidation.errorHi else noteValidation.errorEn
+        val msg = p10Label(hi, noteValidation.errorHi, noteValidation.errorEn)
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -199,10 +202,10 @@ fun SchoolViewModel.updateStudentDocumentEntry(
         )
         res.onSuccess { updated ->
             _studentDocumentsByDocId.value = _studentDocumentsByDocId.value + (studentDocId to updated)
-            emitMessage("Document status saved.")
+            emitMessage(p10Label(hi, "दस्तावेज़ स्थिति सेव हो गई।", "Document status saved."))
             onResult(true, null)
         }.onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Unable to save document status.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "दस्तावेज़ स्थिति सेव नहीं हो सकी।", "Unable to save document status."))
             emitMessage(msg)
             onResult(false, msg)
         }
@@ -219,27 +222,24 @@ fun SchoolViewModel.bulkMarkStudentDocuments(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (!FeeAccessEvaluator.canEditStudentRegister(state.accessProfile, schoolDocId)) {
-        val msg = "You do not have permission to bulk-update student documents."
+        val msg = p10Label(hi, "बल्क छात्र दस्तावेज़ अपडेट करने की अनुमति नहीं है।", "You do not have permission to bulk-update student documents.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     val noteValidation = StudentDocumentEngine.validateNoteShort(noteShort)
     if (!noteValidation.isValid) {
-        val msg = if (state.phase10HindiLabels) noteValidation.errorHi else noteValidation.errorEn
+        val msg = p10Label(hi, noteValidation.errorHi, noteValidation.errorEn)
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     viewModelScope.launch {
         val res = feedbackController.withLoading(
-            message = if (state.phase10HindiLabels) {
-                "${studentDocIds.size} छात्रों के दस्तावेज़ अपडेट हो रहे हैं…"
-            } else {
-                "Updating ${studentDocIds.size} students…"
-            }
+            message = p10Fmt(hi, "{0} छात्रों के दस्तावेज़ अपडेट हो रहे हैं…", "Updating {0} students…", studentDocIds.size)
         ) {
             studentDocRepo.bulkUpdateStudentDocuments(
                 orgId = orgId,
@@ -255,10 +255,10 @@ fun SchoolViewModel.bulkMarkStudentDocuments(
         }
         res.onSuccess { updatedMap ->
             _studentDocumentsByDocId.value = _studentDocumentsByDocId.value + updatedMap
-            emitMessage("Updated document status for ${updatedMap.size} students.")
+            emitMessage(p10Fmt(hi, "{0} छात्रों की दस्तावेज़ स्थिति अपडेट हुई।", "Updated document status for {0} students.", updatedMap.size))
             onResult(true, null)
         }.onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Unable to bulk-update documents.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "बल्क दस्तावेज़ अपडेट नहीं हो सके।", "Unable to bulk-update documents."))
             emitMessage(msg)
             onResult(false, msg)
         }
@@ -270,11 +270,12 @@ fun SchoolViewModel.generatePendingDocumentsPdf(
     onReady: (File?) -> Unit
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val rows = state.pendingDocumentRowsForActiveSchool(classFilter = classFilter, pendingOnly = true)
     val today = LeaveSubDateUtils.todayIso()
     viewModelScope.launch {
         val file = feedbackController.withLoading(
-            message = if (state.phase10HindiLabels) "लंबित दस्तावेज़ PDF बन रही है…" else "Generating Pending Documents PDF…"
+            message = p10Label(hi, "लंबित दस्तावेज़ PDF बन रही है…", "Generating Pending Documents PDF…")
         ) {
             withContext(Dispatchers.IO) {
                 runCatching {
@@ -289,7 +290,7 @@ fun SchoolViewModel.generatePendingDocumentsPdf(
                 }.getOrNull()
             }
         }
-        if (file == null) emitMessage("Unable to generate pending documents PDF.")
+        if (file == null) emitMessage(p10Label(hi, "लंबित दस्तावेज़ PDF नहीं बन सकी।", "Unable to generate pending documents PDF."))
         onReady(file)
     }
 }
@@ -299,6 +300,7 @@ fun SchoolViewModel.exportPendingDocumentsCsv(
     onReady: (File?) -> Unit
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val rows = state.pendingDocumentRowsForActiveSchool(classFilter = classFilter, pendingOnly = true)
     val today = LeaveSubDateUtils.todayIso()
     viewModelScope.launch {
@@ -311,7 +313,7 @@ fun SchoolViewModel.exportPendingDocumentsCsv(
                 f
             }.getOrNull()
         }
-        if (file == null) emitMessage("Unable to export pending documents CSV.")
+        if (file == null) emitMessage(p10Label(hi, "लंबित दस्तावेज़ CSV एक्सपोर्ट नहीं हो सकी।", "Unable to export pending documents CSV."))
         onReady(file)
     }
 }

@@ -83,7 +83,7 @@ fun SchoolViewModel.loadLibraryModuleIfNeeded(forceRefresh: Boolean = false) {
             if (booksRes.isSuccess && loansRes.isSuccess) {
                 _libraryLoadedSchools.value = _libraryLoadedSchools.value + schoolDocId
             } else if (failure != null) {
-                emitMessage(friendlyFirestoreErrorMessage(failure, "Could not load library records."))
+                emitMessage(friendlyFirestoreErrorMessage(failure, p10Label(state.phase10HindiLabels, "पुस्तकालय रिकॉर्ड लोड नहीं हो सके।", "Could not load library records.")))
             }
         } finally {
             _isLoadingLibrary.value = false
@@ -117,14 +117,15 @@ fun SchoolViewModel.saveLibraryBook(
     onComplete: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val orgId = state.activeOrg?.id.orEmpty()
     val schoolDocId = book.schoolId.ifBlank { state.activeSchoolDocId }
     if (orgId.isBlank() || schoolDocId.isBlank()) {
-        onComplete(false, "Please select an active cloud school first.")
+        onComplete(false, p10Label(hi, "कृपया पहले एक सक्रिय क्लाउड स्कूल चुनें।", "Please select an active cloud school first."))
         return
     }
     if (!state.canManageLibrary) {
-        onComplete(false, "You do not have permission to edit the Library catalog.")
+        onComplete(false, p10Label(hi, "पुस्तकालय सूची संपादित करने की अनुमति नहीं है।", "You do not have permission to edit the Library catalog."))
         return
     }
     val existingBooks = _libraryBooksBySchool.value[schoolDocId].orEmpty()
@@ -213,10 +214,10 @@ fun SchoolViewModel.saveLibraryBook(
                         }
                     }
                 }
-                emitMessage(if (existsInCloud) "Book updated." else "Book added to library.")
+                emitMessage(if (existsInCloud) p10Label(hi, "पुस्तक अपडेट हो गई।", "Book updated.") else p10Label(hi, "पुस्तक पुस्तकालय में जोड़ी गई।", "Book added to library."))
                 onComplete(true, null)
             }.onFailure { err ->
-                val msg = friendlyFirestoreErrorMessage(err, "Could not save book.")
+                val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "पुस्तक सेव नहीं हो सकी।", "Could not save book."))
                 emitMessage(msg)
                 onComplete(false, msg)
             }
@@ -232,7 +233,7 @@ fun SchoolViewModel.toggleArchiveLibraryBook(
     onComplete: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     if (archived && book.issuedCopiesCount > 0) {
-        val msg = "Return all ${book.issuedCopiesCount} issued copy/copies before archiving this book."
+        val msg = p10Fmt(uiState.value.phase10HindiLabels, "इस पुस्तक को संग्रहीत करने से पहले सभी {0} जारी प्रतियाँ वापस करें।", "Return all {0} issued copy/copies before archiving this book.", book.issuedCopiesCount)
         onComplete(false, msg)
         return
     }
@@ -248,13 +249,14 @@ fun SchoolViewModel.deleteUnusedLibraryBook(
     onComplete: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val orgId = state.activeOrg?.id.orEmpty()
     if (orgId.isBlank() || !state.canManageLibrary) {
-        onComplete(false, "Permission denied.")
+        onComplete(false, p10Label(hi, "अनुमति नहीं है।", "Permission denied."))
         return
     }
     if (book.hasHistory || book.issuedCopiesCount > 0) {
-        onComplete(false, "Books with issue history cannot be deleted; archive instead.")
+        onComplete(false, p10Label(hi, "जारी इतिहास वाली पुस्तकें हटाई नहीं जा सकतीं; इसके बजाय संग्रहीत करें।", "Books with issue history cannot be deleted; archive instead."))
         return
     }
     viewModelScope.launch {
@@ -263,10 +265,10 @@ fun SchoolViewModel.deleteUnusedLibraryBook(
             libraryRepo.deleteBookWithoutHistory(orgId, book).onSuccess {
                 val cur = _libraryBooksBySchool.value[book.schoolId].orEmpty()
                 _libraryBooksBySchool.value = _libraryBooksBySchool.value + (book.schoolId to cur.filterNot { it.id == book.id })
-                emitMessage("Book deleted.")
+                emitMessage(p10Label(hi, "पुस्तक हटाई गई।", "Book deleted."))
                 onComplete(true, null)
             }.onFailure { err ->
-                val msg = friendlyFirestoreErrorMessage(err, "Could not delete book.")
+                val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "पुस्तक हटाई नहीं जा सकी।", "Could not delete book."))
                 emitMessage(msg)
                 onComplete(false, msg)
             }
@@ -294,14 +296,15 @@ fun SchoolViewModel.commitLibraryCatalogCsv(
     onComplete: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val orgId = state.activeOrg?.id.orEmpty()
     val schoolDocId = state.activeSchoolDocId
     if (orgId.isBlank() || schoolDocId.isBlank() || !state.canManageLibrary) {
-        onComplete(false, "Only authorised Library Managers can import books.")
+        onComplete(false, p10Label(hi, "केवल अधिकृत पुस्तकालय प्रबंधक ही पुस्तकें आयात कर सकते हैं।", "Only authorised Library Managers can import books."))
         return
     }
     if (!preview.hasValidRows) {
-        onComplete(false, "No new rows to import.")
+        onComplete(false, p10Label(hi, "आयात करने के लिए कोई नई पंक्ति नहीं है।", "No new rows to import."))
         return
     }
     val existingIds = state.libraryBooksForSchool(schoolDocId).map { it.id }.toSet()
@@ -335,10 +338,10 @@ fun SchoolViewModel.commitLibraryCatalogCsv(
                         _librarySettingsBySchool.value = _librarySettingsBySchool.value + (schoolDocId to updatedCfg)
                     }
                 }
-                emitMessage("Imported ${preview.addedCopiesCount} book copy/copies.")
+                emitMessage(p10Fmt(hi, "{0} पुस्तक प्रतियाँ आयात की गईं।", "Imported {0} book copy/copies.", preview.addedCopiesCount))
                 onComplete(true, null)
             }.onFailure { err ->
-                val msg = friendlyFirestoreErrorMessage(err, "CSV import failed.")
+                val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "CSV आयात विफल रहा।", "CSV import failed."))
                 emitMessage(msg)
                 onComplete(false, msg)
             }
@@ -411,13 +414,14 @@ private fun SchoolViewModel.executeLibraryIssue(
     onComplete: (Boolean, String?) -> Unit
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val orgId = state.activeOrg?.id.orEmpty()
     if (orgId.isBlank() || schoolDocId.isBlank()) {
-        onComplete(false, "Please select an active cloud school first.")
+        onComplete(false, p10Label(hi, "कृपया पहले एक सक्रिय क्लाउड स्कूल चुनें।", "Please select an active cloud school first."))
         return
     }
     if (!state.canManageLibrary) {
-        onComplete(false, "You do not have permission to issue books.")
+        onComplete(false, p10Label(hi, "पुस्तकें जारी करने की अनुमति नहीं है।", "You do not have permission to issue books."))
         return
     }
     val loans = state.libraryLoansForSchool(schoolDocId)
@@ -432,14 +436,14 @@ private fun SchoolViewModel.executeLibraryIssue(
         settings = settings
     )
     if (!check.allowed) {
-        onComplete(false, if (state.phase10HindiLabels) check.errorHi else check.errorEn)
+        onComplete(false, p10Label(hi, check.errorHi, check.errorEn))
         return
     }
 
     val normAcc = LibraryAccessionEngine.normalizeAccession(accessionNumber)
     val lockKey = "$schoolDocId|$normAcc"
     if (!inFlightLibraryIssueKeys.add(lockKey)) {
-        onComplete(false, "Issue request for $accessionNumber is already in progress.")
+        onComplete(false, p10Fmt(hi, "{0} के लिए जारी अनुरोध पहले से प्रगति पर है।", "Issue request for {0} is already in progress.", accessionNumber))
         return
     }
 
@@ -500,10 +504,10 @@ private fun SchoolViewModel.executeLibraryIssue(
                         )
                     )
                 }
-                emitMessage("Issued '${issued.createdLoan.bookTitle}' [${issued.createdLoan.accessionNumber}] (Due $dueDateIso).")
+                emitMessage(p10Fmt(hi, "'{0}' [{1}] जारी की गई (वापसी तिथि {2})।", "Issued '{0}' [{1}] (Due {2}).", issued.createdLoan.bookTitle, issued.createdLoan.accessionNumber, dueDateIso))
                 onComplete(true, null)
             }.onFailure { err ->
-                val msg = friendlyFirestoreErrorMessage(err, "Could not issue book.")
+                val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "पुस्तक जारी नहीं हो सकी।", "Could not issue book."))
                 emitMessage(msg)
                 onComplete(false, msg)
             }
@@ -518,17 +522,18 @@ fun SchoolViewModel.renewLibraryLoan(
     onComplete: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val orgId = state.activeOrg?.id.orEmpty()
     val schoolDocId = loan.schoolId.ifBlank { state.activeSchoolDocId }
     if (orgId.isBlank() || schoolDocId.isBlank() || !state.canManageLibrary) {
-        onComplete(false, "Permission denied.")
+        onComplete(false, p10Label(hi, "अनुमति नहीं है।", "Permission denied."))
         return
     }
     val settings = state.librarySettingsForSchool(schoolDocId)
     val todayIso = LibraryDateEngine.todayIsoIst()
     val check = LibraryPolicyEngine.validateRenew(loan, todayIso, settings)
     if (!check.allowed) {
-        onComplete(false, if (state.phase10HindiLabels) check.errorHi else check.errorEn)
+        onComplete(false, p10Label(hi, check.errorHi, check.errorEn))
         return
     }
     val newDue = LibraryPolicyEngine.computeRenewedDueDateIso(loan, todayIso, settings)
@@ -549,10 +554,10 @@ fun SchoolViewModel.renewLibraryLoan(
                     stateOverride = uiState.value.copy(libraryLoansBySchool = nextLoansMap)
                 )
             }
-            emitMessage("Renewed until $newDue.")
+            emitMessage(p10Fmt(hi, "{0} तक नवीनीकृत।", "Renewed until {0}.", newDue))
             onComplete(true, null)
         }.onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Could not renew loan.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "पुस्तक अवधि नवीनीकृत नहीं हो सकी।", "Could not renew loan."))
             emitMessage(msg)
             onComplete(false, msg)
         }
@@ -568,10 +573,11 @@ fun SchoolViewModel.returnLibraryLoan(
     onComplete: (Boolean, String?, FeeReceiptRecord?) -> Unit = { _, _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val orgId = state.activeOrg?.id.orEmpty()
     val schoolDocId = loan.schoolId.ifBlank { state.activeSchoolDocId }
     if (orgId.isBlank() || schoolDocId.isBlank() || !state.canManageLibrary) {
-        onComplete(false, "You do not have permission to return library books.", null)
+        onComplete(false, p10Label(hi, "पुस्तकालय पुस्तकें वापस लेने की अनुमति नहीं है।", "You do not have permission to return library books."), null)
         return
     }
 
@@ -679,11 +685,20 @@ fun SchoolViewModel.returnLibraryLoan(
                     )
                 }
                 val rec = ret.issuedReceipt
-                val suffix = if (rec != null) " Receipt ${rec.receiptNumber} recorded in CashBook." else ""
-                emitMessage("Book returned (${condition.labelEn}).$suffix")
+                val condText = when (condition) {
+                    LibraryReturnCondition.GOOD -> p10Label(hi, "सही स्थिति", condition.labelEn)
+                    LibraryReturnCondition.DAMAGED -> p10Label(hi, "क्षतिग्रस्त", condition.labelEn)
+                    LibraryReturnCondition.LOST -> p10Label(hi, "खोई हुई", condition.labelEn)
+                }
+                val msg = if (rec != null) {
+                    p10Fmt(hi, "पुस्तक वापस हुई ({0})। रसीद {1} रोकड़ बही में दर्ज।", "Book returned ({0}). Receipt {1} recorded in CashBook.", condText, rec.receiptNumber)
+                } else {
+                    p10Fmt(hi, "पुस्तक वापस हुई ({0})।", "Book returned ({0}).", condText)
+                }
+                emitMessage(msg)
                 onComplete(true, null, rec)
             }.onFailure { err ->
-                val msg = friendlyFirestoreErrorMessage(err, "Could not complete book return.")
+                val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "पुस्तक वापसी पूरी नहीं हो सकी।", "Could not complete book return."))
                 emitMessage(msg)
                 onComplete(false, msg, null)
             }
@@ -701,22 +716,23 @@ fun SchoolViewModel.settlePendingLibraryFine(
     onComplete: (Boolean, String?, FeeReceiptRecord?) -> Unit = { _, _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val orgId = state.activeOrg?.id.orEmpty()
     val schoolDocId = loan.schoolId.ifBlank { state.activeSchoolDocId }
     if (orgId.isBlank() || schoolDocId.isBlank()) {
-        onComplete(false, "Please select an active school.", null)
+        onComplete(false, p10Label(hi, "कृपया एक सक्रिय स्कूल चुनें।", "Please select an active school."), null)
         return
     }
     if (waive && !state.canManageLibrary) {
-        onComplete(false, "Only Library Managers can waive fines.", null)
+        onComplete(false, p10Label(hi, "जुर्माना केवल पुस्तकालय प्रबंधक माफ़ कर सकते हैं।", "Only Library Managers can waive fines."), null)
         return
     }
     if (!waive && loan.borrowerType == LibraryBorrowerType.STUDENT && !state.canCollectLibraryFineToCashBook) {
-        onComplete(false, "Only Owner or Fee Clerk (fees edit permission) can collect student library fines into CashBook.", null)
+        onComplete(false, p10Label(hi, "छात्र पुस्तकालय जुर्माना केवल संस्था स्वामी या शुल्क क्लर्क रोकड़ बही में जमा कर सकते हैं।", "Only Owner or Fee Clerk (fees edit permission) can collect student library fines into CashBook."), null)
         return
     }
     if (!waive && loan.borrowerType == LibraryBorrowerType.STAFF && !state.canManageLibrary && !state.canCollectLibraryFineToCashBook) {
-        onComplete(false, "Permission denied.", null)
+        onComplete(false, p10Label(hi, "अनुमति नहीं है।", "Permission denied."), null)
         return
     }
 
@@ -766,11 +782,15 @@ fun SchoolViewModel.settlePendingLibraryFine(
                         stateOverride = uiState.value.copy(libraryLoansBySchool = nextLoansMap)
                     )
                 }
-                val msg = if (waive) "Library fine waived." else if (rec != null) "Fine collected — Receipt ${rec.receiptNumber} added to CashBook." else "Library fine marked paid."
+                val msg = when {
+                    waive -> p10Label(hi, "पुस्तकालय जुर्माना माफ़ किया गया।", "Library fine waived.")
+                    rec != null -> p10Fmt(hi, "जुर्माना जमा हुआ — रसीद {0} रोकड़ बही में जोड़ी गई।", "Fine collected — Receipt {0} added to CashBook.", rec.receiptNumber)
+                    else -> p10Label(hi, "पुस्तकालय जुर्माना भुगतान चिह्नित।", "Library fine marked paid.")
+                }
                 emitMessage(msg)
                 onComplete(true, null, rec)
             }.onFailure { err ->
-                val msg = friendlyFirestoreErrorMessage(err, "Could not update library fine.")
+                val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "पुस्तकालय जुर्माना अपडेट नहीं हो सका।", "Could not update library fine."))
                 emitMessage(msg)
                 onComplete(false, msg, null)
             }
@@ -785,10 +805,11 @@ fun SchoolViewModel.saveLibrarySettings(
     onComplete: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val orgId = state.activeOrg?.id.orEmpty()
     val schoolDocId = settings.schoolId.ifBlank { state.activeSchoolDocId }
     if (orgId.isBlank() || schoolDocId.isBlank() || !state.canManageLibrary) {
-        onComplete(false, "Permission denied.")
+        onComplete(false, p10Label(hi, "अनुमति नहीं है।", "Permission denied."))
         return
     }
     val actorName = state.currentMember?.name?.takeIf { it.isNotBlank() }
@@ -798,10 +819,10 @@ fun SchoolViewModel.saveLibrarySettings(
             libraryRepo.saveSettings(orgId, settings.copy(schoolId = schoolDocId), actorName)
                 .onSuccess { saved ->
                     _librarySettingsBySchool.value = _librarySettingsBySchool.value + (schoolDocId to saved)
-                    emitMessage("Library settings saved.")
+                    emitMessage(p10Label(hi, "पुस्तकालय सेटिंग सेव हो गईं।", "Library settings saved."))
                     onComplete(true, null)
                 }.onFailure { err ->
-                    val msg = friendlyFirestoreErrorMessage(err, "Could not save library settings.")
+                    val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "पुस्तकालय सेटिंग सेव नहीं हो सकीं।", "Could not save library settings."))
                     emitMessage(msg)
                     onComplete(false, msg)
                 }
