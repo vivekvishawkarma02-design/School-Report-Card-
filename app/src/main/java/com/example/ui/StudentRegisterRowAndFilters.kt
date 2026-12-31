@@ -422,11 +422,13 @@ internal fun StudentRegisterCard(
 
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = if (isHindi) {
-                        "पिता: ${student.fatherName.ifBlank { "—" }} • माता: ${student.motherName.ifBlank { "—" }}"
-                    } else {
-                        "Father: ${student.fatherName.ifBlank { "—" }} • Mother: ${student.motherName.ifBlank { "—" }}"
-                    },
+                    text = p10Fmt(
+                        isHindi,
+                        "पिता: {0} • माता: {1}",
+                        "Father: {0} • Mother: {1}",
+                        student.fatherName.ifBlank { "—" },
+                        student.motherName.ifBlank { "—" }
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textPrimary,
                     maxLines = 2,
@@ -492,7 +494,14 @@ internal fun StudentRegisterCard(
                         }
                         val tripLabel = suiteUiStr(isHindi, trDisplay.tripType.labelHi, trDisplay.tripType.labelEn)
                         StatusChip(
-                            label = "$displayRouteLabel • $tripLabel • ${formatIndianRupees(student.transportMonthlyAmount)}/mo",
+                            label = p10Fmt(
+                                isHindi,
+                                "{0} • {1} • {2}/माह",
+                                "{0} • {1} • {2}/mo",
+                                displayRouteLabel,
+                                tripLabel,
+                                formatIndianRupees(student.transportMonthlyAmount)
+                            ),
                             tone = StatusTone.INFO,
                             leadingIcon = Icons.Filled.DirectionsBus,
                             isHindi = isHindi,
@@ -531,17 +540,21 @@ internal fun StudentRegisterCard(
                 }
                 Text(
                     text = if (isArchived) {
-                        if (isHindi) {
-                            "आर्काइव: $formattedLeftDate • ${student.leftReason.ifBlank { "इतिहास सुरक्षित" }}"
-                        } else {
-                            "Archived on $formattedLeftDate • ${student.leftReason.ifBlank { "History preserved" }}"
-                        }
+                        p10Fmt(
+                            isHindi,
+                            "आर्काइव: {0} • {1}",
+                            "Archived on {0} • {1}",
+                            formattedLeftDate,
+                            student.leftReason.ifBlank { p10Label(isHindi, "इतिहास सुरक्षित", "History preserved") }
+                        )
                     } else {
-                        if (isHindi) {
-                            "विद्यालय छोड़ा: $formattedLeftDate • कारण: ${student.leftReason.ifBlank { "—" }}"
-                        } else {
-                            "Left on $formattedLeftDate • Reason: ${student.leftReason.ifBlank { "—" }}"
-                        }
+                        p10Fmt(
+                            isHindi,
+                            "विद्यालय छोड़ा: {0} • कारण: {1}",
+                            "Left on {0} • Reason: {1}",
+                            formattedLeftDate,
+                            student.leftReason.ifBlank { "—" }
+                        )
                     },
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,

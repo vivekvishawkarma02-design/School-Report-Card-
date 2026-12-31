@@ -96,11 +96,12 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
             // 1. Optional App Lock Switch
             val appLockLabel = suiteUiStr(isHindi, "ऐप लॉक", "App lock")
             val appLockHelper = suiteUiStr(isHindi, "फ़िंगरप्रिंट, फेस या फ़ोन स्क्रीन लॉक से ऐप सुरक्षित करें (केवल इस फ़ोन पर, कोई कस्टम पिन सेव नहीं होता)।", "Protect this app with your fingerprint, face, or phone screen lock (device-local only; no custom PIN is stored).")
-            val appLockSemanticsDesc = if (isHindi) {
-                "ऐप लॉक स्विच, वर्तमान स्थिति: ${if (appLockState.isEnabled) "चालू" else "बंद"}"
-            } else {
-                "App lock switch, currently ${if (appLockState.isEnabled) "on" else "off"}"
-            }
+            val appLockSemanticsDesc = p10Fmt(
+                isHindi,
+                "ऐप लॉक स्विच, वर्तमान स्थिति: {0}",
+                "App lock switch, currently {0}",
+                if (appLockState.isEnabled) p10Label(isHindi, "चालू", "on") else p10Label(isHindi, "बंद", "off")
+            )
 
             Row(
                 modifier = Modifier
@@ -117,7 +118,7 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
                                     activity = fragmentActivity,
                                     isHindi = isHindi
                                 ) { enabled, msgEn, msgHi ->
-                                    val msg = if (isHindi) msgHi else msgEn
+                                    val msg = p10Label(isHindi, msgHi, msgEn)
                                     if (enabled) {
                                         feedbackController?.showSuccess(msg)
                                         CrashReporter.updateContextKeys(lockEnabled = true)
@@ -128,9 +129,9 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
                             } else {
                                 appLockController.disableAppLock()
                                 CrashReporter.updateContextKeys(lockEnabled = false)
-                                val msgEn = "App lock turned off on this device."
-                                val msgHi = "इस फ़ोन पर ऐप लॉक बंद कर दिया गया।"
-                                feedbackController?.showSuccess(if (isHindi) msgHi else msgEn)
+                                feedbackController?.showSuccess(
+                                    p10Label(isHindi, "इस फ़ोन पर ऐप लॉक बंद कर दिया गया।", "App lock turned off on this device.")
+                                )
                             }
                         }
                     )
@@ -210,9 +211,9 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
                             leadingIcon = if (selected) Icons.Default.Check else null,
                             onClick = {
                                 appLockController.setGraceDelay(delay)
-                                val msgEn = "App lock delay set to ${delay.labelEn}."
-                                val msgHi = "ऐप लॉक समय '${delay.labelHi}' सेट किया गया।"
-                                feedbackController?.showSuccess(if (isHindi) msgHi else msgEn)
+                                feedbackController?.showSuccess(
+                                    p10Fmt(isHindi, "ऐप लॉक समय '{0}' सेट किया गया।", "App lock delay set to {0}.", label)
+                                )
                             },
                             modifier = Modifier.testTag("settings_app_lock_grace_${delay.seconds}s")
                         )
@@ -225,11 +226,12 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
             // 2. Privacy-Safe Crashlytics Toggle
             val crashTitle = suiteUiStr(isHindi, "क्रैश रिपोर्ट भेजें", "Share crash reports")
             val crashHelper = suiteUiStr(isHindi, "त्रुटियाँ सुधारने के लिए क्रैश ट्रेस, डिवाइस जानकारी और इंस्टॉलेशन आईडी भेजी जाती है (कोई स्कूल या व्यक्तिगत डेटा नहीं)।", "Sends crash traces, device info, and an installation ID to fix bugs (no school or personal data).")
-            val crashSemanticsDesc = if (isHindi) {
-                "क्रैश रिपोर्ट भेजें स्विच, वर्तमान स्थिति: ${if (crashReportingEnabled) "चालू" else "बंद"}"
-            } else {
-                "Share crash reports switch, currently ${if (crashReportingEnabled) "on" else "off"}"
-            }
+            val crashSemanticsDesc = p10Fmt(
+                isHindi,
+                "क्रैश रिपोर्ट भेजें स्विच, वर्तमान स्थिति: {0}",
+                "Share crash reports switch, currently {0}",
+                if (crashReportingEnabled) p10Label(isHindi, "चालू", "on") else p10Label(isHindi, "बंद", "off")
+            )
 
             Row(
                 modifier = Modifier
@@ -242,17 +244,12 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
                         role = Role.Switch,
                         onValueChange = { enabled ->
                             CrashReporter.setCollectionEnabled(enabled, offlinePrefs)
-                            val msgEn = if (enabled) {
-                                "Privacy-safe crash reporting enabled."
+                            val msg = if (enabled) {
+                                p10Label(isHindi, "गोपनीयता-सुरक्षित क्रैश रिपोर्ट चालू की गई।", "Privacy-safe crash reporting enabled.")
                             } else {
-                                "Crash reporting turned off on this device."
+                                p10Label(isHindi, "इस फ़ोन पर क्रैश रिपोर्ट भेजना बंद कर दिया गया।", "Crash reporting turned off on this device.")
                             }
-                            val msgHi = if (enabled) {
-                                "गोपनीयता-सुरक्षित क्रैश रिपोर्ट चालू की गई।"
-                            } else {
-                                "इस फ़ोन पर क्रैश रिपोर्ट भेजना बंद कर दिया गया।"
-                            }
-                            feedbackController?.showSuccess(if (isHindi) msgHi else msgEn)
+                            feedbackController?.showSuccess(msg)
                         }
                     )
                     .padding(vertical = 4.dp)
@@ -296,11 +293,12 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
             // 3. Optional Screenshot & Recents Protection Toggle (Default OFF)
             val screenshotTitle = suiteUiStr(isHindi, "स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग रोकें", "Block screenshots & screen recording")
             val screenshotHelper = suiteUiStr(isHindi, "वैकल्पिक सुरक्षा (डिफ़ॉल्ट बंद): चालू रखने पर ऐप में स्क्रीनशॉट और रीसेंट ऐप्स प्रीव्यू छिपे रहते हैं।", "Optional extra privacy (default OFF): prevents screenshots, screen recording, and recent-apps thumbnail preview.")
-            val screenshotSemanticsDesc = if (isHindi) {
-                "स्क्रीनशॉट सुरक्षा स्विच, वर्तमान स्थिति: ${if (effectiveScreenshotProtection) "चालू" else "बंद"}"
-            } else {
-                "Screenshot protection switch, currently ${if (effectiveScreenshotProtection) "on" else "off"}"
-            }
+            val screenshotSemanticsDesc = p10Fmt(
+                isHindi,
+                "स्क्रीनशॉट सुरक्षा स्विच, वर्तमान स्थिति: {0}",
+                "Screenshot protection switch, currently {0}",
+                if (effectiveScreenshotProtection) p10Label(isHindi, "चालू", "on") else p10Label(isHindi, "बंद", "off")
+            )
 
             Row(
                 modifier = Modifier
@@ -313,17 +311,12 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
                         role = Role.Switch,
                         onValueChange = { enabled ->
                             offlinePrefs.setScreenshotProtectionEnabled(enabled)
-                            val msgEn = if (enabled) {
-                                "Screenshot & recents protection turned on."
+                            val msg = if (enabled) {
+                                p10Label(isHindi, "स्क्रीनशॉट और रीसेंट प्रीव्यू सुरक्षा चालू की गई।", "Screenshot & recents protection turned on.")
                             } else {
-                                "Screenshot & recents protection turned off."
+                                p10Label(isHindi, "स्क्रीनशॉट और रीसेंट प्रीव्यू सुरक्षा बंद की गई।", "Screenshot & recents protection turned off.")
                             }
-                            val msgHi = if (enabled) {
-                                "स्क्रीनशॉट और रीसेंट प्रीव्यू सुरक्षा चालू की गई।"
-                            } else {
-                                "स्क्रीनशॉट और रीसेंट प्रीव्यू सुरक्षा बंद की गई।"
-                            }
-                            feedbackController?.showSuccess(if (isHindi) msgHi else msgEn)
+                            feedbackController?.showSuccess(msg)
                         }
                     )
                     .padding(vertical = 4.dp)
