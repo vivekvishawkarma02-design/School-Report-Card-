@@ -55,9 +55,10 @@ fun SchoolViewModel.saveTimetableCell(
     onSaved: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canEdit(AppModule.TIMETABLE)) {
-        emitMessage("You have view-only access to Timetable.")
-        onSaved(false, "View-only access.")
+        emitMessage(p10Label(hi, "समय-सारणी में आपको केवल देखने का अधिकार है।", "You have view-only access to Timetable."))
+        onSaved(false, p10Label(hi, "केवल देखने का अधिकार।", "View-only access."))
         return
     }
     val session = state.filter.session
@@ -69,7 +70,7 @@ fun SchoolViewModel.saveTimetableCell(
         val contentChanged = !existingCell.subjectName.equals(subjectName.trim(), ignoreCase = true) ||
             existingCell.teacherId != teacherId
         if (contentChanged) {
-            val msg = "This cell is locked. Unlock it first to change the subject or teacher."
+            val msg = p10Label(hi, "यह सेल लॉक है। विषय या शिक्षक बदलने के लिए पहले अनलॉक करें।", "This cell is locked. Unlock it first to change the subject or teacher.")
             emitMessage(msg)
             onSaved(false, msg)
             return
@@ -156,13 +157,14 @@ fun SchoolViewModel.saveTimetableCell(
             trigger = com.example.domain.ChildSummaryTrigger.TIMETABLE,
             stateOverride = state.copy(timetableCells = patchedCells)
         )
-        val warnSuffix = if (validation.softWarnings.isNotEmpty()) {
-            " (${validation.softWarnings.size} soft warning(s))"
-        } else ""
-        emitMessage("Saved ${candidate.subjectName} for ${candidate.classSectionLabel}$warnSuffix")
+        if (validation.softWarnings.isNotEmpty()) {
+            emitMessage(p10Fmt(hi, "{1} के लिए {0} सेव हुआ ({2} हल्की चेतावनियाँ)।", "Saved {0} for {1} ({2} soft warning(s))", candidate.subjectName, candidate.classSectionLabel, validation.softWarnings.size))
+        } else {
+            emitMessage(p10Fmt(hi, "{1} के लिए {0} सेव हुआ।", "Saved {0} for {1}", candidate.subjectName, candidate.classSectionLabel))
+        }
         onSaved(true, null)
     }.onFailure { err ->
-        val msg = friendlyFirestoreErrorMessage(err, "Could not save timetable cell.")
+        val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "समय-सारणी सेल सेव नहीं हो सका।", "Could not save timetable cell."))
         emitMessage(msg)
         onSaved(false, msg)
     }
@@ -170,8 +172,9 @@ fun SchoolViewModel.saveTimetableCell(
 
 fun SchoolViewModel.toggleTimetableCellLock(cell: TimetableCell) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canEdit(AppModule.TIMETABLE)) {
-        emitMessage("You have view-only access to Timetable.")
+        emitMessage(p10Label(hi, "समय-सारणी में आपको केवल देखने का अधिकार है।", "You have view-only access to Timetable."))
         return
     }
     val newLocked = !cell.locked
@@ -197,18 +200,19 @@ fun SchoolViewModel.toggleTimetableCellLock(cell: TimetableCell) {
         )
     )
     timetableRepo.toggleCellLock(orgId, cell, newLocked, editorName, nowMs)
-        .onSuccess { emitMessage(if (newLocked) "Cell locked" else "Cell unlocked") }
-        .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, "Could not update lock.")) }
+        .onSuccess { emitMessage(if (newLocked) p10Label(hi, "सेल लॉक किया गया।", "Cell locked") else p10Label(hi, "सेल अनलॉक किया गया।", "Cell unlocked")) }
+        .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, p10Label(hi, "लॉक स्थिति अपडेट नहीं हो सकी।", "Could not update lock."))) }
 }
 
 fun SchoolViewModel.clearTimetableCell(cell: TimetableCell, onCleared: () -> Unit = {}) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canEdit(AppModule.TIMETABLE)) {
-        emitMessage("You have view-only access to Timetable.")
+        emitMessage(p10Label(hi, "समय-सारणी में आपको केवल देखने का अधिकार है।", "You have view-only access to Timetable."))
         return
     }
     if (cell.locked) {
-        emitMessage("Unlock this cell first before clearing it.")
+        emitMessage(p10Label(hi, "साफ़ करने से पहले इस सेल को अनलॉक करें।", "Unlock this cell first before clearing it."))
         return
     }
     offlinePrefs.upsertPendingTimetableEdit(
@@ -241,10 +245,10 @@ fun SchoolViewModel.clearTimetableCell(cell: TimetableCell, onCleared: () -> Uni
                 trigger = com.example.domain.ChildSummaryTrigger.TIMETABLE,
                 stateOverride = state.copy(timetableCells = patchedCells)
             )
-            emitMessage("Cleared ${cell.classSectionLabel} ${cell.day.shortLabel}")
+            emitMessage(p10Fmt(hi, "{0} {1} साफ़ किया गया।", "Cleared {0} {1}", cell.classSectionLabel, cell.day.shortLabel))
             onCleared()
         }
-        .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, "Could not clear cell.")) }
+        .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, p10Label(hi, "सेल साफ़ नहीं हो सका।", "Could not clear cell."))) }
 }
 
 fun SchoolViewModel.copyTimetableCellToDays(
@@ -258,15 +262,16 @@ fun SchoolViewModel.copyTimetableCellToDays(
     onCompleted: (Int, List<String>) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canEdit(AppModule.TIMETABLE)) {
-        emitMessage("You have view-only access to Timetable.")
+        emitMessage(p10Label(hi, "समय-सारणी में आपको केवल देखने का अधिकार है।", "You have view-only access to Timetable."))
         return
     }
     val structure = state.periodStructureForSchool(sourceSchoolDocId)
     val gridRows = TimetableEngine.buildGridRows(structure)
     val targetRow = gridRows.getOrNull(rowIndex)
     if (targetRow == null || !targetRow.isEditablePeriodRow) {
-        emitMessage("Invalid period row for copying.")
+        emitMessage(p10Label(hi, "कॉपी करने के लिए अमान्य पीरियड पंक्ति।", "Invalid period row for copying."))
         return
     }
     val session = state.filter.session
@@ -363,9 +368,10 @@ fun SchoolViewModel.copyTimetableCellToDays(
         )
     }
 
-    val summary = buildString {
-        append("Copied to $copiedCount day(s)")
-        if (blockedReasons.isNotEmpty()) append(" • ${blockedReasons.size} skipped")
+    val summary = if (blockedReasons.isNotEmpty()) {
+        p10Fmt(hi, "{0} दिन में कॉपी किया गया • {1} छोड़े गए", "Copied to {0} day(s) • {1} skipped", copiedCount, blockedReasons.size)
+    } else {
+        p10Fmt(hi, "{0} दिन में कॉपी किया गया।", "Copied to {0} day(s)", copiedCount)
     }
     emitMessage(summary)
     onCompleted(copiedCount, blockedReasons)
@@ -431,12 +437,13 @@ fun SchoolViewModel.generateClassTimetablePdf(
     orientation: TimetablePrintOrientation
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val bundle = buildClassPrintBundle(state, schoolDocId, className, section) ?: return
     clearTimetablePdfPreview()
     _timetablePdfState.value = TimetablePdfPreviewState(
         isGenerating = true,
         title = "Class $className-$section Timetable",
-        statusLabel = "Generating A4 ${orientation.label}…",
+        statusLabel = p10Fmt(hi, "A4 {0} बन रही है…", "Generating A4 {0}…", orientation.label),
         isLandscape = orientation == TimetablePrintOrientation.LANDSCAPE
     )
     viewModelScope.launch {
@@ -450,7 +457,7 @@ fun SchoolViewModel.generateClassTimetablePdf(
         }.onSuccess { (file, totalPages, preview) ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                statusLabel = "Ready ($totalPages page)",
+                statusLabel = p10Fmt(hi, "तैयार ({0} पृष्ठ)", "Ready ({0} page)", totalPages),
                 generatedFile = file,
                 totalPages = totalPages,
                 previewPages = preview
@@ -458,7 +465,7 @@ fun SchoolViewModel.generateClassTimetablePdf(
         }.onFailure { err ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                error = err.message ?: "Failed to generate PDF"
+                error = err.message ?: p10Label(hi, "PDF नहीं बन सकी।", "Failed to generate PDF")
             )
         }
     }
@@ -470,6 +477,7 @@ fun SchoolViewModel.generateBatchAllClassesTimetable(
     includeZip: Boolean
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolLongId = state.schoolDocIdByLongId.entries.firstOrNull { it.value == schoolDocId }?.key ?: state.activeSchool.id
     val classes = state.classesForSchool(schoolLongId)
     val bundles = classes.flatMap { cls ->
@@ -478,14 +486,14 @@ fun SchoolViewModel.generateBatchAllClassesTimetable(
         }
     }
     if (bundles.isEmpty()) {
-        emitMessage("No classes found to export.")
+        emitMessage(p10Label(hi, "एक्सपोर्ट करने के लिए कोई कक्षा नहीं मिली।", "No classes found to export."))
         return
     }
     clearTimetablePdfPreview()
     _timetablePdfState.value = TimetablePdfPreviewState(
         isGenerating = true,
         title = "All Classes (${bundles.size}) — ${state.schoolNameByDocId(schoolDocId)}",
-        statusLabel = "Generating ${bundles.size} class timetable(s)…",
+        statusLabel = p10Fmt(hi, "{0} कक्षा समय-सारणी बन रही हैं…", "Generating {0} class timetable(s)…", bundles.size),
         progressTotal = bundles.size,
         isLandscape = orientation == TimetablePrintOrientation.LANDSCAPE
     )
@@ -514,7 +522,7 @@ fun SchoolViewModel.generateBatchAllClassesTimetable(
             val preview = res[3] as List<Bitmap>
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                statusLabel = "Ready ($totalPages page(s)${if (zipFile != null) " + ZIP" else ""})",
+                statusLabel = if (zipFile != null) p10Fmt(hi, "तैयार ({0} पृष्ठ + ZIP)", "Ready ({0} page(s) + ZIP)", totalPages) else p10Fmt(hi, "तैयार ({0} पृष्ठ)", "Ready ({0} page(s))", totalPages),
                 generatedFile = pdfFile,
                 generatedZipFile = zipFile,
                 totalPages = totalPages,
@@ -523,7 +531,7 @@ fun SchoolViewModel.generateBatchAllClassesTimetable(
         }.onFailure { err ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                error = err.message ?: "Batch export failed"
+                error = err.message ?: p10Label(hi, "बैच एक्सपोर्ट विफल रहा।", "Batch export failed")
             )
         }
     }
@@ -558,12 +566,13 @@ private fun SchoolViewModel.buildTeacherPrintBundle(
 
 fun SchoolViewModel.generateTeacherTimetablePdf(teacherId: String) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val bundle = buildTeacherPrintBundle(state, teacherId) ?: return
     clearTimetablePdfPreview()
     _timetablePdfState.value = TimetablePdfPreviewState(
         isGenerating = true,
         title = "Teacher Timetable — ${bundle.summary.teacherName}",
-        statusLabel = "Generating A4 Landscape…",
+        statusLabel = p10Label(hi, "A4 लैंडस्केप बन रही है…", "Generating A4 Landscape…"),
         isLandscape = true
     )
     viewModelScope.launch {
@@ -577,7 +586,7 @@ fun SchoolViewModel.generateTeacherTimetablePdf(teacherId: String) {
         }.onSuccess { (file, totalPages, preview) ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                statusLabel = "Ready ($totalPages page)",
+                statusLabel = p10Fmt(hi, "तैयार ({0} पृष्ठ)", "Ready ({0} page)", totalPages),
                 generatedFile = file,
                 totalPages = totalPages,
                 previewPages = preview
@@ -585,7 +594,7 @@ fun SchoolViewModel.generateTeacherTimetablePdf(teacherId: String) {
         }.onFailure { err ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                error = err.message ?: "Failed to generate Teacher PDF"
+                error = err.message ?: p10Label(hi, "शिक्षक PDF नहीं बन सकी।", "Failed to generate Teacher PDF")
             )
         }
     }
@@ -593,18 +602,19 @@ fun SchoolViewModel.generateTeacherTimetablePdf(teacherId: String) {
 
 fun SchoolViewModel.generateBatchAllTeachersTimetable(includeZip: Boolean) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val bundles = state.availableTimetableTeachers()
         .filter { it.active }
         .mapNotNull { buildTeacherPrintBundle(state, it.id) }
     if (bundles.isEmpty()) {
-        emitMessage("No active teachers available to export.")
+        emitMessage(p10Label(hi, "एक्सपोर्ट करने के लिए कोई सक्रिय शिक्षक नहीं है।", "No active teachers available to export."))
         return
     }
     clearTimetablePdfPreview()
     _timetablePdfState.value = TimetablePdfPreviewState(
         isGenerating = true,
         title = "All Teachers (${bundles.size}) — Timetables",
-        statusLabel = "Generating ${bundles.size} teacher timetable(s)…",
+        statusLabel = p10Fmt(hi, "{0} शिक्षक समय-सारणी बन रही हैं…", "Generating {0} teacher timetable(s)…", bundles.size),
         progressTotal = bundles.size,
         isLandscape = true
     )
@@ -629,7 +639,7 @@ fun SchoolViewModel.generateBatchAllTeachersTimetable(includeZip: Boolean) {
             val preview = res[3] as List<Bitmap>
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                statusLabel = "Ready ($totalPages page(s)${if (zipFile != null) " + ZIP" else ""})",
+                statusLabel = if (zipFile != null) p10Fmt(hi, "तैयार ({0} पृष्ठ + ZIP)", "Ready ({0} page(s) + ZIP)", totalPages) else p10Fmt(hi, "तैयार ({0} पृष्ठ)", "Ready ({0} page(s))", totalPages),
                 generatedFile = pdfFile,
                 generatedZipFile = zipFile,
                 totalPages = totalPages,
@@ -638,7 +648,7 @@ fun SchoolViewModel.generateBatchAllTeachersTimetable(includeZip: Boolean) {
         }.onFailure { err ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                error = err.message ?: "Batch teacher export failed"
+                error = err.message ?: p10Label(hi, "बैच शिक्षक एक्सपोर्ट विफल रहा।", "Batch teacher export failed")
             )
         }
     }
@@ -703,10 +713,11 @@ fun SchoolViewModel.generateMasterTimetablePdf(schoolDocId: String) {
         clashSummaryNote = clashSummaryNote
     )
     clearTimetablePdfPreview()
+    val hi = state.phase10HindiLabels
     _timetablePdfState.value = TimetablePdfPreviewState(
         isGenerating = true,
         title = "Master Timetable — ${school.name}",
-        statusLabel = "Generating A4 Landscape Master Timetable…",
+        statusLabel = p10Label(hi, "A4 लैंडस्केप मास्टर समय-सारणी बन रही है…", "Generating A4 Landscape Master Timetable…"),
         isLandscape = true
     )
     viewModelScope.launch {
@@ -720,7 +731,7 @@ fun SchoolViewModel.generateMasterTimetablePdf(schoolDocId: String) {
         }.onSuccess { (file, totalPages, preview) ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                statusLabel = "Ready ($totalPages page(s), A4 Landscape)",
+                statusLabel = p10Fmt(hi, "तैयार ({0} पृष्ठ, A4 लैंडस्केप)", "Ready ({0} page(s), A4 Landscape)", totalPages),
                 generatedFile = file,
                 totalPages = totalPages,
                 previewPages = preview
@@ -728,7 +739,7 @@ fun SchoolViewModel.generateMasterTimetablePdf(schoolDocId: String) {
         }.onFailure { err ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                error = err.message ?: "Failed to generate Master PDF"
+                error = err.message ?: p10Label(hi, "मास्टर PDF नहीं बन सकी।", "Failed to generate Master PDF")
             )
         }
     }
@@ -736,17 +747,25 @@ fun SchoolViewModel.generateMasterTimetablePdf(schoolDocId: String) {
 
 fun SchoolViewModel.saveTimetablePdfToUri(destinationUri: Uri) {
     val file = _timetablePdfState.value.generatedFile ?: return
+    val hi = uiState.value.phase10HindiLabels
     viewModelScope.launch {
         val ok = withContext(Dispatchers.IO) { PdfExportHelper.copyFileToUri(appContext, file, destinationUri) }
-        emitMessage(if (ok) "Timetable PDF saved successfully" else "Could not save timetable PDF")
+        emitMessage(
+            if (ok) p10Label(hi, "समय-सारणी PDF सुरक्षित सहेजी गई।", "Timetable PDF saved successfully")
+            else p10Label(hi, "समय-सारणी PDF सहेजी नहीं जा सकी।", "Could not save timetable PDF")
+        )
     }
 }
 
 fun SchoolViewModel.saveTimetableZipToUri(destinationUri: Uri) {
     val file = _timetablePdfState.value.generatedZipFile ?: return
+    val hi = uiState.value.phase10HindiLabels
     viewModelScope.launch {
         val ok = withContext(Dispatchers.IO) { PdfExportHelper.copyFileToUri(appContext, file, destinationUri) }
-        emitMessage(if (ok) "Timetable ZIP saved successfully" else "Could not save timetable ZIP")
+        emitMessage(
+            if (ok) p10Label(hi, "समय-सारणी ZIP सुरक्षित सहेजी गई।", "Timetable ZIP saved successfully")
+            else p10Label(hi, "समय-सारणी ZIP सहेजी नहीं जा सकी।", "Could not save timetable ZIP")
+        )
     }
 }
 
@@ -755,12 +774,13 @@ fun SchoolViewModel.saveTimetableZipToUri(destinationUri: Uri) {
 // =========================================================================
 fun SchoolViewModel.startAutoGenerate(config: AutoGenerateConfig) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canEdit(AppModule.TIMETABLE)) {
-        emitMessage("Timetable view & edit access is required to auto-generate.")
+        emitMessage(p10Label(hi, "ऑटो-जनरेट करने के लिए समय-सारणी संपादन अधिकार आवश्यक है।", "Timetable view & edit access is required to auto-generate."))
         return
     }
     if (config.schoolId.isBlank()) {
-        emitMessage("Please select a school first.")
+        emitMessage(p10Label(hi, "कृपया पहले एक स्कूल चुनें।", "Please select a school first."))
         return
     }
     autoGenerateJob?.cancel()
@@ -768,7 +788,7 @@ fun SchoolViewModel.startAutoGenerate(config: AutoGenerateConfig) {
     _autoGenerateResult.value = null
     _autoGenerateProgress.value = AutoGenerateProgress(
         isRunning = true,
-        statusText = "Preparing constraints…",
+        statusText = p10Label(hi, "नियम तैयार हो रहे हैं…", "Preparing constraints…"),
         placedCount = 0,
         totalDemandCount = 0,
         restartAttempt = 0
@@ -796,7 +816,7 @@ fun SchoolViewModel.startAutoGenerate(config: AutoGenerateConfig) {
             throw e
         } catch (e: Exception) {
             _autoGenerateProgress.value = AutoGenerateProgress(isRunning = false)
-            emitMessage(e.message ?: "Auto-generate failed.")
+            emitMessage(e.message ?: p10Label(hi, "ऑटो-जनरेट विफल रहा।", "Auto-generate failed."))
         }
     }
 }
@@ -805,7 +825,7 @@ fun SchoolViewModel.cancelAutoGenerate() {
     autoGenerateCancelFlag.set(true)
     autoGenerateJob?.cancel()
     _autoGenerateProgress.value = AutoGenerateProgress(isRunning = false)
-    emitMessage("Auto-generate cancelled.")
+    emitMessage(p10Label(uiState.value.phase10HindiLabels, "ऑटो-जनरेट रद्द किया गया।", "Auto-generate cancelled."))
 }
 
 fun SchoolViewModel.dismissAutoGenerateResult() {
@@ -814,8 +834,9 @@ fun SchoolViewModel.dismissAutoGenerateResult() {
 
 fun SchoolViewModel.applyAutoGenerateResult(result: AutoGenerateResult) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canEdit(AppModule.TIMETABLE)) {
-        emitMessage("Timetable view & edit access is required.")
+        emitMessage(p10Label(hi, "समय-सारणी संपादन अधिकार आवश्यक है।", "Timetable view & edit access is required."))
         return
     }
     val existingIds = state.timetableCells.map { it.id }.toSet()
@@ -843,24 +864,27 @@ fun SchoolViewModel.applyAutoGenerateResult(result: AutoGenerateResult) {
                 stateOverride = patchedState
             )
         }
-        val unplacedNote = if (result.unplacedItems.isNotEmpty()) {
-            " (${result.unplacedItems.sumOf { it.missingPeriods }} unplaced)"
-        } else ""
-        emitMessage("Applied auto-generated timetable: ${result.newlyPlacedPeriods} cells written$unplacedNote. Undo is available.")
+        val unplacedCount = result.unplacedItems.sumOf { it.missingPeriods }
+        if (unplacedCount > 0) {
+            emitMessage(p10Fmt(hi, "ऑटो-जनरेटेड समय-सारणी लागू: {0} सेल लिखे गए ({1} शेष)। पूर्ववत उपलब्ध है।", "Applied auto-generated timetable: {0} cells written ({1} unplaced). Undo is available.", result.newlyPlacedPeriods, unplacedCount))
+        } else {
+            emitMessage(p10Fmt(hi, "ऑटो-जनरेटेड समय-सारणी लागू: {0} सेल लिखे गए। पूर्ववत उपलब्ध है।", "Applied auto-generated timetable: {0} cells written. Undo is available.", result.newlyPlacedPeriods))
+        }
     }.onFailure { err ->
-        emitMessage(friendlyFirestoreErrorMessage(err, "Failed to apply generated timetable."))
+        emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "तैयार समय-सारणी लागू नहीं हो सकी।", "Failed to apply generated timetable.")))
     }
 }
 
 fun SchoolViewModel.undoAutoGenerate(schoolDocId: String) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canEdit(AppModule.TIMETABLE)) {
-        emitMessage("Timetable view & edit access is required to undo.")
+        emitMessage(p10Label(hi, "पूर्ववत करने के लिए समय-सारणी संपादन अधिकार आवश्यक है।", "Timetable view & edit access is required to undo."))
         return
     }
     val snapshot = state.latestUndoSnapshotForSchool(schoolDocId)
     if (snapshot == null) {
-        emitMessage("No auto-generate undo snapshot available for this school.")
+        emitMessage(p10Label(hi, "इस स्कूल के लिए कोई ऑटो-जनरेट पूर्ववत स्नैपशॉट उपलब्ध नहीं है।", "No auto-generate undo snapshot available for this school."))
         return
     }
     val currentIds = state.timetableCells.map { it.id }.toSet()
@@ -879,9 +903,9 @@ fun SchoolViewModel.undoAutoGenerate(schoolDocId: String) {
             trigger = com.example.domain.ChildSummaryTrigger.TIMETABLE,
             stateOverride = state.copy(timetableCells = patchedCells)
         )
-        emitMessage("Restored previous timetable (${snapshot.previousCells.size} cells restored).")
+        emitMessage(p10Fmt(hi, "पिछली समय-सारणी बहाल की गई ({0} सेल बहाल)।", "Restored previous timetable ({0} cells restored).", snapshot.previousCells.size))
     }.onFailure { err ->
-        emitMessage(friendlyFirestoreErrorMessage(err, "Failed to undo auto-generate."))
+        emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "ऑटो-जनरेट पूर्ववत नहीं हो सका।", "Failed to undo auto-generate.")))
     }
 }
 
@@ -898,24 +922,23 @@ fun SchoolViewModel.saveTeacherLeave(
     isSelfRequest: Boolean
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val canEdit = state.canEdit(AppModule.TIMETABLE)
     val canView = state.canView(AppModule.TIMETABLE)
     if (!canView) {
-        emitMessage("Timetable access is required.")
+        emitMessage(p10Label(hi, "समय-सारणी पहुँच आवश्यक है।", "Timetable access is required."))
         return
     }
     if (!canEdit && !isSelfRequest) {
-        emitMessage("Only Timetable editors can mark leave for other teachers.")
+        emitMessage(p10Label(hi, "केवल समय-सारणी संपादक अन्य शिक्षकों का अवकाश दर्ज कर सकते हैं।", "Only Timetable editors can mark leave for other teachers."))
         return
     }
     if (!LeaveSubDateUtils.isValidIsoDate(startDate) || !LeaveSubDateUtils.isValidIsoDate(endDate)) {
-        val isHi = state.phase10HindiLabels
-        emitMessage(suiteUiStr(isHi, "कृपया मान्य प्रारंभ और समाप्ति तिथि चुनें।", "Please select valid start and end dates."))
+        emitMessage(p10Label(hi, "कृपया मान्य प्रारंभ और समाप्ति तिथि चुनें।", "Please select valid start and end dates."))
         return
     }
     if (endDate < startDate) {
-        val isHi = state.phase10HindiLabels
-        emitMessage(suiteUiStr(isHi, "समाप्ति तिथि, प्रारंभ तिथि से पहले नहीं हो सकती।", "End date cannot be before start date."))
+        emitMessage(p10Label(hi, "समाप्ति तिथि, प्रारंभ तिथि से पहले नहीं हो सकती।", "End date cannot be before start date."))
         return
     }
     val editorName = state.currentMember?.name?.ifBlank { orgRepo.currentUserName() } ?: orgRepo.currentUserName()
@@ -969,20 +992,21 @@ fun SchoolViewModel.saveTeacherLeave(
         )
         emitMessage(
             when {
-                existingLeave != null -> "Leave updated for $teacherName."
-                status == LeaveStatus.PENDING -> "Leave request submitted for approval."
-                else -> "Leave recorded for $teacherName."
+                existingLeave != null -> p10Fmt(hi, "{0} का अवकाश अपडेट किया गया।", "Leave updated for {0}.", teacherName)
+                status == LeaveStatus.PENDING -> p10Label(hi, "अवकाश अनुरोध स्वीकृति के लिए भेजा गया।", "Leave request submitted for approval.")
+                else -> p10Fmt(hi, "{0} का अवकाश दर्ज किया गया।", "Leave recorded for {0}.", teacherName)
             }
         )
     }.onFailure { err ->
-        emitMessage(friendlyFirestoreErrorMessage(err, "Could not save leave."))
+        emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "अवकाश सेव नहीं हो सका।", "Could not save leave.")))
     }
 }
 
 fun SchoolViewModel.approveOrRejectLeave(leave: TeacherLeaveRecord, approve: Boolean) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canEdit(AppModule.TIMETABLE)) {
-        emitMessage("Timetable view & edit access is required to approve or reject leave.")
+        emitMessage(p10Label(hi, "अवकाश स्वीकृत या अस्वीकार करने के लिए समय-सारणी संपादन अधिकार आवश्यक है।", "Timetable view & edit access is required to approve or reject leave."))
         return
     }
     val editorName = state.currentMember?.name?.ifBlank { orgRepo.currentUserName() } ?: orgRepo.currentUserName()
@@ -1013,18 +1037,22 @@ fun SchoolViewModel.approveOrRejectLeave(leave: TeacherLeaveRecord, approve: Boo
                 clientEditedAtMs = nowMs
             )
         )
-        emitMessage(if (approve) "Approved leave for ${leave.teacherName}." else "Rejected leave for ${leave.teacherName}.")
+        emitMessage(
+            if (approve) p10Fmt(hi, "{0} का अवकाश स्वीकृत किया गया।", "Approved leave for {0}.", leave.teacherName)
+            else p10Fmt(hi, "{0} का अवकाश अस्वीकार किया गया।", "Rejected leave for {0}.", leave.teacherName)
+        )
     }.onFailure { err ->
-        emitMessage(friendlyFirestoreErrorMessage(err, "Failed to update leave status."))
+        emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "अवकाश स्थिति अपडेट नहीं हो सकी।", "Failed to update leave status.")))
     }
 }
 
 fun SchoolViewModel.cancelTeacherLeave(leave: TeacherLeaveRecord) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val canEdit = state.canEdit(AppModule.TIMETABLE)
     val isOwnPending = leave.requestedByUid == currentUserId && leave.status == LeaveStatus.PENDING
     if (!canEdit && !isOwnPending) {
-        emitMessage("You cannot cancel this leave.")
+        emitMessage(p10Label(hi, "आप यह अवकाश रद्द नहीं कर सकते।", "You cannot cancel this leave."))
         return
     }
     val editorName = state.currentMember?.name?.ifBlank { orgRepo.currentUserName() } ?: orgRepo.currentUserName()
@@ -1055,16 +1083,17 @@ fun SchoolViewModel.cancelTeacherLeave(leave: TeacherLeaveRecord) {
                 clientEditedAtMs = nowMs
             )
         )
-        emitMessage("Leave cancelled for ${leave.teacherName}.")
+        emitMessage(p10Fmt(hi, "{0} का अवकाश रद्द किया गया।", "Leave cancelled for {0}.", leave.teacherName))
     }.onFailure { err ->
-        emitMessage(friendlyFirestoreErrorMessage(err, "Failed to cancel leave."))
+        emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "अवकाश रद्द नहीं हो सका।", "Failed to cancel leave.")))
     }
 }
 
 fun SchoolViewModel.assignSubstitution(item: SubstitutionNeedItem, candidate: SubstituteCandidate) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canEdit(AppModule.TIMETABLE)) {
-        emitMessage("Timetable view & edit access is required to assign substitutions.")
+        emitMessage(p10Label(hi, "प्रतिस्थापन सौंपने के लिए समय-सारणी संपादन अधिकार आवश्यक है।", "Timetable view & edit access is required to assign substitutions."))
         return
     }
     val docId = SubstitutionRecord.makeSubstitutionDocId(
@@ -1117,17 +1146,21 @@ fun SchoolViewModel.assignSubstitution(item: SubstitutionNeedItem, candidate: Su
                 clientEditedAtMs = nowMs
             )
         )
-        val tag = if (candidate.overrideRequired) " (Override)" else ""
-        emitMessage("Assigned ${candidate.teacher.name}$tag for ${item.className}-${item.section} (${item.slotLabel}).")
+        if (candidate.overrideRequired) {
+            emitMessage(p10Fmt(hi, "{1}-{2} ({3}) के लिए {0} को ओवरराइड सहित सौंपा गया।", "Assigned {0} (Override) for {1}-{2} ({3}).", candidate.teacher.name, item.className, item.section, item.slotLabel))
+        } else {
+            emitMessage(p10Fmt(hi, "{1}-{2} ({3}) के लिए {0} को सौंपा गया।", "Assigned {0} for {1}-{2} ({3}).", candidate.teacher.name, item.className, item.section, item.slotLabel))
+        }
     }.onFailure { err ->
-        emitMessage(friendlyFirestoreErrorMessage(err, "Failed to assign substitute."))
+        emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "प्रतिस्थापन शिक्षक नहीं सौंपा जा सका।", "Failed to assign substitute.")))
     }
 }
 
 fun SchoolViewModel.clearSubstitution(record: SubstitutionRecord) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canEdit(AppModule.TIMETABLE)) {
-        emitMessage("Timetable view & edit access is required.")
+        emitMessage(p10Label(hi, "समय-सारणी संपादन अधिकार आवश्यक है।", "Timetable view & edit access is required."))
         return
     }
     val nowMs = System.currentTimeMillis()
@@ -1144,9 +1177,9 @@ fun SchoolViewModel.clearSubstitution(record: SubstitutionRecord) {
                 clientEditedAtMs = nowMs
             )
         )
-        emitMessage("Cleared substitution for ${record.className}-${record.section} (${record.slotLabel}).")
+        emitMessage(p10Fmt(hi, "{0}-{1} ({2}) का प्रतिस्थापन हटाया गया।", "Cleared substitution for {0}-{1} ({2}).", record.className, record.section, record.slotLabel))
     }.onFailure { err ->
-        emitMessage(friendlyFirestoreErrorMessage(err, "Failed to clear substitution."))
+        emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "प्रतिस्थापन हटाया नहीं जा सका।", "Failed to clear substitution.")))
     }
 }
 
@@ -1156,6 +1189,7 @@ fun SchoolViewModel.generateSubstitutionSlipPdf(
     items: List<SubstitutionNeedItem>
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolLongId = state.schoolDocIdByLongId.entries.firstOrNull { it.value == schoolDocId }?.key
     val school = state.schools.firstOrNull { it.id == schoolLongId } ?: state.activeSchool
     val scopedItems = if (schoolDocId.isNotBlank()) items.filter { it.schoolId == schoolDocId } else items
@@ -1169,7 +1203,7 @@ fun SchoolViewModel.generateSubstitutionSlipPdf(
     _timetablePdfState.value = TimetablePdfPreviewState(
         isGenerating = true,
         title = "Substitution Slip — ${school.name} ($date)",
-        statusLabel = "Generating A4 Portrait Substitution Slip…",
+        statusLabel = p10Label(hi, "A4 पोर्ट्रेट प्रतिस्थापन पर्ची बन रही है…", "Generating A4 Portrait Substitution Slip…"),
         isLandscape = false
     )
     viewModelScope.launch {
@@ -1183,7 +1217,7 @@ fun SchoolViewModel.generateSubstitutionSlipPdf(
         }.onSuccess { (file, totalPages, preview) ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                statusLabel = "Ready ($totalPages page(s), A4 Portrait)",
+                statusLabel = p10Fmt(hi, "तैयार ({0} पृष्ठ, A4 पोर्ट्रेट)", "Ready ({0} page(s), A4 Portrait)", totalPages),
                 generatedFile = file,
                 totalPages = totalPages,
                 previewPages = preview
@@ -1191,7 +1225,7 @@ fun SchoolViewModel.generateSubstitutionSlipPdf(
         }.onFailure { err ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                error = err.message ?: "Failed to generate Substitution Slip PDF"
+                error = err.message ?: p10Label(hi, "प्रतिस्थापन पर्ची PDF नहीं बन सकी।", "Failed to generate Substitution Slip PDF")
             )
         }
     }

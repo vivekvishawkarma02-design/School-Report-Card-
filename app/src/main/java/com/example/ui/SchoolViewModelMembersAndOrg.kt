@@ -87,7 +87,7 @@ fun SchoolViewModel.approveJoinRequest(
                     defaultOperation = OperationType.CREATE
                 )
                 _membersActionErrorDialog.value = dialogState
-                val msg = friendlyFirestoreErrorMessage(err, "Could not save custom role.")
+                val msg = friendlyFirestoreErrorMessage(err, p10Label(state.phase10HindiLabels, "कस्टम रोल सेव नहीं हो सका।", "Could not save custom role."))
                 emitMessage(msg)
                 onResult(false, msg)
                 return@launch
@@ -141,7 +141,7 @@ fun SchoolViewModel.approveJoinRequest(
                     saveTeacher(profile, isUpdate = exists)
                 }
             }
-            emitMessage("Approved ${request.name} as $roleLabel")
+            emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} को {1} के रूप में स्वीकृत किया गया।", "Approved {0} as {1}", request.name, roleLabel))
             onResult(true, null)
         }.onFailure { err ->
             val targetUid = request.uid.trim().ifBlank { request.id.trim() }
@@ -158,7 +158,7 @@ fun SchoolViewModel.approveJoinRequest(
                 defaultOperation = OperationType.WRITE
             )
             _membersActionErrorDialog.value = dialogState
-            val msg = friendlyFirestoreErrorMessage(err, "Could not approve join request.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "जॉइन अनुरोध स्वीकृत नहीं हो सका।", "Could not approve join request."))
             emitMessage(msg)
             onResult(false, msg)
         }
@@ -168,7 +168,7 @@ fun SchoolViewModel.approveJoinRequest(
 fun SchoolViewModel.rejectJoinRequest(request: CloudJoinRequest, reason: String = "") {
     viewModelScope.launch {
         orgRepo.rejectJoinRequest(orgId, request, reason)
-            .onSuccess { emitMessage("Rejected join request from ${request.name}") }
+            .onSuccess { emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} का जॉइन अनुरोध अस्वीकार किया गया।", "Rejected join request from {0}", request.name)) }
             .onFailure { err ->
                 val reqDocId = request.id.trim().ifBlank { request.uid.trim() }
                 _membersActionErrorDialog.value = buildMembersActionErrorDialogState(
@@ -183,7 +183,7 @@ fun SchoolViewModel.rejectJoinRequest(request: CloudJoinRequest, reason: String 
                     defaultPath = "organisations/$orgId/joinRequests/$reqDocId",
                     defaultOperation = OperationType.UPDATE
                 )
-                emitMessage(friendlyFirestoreErrorMessage(err, "Could not reject request."))
+                emitMessage(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "अनुरोध अस्वीकार नहीं हो सका।", "Could not reject request.")))
             }
     }
 }
@@ -242,7 +242,7 @@ fun SchoolViewModel.updateMemberAccess(
             savedRoleId = savedRoleId,
             auditSummaryOverride = diff.auditSummary(targetMember.name, customRoleName)
         ).onSuccess {
-            emitMessage("Updated access for ${targetMember.name}")
+            emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} के अधिकार अपडेट किए गए।", "Updated access for {0}", targetMember.name))
             onResult(true, null)
         }.onFailure { err ->
             val targetUid = targetMember.uid.trim().ifBlank { targetMember.id.trim() }
@@ -258,7 +258,7 @@ fun SchoolViewModel.updateMemberAccess(
                 defaultPath = "organisations/$orgId/members/$targetUid",
                 defaultOperation = OperationType.UPDATE
             )
-            val msg = friendlyFirestoreErrorMessage(err, "Could not update member access.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "सदस्य अधिकार अपडेट नहीं हो सके।", "Could not update member access."))
             emitMessage(msg)
             onResult(false, msg)
         }
@@ -273,8 +273,9 @@ fun SchoolViewModel.saveSavedRole(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.isOwner) {
-        val msg = "Only the Owner can manage saved roles."
+        val msg = p10Label(hi, "सेव किए गए रोल का प्रबंधन केवल संस्था स्वामी कर सकते हैं।", "Only the Owner can manage saved roles.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -309,7 +310,7 @@ fun SchoolViewModel.saveSavedRole(
                     permissions = safePerms,
                     targetMembers = assigned
                 ).onSuccess { updatedCount ->
-                    emitMessage("Saved role '${name.trim()}' updated and applied to $updatedCount member(s)")
+                    emitMessage(p10Fmt(hi, "सेव रोल '{0}' अपडेट हुआ और {1} सदस्यों पर लागू हुआ।", "Saved role '{0}' updated and applied to {1} member(s)", name.trim(), updatedCount))
                 }.onFailure { err ->
                     _membersActionErrorDialog.value = buildMembersActionErrorDialogState(
                         error = err,
@@ -323,12 +324,12 @@ fun SchoolViewModel.saveSavedRole(
                         defaultPath = "organisations/$orgId/members",
                         defaultOperation = OperationType.UPDATE
                     )
-                    emitMessage(friendlyFirestoreErrorMessage(err, "Saved role updated, but applying to some members failed."))
+                    emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "सेव रोल अपडेट हुआ, पर कुछ सदस्यों पर लागू नहीं हो सका।", "Saved role updated, but applying to some members failed.")))
                 }
             } else {
                 emitMessage(
-                    if (roleId.isNullOrBlank()) "Created saved role '${name.trim()}'"
-                    else "Updated saved role '${name.trim()}'"
+                    if (roleId.isNullOrBlank()) p10Fmt(hi, "सेव रोल '{0}' बनाया गया।", "Created saved role '{0}'", name.trim())
+                    else p10Fmt(hi, "सेव रोल '{0}' अपडेट किया गया।", "Updated saved role '{0}'", name.trim())
                 )
             }
             onResult(true, null)
@@ -345,7 +346,7 @@ fun SchoolViewModel.saveSavedRole(
                 defaultPath = "organisations/$orgId/savedRoles/${roleId ?: "new"}",
                 defaultOperation = if (roleId.isNullOrBlank()) OperationType.CREATE else OperationType.UPDATE
             )
-            val msg = friendlyFirestoreErrorMessage(err, "Could not save custom role.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "कस्टम रोल सेव नहीं हो सका।", "Could not save custom role."))
             emitMessage(msg)
             onResult(false, msg)
         }
@@ -357,8 +358,9 @@ fun SchoolViewModel.deleteSavedRole(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.isOwner) {
-        val msg = "Only the Owner can delete saved roles."
+        val msg = p10Label(hi, "सेव रोल केवल संस्था स्वामी हटा सकते हैं।", "Only the Owner can delete saved roles.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -375,7 +377,7 @@ fun SchoolViewModel.deleteSavedRole(
     viewModelScope.launch {
         orgRepo.deleteSavedRole(orgId, role)
             .onSuccess {
-                emitMessage("Deleted saved role '${role.name}'")
+                emitMessage(p10Fmt(hi, "सेव रोल '{0}' हटाया गया।", "Deleted saved role '{0}'", role.name))
                 onResult(true, null)
             }
             .onFailure { err ->
@@ -391,7 +393,7 @@ fun SchoolViewModel.deleteSavedRole(
                     defaultPath = "organisations/$orgId/savedRoles/${role.id}",
                     defaultOperation = OperationType.DELETE
                 )
-                val msg = friendlyFirestoreErrorMessage(err, "Could not delete saved role.")
+                val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "सेव रोल हटाया नहीं जा सका।", "Could not delete saved role."))
                 emitMessage(msg)
                 onResult(false, msg)
             }
@@ -411,7 +413,7 @@ fun SchoolViewModel.removeMember(targetMember: CloudMember) {
     }
     viewModelScope.launch {
         orgRepo.removeMember(orgId, targetMember)
-            .onSuccess { emitMessage("Removed ${targetMember.name} from organisation") }
+            .onSuccess { emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} को संस्था से हटाया गया।", "Removed {0} from organisation", targetMember.name)) }
             .onFailure { err ->
                 val targetUid = targetMember.uid.trim().ifBlank { targetMember.id.trim() }
                 _membersActionErrorDialog.value = buildMembersActionErrorDialogState(
@@ -426,7 +428,7 @@ fun SchoolViewModel.removeMember(targetMember: CloudMember) {
                     defaultPath = "organisations/$orgId/members/$targetUid",
                     defaultOperation = OperationType.DELETE
                 )
-                emitMessage(friendlyFirestoreErrorMessage(err, "Could not remove member."))
+                emitMessage(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "सदस्य को हटाया नहीं जा सका।", "Could not remove member.")))
             }
     }
 }
@@ -457,7 +459,7 @@ fun SchoolViewModel.createInviteCode(
             permissions = safePerms,
             expiresInHours = expiresInHours
         ).onSuccess { created ->
-            emitMessage("Created one-time invite code: ${created.code}")
+            emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "एक बार का आमंत्रण कोड बनाया गया: {0}", "Created one-time invite code: {0}", created.code))
             onCreated(created)
         }.onFailure { err ->
             _membersActionErrorDialog.value = buildMembersActionErrorDialogState(
@@ -472,7 +474,7 @@ fun SchoolViewModel.createInviteCode(
                 defaultPath = "organisations/$orgId/inviteCodes",
                 defaultOperation = OperationType.CREATE
             )
-            emitMessage(friendlyFirestoreErrorMessage(err, "Could not create invite code."))
+            emitMessage(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "आमंत्रण कोड नहीं बन सका।", "Could not create invite code.")))
         }
     }
 }
@@ -480,7 +482,7 @@ fun SchoolViewModel.createInviteCode(
 fun SchoolViewModel.deleteInviteCode(inviteCode: String) {
     viewModelScope.launch {
         orgRepo.deleteInviteCode(orgId, inviteCode)
-            .onSuccess { emitMessage("Revoked invite code $inviteCode") }
+            .onSuccess { emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "आमंत्रण कोड {0} रद्द किया गया।", "Revoked invite code {0}", inviteCode)) }
             .onFailure { err ->
                 _membersActionErrorDialog.value = buildMembersActionErrorDialogState(
                     error = err,
@@ -494,7 +496,7 @@ fun SchoolViewModel.deleteInviteCode(inviteCode: String) {
                     defaultPath = "organisations/$orgId/inviteCodes/$inviteCode",
                     defaultOperation = OperationType.DELETE
                 )
-                emitMessage(friendlyFirestoreErrorMessage(err, "Could not revoke invite code."))
+                emitMessage(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "आमंत्रण कोड रद्द नहीं हो सका।", "Could not revoke invite code.")))
             }
     }
 }
@@ -525,10 +527,10 @@ fun SchoolViewModel.completeTeacherProfile(
             assignedSchoolIds = assignedSchoolIds,
             wasAlreadyCompleted = wasAlreadyCompleted
         ).onSuccess {
-            emitMessage("Teacher profile saved")
+            emitMessage(p10Label(uiState.value.phase10HindiLabels, "शिक्षक प्रोफ़ाइल सेव हो गई।", "Teacher profile saved"))
             onCompleted()
         }.onFailure { err ->
-            emitMessage(friendlyFirestoreErrorMessage(err, "Could not save teacher profile."))
+            emitMessage(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "शिक्षक प्रोफ़ाइल सेव नहीं हो सकी।", "Could not save teacher profile.")))
         }
     }
 }
@@ -541,18 +543,22 @@ fun SchoolViewModel.saveTeacher(
     isUpdate: Boolean,
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
+    val hi = uiState.value.phase10HindiLabels
     if (!uiState.value.canEdit(AppModule.TEACHERS)) {
-        onResult(false, "You do not have edit access to Teachers and assignments.")
+        onResult(false, p10Label(hi, "शिक्षक और कार्य-आवंटन संपादित करने का अधिकार नहीं है।", "You do not have edit access to Teachers and assignments."))
         return
     }
     val res = teachersSetupRepo.saveTeacher(orgId, teacher, isUpdate)
     res.onSuccess { savedId ->
         val updatedTeachers = uiState.value.teachers.filterNot { it.id == savedId } + teacher.copy(id = savedId)
         syncTeacherScopesAndClassTeachers(updatedTeachers, uiState.value.classAssignments)
-        emitMessage(if (isUpdate) "Updated teacher '${teacher.name.trim()}'" else "Added teacher '${teacher.name.trim()}'")
+        emitMessage(
+            if (isUpdate) p10Fmt(hi, "शिक्षक '{0}' अपडेट किए गए।", "Updated teacher '{0}'", teacher.name.trim())
+            else p10Fmt(hi, "शिक्षक '{0}' जोड़े गए।", "Added teacher '{0}'", teacher.name.trim())
+        )
         onResult(true, null)
     }.onFailure { err ->
-        val msg = friendlyFirestoreErrorMessage(err, "Could not save teacher.")
+        val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "शिक्षक सेव नहीं हो सके।", "Could not save teacher."))
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -560,7 +566,7 @@ fun SchoolViewModel.saveTeacher(
 
 fun SchoolViewModel.syncTeacherMemberToDirectory(member: CloudMember) {
     if (!uiState.value.canEdit(AppModule.TEACHERS)) {
-        emitMessage("You do not have edit access to Teachers and assignments.")
+        emitMessage(p10Label(uiState.value.phase10HindiLabels, "शिक्षक और कार्य-आवंटन संपादित करने का अधिकार नहीं है।", "You do not have edit access to Teachers and assignments."))
         return
     }
     val state = uiState.value
@@ -589,16 +595,20 @@ fun SchoolViewModel.syncTeacherMemberToDirectory(member: CloudMember) {
 }
 
 fun SchoolViewModel.setTeacherActive(teacher: TeacherProfile, active: Boolean) {
+    val hi = uiState.value.phase10HindiLabels
     if (!uiState.value.canEdit(AppModule.TEACHERS)) {
-        emitMessage("You do not have edit access to Teachers and assignments.")
+        emitMessage(p10Label(hi, "शिक्षक और कार्य-आवंटन संपादित करने का अधिकार नहीं है।", "You do not have edit access to Teachers and assignments."))
         return
     }
     teachersSetupRepo.setTeacherActive(orgId, teacher.id, teacher.name, active)
         .onSuccess {
-            emitMessage(if (active) "Activated ${teacher.name}" else "Deactivated ${teacher.name}")
+            emitMessage(
+                if (active) p10Fmt(hi, "{0} को सक्रिय किया गया।", "Activated {0}", teacher.name)
+                else p10Fmt(hi, "{0} को निष्क्रिय किया गया।", "Deactivated {0}", teacher.name)
+            )
         }
         .onFailure { err ->
-            emitMessage(friendlyFirestoreErrorMessage(err, "Could not update teacher status."))
+            emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "शिक्षक स्थिति अपडेट नहीं हो सकी।", "Could not update teacher status.")))
         }
 }
 
@@ -614,8 +624,9 @@ fun SchoolViewModel.savePeriodStructure(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canEdit(AppModule.TEACHERS)) {
-        onResult(false, "You do not have edit access to Teachers and assignments.")
+        onResult(false, p10Label(hi, "शिक्षक और कार्य-आवंटन संपादित करने का अधिकार नहीं है।", "You do not have edit access to Teachers and assignments."))
         return
     }
     val existsInCloud = structure.schoolId in state.periodStructuresBySchool
@@ -628,11 +639,11 @@ fun SchoolViewModel.savePeriodStructure(
                 stateOverride = state.copy(periodStructuresBySchool = patchedStructures)
             )
             val schoolName = state.schoolNameByDocId(structure.schoolId)
-            emitMessage("Saved period structure for $schoolName (${structure.totalTeachingPeriodsPerWeek()} periods/week)")
+            emitMessage(p10Fmt(hi, "{0} की पीरियड संरचना सेव हो गई ({1} पीरियड/सप्ताह)।", "Saved period structure for {0} ({1} periods/week)", schoolName, structure.totalTeachingPeriodsPerWeek()))
             onResult(true, null)
         }
         .onFailure { err ->
-            val msg = err.message ?: friendlyFirestoreErrorMessage(err, "Could not save period structure.")
+            val msg = err.message ?: friendlyFirestoreErrorMessage(err, p10Label(hi, "पीरियड संरचना सेव नहीं हो सकी।", "Could not save period structure."))
             emitMessage(msg)
             onResult(false, msg)
         }
@@ -643,8 +654,9 @@ fun SchoolViewModel.saveClassAssignment(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canEdit(AppModule.TEACHERS)) {
-        onResult(false, "You do not have edit access to Teachers and assignments.")
+        onResult(false, p10Label(hi, "शिक्षक और कार्य-आवंटन संपादित करने का अधिकार नहीं है।", "You do not have edit access to Teachers and assignments."))
         return
     }
     val docId = assignment.id.ifBlank {
@@ -656,11 +668,11 @@ fun SchoolViewModel.saveClassAssignment(
         .onSuccess {
             val updatedAssignments = state.classAssignments.filterNot { it.id == docId } + savedAssignment
             syncTeacherScopesAndClassTeachers(state.teachers, updatedAssignments, onlySchoolId = assignment.schoolId)
-            emitMessage("Saved assignments for ${assignment.classSectionLabel}")
+            emitMessage(p10Fmt(hi, "{0} का कार्य-आवंटन सेव हो गया।", "Saved assignments for {0}", assignment.classSectionLabel))
             onResult(true, null)
         }
         .onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Could not save class assignments.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "कक्षा कार्य-आवंटन सेव नहीं हो सका।", "Could not save class assignments."))
             emitMessage(msg)
             onResult(false, msg)
         }
@@ -671,8 +683,9 @@ fun SchoolViewModel.saveSubjectRule(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canEdit(AppModule.TEACHERS)) {
-        onResult(false, "You do not have edit access to Teachers and assignments.")
+        onResult(false, p10Label(hi, "शिक्षक और कार्य-आवंटन संपादित करने का अधिकार नहीं है।", "You do not have edit access to Teachers and assignments."))
         return
     }
     val docId = rule.id.ifBlank {
@@ -681,11 +694,11 @@ fun SchoolViewModel.saveSubjectRule(
     val existsInCloud = state.subjectRules.any { it.id == docId }
     teachersSetupRepo.saveSubjectRule(orgId, rule.copy(id = docId), existsInCloud)
         .onSuccess {
-            emitMessage("Saved rule for ${rule.subjectName}")
+            emitMessage(p10Fmt(hi, "विषय नियम '{0}' सेव हो गया।", "Saved rule for {0}", rule.subjectName))
             onResult(true, null)
         }
         .onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Could not save subject rule.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "विषय नियम सेव नहीं हो सका।", "Could not save subject rule."))
             emitMessage(msg)
             onResult(false, msg)
         }
@@ -693,6 +706,7 @@ fun SchoolViewModel.saveSubjectRule(
 
 fun SchoolViewModel.leaveOrganisation(onLeft: () -> Unit) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val guardError = OrgAccessEvaluator.canLeaveOrganisation(
         member = state.accessProfile,
         allActiveMembers = state.orgMembers.map { it.toAccessProfile() }
@@ -704,10 +718,10 @@ fun SchoolViewModel.leaveOrganisation(onLeft: () -> Unit) {
     viewModelScope.launch {
         orgRepo.leaveOrganisation(orgId)
             .onSuccess {
-                emitMessage("Left ${state.activeOrg?.name ?: "organisation"}")
+                emitMessage(p10Fmt(hi, "{0} से बाहर निकल गए।", "Left {0}", state.activeOrg?.name ?: p10Label(hi, "संस्था", "organisation")))
                 onLeft()
             }
-            .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, "Could not leave organisation.")) }
+            .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, p10Label(hi, "संस्था छोड़ी नहीं जा सकी।", "Could not leave organisation."))) }
     }
 }
 
@@ -717,6 +731,7 @@ fun SchoolViewModel.transferOwnership(
     onTransferred: () -> Unit = {}
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val org = state.activeOrg ?: return
     val effectiveTypedCode = typedOrgCode.ifBlank { org.code }
     val checklist = OrgAccessEvaluator.validateOwnershipTransferConfirmation(
@@ -726,13 +741,13 @@ fun SchoolViewModel.transferOwnership(
         expectedOrgCode = org.code
     )
     if (!checklist.canConfirmTransfer) {
-        emitMessage(checklist.errorMessage ?: "Could not transfer ownership.")
+        emitMessage(checklist.errorMessage ?: p10Label(hi, "स्वामित्व हस्तांतरित नहीं हो सका।", "Could not transfer ownership."))
         return
     }
     viewModelScope.launch {
         orgRepo.transferOwnership(org, targetMember, effectiveTypedCode)
             .onSuccess {
-                emitMessage("Transferred ownership to ${targetMember.name}. You are now Former Owner.")
+                emitMessage(p10Fmt(hi, "स्वामित्व {0} को हस्तांतरित हुआ। आप अब पूर्व स्वामी हैं।", "Transferred ownership to {0}. You are now Former Owner.", targetMember.name))
                 onTransferred()
             }
             .onFailure { err ->
@@ -748,7 +763,7 @@ fun SchoolViewModel.transferOwnership(
                     defaultPath = "organisations/${org.id}",
                     defaultOperation = OperationType.UPDATE
                 )
-                emitMessage(friendlyFirestoreErrorMessage(err, "Could not transfer ownership."))
+                emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "स्वामित्व हस्तांतरित नहीं हो सका।", "Could not transfer ownership.")))
             }
     }
 }
@@ -836,19 +851,20 @@ fun SchoolViewModel.deleteOrganisation(typedCode: String, onDeleted: () -> Unit)
 // -------------------------------------------------------------------------
 fun SchoolViewModel.uploadLocalRoomDataToCloud() {
     if (_migrationProgress.value.isRunning) return
+    val hi = uiState.value.phase10HindiLabels
     viewModelScope.launch {
         _migrationProgress.value = MigrationProgress(
             isRunning = true,
             completedSteps = 0,
             totalSteps = 1,
-            statusText = "Reading this phone's local database…"
+            statusText = p10Label(hi, "इस फ़ोन का स्थानीय डेटाबेस पढ़ा जा रहा है…", "Reading this phone's local database…")
         )
         val snapshot = withContext(Dispatchers.IO) { localRepo.getFullBackupSnapshot() }
         if (snapshot.schools.isEmpty() && snapshot.students.isEmpty()) {
             _migrationProgress.value = MigrationProgress(
                 isRunning = false,
                 finished = true,
-                statusText = "No local data found on this phone to upload."
+                statusText = p10Label(hi, "अपलोड करने के लिए इस फ़ोन पर कोई स्थानीय डेटा नहीं मिला।", "No local data found on this phone to upload.")
             )
             return@launch
         }
@@ -879,7 +895,7 @@ fun SchoolViewModel.uploadLocalRoomDataToCloud() {
             )
             emitMessage(summary)
         }.onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Upload paused or failed. You can safely run it again.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "अपलोड रुका या विफल रहा। आप इसे सुरक्षित रूप से पुनः चला सकते हैं।", "Upload paused or failed. You can safely run it again."))
             _migrationProgress.value = _migrationProgress.value.copy(
                 isRunning = false,
                 error = msg
