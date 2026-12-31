@@ -73,6 +73,7 @@ internal fun TimetableCellEditorDialog(
 ) {
     val colors = AppTheme.colors
     val radii = AppTheme.radii
+    val isHindi = uiState.phase10HindiLabels
     val existing = target.existingCell
     val schoolLongId = uiState.schoolDocIdByLongId.entries.firstOrNull { it.value == target.schoolDocId }?.key
         ?: uiState.activeSchool.id
@@ -198,7 +199,7 @@ internal fun TimetableCellEditorDialog(
         onDismissRequest = onDismiss,
         title = "${target.className}-${target.section} • ${target.day.fullLabel}",
         subtitle = "${target.slot.label} (${target.slot.startTimeFormatted}–${target.slot.endTimeFormatted})",
-        confirmLabel = if (!canEdit) "Close" else if (validation.softWarnings.isNotEmpty()) "Save Anyway" else "Save",
+        confirmLabel = if (!canEdit) p10Label(isHindi, "बंद करें", "Close") else if (validation.softWarnings.isNotEmpty()) p10Label(isHindi, "फिर भी सेव करें", "Save Anyway") else p10Label(isHindi, "सेव करें", "Save"),
         onConfirm = {
             if (canEdit) {
                 onSave(selectedSubject, selectedTeacherId, lockedFlag)
@@ -207,24 +208,24 @@ internal fun TimetableCellEditorDialog(
             }
         },
         confirmEnabled = !canEdit || (!isLockedForEdit && selectedSubject.isNotBlank() && validation.canSave),
-        dismissLabel = if (canEdit) "Cancel" else null,
+        dismissLabel = if (canEdit) p10Label(isHindi, "रद्द करें", "Cancel") else null,
         onDismiss = if (canEdit) onDismiss else null,
         confirmTestTag = "tt_editor_save_button"
     ) {
         if (!canEdit) {
             if (existing == null) {
-                Text("This period is currently free.", style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+                Text(p10Label(isHindi, "यह पीरियड अभी खाली है।", "This period is currently free."), style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
             } else {
                 val entityLookup = rememberEntityLookup(uiState, schoolDocId = target.schoolDocId)
                 val resolvedExistingTeacher = if (existing.teacherId.isNotBlank() || existing.teacherName.isNotBlank()) {
                     entityLookup.resolveTeacher(existing.teacherId, existing.teacherName).displayNameWithStatus
                 } else {
-                    "Unassigned"
+                    p10Label(isHindi, "नियुक्त नहीं", "Unassigned")
                 }
-                Text("Subject: ${existing.subjectName}", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
-                Text("Teacher: $resolvedExistingTeacher", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
+                Text(p10Fmt(isHindi, "विषय: {0}", "Subject: {0}", existing.subjectName), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+                Text(p10Fmt(isHindi, "शिक्षक: {0}", "Teacher: {0}", resolvedExistingTeacher), style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
                 if (existing.locked) {
-                    Text("Status: Locked", style = MaterialTheme.typography.labelMedium, color = colors.primaryAccent)
+                    Text(p10Label(isHindi, "स्थिति: लॉक", "Status: Locked"), style = MaterialTheme.typography.labelMedium, color = colors.primaryAccent)
                 }
             }
         } else {
@@ -251,7 +252,7 @@ internal fun TimetableCellEditorDialog(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = if (lockedFlag) "Locked (unlock to change)" else "Unlocked",
+                                text = if (lockedFlag) p10Label(isHindi, "लॉक (बदलने हेतु अनलॉक करें)", "Locked (unlock to change)") else p10Label(isHindi, "अनलॉक", "Unlocked"),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = colors.textPrimary
                             )
@@ -269,13 +270,13 @@ internal fun TimetableCellEditorDialog(
             }
 
             Text(
-                text = "1. Select Subject",
+                text = p10Label(isHindi, "1. विषय चुनें", "1. Select Subject"),
                 style = MaterialTheme.typography.labelLarge,
                 color = colors.primaryAccent
             )
             if (classSubjects.isEmpty()) {
                 Text(
-                    text = "No subjects configured for Class ${target.className}.",
+                    text = p10Fmt(isHindi, "कक्षा {0} के लिए कोई विषय कॉन्फ़िगर नहीं है।", "No subjects configured for Class {0}.", target.className),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.negativeAmount
                 )
@@ -304,13 +305,13 @@ internal fun TimetableCellEditorDialog(
             }
 
             Text(
-                text = "2. Select Teacher (${teacherOptions.size})",
+                text = p10Fmt(isHindi, "2. शिक्षक चुनें ({0})", "2. Select Teacher ({0})", teacherOptions.size),
                 style = MaterialTheme.typography.labelLarge,
                 color = colors.primaryAccent
             )
             if (teacherOptions.isEmpty()) {
                 Text(
-                    text = "No teachers found yet. Add teachers in Teachers & Setup first.",
+                    text = p10Label(isHindi, "अभी कोई शिक्षक नहीं मिला। पहले शिक्षक व सेटअप में जोड़ें।", "No teachers found yet. Add teachers in Teachers & Setup first."),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )
@@ -321,9 +322,9 @@ internal fun TimetableCellEditorDialog(
                         if (opt.tier != lastTier) {
                             lastTier = opt.tier
                             val sectionTitle = when (opt.tier) {
-                                0 -> "Assigned to ${target.className}-${target.section} • $selectedSubject"
-                                1 -> "Others who can teach $selectedSubject"
-                                else -> "Other teachers"
+                                0 -> p10Fmt(isHindi, "{0}-{1} के लिए नियुक्त • {2}", "Assigned to {0}-{1} • {2}", target.className, target.section, selectedSubject)
+                                1 -> p10Fmt(isHindi, "{0} पढ़ाने वाले अन्य शिक्षक", "Others who can teach {0}", selectedSubject)
+                                else -> p10Label(isHindi, "अन्य शिक्षक", "Other teachers")
                             }
                             Text(
                                 text = sectionTitle,
@@ -337,6 +338,7 @@ internal fun TimetableCellEditorDialog(
                             option = opt,
                             selected = selectedTeacherId == opt.teacher.id,
                             enabled = !isLockedForEdit,
+                            isHindi = isHindi,
                             onClick = { selectedTeacherId = opt.teacher.id }
                         )
                     }
@@ -363,7 +365,7 @@ internal fun TimetableCellEditorDialog(
                         ) {
                             Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = colors.negativeAmount, modifier = Modifier.size(18.dp))
                             Text(
-                                text = "Hard Conflict — Cannot Save",
+                                text = p10Label(isHindi, "गंभीर टकराव — सेव नहीं हो सकता", "Hard Conflict — Cannot Save"),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = colors.negativeAmount,
                                 fontWeight = FontWeight.Bold
@@ -400,7 +402,7 @@ internal fun TimetableCellEditorDialog(
                         ) {
                             Icon(Icons.Default.WarningAmber, contentDescription = null, tint = colors.warningMoneyDue, modifier = Modifier.size(18.dp))
                             Text(
-                                text = "Soft Warning (Save Allowed)",
+                                text = p10Label(isHindi, "सामान्य चेतावनी (सेव अनुमत)", "Soft Warning (Save Allowed)"),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = colors.warningMoneyDue,
                                 fontWeight = FontWeight.Bold
@@ -422,7 +424,7 @@ internal fun TimetableCellEditorDialog(
                     add(
                         AdaptiveActionItem(
                             id = "copy_days",
-                            label = "Copy Days",
+                            label = p10Label(isHindi, "अन्य दिन कॉपी करें", "Copy Days"),
                             icon = Icons.Default.ContentCopy,
                             variant = GlassButtonVariant.Secondary,
                             enabled = selectedSubject.isNotBlank() && validation.canSave,
@@ -434,7 +436,7 @@ internal fun TimetableCellEditorDialog(
                         add(
                             AdaptiveActionItem(
                                 id = "clear_cell",
-                                label = "Clear Cell",
+                                label = p10Label(isHindi, "खाली करें", "Clear Cell"),
                                 icon = Icons.Default.DeleteOutline,
                                 variant = GlassButtonVariant.Secondary,
                                 enabled = !existing.locked,
@@ -458,6 +460,7 @@ internal fun TimetableCellEditorDialog(
             candidateDays = otherDays,
             subjectName = selectedSubject,
             teacherName = selectedTeacherName,
+            isHindi = isHindi,
             onConfirmCopy = { chosenDays ->
                 onCopyToDays(selectedSubject, selectedTeacherId, chosenDays) { _, _ ->
                     showCopyDialog = false
@@ -473,7 +476,8 @@ private fun TeacherPickerRow(
     option: TeacherPickerOption,
     selected: Boolean,
     enabled: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    isHindi: Boolean = false
 ) {
     val colors = AppTheme.colors
     val radii = AppTheme.radii
@@ -525,11 +529,11 @@ private fun TeacherPickerRow(
             ) {
                 Text(
                     text = when (option.availability) {
-                        TeacherSlotAvailability.FREE -> "Free"
-                        TeacherSlotAvailability.BUSY -> "Busy"
-                        TeacherSlotAvailability.OFF_DAY -> "Off Day"
-                        TeacherSlotAvailability.DAILY_LIMIT_REACHED -> "Limit"
-                        TeacherSlotAvailability.INACTIVE -> "Inactive"
+                        TeacherSlotAvailability.FREE -> p10Label(isHindi, "खाली", "Free")
+                        TeacherSlotAvailability.BUSY -> p10Label(isHindi, "व्यस्त", "Busy")
+                        TeacherSlotAvailability.OFF_DAY -> p10Label(isHindi, "अवकाश दिन", "Off Day")
+                        TeacherSlotAvailability.DAILY_LIMIT_REACHED -> p10Label(isHindi, "सीमा पूर्ण", "Limit")
+                        TeacherSlotAvailability.INACTIVE -> p10Label(isHindi, "निष्क्रिय", "Inactive")
                     },
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
@@ -548,20 +552,21 @@ internal fun CopyCellToDaysDialog(
     subjectName: String,
     teacherName: String,
     onConfirmCopy: (Set<DayOfWeekCode>) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = false
 ) {
     val colors = AppTheme.colors
     var selectedDays by remember { mutableStateOf(emptySet<DayOfWeekCode>()) }
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = "Copy Cell to Other Days",
-        subtitle = "Copy $subjectName${if (teacherName.isNotBlank()) " ($teacherName)" else ""} from ${sourceDay.fullLabel}",
+        title = p10Label(isHindi, "अन्य दिनों में कॉपी करें", "Copy Cell to Other Days"),
+        subtitle = p10Fmt(isHindi, "{2} से {0}{1} कॉपी करें", "Copy {0}{1} from {2}", subjectName, if (teacherName.isNotBlank()) " ($teacherName)" else "", sourceDay.fullLabel),
         icon = Icons.Default.ContentCopy,
-        confirmLabel = "Copy (${selectedDays.size})",
+        confirmLabel = p10Fmt(isHindi, "कॉपी करें ({0})", "Copy ({0})", selectedDays.size),
         onConfirm = { onConfirmCopy(selectedDays) },
         confirmEnabled = selectedDays.isNotEmpty(),
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         confirmTestTag = "tt_copy_confirm_button"
     ) {
@@ -586,7 +591,7 @@ internal fun CopyCellToDaysDialog(
             }
         }
         Text(
-            text = "Days with hard conflicts or locked cells will be skipped automatically.",
+            text = p10Label(isHindi, "गंभीर टकराव या लॉक सेल वाले दिन स्वतः छोड़ दिए जाएँगे।", "Days with hard conflicts or locked cells will be skipped automatically."),
             style = MaterialTheme.typography.labelSmall,
             color = colors.textSecondary
         )
@@ -598,14 +603,15 @@ internal fun TimetableClashReportDialog(
     clashes: List<TimetableHardConflict>,
     canEdit: Boolean,
     onJumpToCell: (TimetableCell) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (clashes.isNotEmpty()) "Clash Report (${clashes.size})" else "No Timetable Clashes",
+        title = if (clashes.isNotEmpty()) p10Fmt(isHindi, "टकराव रिपोर्ट ({0})", "Clash Report ({0})", clashes.size) else p10Label(isHindi, "कोई समय-सारणी टकराव नहीं", "No Timetable Clashes"),
         icon = if (clashes.isNotEmpty()) Icons.Default.WarningAmber else Icons.Default.CheckCircle,
-        confirmLabel = "Close",
+        confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
         onConfirm = onDismiss,
         dismissLabel = null,
         onDismiss = null,
@@ -613,7 +619,11 @@ internal fun TimetableClashReportDialog(
             if (clashes.isEmpty()) {
                 item(key = "no_clashes") {
                     Text(
-                        text = "All scheduled periods across every school in this organisation pass hard conflict checks (no double-booked teachers, no class overlaps, no off-day or daily-limit violations).",
+                        text = p10Label(
+                            isHindi,
+                            "इस संस्थान के सभी स्कूलों के निर्धारित पीरियड टकराव जाँच में पास हैं (कोई दोहरा शिक्षक या समय ओवरलैप नहीं)।",
+                            "All scheduled periods across every school in this organisation pass hard conflict checks (no double-booked teachers, no class overlaps, no off-day or daily-limit violations)."
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textPrimary
                     )
@@ -646,7 +656,7 @@ internal fun TimetableClashReportDialog(
                                 add(
                                     AdaptiveActionItem(
                                         id = "fix_a",
-                                        label = if (canEdit) "Fix ${cellA.classSectionLabel}" else "View ${cellA.classSectionLabel}",
+                                        label = if (canEdit) p10Fmt(isHindi, "सुधारें {0}", "Fix {0}", cellA.classSectionLabel) else p10Fmt(isHindi, "देखें {0}", "View {0}", cellA.classSectionLabel),
                                         variant = GlassButtonVariant.Secondary,
                                         onClick = { onJumpToCell(cellA) }
                                     )
@@ -656,7 +666,7 @@ internal fun TimetableClashReportDialog(
                                 add(
                                     AdaptiveActionItem(
                                         id = "fix_b",
-                                        label = if (canEdit) "Fix ${cellB.classSectionLabel}" else "View ${cellB.classSectionLabel}",
+                                        label = if (canEdit) p10Fmt(isHindi, "सुधारें {0}", "Fix {0}", cellB.classSectionLabel) else p10Fmt(isHindi, "देखें {0}", "View {0}", cellB.classSectionLabel),
                                         variant = GlassButtonVariant.Secondary,
                                         onClick = { onJumpToCell(cellB) }
                                     )
@@ -678,16 +688,17 @@ internal fun TimetableConflictNoticeDialog(
     conflicts: List<TimetableConflictNotice>,
     schoolNamesByDocId: Map<String, String>,
     onDismiss: () -> Unit,
-    onClearAll: () -> Unit
+    onClearAll: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = "Replaced Offline Edits",
+        title = p10Label(isHindi, "बदले गए ऑफ़लाइन संपादन", "Replaced Offline Edits"),
         icon = Icons.Default.WarningAmber,
-        confirmLabel = "Acknowledge & Clear",
+        confirmLabel = p10Label(isHindi, "स्वीकार कर साफ़ करें", "Acknowledge & Clear"),
         onConfirm = onClearAll,
-        dismissLabel = "Close",
+        dismissLabel = p10Label(isHindi, "बंद करें", "Close"),
         onDismiss = onDismiss,
         lazyContent = {
             itemsIndexed(
@@ -705,12 +716,12 @@ internal fun TimetableConflictNoticeDialog(
                         color = colors.warningMoneyDue
                     )
                     Text(
-                        text = "Your offline edit: ${c.yourSummary}",
+                        text = p10Fmt(isHindi, "आपका ऑफ़लाइन संपादन: {0}", "Your offline edit: {0}", c.yourSummary),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textPrimary
                     )
                     Text(
-                        text = "Newer edit kept (${c.winnerName}): ${c.winningSummary}",
+                        text = p10Fmt(isHindi, "नया संपादन रखा गया ({0}): {1}", "Newer edit kept ({0}): {1}", c.winnerName, c.winningSummary),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.textPrimary

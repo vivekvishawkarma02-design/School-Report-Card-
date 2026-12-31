@@ -90,6 +90,7 @@ internal fun ClassTimetableTab(
 ) {
     val colors = AppTheme.colors
     val fontScale = LocalDensity.current.fontScale
+    val isHindi = uiState.phase10HindiLabels
     val schoolLongId = uiState.schoolDocIdByLongId.entries.firstOrNull { it.value == selectedSchoolDocId }?.key
         ?: uiState.activeSchool.id
     val classesInSchool = remember(schoolLongId, uiState.schoolClasses) { uiState.classesForSchool(schoolLongId) }
@@ -182,7 +183,7 @@ internal fun ClassTimetableTab(
                                 val schoolOptions = uiState.activeSchools.map { it.name }
                                 val currentSchoolName = uiState.schoolNameByDocId(selectedSchoolDocId)
                                 CompactDropdownSelector(
-                                    label = "School",
+                                    label = p10Label(isHindi, "स्कूल", "School"),
                                     selectedValue = currentSchoolName,
                                     options = schoolOptions,
                                     onSelect = { picked ->
@@ -198,7 +199,7 @@ internal fun ClassTimetableTab(
                             ) {
                                 Box(modifier = Modifier.weight(1f)) {
                                     CompactDropdownSelector(
-                                        label = "Class",
+                                        label = p10Label(isHindi, "कक्षा", "Class"),
                                         selectedValue = selectedClassName.ifBlank { "—" },
                                         options = classesInSchool.map { it.name }.ifEmpty { listOf("—") },
                                         onSelect = onSelectClassName,
@@ -207,7 +208,7 @@ internal fun ClassTimetableTab(
                                 }
                                 Box(modifier = Modifier.weight(0.8f)) {
                                     CompactDropdownSelector(
-                                        label = "Sec",
+                                        label = p10Label(isHindi, "सेक", "Sec"),
                                         selectedValue = selectedSection,
                                         options = sectionsForClass,
                                         onSelect = onSelectSection,
@@ -227,7 +228,7 @@ internal fun ClassTimetableTab(
                                 val currentSchoolName = uiState.schoolNameByDocId(selectedSchoolDocId)
                                 Box(modifier = Modifier.weight(1.3f)) {
                                     CompactDropdownSelector(
-                                        label = "School",
+                                        label = p10Label(isHindi, "स्कूल", "School"),
                                         selectedValue = currentSchoolName,
                                         options = schoolOptions,
                                         onSelect = { picked ->
@@ -240,7 +241,7 @@ internal fun ClassTimetableTab(
                             }
                             Box(modifier = Modifier.weight(1f)) {
                                 CompactDropdownSelector(
-                                    label = "Class",
+                                    label = p10Label(isHindi, "कक्षा", "Class"),
                                     selectedValue = selectedClassName.ifBlank { "—" },
                                     options = classesInSchool.map { it.name }.ifEmpty { listOf("—") },
                                     onSelect = onSelectClassName,
@@ -249,7 +250,7 @@ internal fun ClassTimetableTab(
                             }
                             Box(modifier = Modifier.weight(0.75f)) {
                                 CompactDropdownSelector(
-                                    label = "Sec",
+                                    label = p10Label(isHindi, "सेक", "Sec"),
                                     selectedValue = selectedSection,
                                     options = sectionsForClass,
                                     onSelect = onSelectSection,
@@ -267,8 +268,8 @@ internal fun ClassTimetableTab(
                 ) {
                     Text(
                         text = buildString {
-                            append("Class $selectedClassName-$selectedSection")
-                            if (classTeacherName.isNotBlank()) append(" • CT: $classTeacherName")
+                            append(p10Fmt(isHindi, "कक्षा {0}-{1}", "Class {0}-{1}", selectedClassName, selectedSection))
+                            if (classTeacherName.isNotBlank()) append(" • ${p10Fmt(isHindi, "कक्षा शि.: {0}", "CT: {0}", classTeacherName)}")
                         },
                         style = MaterialTheme.typography.labelLarge,
                         color = colors.primaryAccent,
@@ -282,7 +283,7 @@ internal fun ClassTimetableTab(
                     ) {
                         if (useCardsByDefault) {
                             GlassChip(
-                                label = if (forceMatrixView) "Cards" else "Grid",
+                                label = if (forceMatrixView) p10Label(isHindi, "कार्ड", "Cards") else p10Label(isHindi, "ग्रिड", "Grid"),
                                 selected = forceMatrixView,
                                 leadingIcon = if (forceMatrixView) Icons.Default.ViewAgenda else Icons.Default.GridView,
                                 onClick = { forceMatrixView = !forceMatrixView }
@@ -299,7 +300,7 @@ internal fun ClassTimetableTab(
 
                 if (progressList.isNotEmpty()) {
                     CollapsibleGlassSection(
-                        title = "Weekly Subject Allocation",
+                        title = p10Label(isHindi, "साप्ताहिक विषय आवंटन", "Weekly Subject Allocation"),
                         badgeText = "${progressList.size}",
                         initiallyExpanded = false
                     ) {
@@ -318,8 +319,8 @@ internal fun ClassTimetableTab(
             if (selectedClassName.isBlank() || gridRows.isEmpty()) {
                 EmptyState(
                     icon = AppIcons.Timetable,
-                    title = "Timetable not configured",
-                    message = "Configure classes and period structure to view or edit the timetable.",
+                    title = p10Label(isHindi, "समय-सारणी कॉन्फ़िगर नहीं है", "Timetable not configured"),
+                    message = p10Label(isHindi, "समय-सारणी देखने या संपादित करने के लिए कक्षाएँ और पीरियड संरचना सेट करें।", "Configure classes and period structure to view or edit the timetable."),
                     modifier = Modifier.weight(1f)
                 )
                 return@Column
@@ -433,12 +434,12 @@ internal fun ClassTimetableTab(
                                             )
                                             when {
                                                 daySlot == null -> Text(
-                                                    text = "Not scheduled",
+                                                    text = p10Label(isHindi, "निर्धारित नहीं", "Not scheduled"),
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     color = colors.textSecondary
                                                 )
                                                 cell == null -> Text(
-                                                    text = if (canEdit) "+ Tap to assign period" else "Free period",
+                                                    text = if (canEdit) p10Label(isHindi, "+ पीरियड देने के लिए टैप करें", "+ Tap to assign period") else p10Label(isHindi, "खाली पीरियड", "Free period"),
                                                     style = MaterialTheme.typography.titleSmall,
                                                     color = colors.primaryAccent
                                                 )
@@ -516,7 +517,7 @@ internal fun ClassTimetableTab(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "Period",
+                                text = p10Label(isHindi, "पीरियड", "Period"),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimary,
@@ -629,6 +630,7 @@ internal fun ClassTimetableTab(
                                                 resolvedTeacherLabel = resolvedTeacherLabel,
                                                 hasClash = hasClash,
                                                 canEdit = canEdit,
+                                                isHindi = isHindi,
                                                 zoomScale = zoomScale,
                                                 width = dayColWidth,
                                                 height = rowH,
@@ -672,7 +674,8 @@ private fun ClassTimetableGridCell(
     width: androidx.compose.ui.unit.Dp,
     height: androidx.compose.ui.unit.Dp,
     testTag: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    isHindi: Boolean = false
 ) {
     val colors = AppTheme.colors
     val bgColor = when {
@@ -717,7 +720,7 @@ private fun ClassTimetableGridCell(
 
             cell == null -> {
                 Text(
-                    text = if (canEdit) "+ Add" else "Free",
+                    text = if (canEdit) p10Label(isHindi, "+ जोड़ें", "+ Add") else p10Label(isHindi, "खाली", "Free"),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary,
                     modifier = Modifier.align(Alignment.Center)
