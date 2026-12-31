@@ -92,9 +92,10 @@ fun SchoolViewModel.saveSchoolPrivacyProfile(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = profile.schoolId.ifBlank { state.activeSchoolDocId }
     if (!state.isOwner && !state.canEdit(AppModule.SETTINGS)) {
-        val msg = if (state.phase10HindiLabels) "गोपनीयता प्रोफ़ाइल बदलने की अनुमति केवल स्वामी या व्यवस्थापक को है।" else "Only Owner or Settings Admin can edit the School Privacy Profile."
+        val msg = p10Label(hi, "गोपनीयता प्रोफ़ाइल बदलने की अनुमति केवल स्वामी या व्यवस्थापक को है।", "Only Owner or Settings Admin can edit the School Privacy Profile.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -103,11 +104,11 @@ fun SchoolViewModel.saveSchoolPrivacyProfile(
         privacyDpdpRepo.savePrivacyProfile(orgId, profile.copy(schoolId = schoolDocId))
             .onSuccess { saved ->
                 _privacyProfileBySchool.value = _privacyProfileBySchool.value + (schoolDocId to saved)
-                emitMessage(if (state.phase10HindiLabels) "गोपनीयता प्रोफ़ाइल सहेजी गई।" else "Privacy profile saved.")
+                emitMessage(p10Label(hi, "गोपनीयता प्रोफ़ाइल सहेजी गई।", "Privacy profile saved."))
                 onResult(true, null)
             }
             .onFailure { err ->
-                val msg = friendlyFirestoreErrorMessage(err, "Unable to save privacy profile.")
+                val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "गोपनीयता प्रोफ़ाइल सहेजी नहीं जा सकी।", "Unable to save privacy profile."))
                 emitMessage(msg)
                 onResult(false, msg)
             }
@@ -118,12 +119,13 @@ fun SchoolViewModel.applyConsentPurposeQuickStart(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     val current = _privacyProfileBySchool.value[schoolDocId] ?: SchoolPrivacyProfile(schoolId = schoolDocId)
     val existingKeys = current.consentPurposes.map { it.key }.toSet()
     val toAdd = ConsentPurposeQuickStart.starterPurposes().filter { it.key !in existingKeys }
     if (toAdd.isEmpty()) {
-        emitMessage(if (state.phase10HindiLabels) "सभी प्रारंभिक उद्देश्य पहले से मौजूद हैं।" else "Starter consent purposes are already present.")
+        emitMessage(p10Label(hi, "सभी प्रारंभिक उद्देश्य पहले से मौजूद हैं।", "Starter consent purposes are already present."))
         onResult(true, null)
         return
     }
@@ -136,9 +138,10 @@ fun SchoolViewModel.saveRetentionSettingsForActiveSchool(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = settings.schoolId.ifBlank { state.activeSchoolDocId }
     if (!state.isOwner && !state.canEdit(AppModule.SETTINGS)) {
-        val msg = "Only Owner or Settings Admin can edit retention settings."
+        val msg = p10Label(hi, "डेटा प्रतिधारण नियम बदलने की अनुमति केवल स्वामी या व्यवस्थापक को है।", "Only Owner or Settings Admin can edit retention settings.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -147,11 +150,11 @@ fun SchoolViewModel.saveRetentionSettingsForActiveSchool(
         privacyDpdpRepo.saveRetentionSettings(orgId, settings.copy(schoolId = schoolDocId))
             .onSuccess { saved ->
                 _retentionSettingsBySchool.value = _retentionSettingsBySchool.value + (schoolDocId to saved)
-                emitMessage(if (state.phase10HindiLabels) "डेटा प्रतिधारण नियम सहेजे गए।" else "Retention settings saved.")
+                emitMessage(p10Label(hi, "डेटा प्रतिधारण नियम सहेजे गए।", "Retention settings saved."))
                 onResult(true, null)
             }
             .onFailure { err ->
-                val msg = friendlyFirestoreErrorMessage(err, "Unable to save retention settings.")
+                val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "डेटा प्रतिधारण नियम सहेजे नहीं जा सके।", "Unable to save retention settings."))
                 emitMessage(msg)
                 onResult(false, msg)
             }
@@ -209,18 +212,19 @@ fun SchoolViewModel.updateStudentConsentEntry(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = activeSchoolRecord(student.schoolId)?.docId ?: state.activeSchoolDocId
     val allowed = state.isOwner || state.canEdit(AppModule.SETTINGS) ||
         FeeAccessEvaluator.canEditStudentRegister(state.accessProfile, schoolDocId)
     if (!allowed) {
-        val msg = "You do not have permission to update consent records."
+        val msg = p10Label(hi, "सहमति रिकॉर्ड अपडेट करने की अनुमति नहीं है।", "You do not have permission to update consent records.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     val validation = ConsentRegisterEngine.validateConsentEntry(entry)
     if (!validation.isValid) {
-        val msg = if (state.phase10HindiLabels) validation.errorHi else validation.errorEn
+        val msg = p10Label(hi, validation.errorHi, validation.errorEn)
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -245,10 +249,10 @@ fun SchoolViewModel.updateStudentConsentEntry(
                     withdrawnPurposeKey = entry.purposeKey
                 )
             }
-            emitMessage(if (state.phase10HindiLabels) "सहमति स्थिति सहेजी गई।" else "Consent status saved.")
+            emitMessage(p10Label(hi, "सहमति स्थिति सहेजी गई।", "Consent status saved."))
             onResult(true, null)
         }.onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Unable to save consent entry.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "सहमति प्रविष्टि सहेजी नहीं जा सकी।", "Unable to save consent entry."))
             emitMessage(msg)
             onResult(false, msg)
         }
@@ -338,15 +342,16 @@ fun SchoolViewModel.bulkMarkConsentGivenForStudents(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (!state.isOwner && !state.canEdit(AppModule.SETTINGS) && !FeeAccessEvaluator.canEditStudentRegister(state.accessProfile, schoolDocId)) {
-        val msg = "You do not have permission for bulk consent updates."
+        val msg = p10Label(hi, "बल्क सहमति अपडेट करने की अनुमति नहीं है।", "You do not have permission for bulk consent updates.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     if (students.isEmpty()) {
-        onResult(false, "No students selected.")
+        onResult(false, p10Label(hi, "कोई छात्र नहीं चुना गया।", "No students selected."))
         return
     }
     val profile = _privacyProfileBySchool.value[schoolDocId] ?: SchoolPrivacyProfile(schoolId = schoolDocId)
@@ -375,7 +380,7 @@ fun SchoolViewModel.bulkMarkConsentGivenForStudents(
     }
     viewModelScope.launch {
         val res = feedbackController.withLoading(
-            message = if (state.phase10HindiLabels) "${updates.size} छात्रों की सहमति सहेजी जा रही है…" else "Marking consent for ${updates.size} students…"
+            message = p10Fmt(hi, "{0} छात्रों की सहमति सहेजी जा रही है…", "Marking consent for {0} students…", updates.size)
         ) {
             privacyDpdpRepo.bulkSaveConsentEntries(orgId, schoolDocId, updates)
         }
@@ -383,14 +388,14 @@ fun SchoolViewModel.bulkMarkConsentGivenForStudents(
             _consentRecordsByStudentId.value = _consentRecordsByStudentId.value + savedMap
             _lastBulkConsentUndo.value = BulkConsentUndoSnapshot(
                 purposeKey = purpose.key,
-                purposeLabel = purpose.displayName(state.phase10HindiLabels),
+                purposeLabel = purpose.displayName(hi),
                 previousRecordsByStudentId = prevSnapshotMap,
                 affectedStudentIds = savedMap.keys.toList()
             )
-            emitMessage(if (state.phase10HindiLabels) "${savedMap.size} छात्रों की सहमति दर्ज की गई।" else "Marked consent received for ${savedMap.size} student(s).")
+            emitMessage(p10Fmt(hi, "{0} छात्रों की सहमति दर्ज की गई।", "Marked consent received for {0} student(s).", savedMap.size))
             onResult(true, null)
         }.onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Unable to bulk-update consents.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "बल्क सहमति अपडेट नहीं हो सकी।", "Unable to bulk-update consents."))
             emitMessage(msg)
             onResult(false, msg)
         }
@@ -400,20 +405,21 @@ fun SchoolViewModel.bulkMarkConsentGivenForStudents(
 fun SchoolViewModel.undoLastBulkConsentUpdate(onResult: (Boolean) -> Unit = {}) {
     val snapshot = _lastBulkConsentUndo.value ?: return
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     viewModelScope.launch {
         val res = feedbackController.withLoading(
-            message = if (state.phase10HindiLabels) "पिछला बल्क अपडेट वापस किया जा रहा है…" else "Undoing bulk consent update…"
+            message = p10Label(hi, "पिछला बल्क अपडेट वापस किया जा रहा है…", "Undoing bulk consent update…")
         ) {
             privacyDpdpRepo.restoreConsentRecordsBatch(orgId, schoolDocId, snapshot.previousRecordsByStudentId)
         }
         res.onSuccess { restored ->
             _consentRecordsByStudentId.value = _consentRecordsByStudentId.value + restored
             _lastBulkConsentUndo.value = null
-            emitMessage(if (state.phase10HindiLabels) "बल्क सहमति अपडेट वापस लिया गया।" else "Bulk consent update undone.")
+            emitMessage(p10Label(hi, "बल्क सहमति अपडेट वापस लिया गया।", "Bulk consent update undone."))
             onResult(true)
         }.onFailure { err ->
-            emitMessage(friendlyFirestoreErrorMessage(err, "Unable to undo bulk consent update."))
+            emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "बल्क सहमति अपडेट वापस नहीं हो सका।", "Unable to undo bulk consent update.")))
             onResult(false)
         }
     }
@@ -428,9 +434,10 @@ fun SchoolViewModel.saveDataPrincipalRequest(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = record.schoolId.ifBlank { state.activeSchoolDocId }
     if (!state.isOwner && !state.canEdit(AppModule.SETTINGS)) {
-        val msg = "Only Owner or Settings Admin can manage data-principal requests."
+        val msg = p10Label(hi, "डेटा अनुरोध प्रबंधन की अनुमति केवल स्वामी या व्यवस्थापक को है।", "Only Owner or Settings Admin can manage data-principal requests.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -452,11 +459,11 @@ fun SchoolViewModel.saveDataPrincipalRequest(
                 val merged = (existingList.filterNot { it.id == saved.id } + saved)
                     .sortedWith(compareByDescending<DataPrincipalRequestRecord> { it.receivedDateIso }.thenByDescending { it.updatedAtMs })
                 _dataRequestsBySchool.value = _dataRequestsBySchool.value + (schoolDocId to merged)
-                emitMessage(if (state.phase10HindiLabels) "डेटा अनुरोध सहेजा गया।" else "Data-principal request saved.")
+                emitMessage(p10Label(hi, "डेटा अनुरोध सहेजा गया।", "Data-principal request saved."))
                 onResult(true, null)
             }
             .onFailure { err ->
-                val msg = friendlyFirestoreErrorMessage(err, "Unable to save data request.")
+                val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "डेटा अनुरोध सहेजा नहीं जा सका।", "Unable to save data request."))
                 emitMessage(msg)
                 onResult(false, msg)
             }
@@ -565,7 +572,7 @@ fun SchoolViewModel.exportStudentDataCopy(
             onReady(null, null)
         } catch (t: Throwable) {
             feedbackController.hideLoading(immediate = true)
-            emitMessage(friendlyFirestoreErrorMessage(t, "Unable to generate student data copy."))
+            emitMessage(friendlyFirestoreErrorMessage(t, p10Label(isHi, "छात्र डेटा-प्रति तैयार नहीं हो सकी।", "Unable to generate student data copy.")))
             onReady(null, null)
         }
     }
@@ -582,8 +589,9 @@ fun SchoolViewModel.prepareStudentErasurePlan(
     onReady: (StudentErasurePlan?, String?) -> Unit
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!OrgAccessEvaluator.isOwner(state.accessProfile)) {
-        val msg = "Only the Organisation Owner can preview or run student erasure."
+        val msg = p10Label(hi, "छात्र डेटा विलोपन पूर्वावलोकन या निष्पादन केवल संस्था स्वामी कर सकते हैं।", "Only the Organisation Owner can preview or run student erasure.")
         emitMessage(msg)
         onReady(null, msg)
         return
@@ -592,7 +600,7 @@ fun SchoolViewModel.prepareStudentErasurePlan(
     val studentDocId = state.studentDocIdFor(student.id)
     viewModelScope.launch {
         val res = feedbackController.withLoading(
-            message = if (state.phase10HindiLabels) "छात्र रिकॉर्ड की जाँच हो रही है…" else "Inspecting student records for erasure preview…"
+            message = p10Label(hi, "छात्र रिकॉर्ड की जाँच हो रही है…", "Inspecting student records for erasure preview…")
         ) {
             privacyDpdpRepo.inspectStudentErasureInventory(
                 orgId = orgId,
@@ -610,7 +618,7 @@ fun SchoolViewModel.prepareStudentErasurePlan(
             )
             onReady(plan, null)
         }.onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Unable to inspect student records.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "छात्र रिकॉर्ड की जाँच नहीं हो सकी।", "Unable to inspect student records."))
             emitMessage(msg)
             onReady(null, msg)
         }
@@ -625,7 +633,7 @@ fun SchoolViewModel.executeStudentErasurePlan(
     val state = uiState.value
     val isHi = state.phase10HindiLabels
     if (!OrgAccessEvaluator.isOwner(state.accessProfile)) {
-        val msg = "Only the Organisation Owner can execute student erasure."
+        val msg = p10Label(isHi, "छात्र डेटा विलोपन केवल संस्था स्वामी चला सकते हैं।", "Only the Organisation Owner can execute student erasure.")
         emitMessage(msg)
         onFinished(null, msg)
         return viewModelScope.launch {}
@@ -697,7 +705,7 @@ fun SchoolViewModel.executeStudentErasurePlan(
             onFinished(result, null)
         } catch (t: Throwable) {
             feedbackController.hideLoading(immediate = true)
-            val msg = friendlyFirestoreErrorMessage(t, "Erasure execution stopped with an error.")
+            val msg = friendlyFirestoreErrorMessage(t, p10Label(isHi, "त्रुटि के कारण विलोपन प्रक्रिया रुक गई।", "Erasure execution stopped with an error."))
             emitMessage(msg)
             onFinished(null, msg)
         }
@@ -714,9 +722,10 @@ fun SchoolViewModel.saveIncidentLogRecord(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = record.schoolId.ifBlank { state.activeSchoolDocId }
     if (!state.isOwner && !state.canEdit(AppModule.SETTINGS)) {
-        val msg = "Only Owner or Settings Admin can edit the incident log."
+        val msg = p10Label(hi, "घटना लॉग संपादित करने की अनुमति केवल स्वामी या व्यवस्थापक को है।", "Only Owner or Settings Admin can edit the incident log.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -729,11 +738,11 @@ fun SchoolViewModel.saveIncidentLogRecord(
                 val merged = (existingList.filterNot { it.id == saved.id } + saved)
                     .sortedWith(compareByDescending<IncidentLogRecord> { it.discoveredDateIso }.thenByDescending { it.updatedAtMs })
                 _incidentLogsBySchool.value = _incidentLogsBySchool.value + (schoolDocId to merged)
-                emitMessage(if (state.phase10HindiLabels) "घटना लॉग सहेजा गया।" else "Incident log saved.")
+                emitMessage(p10Label(hi, "घटना लॉग सहेजा गया।", "Incident log saved."))
                 onResult(true, null)
             }
             .onFailure { err ->
-                val msg = friendlyFirestoreErrorMessage(err, "Unable to save incident log.")
+                val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "घटना लॉग सहेजा नहीं जा सका।", "Unable to save incident log."))
                 emitMessage(msg)
                 onResult(false, msg)
             }
@@ -745,6 +754,7 @@ fun SchoolViewModel.exportPrivacyNoticeFiles(
     onReady: (File?) -> Unit
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     val profile = state.privacyProfileForSchool(schoolDocId)
     val retention = state.retentionSettingsForSchool(schoolDocId)
@@ -753,16 +763,16 @@ fun SchoolViewModel.exportPrivacyNoticeFiles(
             runCatching {
                 if (isHtml) {
                     PrivacyDpdpExportGenerator.generatePrivacyNoticeHtmlFile(
-                        appContext, state.activeSchool, profile, retention, state.phase10HindiLabels
+                        appContext, state.activeSchool, profile, retention, hi
                     )
                 } else {
                     PrivacyDpdpExportGenerator.generatePrivacyNoticePdf(
-                        appContext, state.activeSchool, profile, retention, state.phase10HindiLabels
+                        appContext, state.activeSchool, profile, retention, hi
                     )
                 }
             }.getOrNull()
         }
-        if (file == null) emitMessage("Unable to generate Privacy Notice.")
+        if (file == null) emitMessage(p10Label(hi, "गोपनीयता सूचना तैयार नहीं हो सकी।", "Unable to generate Privacy Notice."))
         onReady(file)
     }
 }
@@ -772,11 +782,12 @@ fun SchoolViewModel.exportConsentFormsPdf(
     onReady: (File?) -> Unit
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     val profile = state.privacyProfileForSchool(schoolDocId)
     viewModelScope.launch {
         val file = feedbackController.withLoading(
-            message = if (state.phase10HindiLabels) "सहमति फ़ॉर्म PDF बन रही है…" else "Generating Consent Form PDF…"
+            message = p10Label(hi, "सहमति फ़ॉर्म PDF बन रही है…", "Generating Consent Form PDF…")
         ) {
             withContext(Dispatchers.IO) {
                 runCatching {
@@ -787,12 +798,12 @@ fun SchoolViewModel.exportConsentFormsPdf(
                         students = students,
                         purposes = profile.activePurposes(),
                         generatedDateIso = LeaveSubDateUtils.todayIso(),
-                        isHindi = state.phase10HindiLabels
+                        isHindi = hi
                     )
                 }.getOrNull()
             }
         }
-        if (file == null) emitMessage("Unable to generate Consent Form PDF.")
+        if (file == null) emitMessage(p10Label(hi, "सहमति फ़ॉर्म PDF नहीं बन सकी।", "Unable to generate Consent Form PDF."))
         onReady(file)
     }
 }
@@ -803,6 +814,7 @@ fun SchoolViewModel.exportPendingConsentReport(
     onReady: (File?) -> Unit
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     val profile = state.privacyProfileForSchool(schoolDocId)
     val activeSchoolStudents = state.allStudents.filter {
@@ -835,13 +847,14 @@ fun SchoolViewModel.exportPendingConsentReport(
                 }
             }.getOrNull()
         }
-        if (file == null) emitMessage("Unable to generate pending consent report.")
+        if (file == null) emitMessage(p10Label(hi, "लंबित सहमति रिपोर्ट नहीं बन सकी।", "Unable to generate pending consent report."))
         onReady(file)
     }
 }
 
 fun SchoolViewModel.exportIncidentLogPdf(onReady: (File?) -> Unit) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     val profile = state.privacyProfileForSchool(schoolDocId)
     val logs = state.incidentLogsForSchool(schoolDocId)
@@ -857,7 +870,7 @@ fun SchoolViewModel.exportIncidentLogPdf(onReady: (File?) -> Unit) {
                 )
             }.getOrNull()
         }
-        if (file == null) emitMessage("Unable to export incident log PDF.")
+        if (file == null) emitMessage(p10Label(hi, "घटना लॉग PDF एक्सपोर्ट नहीं हो सकी।", "Unable to export incident log PDF."))
         onReady(file)
     }
 }
