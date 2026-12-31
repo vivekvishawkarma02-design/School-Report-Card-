@@ -76,8 +76,9 @@ fun SchoolViewModel.generateResultAnalysisPdfAndPreview(
     studentProgress: StudentProgressReport? = null
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canViewResultAnalysis) {
-        emitMessage("You do not have access to Result Analysis.")
+        emitMessage(p10Label(hi, "परिणाम विश्लेषण देखने की अनुमति नहीं है।", "You do not have access to Result Analysis."))
         return
     }
     val school = state.activeSchoolCloudRecord?.toSchoolEntity() ?: state.activeSchool
@@ -113,8 +114,9 @@ fun SchoolViewModel.exportResultAnalysisCsvToUri(
     bundle: ResultAnalysisBundle
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!ResultAnalysisAccessEvaluator.canExportCsv(state.accessProfile)) {
-        emitMessage("Only the Owner can export Result Analysis CSV.")
+        emitMessage(p10Label(hi, "परिणाम विश्लेषण CSV केवल संस्था स्वामी एक्सपोर्ट कर सकते हैं।", "Only the Owner can export Result Analysis CSV."))
         return
     }
     val schoolName = state.activeSchool.name.ifBlank { "School" }
@@ -124,7 +126,8 @@ fun SchoolViewModel.exportResultAnalysisCsvToUri(
             PdfExportHelper.writeTextToUri(appContext, csv, destinationUri)
         }
         emitMessage(
-            if (ok) "Result Analysis CSV saved successfully." else "Could not save CSV file."
+            if (ok) p10Label(hi, "परिणाम विश्लेषण CSV सुरक्षित सहेजी गई।", "Result Analysis CSV saved successfully.")
+            else p10Label(hi, "CSV फ़ाइल सहेजी नहीं जा सकी।", "Could not save CSV file.")
         )
     }
 }
@@ -134,8 +137,9 @@ fun SchoolViewModel.shareResultAnalysisCsv(
     bundle: ResultAnalysisBundle
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!ResultAnalysisAccessEvaluator.canExportCsv(state.accessProfile)) {
-        emitMessage("Only the Owner can export Result Analysis CSV.")
+        emitMessage(p10Label(hi, "परिणाम विश्लेषण CSV केवल संस्था स्वामी एक्सपोर्ट कर सकते हैं।", "Only the Owner can export Result Analysis CSV."))
         return
     }
     val schoolName = state.activeSchool.name.ifBlank { "School" }
@@ -148,6 +152,6 @@ fun SchoolViewModel.shareResultAnalysisCsv(
             out.writeText(csv, Charsets.UTF_8)
             out
         }
-        PdfExportHelper.shareFile(appContext, file, "text/csv", "Share Result Analysis CSV")
+        PdfExportHelper.shareFile(appContext, file, "text/csv", p10Label(hi, "परिणाम विश्लेषण CSV साझा करें", "Share Result Analysis CSV"))
     }
 }

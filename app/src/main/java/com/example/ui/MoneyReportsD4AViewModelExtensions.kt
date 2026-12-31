@@ -34,8 +34,9 @@ fun SchoolViewModel.generateFeeHandoverPdfPreview(
     cashierUidFilter: String? = null
 ) {
     val state = uiState.value
+    val isHindi = state.phase10HindiLabels
     if (!state.canViewFees) {
-        emitMessage("Permission denied: Fees view required")
+        emitMessage(p10Label(isHindi, "अनुमति नहीं: फीस देखने का अधिकार आवश्यक है।", "Permission denied: Fees view required"))
         return
     }
     val school = state.schoolRecordsByDocId[schoolDocId]?.toSchoolEntity() ?: state.activeSchool
@@ -47,7 +48,6 @@ fun SchoolViewModel.generateFeeHandoverPdfPreview(
         endDateIso = endDateIso,
         cashierUidFilter = cashierUidFilter
     )
-    val isHindi = state.phase10HindiLabels
     launchDocumentPdfJob(
         title = suiteUiFmt(isHindi, "फीस हैंडओवर • {0} – {1}", "Fee Handover • {0} to {1}", startDateIso, endDateIso),
         sizeLabel = "A4 Portrait"
@@ -71,8 +71,9 @@ fun SchoolViewModel.exportFeeHandoverCsvToUri(
     tallyFormat: Boolean = false
 ) {
     val state = uiState.value
+    val isHindi = state.phase10HindiLabels
     if (!state.canViewFees) {
-        emitMessage("Permission denied: Fees view required")
+        emitMessage(p10Label(isHindi, "अनुमति नहीं: फीस देखने का अधिकार आवश्यक है।", "Permission denied: Fees view required"))
         return
     }
     val school = state.schoolRecordsByDocId[schoolDocId]?.toSchoolEntity() ?: state.activeSchool
@@ -93,8 +94,11 @@ fun SchoolViewModel.exportFeeHandoverCsvToUri(
             }
             if (csv.isEmpty()) false else PdfExportHelper.writeTextToUri(appContext, csv, destinationUri)
         }
-        val kind = if (tallyFormat) "Tally/CA Voucher CSV" else "Fee Handover CSV"
-        emitMessage(if (ok) "Exported $kind (${report.activeReceipts.size} receipts)" else "Failed to export $kind")
+        val kind = if (tallyFormat) p10Label(isHindi, "टैली/सीए वाउचर CSV", "Tally/CA Voucher CSV") else p10Label(isHindi, "फीस हैंडओवर CSV", "Fee Handover CSV")
+        emitMessage(
+            if (ok) p10Fmt(isHindi, "{0} एक्सपोर्ट हुई ({1} रसीदें)।", "Exported {0} ({1} receipts)", kind, report.activeReceipts.size)
+            else p10Fmt(isHindi, "{0} एक्सपोर्ट विफल रहा।", "Failed to export {0}", kind)
+        )
     }
 }
 
@@ -107,8 +111,9 @@ fun SchoolViewModel.generateFeeDemandSlips4UpPdfPreview(
     withLateFineOnly: Boolean = false
 ) {
     val state = uiState.value
+    val isHindi = state.phase10HindiLabels
     if (!state.canViewFees) {
-        emitMessage("Permission denied: Fees view required")
+        emitMessage(p10Label(isHindi, "अनुमति नहीं: फीस देखने का अधिकार आवश्यक है।", "Permission denied: Fees view required"))
         return
     }
     val school = state.schoolRecordsByDocId[schoolDocId]?.toSchoolEntity() ?: state.activeSchool
@@ -157,7 +162,6 @@ fun SchoolViewModel.generateFeeDemandSlips4UpPdfPreview(
     } else {
         ""
     }
-    val isHindi = state.phase10HindiLabels
     val filterTitle = listOfNotNull(
         classNameFilter?.takeIf { it.isNotBlank() }?.let { "Class $it" },
         sectionFilter?.takeIf { it.isNotBlank() }?.let { "Sec $it" }
@@ -197,12 +201,12 @@ fun SchoolViewModel.generateCashBookPaymentVoucherPdfPreview(
     entry: CashBookEntryRecord
 ) {
     val state = uiState.value
+    val isHindi = state.phase10HindiLabels
     if (!state.canViewCashBook) {
-        emitMessage("Permission denied: Cash Book view required")
+        emitMessage(p10Label(isHindi, "अनुमति नहीं: रोकड़ बही देखने का अधिकार आवश्यक है।", "Permission denied: Cash Book view required"))
         return
     }
     val school = state.schoolRecordsByDocId[entry.schoolId]?.toSchoolEntity() ?: state.activeSchool
-    val isHindi = state.phase10HindiLabels
     launchDocumentPdfJob(
         title = suiteUiFmt(isHindi, "भुगतान वाउचर • {0}", "Payment Voucher • {0}", entry.category),
         sizeLabel = "A5 Landscape"
@@ -226,8 +230,9 @@ fun SchoolViewModel.exportSalaryBankPayoutCsvFile(
     onReady: (File) -> Unit
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canViewSalary) {
-        emitMessage("Permission denied: Salary view required")
+        emitMessage(p10Label(hi, "अनुमति नहीं: वेतन देखने का अधिकार आवश्यक है।", "Permission denied: Salary view required"))
         return
     }
     val schoolDocId = state.activeSchoolDocId
@@ -240,7 +245,7 @@ fun SchoolViewModel.exportSalaryBankPayoutCsvFile(
         canExportSalary = true
     )
     if (result.csvContent.isEmpty()) {
-        emitMessage("No salary payout CSV generated")
+        emitMessage(p10Label(hi, "कोई वेतन भुगतान CSV नहीं बनी।", "No salary payout CSV generated"))
         return
     }
     viewModelScope.launch {
@@ -251,11 +256,12 @@ fun SchoolViewModel.exportSalaryBankPayoutCsvFile(
             }
         }
         emitMessage(
-            if (state.phase10HindiLabels) {
-                "बैंक भुगतान CSV तैयार (${result.rows.size} स्टाफ) • नोट: बैंक खाता/IFSC डेटा उपलब्ध नहीं"
-            } else {
-                "Bank payout CSV ready (${result.rows.size} staff) • Note: Bank A/C & IFSC data not found"
-            }
+            p10Fmt(
+                hi,
+                "बैंक भुगतान CSV तैयार ({0} स्टाफ) • नोट: बैंक खाता व आईएफएससी डेटा उपलब्ध नहीं",
+                "Bank payout CSV ready ({0} staff) • Note: Bank A/C & IFSC data not found",
+                result.rows.size
+            )
         )
         onReady(file)
     }

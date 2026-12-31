@@ -328,15 +328,13 @@ fun SchoolViewModel.generateStudentIdCardsPdf(
     printSignaturesOverride: Boolean? = null
 ) {
     val currentState = uiState.value
+    val hi = currentState.phase10HindiLabels
     if (!currentState.isOwner) {
-        emitMessage(
-            if (currentState.phase10HindiLabels) "केवल स्कूल ओनर आईडी कार्ड पीडीएफ बना या प्रिंट कर सकते हैं।"
-            else "Only the School Owner can generate or print ID cards."
-        )
+        emitMessage(p10Label(hi, "केवल स्कूल ओनर आईडी कार्ड पीडीएफ बना या प्रिंट कर सकते हैं।", "Only the School Owner can generate or print ID cards."))
         return
     }
     if (students.isEmpty()) {
-        emitMessage("No students selected for ID cards.")
+        emitMessage(p10Label(hi, "आईडी कार्ड के लिए कोई छात्र नहीं चुना गया।", "No students selected for ID cards."))
         return
     }
     val today = LeaveSubDateUtils.todayIso()
@@ -508,11 +506,11 @@ fun SchoolViewModel.saveStudentFeeOverride(
                     trigger = com.example.domain.ChildSummaryTrigger.FEES,
                     stateOverride = patchedState
                 )
-                emitMessage("Saved fee override for ${student.name}")
+                emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} के लिए शुल्क बदलाव सेव हो गया।", "Saved fee override for {0}", student.name))
                 onResult(true, null)
             }
             .onFailure { err ->
-                onResult(false, friendlyFirestoreErrorMessage(err, "Unable to save fee override."))
+                onResult(false, friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "शुल्क बदलाव सेव नहीं हो सका।", "Unable to save fee override.")))
             }
     }
 }
@@ -543,10 +541,10 @@ fun SchoolViewModel.deleteStudentFeeOverride(
                 trigger = com.example.domain.ChildSummaryTrigger.FEES,
                 stateOverride = patchedState
             )
-            emitMessage("Removed fee override for ${overrideRecord.studentName}")
+            emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} का शुल्क बदलाव हटाया गया।", "Removed fee override for {0}", overrideRecord.studentName))
             onResult(true, null)
         }.onFailure { err ->
-            onResult(false, friendlyFirestoreErrorMessage(err, "Unable to remove fee override."))
+            onResult(false, friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "शुल्क बदलाव हटाया नहीं जा सका।", "Unable to remove fee override.")))
         }
     }
 }

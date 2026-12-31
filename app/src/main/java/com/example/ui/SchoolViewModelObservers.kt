@@ -1493,7 +1493,7 @@ private fun SchoolViewModel.handleAccessReducedAndWipeCache() {
         _isLoadingLibrary.value = false
         _observerRestartTick.value += 1
         isResettingCache = false
-        emitMessage("Your access was updated by the Owner. Cached data for removed access has been cleared.")
+        emitMessage(p10Label(uiState.value.phase10HindiLabels, "स्वामी द्वारा आपके अधिकार अपडेट किए गए हैं। हटाए गए अधिकारों का कैश डेटा साफ़ किया गया।", "Your access was updated by the Owner. Cached data for removed access has been cleared."))
     }
 }
 
@@ -1511,7 +1511,7 @@ fun SchoolViewModel.dismissLeaveSubConflictBanner() {
 
 fun SchoolViewModel.retrySync() {
     if (!connectivityMonitor.isCurrentlyOnline()) {
-        emitMessage("Still offline — changes are safely saved on this phone and will sync once online.")
+        emitMessage(p10Label(uiState.value.phase10HindiLabels, "अभी ऑफ़लाइन हैं — बदलाव सुरक्षित रूप से इस फ़ोन पर सेव हैं और ऑनलाइन होने पर सिंक होंगे।", "Still offline — changes are safely saved on this phone and will sync once online."))
         return
     }
     val retriedPhase4 = teachersSetupRepo.retrySync()

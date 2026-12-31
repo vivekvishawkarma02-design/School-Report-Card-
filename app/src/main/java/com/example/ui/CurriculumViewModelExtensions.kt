@@ -311,7 +311,7 @@ fun SchoolViewModel.undoLastCurriculumChapterChange(
         teacherNote = snap.previousChapter.teacherNote,
         recordUndo = false
     ) { ok, err ->
-        if (ok) emitMessage("Reverted '${snap.chapterTitle}'")
+        if (ok) emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "'{0}' पूर्ववत किया गया।", "Reverted '{0}'", snap.chapterTitle))
         onComplete(ok, err)
     }
 }
