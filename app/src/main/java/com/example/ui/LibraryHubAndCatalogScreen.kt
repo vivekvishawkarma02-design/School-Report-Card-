@@ -231,7 +231,7 @@ fun LibraryModuleScreen(
 
             GlassScrollableTabStrip(
                 selectedTabIndex = selectedTabIndex,
-                tabs = LibraryTab.entries.map { (if (hi) it.hi else it.en) to it.tag },
+                tabs = LibraryTab.entries.map { suiteUiStr(hi, it.hi, it.en) to it.tag },
                 onSelectTab = { selectedTabIndex = it }
             )
 
@@ -717,7 +717,7 @@ fun LibraryCatalogTab(
                 CatalogFilterMode.entries.forEach { m ->
                     GlassChip(
                         selected = filterMode == m,
-                        label = if (isHindi) m.hi else m.en,
+                        label = suiteUiStr(isHindi, m.hi, m.en),
                         onClick = { filterMode = m }
                     )
                 }
@@ -786,7 +786,7 @@ fun LibraryCatalogTab(
                         }
                         Text(
                             text = book.copies.take(4).joinToString(", ") { it.accessionNumber } +
-                                if (book.copies.size > 4) " +${book.copies.size - 4} more" else "",
+                                if (book.copies.size > 4) suiteUiFmt(isHindi, " +{0} और", " +{0} more", book.copies.size - 4) else "",
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textSecondary
                         )
@@ -827,9 +827,9 @@ internal fun LibraryBookDetailDialog(
             if (book.pricePaise > 0L || book.shelfLocation.isNotBlank()) {
                 Text(
                     text = listOfNotNull(
-                        book.shelfLocation.takeIf { it.isNotBlank() }?.let { "Shelf: $it" },
-                        book.language.takeIf { it.isNotBlank() }?.let { "Lang: $it" },
-                        book.pricePaise.takeIf { it > 0L }?.let { "Price: ${LibraryMoneyFormat.formatPaise(it)}" }
+                        book.shelfLocation.takeIf { it.isNotBlank() }?.let { suiteUiFmt(isHindi, "शेल्फ़: {0}", "Shelf: {0}", it) },
+                        book.language.takeIf { it.isNotBlank() }?.let { suiteUiFmt(isHindi, "भाषा: {0}", "Lang: {0}", it) },
+                        book.pricePaise.takeIf { it > 0L }?.let { suiteUiFmt(isHindi, "मूल्य: {0}", "Price: {0}", LibraryMoneyFormat.formatPaise(it)) }
                     ).joinToString(" • "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

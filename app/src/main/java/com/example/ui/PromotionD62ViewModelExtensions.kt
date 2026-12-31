@@ -209,8 +209,12 @@ internal fun SchoolViewModel.launchAuxCarryAfterPromotion(
             }.onFailure { err ->
                 val hi = state.phase10HindiLabels
                 emitMessage(
-                    if (hi) "प्रमोशन सहेजा गया; सहायक डेटा बाद में सुरक्षित रूप से दोहराया जा सकता है (${err.message ?: "error"})।"
-                    else "Promotion saved; auxiliary carry can be retried safely (${err.message ?: "error"})."
+                    p10Fmt(
+                        hi,
+                        "प्रमोशन सहेजा गया; सहायक डेटा बाद में सुरक्षित रूप से दोहराया जा सकता है ({0})।",
+                        "Promotion saved; auxiliary carry can be retried safely ({0}).",
+                        err.message ?: p10Label(hi, "त्रुटि", "error")
+                    )
                 )
             }
         }

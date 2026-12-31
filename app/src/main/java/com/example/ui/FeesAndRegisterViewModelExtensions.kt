@@ -612,12 +612,19 @@ fun SchoolViewModel.saveFeePolicy(
                 stateOverride = patchedState
             )
             emitMessage(
-                if (state.phase10HindiLabels) "फ़ीस नियम सहेजे गए (संस्करण $nextRevision)"
-                else "Saved Fee Rules (Revision $nextRevision)"
+                p10Fmt(
+                    state.phase10HindiLabels,
+                    "फ़ीस नियम सहेजे गए (संस्करण {0})",
+                    "Saved Fee Rules (Revision {0})",
+                    nextRevision
+                )
             )
             onResult(true, null)
         }.onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Unable to save fee rules.")
+            val msg = friendlyFirestoreErrorMessage(
+                err,
+                p10Label(state.phase10HindiLabels, "फ़ीस नियम सहेजे नहीं जा सके।", "Unable to save fee rules.")
+            )
             feedbackController.showError(msg)
             onResult(false, msg)
         }
@@ -635,11 +642,11 @@ fun SchoolViewModel.saveStudentPolicyAssignments(
     val schoolDocId = state.schoolDocIdByLongId[student.schoolId] ?: state.activeSchoolDocId
     val studentDocId = state.studentDocIdFor(student.id)
     if (schoolDocId.isBlank() || studentDocId.isBlank()) {
-        onResult(false, "Student record is not synced yet.")
+        onResult(false, p10Label(state.phase10HindiLabels, "छात्र रिकॉर्ड अभी सिंक नहीं हुआ है।", "Student record is not synced yet."))
         return
     }
     if (!FeeAccessEvaluator.canEditFees(state.accessProfile, schoolDocId) && !state.canEditFees) {
-        onResult(false, "You do not have permission to update student fee assignments.")
+        onResult(false, p10Label(state.phase10HindiLabels, "छात्र फ़ीस नियम अपडेट करने की अनुमति नहीं है।", "You do not have permission to update student fee assignments."))
         return
     }
     val existing = state.feeOverrideForStudent(studentDocId, schoolDocId, student.session)
@@ -648,8 +655,7 @@ fun SchoolViewModel.saveStudentPolicyAssignments(
     val effectiveRemark = remark.trim()
         .ifBlank { existing?.remark?.trim().orEmpty() }
         .ifBlank {
-            if (state.phase10HindiLabels) "छात्र फ़ीस नियम असाइनमेंट"
-            else "Student fee rule assignment"
+            p10Label(state.phase10HindiLabels, "छात्र फ़ीस नियम असाइनमेंट", "Student fee rule assignment")
         }
     val docId = StudentFeeOverride.makeDocId(schoolDocId, student.session, studentDocId)
     val record = (existing ?: StudentFeeOverride(
@@ -682,13 +688,23 @@ fun SchoolViewModel.saveStudentPolicyAssignments(
                     stateOverride = patchedState
                 )
                 emitMessage(
-                    if (state.phase10HindiLabels) "${student.name} के फ़ीस नियम सहेजे गए"
-                    else "Updated fee rules for ${student.name}"
+                    p10Fmt(
+                        state.phase10HindiLabels,
+                        "{0} के फ़ीस नियम सहेजे गए",
+                        "Updated fee rules for {0}",
+                        student.name
+                    )
                 )
                 onResult(true, null)
             }
             .onFailure { err ->
-                onResult(false, friendlyFirestoreErrorMessage(err, "Unable to update student fee assignments."))
+                onResult(
+                    false,
+                    friendlyFirestoreErrorMessage(
+                        err,
+                        p10Label(state.phase10HindiLabels, "छात्र फ़ीस नियम अपडेट नहीं हो सके।", "Unable to update student fee assignments.")
+                    )
+                )
             }
     }
 }
@@ -715,11 +731,11 @@ fun SchoolViewModel.saveOwnerWhatsAppTemplates(
 ) {
     val state = uiState.value
     if (!state.isOwner) {
-        val msg = if (state.phase10HindiLabels) {
-            "संदेश टेम्पलेट केवल स्कूल स्वामी ही बदल सकते हैं।"
-        } else {
+        val msg = p10Label(
+            state.phase10HindiLabels,
+            "संदेश टेम्पलेट केवल स्कूल स्वामी ही बदल सकते हैं।",
             "Only the School Owner can edit message templates."
-        }
+        )
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -743,7 +759,7 @@ fun SchoolViewModel.saveOwnerWhatsAppTemplates(
         onResult = { ok, err ->
             if (ok) {
                 emitMessage(
-                    if (state.phase10HindiLabels) "व्हाट्सएप संदेश टेम्पलेट सहेजे गए" else "Saved WhatsApp message templates"
+                    p10Label(state.phase10HindiLabels, "व्हाट्सएप संदेश टेम्पलेट सहेजे गए", "Saved WhatsApp message templates")
                 )
             } else if (!err.isNullOrBlank()) {
                 emitMessage(err)

@@ -299,9 +299,9 @@ fun ResultAnalysisScreen(
                 title = if (env == InstitutionEnvironment.SCHOOL) {
                     p10Label(hi, "रिज़ल्ट विश्लेषण", "Result Analysis")
                 } else {
-                    if (hi) "${env.labelHi} टेस्ट विश्लेषण" else "Test Series Analysis"
+                    p10Fmt(hi, "{0} टेस्ट विश्लेषण", "Test Series Analysis", p10Label(hi, env.labelHi, env.labelEn))
                 },
-                subtitle = "$selectedSession • ${if (hi) selectedExam.labelHi else selectedExam.labelEn}",
+                subtitle = "$selectedSession • ${p10Label(hi, selectedExam.labelHi, selectedExam.labelEn)}",
                 onNavigationClick = onBack,
                 backTestTag = "phase17_back_btn",
                 titleTestTag = "phase17_title",

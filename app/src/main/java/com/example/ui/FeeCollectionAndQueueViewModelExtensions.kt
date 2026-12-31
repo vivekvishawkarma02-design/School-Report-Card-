@@ -689,13 +689,20 @@ fun SchoolViewModel.markFeeQueueMessageSent(
         feesRepo.markMessageSent(orgId, log)
             .onSuccess {
                 emitMessage(
-                    if (state.phase10HindiLabels) "$cleanStudentName के लिए भेजा गया दर्ज हुआ"
-                    else "Marked sent for $cleanStudentName"
+                    p10Fmt(
+                        state.phase10HindiLabels,
+                        "{0} के लिए भेजा गया दर्ज हुआ",
+                        "Marked sent for {0}",
+                        cleanStudentName
+                    )
                 )
                 onResult(true, null)
             }
             .onFailure { err ->
-                val msg = friendlyFirestoreErrorMessage(err, "Unable to save sent log.")
+                val msg = friendlyFirestoreErrorMessage(
+                    err,
+                    p10Label(state.phase10HindiLabels, "संदेश लॉग सहेजा नहीं जा सका।", "Unable to save sent log.")
+                )
                 emitMessage(msg)
                 onResult(false, msg)
             }
@@ -726,8 +733,12 @@ fun SchoolViewModel.logWhatsAppMessageSent(
 
     if (!canPersistToFeeSentLogs) {
         emitMessage(
-            if (state.phase10HindiLabels) "$cleanStudentName के लिए व्हाट्सएप संदेश पूर्ण"
-            else "WhatsApp send confirmed for $cleanStudentName"
+            p10Fmt(
+                state.phase10HindiLabels,
+                "{0} के लिए व्हाट्सएप संदेश पूर्ण",
+                "WhatsApp send confirmed for {0}",
+                cleanStudentName
+            )
         )
         onResult(true, null)
         return

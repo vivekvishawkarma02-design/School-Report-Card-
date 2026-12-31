@@ -96,8 +96,9 @@ fun SchoolViewModel.saveStudentInfoGroup(
     )
 
     viewModelScope.launch {
+        val groupTitle = p10Label(state.phase10HindiLabels, group.titleHi, group.titleEn)
         feedbackController.showLoading(
-            if (state.phase10HindiLabels) "${group.titleHi} सहेजा जा रहा है..." else "Saving ${group.titleEn}..."
+            p10Fmt(state.phase10HindiLabels, "{0} सहेजा जा रहा है...", "Saving {0}...", groupTitle)
         )
         studentInfoRepo.saveStudentInfoGroup(
             orgId = orgId,
@@ -121,13 +122,16 @@ fun SchoolViewModel.saveStudentInfoGroup(
                 schoolId = schoolDocId
             )
             feedbackController.showSuccess(
-                if (state.phase10HindiLabels) "${group.titleHi} सहेजा गया।" else "${group.titleEn} saved."
+                p10Fmt(state.phase10HindiLabels, "{0} सहेजा गया।", "{0} saved.", groupTitle)
             )
             onSaved(saved)
         }.onFailure { err ->
             feedbackController.hideLoading()
             feedbackController.showError(
-                friendlyFirestoreErrorMessage(err, "Unable to save ${group.titleEn}.")
+                friendlyFirestoreErrorMessage(
+                    err,
+                    p10Fmt(state.phase10HindiLabels, "{0} सहेजा नहीं जा सका।", "Unable to save {0}.", groupTitle)
+                )
             )
         }
     }

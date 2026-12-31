@@ -195,7 +195,12 @@ internal fun SettingsAppearanceLanguageGroupContent(
                                 moduleSyncScope.launch {
                                     moduleSyncRepo.saveSuitePolicy(orgId, syncedPolicy, actor).onFailure { err ->
                                         viewModel?.feedbackController?.showError(
-                                            if (hi) "मॉड्यूल नीति सिंक विफल: ${err.message ?: "ऑफ़लाइन"}" else "Module policy sync failed: ${err.message ?: "Offline"}"
+                                            p10Fmt(
+                                                hi,
+                                                "मॉड्यूल नीति सिंक विफल: {0}",
+                                                "Module policy sync failed: {0}",
+                                                err.message ?: p10Label(hi, "ऑफ़लाइन", "Offline")
+                                            )
                                         )
                                     }
                                 }
