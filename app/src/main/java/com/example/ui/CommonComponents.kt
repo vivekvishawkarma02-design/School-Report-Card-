@@ -233,13 +233,14 @@ fun SessionClassSectionBar(
     onSectionSelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val classOptions = uiState.activeSchoolClassNames.ifEmpty { listOf("No classes") }
+    val isHindi = uiState.phase10HindiLabels
+    val classOptions = uiState.activeSchoolClassNames.ifEmpty { listOf(p10Label(isHindi, "कोई कक्षा नहीं", "No classes")) }
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         CompactDropdownSelector(
-            label = "Session",
+            label = p10Label(isHindi, "सत्र", "Session"),
             selectedValue = uiState.filter.session,
             options = uiState.settings.sessionsList(),
             onSelect = onSessionSelected,
@@ -247,7 +248,7 @@ fun SessionClassSectionBar(
             testTag = "picker_session"
         )
         CompactDropdownSelector(
-            label = "Class",
+            label = p10Label(isHindi, "कक्षा", "Class"),
             selectedValue = uiState.effectiveClassName.ifBlank { "—" },
             options = classOptions,
             onSelect = { chosen ->
@@ -257,7 +258,7 @@ fun SessionClassSectionBar(
             testTag = "picker_class"
         )
         CompactDropdownSelector(
-            label = "Sec",
+            label = p10Label(isHindi, "सेक्शन", "Sec"),
             selectedValue = uiState.filter.section,
             options = uiState.availableSections,
             onSelect = onSectionSelected,
