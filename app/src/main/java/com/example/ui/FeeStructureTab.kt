@@ -365,8 +365,8 @@ fun FeeStructureTab(
             // 2. Monthly Tuition Fee per Class & Month
             item {
                 CollapsibleGlassSection(
-                    title = "2. Monthly Tuition Fee per Class",
-                    subtitle = "Set uniform or month-specific tuition rates",
+                    title = p10Label(uiState.phase10HindiLabels, "2. प्रति कक्षा मासिक ट्यूशन शुल्क", "2. Monthly Tuition Fee per Class"),
+                    subtitle = p10Label(uiState.phase10HindiLabels, "समान या माह-वार ट्यूशन दरें सेट करें", "Set uniform or month-specific tuition rates"),
                     leadingIcon = Icons.Default.Payments,
                     initiallyExpanded = true
                 ) {
@@ -378,7 +378,7 @@ fun FeeStructureTab(
                     ) {
                         uiState.activeSchoolClassNames.forEach { cls ->
                             GlassChip(
-                                label = "Class $cls",
+                                label = p10Fmt(uiState.phase10HindiLabels, "कक्षा {0}", "Class {0}", cls),
                                 selected = selectedTuitionClass.equals(cls, ignoreCase = true),
                                 onClick = { selectedTuitionClass = cls }
                             )
@@ -472,7 +472,7 @@ fun FeeStructureTab(
                                             mapCopy[mCode] = parsed
                                             tuitionByClassAndMonth[selectedTuitionClass] = mapCopy
                                         },
-                                        label = "$mCode (Rs.)",
+                                        label = "$mCode (₹)",
                                         enabled = canEditFees,
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                                     )
@@ -482,7 +482,11 @@ fun FeeStructureTab(
                     }
 
                     Text(
-                        text = "Transport Fee: Automatically taken from each student's monthly transport amount in Student Register (non-transport students have no Transport column).",
+                        text = p10Label(
+                            uiState.phase10HindiLabels,
+                            "परिवहन शुल्क: छात्र रजिस्टर में प्रत्येक छात्र की मासिक परिवहन राशि से स्वतः लिया जाता है (बिना परिवहन वाले छात्रों के लिए कॉलम नहीं दिखता)।",
+                            "Transport Fee: Automatically taken from each student's monthly transport amount in Student Register (non-transport students have no Transport column)."
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
@@ -627,7 +631,7 @@ fun FeeStructureTab(
                                                     list[headIdx] = head.copy(amountByClass = mapCopy)
                                                     examFeeHeads = list
                                                 },
-                                                label = "$cls (Rs.)",
+                                                label = "$cls (₹)",
                                                 enabled = canEditFees,
                                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                                             )
@@ -965,18 +969,18 @@ fun FeeStructureTab(
             GlassTextField(
                 value = itemName,
                 onValueChange = { itemName = it },
-                label = "Item Name (Tie, Belt, Books, Diary) *",
+                label = p10Label(uiState.phase10HindiLabels, "वस्तु का नाम (टाई, बेल्ट, किताबें, डायरी) *", "Item Name (Tie, Belt, Books, Diary) *"),
                 modifier = Modifier.testTag("fee_catalogue_name_input")
             )
             GlassTextField(
                 value = priceText,
                 onValueChange = { priceText = it.filter { ch -> ch.isDigit() } },
-                label = "Default Price (Rs.) *",
+                label = p10Label(uiState.phase10HindiLabels, "डिफ़ॉल्ट मूल्य (₹) *", "Default Price (₹) *"),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.testTag("fee_catalogue_price_input")
             )
             Text(
-                "Optional Class Filter (leave empty for All Classes):",
+                p10Label(uiState.phase10HindiLabels, "वैकल्पिक कक्षा फ़िल्टर (सभी कक्षाओं के लिए खाली छोड़ें):", "Optional Class Filter (leave empty for All Classes):"),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary
             )
@@ -1113,13 +1117,13 @@ fun FeeStructureTab(
             GlassTextField(
                 value = amountText,
                 onValueChange = { amountText = it.filter { ch -> ch.isDigit() } },
-                label = "Overridden Amount (Rs.) *",
+                label = p10Label(uiState.phase10HindiLabels, "संशोधित राशि (₹) *", "Overridden Amount (₹) *"),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
             )
             GlassTextField(
                 value = remark,
                 onValueChange = { remark = it },
-                label = "Mandatory Remark (Scholarship / Staff Ward) *"
+                label = p10Label(uiState.phase10HindiLabels, "अनिवार्य टिप्पणी (छात्रवृत्ति / स्टाफ पाल्य) *", "Mandatory Remark (Scholarship / Staff Ward) *")
             )
         }
     }

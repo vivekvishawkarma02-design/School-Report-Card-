@@ -100,8 +100,9 @@ fun SchoolViewModel.saveClassDiaryEntry(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val isHindi = state.phase10HindiLabels
     if (schoolDocId.isBlank()) {
-        val msg = "Please select a school first."
+        val msg = p10Label(isHindi, "कृपया पहले कोई स्कूल चुनें।", "Please select a school first.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -153,14 +154,20 @@ fun SchoolViewModel.saveClassDiaryEntry(
             stateOverride = patchedState
         )
         val feedback = if (existing == null) {
-            "Saved diary entry for ${entry.subjectName} (${entry.className}-${entry.section})."
+            p10Fmt(isHindi, "{0} ({1}-{2}) की डायरी सेव हो गई।", "Saved diary entry for {0} ({1}-{2}).", entry.subjectName, entry.className, entry.section)
         } else {
-            "Updated diary entry for ${entry.subjectName} (${entry.className}-${entry.section})."
+            p10Fmt(isHindi, "{0} ({1}-{2}) की डायरी अपडेट हो गई।", "Updated diary entry for {0} ({1}-{2}).", entry.subjectName, entry.className, entry.section)
         }
         emitMessage(feedback)
         onResult(true, feedback)
     }.onFailure { err ->
-        val msg = err.message ?: "Could not save diary entry."
+        val raw = err.message.orEmpty()
+        val msg = when {
+            raw.equals("Please enter classwork or homework.", ignoreCase = true) ->
+                p10Label(isHindi, "कृपया कक्षा कार्य या गृहकार्य दर्ज करें।", raw)
+            raw.isNotBlank() -> raw
+            else -> p10Label(isHindi, "डायरी एंट्री सेव नहीं हो सकी।", "Could not save diary entry.")
+        }
         emitMessage(msg)
         onResult(false, msg)
     }
