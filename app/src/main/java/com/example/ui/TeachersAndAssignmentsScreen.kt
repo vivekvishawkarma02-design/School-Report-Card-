@@ -133,13 +133,14 @@ fun TeachersAndAssignmentsScreen(
         uiState.teacherWorkloads(allWarnings)
     }
 
-    val tabs = remember(uiState.teachers.size, allWarnings.size) {
+    val hi = uiState.phase10HindiLabels
+    val tabs = remember(uiState.teachers.size, allWarnings.size, hi) {
         listOf(
-            "Teachers (${uiState.teachers.size})",
-            "Period Structure",
-            if (allWarnings.isNotEmpty()) "Assignments (${allWarnings.size})" else "Assignments",
-            "Workload",
-            "Subject Rules"
+            p10Fmt(hi, "शिक्षक ({0})", "Teachers ({0})", uiState.teachers.size),
+            p10Label(hi, "पीरियड संरचना", "Period Structure"),
+            if (allWarnings.isNotEmpty()) p10Fmt(hi, "असाइनमेंट ({0})", "Assignments ({0})", allWarnings.size) else p10Label(hi, "असाइनमेंट", "Assignments"),
+            p10Label(hi, "कार्यभार", "Workload"),
+            p10Label(hi, "विषय नियम", "Subject Rules")
         )
     }
     var selectedTab by remember { mutableIntStateOf((initialTabIndex ?: 0).coerceIn(0, 4)) }
@@ -394,7 +395,7 @@ private fun TeachersDirectoryTab(
                     if (isTight) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             AdaptiveTitleText(
-                                text = "Teacher Directory",
+                                text = p10Label(isHindi, "शिक्षक निर्देशिका", "Teacher Directory"),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.primaryAccent,
                                 maxLines = 1
@@ -412,7 +413,7 @@ private fun TeachersDirectoryTab(
                             }
                             if (canEdit) {
                                 GlassButton(
-                                    text = "Add Teacher",
+                                    text = p10Label(isHindi, "शिक्षक जोड़ें", "Add Teacher"),
                                     onClick = openAddDialog,
                                     leadingIcon = Icons.Default.PersonAdd,
                                     modifier = Modifier
@@ -428,7 +429,7 @@ private fun TeachersDirectoryTab(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             AdaptiveTitleText(
-                                text = "Teacher Directory",
+                                text = p10Label(isHindi, "शिक्षक निर्देशिका", "Teacher Directory"),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.primaryAccent,
                                 maxLines = 1,
@@ -445,7 +446,7 @@ private fun TeachersDirectoryTab(
                             }
                             if (canEdit) {
                                 GlassButton(
-                                    text = "Add Teacher",
+                                    text = p10Label(isHindi, "शिक्षक जोड़ें", "Add Teacher"),
                                     onClick = openAddDialog,
                                     leadingIcon = Icons.Default.PersonAdd,
                                     modifier = Modifier.testTag("add_teacher_no_login_button")
@@ -458,7 +459,7 @@ private fun TeachersDirectoryTab(
                 GlassTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    label = "Search name, subject, mobile, email",
+                    label = p10Label(isHindi, "नाम, विषय, मोबाइल या ईमेल खोजें", "Search name, subject, mobile, email"),
                     leadingIcon = Icons.Default.Search,
                     trailingIcon = if (searchQuery.isNotEmpty()) {
                         {
@@ -474,24 +475,26 @@ private fun TeachersDirectoryTab(
                     modifier = Modifier.testTag("teachers_search_input")
                 )
 
-                val schoolOptions = listOf("All Schools") + schoolItems.map { it.second }
+                val allSchoolsLbl = p10Label(isHindi, "सभी स्कूल", "All Schools")
+                val allSubjectsLbl = p10Label(isHindi, "सभी विषय", "All Subjects")
+                val schoolOptions = listOf(allSchoolsLbl) + schoolItems.map { it.second }
                 val selectedSchoolLabel = if (selectedSchoolFilter == "ALL") {
-                    "All Schools"
+                    allSchoolsLbl
                 } else {
-                    schoolItems.firstOrNull { it.first == selectedSchoolFilter }?.second ?: "All Schools"
+                    schoolItems.firstOrNull { it.first == selectedSchoolFilter }?.second ?: allSchoolsLbl
                 }
-                val subjectOptions = listOf("All Subjects") + allSubjectsForFilter
+                val subjectOptions = listOf(allSubjectsLbl) + allSubjectsForFilter
 
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                     val stackPickers = AdaptiveLayoutRules.isTightLayout(maxWidth, fontScale)
                     if (stackPickers) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             CompactDropdownSelector(
-                                label = "Filter by School",
+                                label = p10Label(isHindi, "स्कूल अनुसार फ़िल्टर", "Filter by School"),
                                 selectedValue = selectedSchoolLabel,
                                 options = schoolOptions,
                                 onSelect = { chosen ->
-                                    selectedSchoolFilter = if (chosen == "All Schools") {
+                                    selectedSchoolFilter = if (chosen == allSchoolsLbl) {
                                         "ALL"
                                     } else {
                                         schoolItems.firstOrNull { it.second == chosen }?.first ?: "ALL"
@@ -500,11 +503,11 @@ private fun TeachersDirectoryTab(
                                 testTag = "teachers_filter_school"
                             )
                             CompactDropdownSelector(
-                                label = "Filter by Subject",
-                                selectedValue = if (selectedSubjectFilter == "ALL") "All Subjects" else selectedSubjectFilter,
+                                label = p10Label(isHindi, "विषय अनुसार फ़िल्टर", "Filter by Subject"),
+                                selectedValue = if (selectedSubjectFilter == "ALL") allSubjectsLbl else selectedSubjectFilter,
                                 options = subjectOptions,
                                 onSelect = { chosen ->
-                                    selectedSubjectFilter = if (chosen == "All Subjects") "ALL" else chosen
+                                    selectedSubjectFilter = if (chosen == allSubjectsLbl) "ALL" else chosen
                                 },
                                 testTag = "teachers_filter_subject"
                             )
@@ -516,11 +519,11 @@ private fun TeachersDirectoryTab(
                         ) {
                             Box(modifier = Modifier.weight(1f)) {
                                 CompactDropdownSelector(
-                                    label = "Filter by School",
+                                    label = p10Label(isHindi, "स्कूल अनुसार फ़िल्टर", "Filter by School"),
                                     selectedValue = selectedSchoolLabel,
                                     options = schoolOptions,
                                     onSelect = { chosen ->
-                                        selectedSchoolFilter = if (chosen == "All Schools") {
+                                        selectedSchoolFilter = if (chosen == allSchoolsLbl) {
                                             "ALL"
                                         } else {
                                             schoolItems.firstOrNull { it.second == chosen }?.first ?: "ALL"
@@ -531,11 +534,11 @@ private fun TeachersDirectoryTab(
                             }
                             Box(modifier = Modifier.weight(1f)) {
                                 CompactDropdownSelector(
-                                    label = "Filter by Subject",
-                                    selectedValue = if (selectedSubjectFilter == "ALL") "All Subjects" else selectedSubjectFilter,
+                                    label = p10Label(isHindi, "विषय अनुसार फ़िल्टर", "Filter by Subject"),
+                                    selectedValue = if (selectedSubjectFilter == "ALL") allSubjectsLbl else selectedSubjectFilter,
                                     options = subjectOptions,
                                     onSelect = { chosen ->
-                                        selectedSubjectFilter = if (chosen == "All Subjects") "ALL" else chosen
+                                        selectedSubjectFilter = if (chosen == allSubjectsLbl) "ALL" else chosen
                                     },
                                     testTag = "teachers_filter_subject"
                                 )
@@ -550,13 +553,13 @@ private fun TeachersDirectoryTab(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Showing ${filteredTeachers.size} of ${uiState.teachers.size} teacher(s)",
+                        text = p10Fmt(isHindi, "{1} में से {0} शिक्षक दिख रहे हैं", "Showing {0} of {1} teacher(s)", filteredTeachers.size, uiState.teachers.size),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.textSecondary,
                         modifier = Modifier.weight(1f)
                     )
                     GlassChip(
-                        label = "Active only",
+                        label = p10Label(isHindi, "केवल सक्रिय", "Active only"),
                         selected = !showInactive,
                         onClick = { showInactive = !showInactive },
                         modifier = Modifier.testTag("teachers_filter_active_only")
@@ -569,11 +572,11 @@ private fun TeachersDirectoryTab(
             item {
                 EmptyState(
                     icon = AppIcons.Schools,
-                    title = if (uiState.teachers.isEmpty()) "No teachers added yet" else "No teachers match filters",
+                    title = if (uiState.teachers.isEmpty()) p10Label(isHindi, "अभी कोई शिक्षक नहीं जोड़ा गया", "No teachers added yet") else p10Label(isHindi, "फ़िल्टर से कोई शिक्षक नहीं मिला", "No teachers match filters"),
                     message = if (uiState.teachers.isEmpty()) {
-                        "Approved teachers appear here when they complete their profile, or you can add a timetable-only teacher record."
+                        p10Label(isHindi, "स्वीकृत शिक्षक प्रोफ़ाइल पूर्ण करने पर यहाँ दिखेंगे, या आप केवल समय-सारणी हेतु शिक्षक जोड़ सकते हैं।", "Approved teachers appear here when they complete their profile, or you can add a timetable-only teacher record.")
                     } else {
-                        "Try clearing the search query or changing the school/subject filter."
+                        p10Label(isHindi, "खोज शब्द साफ़ करें या स्कूल/विषय फ़िल्टर बदलें।", "Try clearing the search query or changing the school/subject filter.")
                     }
                 )
             }
@@ -688,7 +691,7 @@ private fun TeachersDirectoryTab(
         EntitySafeDeleteDialog(
             summary = summary,
             isAdmin = uiState.isAdmin,
-            alternativeActionLabel = if (target.active && !summary.canHardDelete) "Deactivate Teacher" else null,
+            alternativeActionLabel = if (target.active && !summary.canHardDelete) p10Label(isHindi, "शिक्षक निष्क्रिय करें", "Deactivate Teacher") else null,
             onAlternativeAction = if (target.active && !summary.canHardDelete) {
                 {
                     viewModel.setTeacherActive(target, false)

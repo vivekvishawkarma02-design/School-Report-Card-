@@ -70,6 +70,7 @@ internal fun TeacherLeavesView(
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
+    val isHindi = uiState.phase10HindiLabels
     val currentUid = uiState.currentMember?.uid.orEmpty()
     val entityLookup = rememberEntityLookup(uiState)
     val pendingLeaves = remember(uiState.teacherLeaves) {
@@ -97,7 +98,7 @@ internal fun TeacherLeavesView(
                 item(key = "leaves_view_only") {
                     GlassCard(intensity = GlassIntensity.Subtle) {
                         Text(
-                            text = "View-only access. Ask the school Owner to link your account to your teacher profile if you need to request leave.",
+                            text = p10Label(isHindi, "केवल देखने की अनुमति। यदि आपको अवकाश का अनुरोध करना है तो स्कूल स्वामी से अपने खाते को शिक्षक प्रोफ़ाइल से जोड़ने को कहें।", "View-only access. Ask the school Owner to link your account to your teacher profile if you need to request leave."),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )
@@ -108,7 +109,7 @@ internal fun TeacherLeavesView(
             if (pendingLeaves.isNotEmpty()) {
                 item(key = "leaves_pending_header") {
                     Text(
-                        text = "Pending Leave Requests (${pendingLeaves.size})",
+                        text = p10Fmt(isHindi, "लंबित अवकाश अनुरोध ({0})", "Pending Leave Requests ({0})", pendingLeaves.size),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = colors.warningMoneyDue
@@ -120,6 +121,7 @@ internal fun TeacherLeavesView(
                         leave = leave,
                         resolvedTeacherDisplayName = resolvedName,
                         canEdit = canEdit,
+                        isHindi = isHindi,
                         isOwnPending = leave.requestedByUid == currentUid && leave.status == LeaveStatus.PENDING,
                         onApprove = { onApprove(leave) },
                         onReject = { onReject(leave) },
@@ -131,7 +133,7 @@ internal fun TeacherLeavesView(
 
             item(key = "leaves_recorded_header") {
                 Text(
-                    text = "Recorded Leaves (${otherLeaves.size})",
+                    text = p10Fmt(isHindi, "दर्ज अवकाश ({0})", "Recorded Leaves ({0})", otherLeaves.size),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary
@@ -141,8 +143,8 @@ internal fun TeacherLeavesView(
                 item(key = "leaves_empty") {
                     EmptyState(
                         icon = Icons.Filled.EventBusy,
-                        title = "No Recorded Leaves",
-                        message = "No approved, rejected, or cancelled leaves recorded yet."
+                        title = p10Label(isHindi, "कोई दर्ज अवकाश नहीं", "No Recorded Leaves"),
+                        message = p10Label(isHindi, "अभी तक कोई स्वीकृत, अस्वीकृत या रद्द अवकाश दर्ज नहीं हुआ है।", "No approved, rejected, or cancelled leaves recorded yet.")
                     )
                 }
             } else {
@@ -152,6 +154,7 @@ internal fun TeacherLeavesView(
                         leave = leave,
                         resolvedTeacherDisplayName = resolvedName,
                         canEdit = canEdit,
+                        isHindi = isHindi,
                         isOwnPending = false,
                         onApprove = { onApprove(leave) },
                         onReject = { onReject(leave) },
@@ -166,7 +169,7 @@ internal fun TeacherLeavesView(
             StickyGlassActionBar(applyNavigationBarInsets = false) {
                 if (canEdit) {
                     GlassButton(
-                        text = "Mark Teacher Absent / Add Leave",
+                        text = p10Label(isHindi, "शिक्षक अनुपस्थित / अवकाश जोड़ें", "Mark Teacher Absent / Add Leave"),
                         onClick = { onAddLeave(false) },
                         leadingIcon = Icons.Filled.Add,
                         variant = GlassButtonVariant.Primary,
@@ -176,7 +179,7 @@ internal fun TeacherLeavesView(
                     )
                 } else if (ownLinkedTeacher != null) {
                     GlassButton(
-                        text = "Request Leave (${ownLinkedTeacher.name})",
+                        text = p10Fmt(isHindi, "अवकाश अनुरोध ({0})", "Request Leave ({0})", ownLinkedTeacher.name),
                         onClick = { onAddLeave(true) },
                         leadingIcon = Icons.Filled.EventBusy,
                         variant = GlassButtonVariant.Primary,
@@ -199,7 +202,8 @@ internal fun LeaveRecordCard(
     onApprove: () -> Unit,
     onReject: () -> Unit,
     onEdit: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -240,16 +244,17 @@ internal fun LeaveRecordCard(
             }
             StatusChip(
                 label = leave.status.label,
-                tone = statusTone
+                tone = statusTone,
+                isHindi = isHindi
             )
         }
 
         val halfDayStr = if (leave.halfDay && leave.halfDaySlotIds.isNotEmpty()) {
-            " • Half-day (${leave.halfDaySlotIds.size} slot(s))"
+            p10Fmt(isHindi, " • आधा दिन ({0} स्लॉट)", " • Half-day ({0} slot(s))", leave.halfDaySlotIds.size)
         } else if (leave.halfDay) {
-            " • Half-day"
+            p10Label(isHindi, " • आधा दिन", " • Half-day")
         } else {
-            " • Full day"
+            p10Label(isHindi, " • पूरा दिन", " • Full day")
         }
         Text(
             text = "${leave.reasonType.label}$halfDayStr${if (leave.reasonNote.isNotBlank()) " — ${leave.reasonNote}" else ""}",
@@ -278,7 +283,7 @@ internal fun LeaveRecordCard(
                 if (tight) {
                     Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                         GlassButton(
-                            text = "Approve",
+                            text = p10Label(isHindi, "स्वीकृत करें", "Approve"),
                             onClick = onApprove,
                             leadingIcon = Icons.Filled.Check,
                             variant = GlassButtonVariant.Primary,
@@ -287,7 +292,7 @@ internal fun LeaveRecordCard(
                                 .testTag("p6_approve_leave_${leave.id}")
                         )
                         GlassButton(
-                            text = "Reject",
+                            text = p10Label(isHindi, "अस्वीकार करें", "Reject"),
                             onClick = onReject,
                             leadingIcon = Icons.Filled.Cancel,
                             variant = GlassButtonVariant.Secondary,
@@ -303,7 +308,7 @@ internal fun LeaveRecordCard(
                         horizontalArrangement = Arrangement.spacedBy(spacing.sm)
                     ) {
                         GlassButton(
-                            text = "Approve",
+                            text = p10Label(isHindi, "स्वीकृत करें", "Approve"),
                             onClick = onApprove,
                             leadingIcon = Icons.Filled.Check,
                             variant = GlassButtonVariant.Primary,
@@ -312,7 +317,7 @@ internal fun LeaveRecordCard(
                                 .testTag("p6_approve_leave_${leave.id}")
                         )
                         GlassButton(
-                            text = "Reject",
+                            text = p10Label(isHindi, "अस्वीकार करें", "Reject"),
                             onClick = onReject,
                             leadingIcon = Icons.Filled.Cancel,
                             variant = GlassButtonVariant.Secondary,
@@ -329,13 +334,13 @@ internal fun LeaveRecordCard(
         if ((canEdit || isOwnPending) && leave.status != LeaveStatus.CANCELLED) {
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                 GlassButton(
-                    text = "Edit",
+                    text = p10Label(isHindi, "संपादित करें", "Edit"),
                     onClick = onEdit,
                     leadingIcon = Icons.Filled.Edit,
                     variant = GlassButtonVariant.Secondary
                 )
                 GlassButton(
-                    text = "Cancel Leave",
+                    text = p10Label(isHindi, "अवकाश रद्द करें", "Cancel Leave"),
                     onClick = onCancel,
                     variant = GlassButtonVariant.Text,
                     isDestructive = true
@@ -355,7 +360,8 @@ internal fun TeacherLeaveEditorDialog(
     sampleSlots: List<PeriodSlot>,
     defaultDate: String,
     onSave: (String, String, String, String, LeaveReason, String, Boolean, List<String>) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -385,12 +391,12 @@ internal fun TeacherLeaveEditorDialog(
     GlassDialog(
         onDismissRequest = onDismiss,
         title = when {
-            existing != null -> "Edit Teacher Leave"
-            isSelfRequest -> "Request My Leave"
-            else -> "Mark Teacher Absent"
+            existing != null -> p10Label(isHindi, "शिक्षक अवकाश संपादित करें", "Edit Teacher Leave")
+            isSelfRequest -> p10Label(isHindi, "मेरा अवकाश अनुरोध", "Request My Leave")
+            else -> p10Label(isHindi, "शिक्षक अनुपस्थित दर्ज करें", "Mark Teacher Absent")
         },
         icon = Icons.Filled.EventBusy,
-        confirmLabel = if (isSelfRequest && existing == null) "Submit Request" else "Save Leave",
+        confirmLabel = if (isSelfRequest && existing == null) p10Label(isHindi, "अनुरोध भेजें", "Submit Request") else p10Label(isHindi, "अवकाश सेव करें", "Save Leave"),
         onConfirm = {
             if (selectedTeacherId.isNotBlank() && validDates && (!halfDay || selectedSlotIds.isNotEmpty())) {
                 onSave(
@@ -407,7 +413,7 @@ internal fun TeacherLeaveEditorDialog(
         },
         confirmEnabled = selectedTeacherId.isNotBlank() && validDates && (!halfDay || selectedSlotIds.isNotEmpty()),
         confirmTestTag = "p6_save_leave_btn",
-        dismissLabel = "Cancel"
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel")
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
             if (isSelfRequest) {
@@ -425,7 +431,7 @@ internal fun TeacherLeaveEditorDialog(
                     color = colors.textPrimary
                 )
             } else {
-                Text("Select Teacher", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
+                Text(p10Label(isHindi, "शिक्षक चुनें", "Select Teacher"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.xs), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                     activeTeachers.forEach { t ->
                         GlassChip(
@@ -442,7 +448,7 @@ internal fun TeacherLeaveEditorDialog(
                     GlassTextField(
                         value = startDate,
                         onValueChange = { startDate = it.trim().take(10) },
-                        label = "Start Date",
+                        label = p10Label(isHindi, "प्रारंभ तिथि", "Start Date"),
                         placeholder = defaultDate,
                         singleLine = true,
                         modifier = Modifier
@@ -454,7 +460,7 @@ internal fun TeacherLeaveEditorDialog(
                     GlassTextField(
                         value = endDate,
                         onValueChange = { endDate = it.trim().take(10) },
-                        label = "End Date",
+                        label = p10Label(isHindi, "समाप्ति तिथि", "End Date"),
                         placeholder = defaultDate,
                         singleLine = true,
                         modifier = Modifier
@@ -464,7 +470,7 @@ internal fun TeacherLeaveEditorDialog(
                 }
             }
 
-            Text("Reason", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
+            Text(p10Label(isHindi, "कारण", "Reason"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.xs), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                 LeaveReason.entries.forEach { r ->
                     GlassChip(
@@ -478,7 +484,7 @@ internal fun TeacherLeaveEditorDialog(
             GlassTextField(
                 value = note,
                 onValueChange = { note = it.take(240) },
-                label = "Optional note",
+                label = p10Label(isHindi, "वैकल्पिक टिप्पणी", "Optional note"),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -488,13 +494,13 @@ internal fun TeacherLeaveEditorDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Half-day (specific periods only)", style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+                Text(p10Label(isHindi, "आधा दिन (केवल चुने गए पीरियड)", "Half-day (specific periods only)"), style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
                 Switch(checked = halfDay, onCheckedChange = { halfDay = it })
             }
 
             if (halfDay && sampleSlots.isNotEmpty()) {
                 Text(
-                    text = "Select absent periods:",
+                    text = p10Label(isHindi, "अनुपस्थित पीरियड चुनें:", "Select absent periods:"),
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.textSecondary
                 )
@@ -522,7 +528,8 @@ internal fun TeacherLeaveEditorDialog(
 @Composable
 internal fun WorkloadWithSubsView(
     referenceDate: String,
-    workloads: List<TeacherSubstitutionWorkloadSummary>
+    workloads: List<TeacherSubstitutionWorkloadSummary>,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -546,13 +553,13 @@ internal fun WorkloadWithSubsView(
                 tintOverride = colors.secondaryContainer
             ) {
                 AdaptiveTitleText(
-                    text = "Teacher Workload Including Substitutions",
+                    text = p10Label(isHindi, "प्रतिस्थापन सहित शिक्षक कार्यभार", "Teacher Workload Including Substitutions"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = colors.onSecondaryContainer
                 )
                 Text(
-                    text = "Week: $weekStart to $weekEnd • Month: $monthKey",
+                    text = p10Fmt(isHindi, "सप्ताह: {0} से {1} • माह: {2}", "Week: {0} to {1} • Month: {2}", weekStart, weekEnd, monthKey),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary
                 )
@@ -563,8 +570,8 @@ internal fun WorkloadWithSubsView(
             item(key = "workload_empty") {
                 EmptyState(
                     icon = AppIcons.Teacher,
-                    title = "No Teachers Found",
-                    message = "Add teachers or timetable slots to compute workload with substitutions."
+                    title = p10Label(isHindi, "कोई शिक्षक नहीं मिला", "No Teachers Found"),
+                    message = p10Label(isHindi, "प्रतिस्थापन सहित कार्यभार गणना हेतु शिक्षक या समय-सारणी जोड़ें।", "Add teachers or timetable slots to compute workload with substitutions.")
                 )
             }
         } else {
