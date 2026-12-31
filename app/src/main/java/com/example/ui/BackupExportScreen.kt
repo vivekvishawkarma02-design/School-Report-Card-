@@ -98,11 +98,9 @@ fun BackupExportScreen(
             }
             val okMsg = p10Label(hi, "बैकअप ZIP सुरक्षित सहेजा गया।", "Backup ZIP saved successfully.")
             feedback.showSuccess(okMsg)
-            viewModel.emitMessage(okMsg)
         }.onFailure {
             val errMsg = it.message ?: p10Label(hi, "बैकअप ZIP सहेजा नहीं जा सका।", "Could not save backup ZIP.")
             feedback.showError(errMsg)
-            viewModel.emitMessage(errMsg)
         }
     }
 
@@ -278,7 +276,6 @@ fun BackupExportScreen(
                                             }.onFailure { err ->
                                                 val msg = err.message ?: p10Label(hi, "बैकअप विफल रहा।", "Backup failed.")
                                                 feedback.showError(msg)
-                                                viewModel.emitMessage(msg)
                                             }
                                         }
                                     }
@@ -302,11 +299,15 @@ fun BackupExportScreen(
                                                 feedback.showSuccess(
                                                     p10Label(hi, "बैकअप ZIP साझा करने के लिए तैयार है।", "Backup ZIP ready to share.")
                                                 )
-                                                PdfExportHelper.shareFile(context, file, "application/zip", "Share Backup ZIP")
+                                                PdfExportHelper.shareFile(
+                                                    context,
+                                                    file,
+                                                    "application/zip",
+                                                    p10Label(hi, "बैकअप ZIP साझा करें", "Share Backup ZIP")
+                                                )
                                             }.onFailure { err ->
                                                 val msg = err.message ?: p10Label(hi, "बैकअप विफल रहा।", "Backup failed.")
                                                 feedback.showError(msg)
-                                                viewModel.emitMessage(msg)
                                             }
                                         }
                                     }
@@ -326,7 +327,15 @@ fun BackupExportScreen(
                                     isHindi = hi
                                 )
                                 Text(
-                                    text = "${generated.fileName} (${generated.includedFiles.size} files, ${generated.studentCount} students, ${generated.receiptCount} receipts)",
+                                    text = p10Fmt(
+                                        hi,
+                                        "{0} ({1} फ़ाइलें, {2} छात्र, {3} रसीदें)",
+                                        "{0} ({1} files, {2} students, {3} receipts)",
+                                        generated.fileName,
+                                        generated.includedFiles.size,
+                                        generated.studentCount,
+                                        generated.receiptCount
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.primaryAccent,
                                     modifier = Modifier.weight(1f)
