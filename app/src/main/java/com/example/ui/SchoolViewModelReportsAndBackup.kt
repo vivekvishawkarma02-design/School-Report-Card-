@@ -101,9 +101,10 @@ fun SchoolViewModel.generatePdfReport(
     slipLayoutMode: SlipLayoutMode
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val targets = if (batchWholeClass) state.filteredStudents else listOfNotNull(state.selectedStudent)
     if (targets.isEmpty()) {
-        emitMessage("No students in Class ${state.effectiveClassName}-${state.filter.section}")
+        emitMessage(p10Fmt(hi, "कक्षा {0}-{1} में कोई छात्र नहीं है।", "No students in Class {0}-{1}", state.effectiveClassName, state.filter.section))
         return
     }
     val actionKey = "pdf_${reportType.name}_${if (batchWholeClass) "batch" else "single"}"
@@ -113,15 +114,22 @@ fun SchoolViewModel.generatePdfReport(
     }
 
     viewModelScope.launch {
+        val reportTypeLabel = when (reportType) {
+            ReportType.UT1 -> p10Label(hi, "UT1 पर्ची", reportType.label)
+            ReportType.UT2 -> p10Label(hi, "UT2 पर्ची", reportType.label)
+            ReportType.HALF_YEARLY -> p10Label(hi, "अर्धवार्षिक पर्ची", reportType.label)
+            ReportType.ANNUAL -> p10Label(hi, "वार्षिक रिपोर्ट कार्ड", reportType.label)
+        }
+        val genLabel = p10Fmt(hi, "{0} PDF बन रही है…", "Generating {0} PDF…", reportTypeLabel)
         _pdfState.value = PdfPreviewState(
             isGenerating = true,
-            statusLabel = "Generating ${reportType.label} PDF…",
+            statusLabel = genLabel,
             progressCurrent = 0,
             progressTotal = targets.size,
             reportType = reportType,
             batchScope = batchWholeClass
         )
-        feedbackController.showLoading("Generating ${reportType.label} PDF…")
+        feedbackController.showLoading(genLabel)
         try {
             val result = withSafeOperationTimeout("pdf_${reportType.name.lowercase()}", timeoutMs = 45_000L) {
                 withModuleDemandAndReady(ModuleKey.SIGNATURE, ModuleKey.CO_SCHOLASTIC_TERM) {
@@ -163,14 +171,14 @@ fun SchoolViewModel.generatePdfReport(
             )
             oldPages.forEach { if (!it.isRecycled) it.recycle() }
             if (useGuard) SuiteHardeningRuntime.actionGuard.markFinished(actionKey)
-            emitMessage("Generated ${result.second} A4 page(s) for ${state.activeSchool.name}")
+            emitMessage(p10Fmt(hi, "{1} के लिए {0} A4 पृष्ठ तैयार हुए।", "Generated {0} A4 page(s) for {1}", result.second, state.activeSchool.name))
         } catch (e: Exception) {
             if (useGuard) SuiteHardeningRuntime.actionGuard.releaseImmediately(actionKey)
             _pdfState.value = _pdfState.value.copy(
                 isGenerating = false,
-                error = e.message ?: "Failed to generate PDF"
+                error = e.message ?: p10Label(hi, "PDF नहीं बन सकी।", "Failed to generate PDF")
             )
-            emitMessage("PDF error: ${e.message}")
+            emitMessage(p10Fmt(hi, "PDF त्रुटि: {0}", "PDF error: {0}", e.message.orEmpty()))
         } finally {
             feedbackController.hideLoading()
         }
@@ -183,20 +191,22 @@ fun SchoolViewModel.generateBatchClassZip(
     onReady: (File) -> Unit
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val targets = state.filteredStudents
     if (targets.isEmpty()) {
-        emitMessage("No students in Class ${state.effectiveClassName}-${state.filter.section}")
+        emitMessage(p10Fmt(hi, "कक्षा {0}-{1} में कोई छात्र नहीं है।", "No students in Class {0}-{1}", state.effectiveClassName, state.filter.section))
         return
     }
 
     viewModelScope.launch {
+        val zipLabel = p10Label(hi, "कक्षा ZIP पैक हो रही है (प्रति छात्र 1 PDF)…", "Packing Class ZIP (1 PDF per student)…")
         _pdfState.value = _pdfState.value.copy(
             isGenerating = true,
-            statusLabel = "Packing Class ZIP (1 PDF per student)…",
+            statusLabel = zipLabel,
             progressCurrent = 0,
             progressTotal = targets.size
         )
-        feedbackController.showLoading("Packing Class ZIP (1 PDF per student)…")
+        feedbackController.showLoading(zipLabel)
         try {
             val zipFile = withModuleDemandAndReady(ModuleKey.SIGNATURE, ModuleKey.CO_SCHOLASTIC_TERM) {
                 awaitFullSessionStudentAttendanceLoaded(uiState.value.filter.session)
@@ -222,11 +232,11 @@ fun SchoolViewModel.generateBatchClassZip(
                 isGenerating = false,
                 generatedZipFile = zipFile
             )
-            emitMessage("Packed ${targets.size} individual PDF(s) into ZIP")
+            emitMessage(p10Fmt(hi, "{0} अलग-अलग PDF फाइलें ZIP में पैक हुईं।", "Packed {0} individual PDF(s) into ZIP", targets.size))
             onReady(zipFile)
         } catch (e: Exception) {
             _pdfState.value = _pdfState.value.copy(isGenerating = false)
-            emitMessage("ZIP error: ${e.message}")
+            emitMessage(p10Fmt(hi, "ZIP त्रुटि: {0}", "ZIP error: {0}", e.message.orEmpty()))
         } finally {
             feedbackController.hideLoading()
         }
@@ -235,21 +245,29 @@ fun SchoolViewModel.generateBatchClassZip(
 
 fun SchoolViewModel.saveGeneratedPdfToUri(destinationUri: Uri) {
     val file = _pdfState.value.generatedFile ?: return
+    val hi = uiState.value.phase10HindiLabels
     viewModelScope.launch {
         val ok = withContext(Dispatchers.IO) {
             PdfExportHelper.copyFileToUri(appContext, file, destinationUri)
         }
-        emitMessage(if (ok) "PDF saved successfully" else "Could not save PDF")
+        emitMessage(
+            if (ok) p10Label(hi, "PDF सुरक्षित सहेजी गई।", "PDF saved successfully")
+            else p10Label(hi, "PDF सहेजी नहीं जा सकी।", "Could not save PDF")
+        )
     }
 }
 
 fun SchoolViewModel.saveGeneratedZipToUri(destinationUri: Uri) {
     val file = _pdfState.value.generatedZipFile ?: return
+    val hi = uiState.value.phase10HindiLabels
     viewModelScope.launch {
         val ok = withContext(Dispatchers.IO) {
             PdfExportHelper.copyFileToUri(appContext, file, destinationUri)
         }
-        emitMessage(if (ok) "Class ZIP saved successfully" else "Could not save ZIP")
+        emitMessage(
+            if (ok) p10Label(hi, "कक्षा ZIP सुरक्षित सहेजी गई।", "Class ZIP saved successfully")
+            else p10Label(hi, "ZIP सहेजी नहीं जा सकी।", "Could not save ZIP")
+        )
     }
 }
 
@@ -288,8 +306,9 @@ private fun SchoolViewModel.buildCurrentCloudBackupSnapshot(allSchools: Boolean)
 
 fun SchoolViewModel.exportBackupToUri(destinationUri: Uri, allSchools: Boolean = true) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     viewModelScope.launch {
-        feedbackController.withLoading("Preparing backup…") {
+        feedbackController.withLoading(p10Label(hi, "बैकअप तैयार हो रहा है…", "Preparing backup…")) {
             val ok = withModuleDemandAndReady(ModuleKey.CO_SCHOLASTIC_TERM) {
                 withContext(Dispatchers.IO) {
                     val snapshot = buildCurrentCloudBackupSnapshot(allSchools)
@@ -306,16 +325,20 @@ fun SchoolViewModel.exportBackupToUri(destinationUri: Uri, allSchools: Boolean =
                     )
                 }
             }
-            val scopeText = if (allSchools) "All schools" else state.activeSchool.name
-            emitMessage(if (ok) "JSON backup saved ($scopeText)" else "Failed to export backup")
+            val scopeText = if (allSchools) p10Label(hi, "सभी स्कूल", "All schools") else state.activeSchool.name
+            emitMessage(
+                if (ok) p10Fmt(hi, "JSON बैकअप सुरक्षित सहेजा गया ({0})।", "JSON backup saved ({0})", scopeText)
+                else p10Label(hi, "बैकअप एक्सपोर्ट विफल रहा।", "Failed to export backup")
+            )
         }
     }
 }
 
 fun SchoolViewModel.createShareableBackupFile(allSchools: Boolean = true, onReady: (File) -> Unit) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     viewModelScope.launch {
-        val file = feedbackController.withLoading("Preparing backup…") {
+        val file = feedbackController.withLoading(p10Label(hi, "बैकअप तैयार हो रहा है…", "Preparing backup…")) {
             withModuleDemandAndReady(ModuleKey.CO_SCHOLASTIC_TERM) {
                 withContext(Dispatchers.IO) {
                     val snapshot = buildCurrentCloudBackupSnapshot(allSchools)
@@ -339,15 +362,16 @@ fun SchoolViewModel.createShareableBackupFile(allSchools: Boolean = true, onRead
 }
 
 fun SchoolViewModel.prepareBackupImportFromUri(uri: Uri) {
+    val hi = uiState.value.phase10HindiLabels
     if (!uiState.value.canEdit(AppModule.SETTINGS)) {
-        emitMessage("You do not have permission to restore backups.")
+        emitMessage(p10Label(hi, "बैकअप बहाल करने की अनुमति नहीं है।", "You do not have permission to restore backups."))
         return
     }
     viewModelScope.launch {
-        val parsed = feedbackController.withLoading("Reading backup file…") {
+        val parsed = feedbackController.withLoading(p10Label(hi, "बैकअप फ़ाइल पढ़ी जा रही है…", "Reading backup file…")) {
             withContext(Dispatchers.IO) {
                 val text = PdfExportHelper.readTextFromUri(appContext, uri)
-                    ?: return@withContext Result.failure<ParsedBackupResult>(IllegalArgumentException("Could not read file"))
+                    ?: return@withContext Result.failure<ParsedBackupResult>(IllegalArgumentException(p10Label(hi, "फ़ाइल पढ़ी नहीं जा सकी।", "Could not read file")))
                 BackupAndCsvManager.deserializeBackupJson(text)
             }
         }
@@ -357,7 +381,7 @@ fun SchoolViewModel.prepareBackupImportFromUri(uri: Uri) {
                 is ParsedBackupResult.LegacyBackup -> _pendingLegacyBackup.value = result.payload
             }
         }.onFailure { err ->
-            emitMessage(err.message ?: "Invalid backup JSON file")
+            emitMessage(err.message ?: p10Label(hi, "अमान्य बैकअप JSON फ़ाइल।", "Invalid backup JSON file"))
         }
     }
 }
@@ -369,8 +393,9 @@ fun SchoolViewModel.cancelPendingBackupImport() {
 fun SchoolViewModel.confirmBackupImport(@Suppress("UNUSED_PARAMETER") replaceAll: Boolean) {
     val data = _pendingImportBackup.value ?: return
     _pendingImportBackup.value = null
+    val hi = uiState.value.phase10HindiLabels
     viewModelScope.launch {
-        val res = feedbackController.withLoading("Restoring backup…") {
+        val res = feedbackController.withLoading(p10Label(hi, "बैकअप बहाल हो रहा है…", "Restoring backup…")) {
             academicRepo.uploadLocalBackupToOrganisation(
                 orgId = orgId,
                 snapshot = data,
@@ -385,7 +410,7 @@ fun SchoolViewModel.confirmBackupImport(@Suppress("UNUSED_PARAMETER") replaceAll
         res.onSuccess { summary ->
             emitMessage(summary)
         }.onFailure { err ->
-            emitMessage(friendlyFirestoreErrorMessage(err, "Backup restore failed."))
+            emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "बैकअप बहाली विफल रही।", "Backup restore failed.")))
         }
     }
 }
@@ -397,15 +422,16 @@ fun SchoolViewModel.cancelPendingLegacyBackupImport() {
 fun SchoolViewModel.confirmLegacyBackupImport(target: LegacyImportTarget) {
     val payload = _pendingLegacyBackup.value ?: return
     _pendingLegacyBackup.value = null
+    val hi = uiState.value.phase10HindiLabels
     viewModelScope.launch {
-        feedbackController.withLoading("Importing legacy backup…") {
+        feedbackController.withLoading(p10Label(hi, "पुराना बैकअप आयात हो रहा है…", "Importing legacy backup…")) {
             // Stage legacy backup through local Room converter and enqueue cleanly to Firestore cache
             val converted = withContext(Dispatchers.IO) {
                 val targetSchoolId = localRepo.importLegacyBackup(payload, target).getOrNull() ?: return@withContext null
                 localRepo.getFullBackupSnapshot(schoolIdFilter = targetSchoolId)
             }
             if (converted == null) {
-                emitMessage("Could not parse legacy backup.")
+                emitMessage(p10Label(hi, "पुराना बैकअप पढ़ा नहीं जा सका।", "Could not parse legacy backup."))
                 return@withLoading
             }
             academicRepo.uploadLocalBackupToOrganisation(
@@ -417,8 +443,8 @@ fun SchoolViewModel.confirmLegacyBackupImport(target: LegacyImportTarget) {
                 existingCoDocIds = existingCoDocIds,
                 existingTermInfoDocIds = existingTermInfoDocIds
             ) { _, _, _ -> }
-                .onSuccess { emitMessage("Imported legacy backup (${payload.students.size} student(s))") }
-                .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, "Legacy backup import failed.")) }
+                .onSuccess { emitMessage(p10Fmt(hi, "पुराना बैकअप आयात हुआ ({0} छात्र)।", "Imported legacy backup ({0} student(s))", payload.students.size)) }
+                .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, p10Label(hi, "पुराना बैकअप आयात विफल रहा।", "Legacy backup import failed."))) }
         }
     }
 }
