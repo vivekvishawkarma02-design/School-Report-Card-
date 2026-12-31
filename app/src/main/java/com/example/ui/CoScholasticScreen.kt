@@ -78,6 +78,7 @@ fun CoScholasticScreen(
     val spacing = AppTheme.spacing
     val radii = AppTheme.radii
     val fontScale = LocalDensity.current.fontScale
+    val isHindi = uiState.phase10HindiLabels
 
     var selectedTerm by remember { mutableIntStateOf(1) }
     val students = uiState.filteredStudents
@@ -133,8 +134,8 @@ fun CoScholasticScreen(
     GlassBackdropCanvas(modifier = modifier) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = "Co-Scholastic & Attendance",
-                subtitle = "Accepts A1–E & A–C • Art & Discipline flow to Half-Yearly slip",
+                title = p10Label(isHindi, "सह-शैक्षिक व उपस्थिति", "Co-Scholastic & Attendance"),
+                subtitle = p10Label(isHindi, "A1–E व A–C ग्रेड स्वीकार्य • कला व अनुशासन अर्धवार्षिक पर्ची में जुड़ते हैं", "Accepts A1–E & A–C • Art & Discipline flow to Half-Yearly slip"),
                 onNavigationClick = onBack,
                 backTestTag = "coscholastic_back",
                 applyStatusBarInsets = false
@@ -161,8 +162,8 @@ fun CoScholasticScreen(
             ) {
                 item {
                     CollapsibleGlassSection(
-                        title = "Student & Term Selection",
-                        subtitle = student?.let { "Roll ${it.rollNo} • ${it.name} • Term-$selectedTerm" } ?: "Term-$selectedTerm",
+                        title = p10Label(isHindi, "छात्र व टर्म चयन", "Student & Term Selection"),
+                        subtitle = student?.let { p10Fmt(isHindi, "रोल {0} • {1} • टर्म-{2}", "Roll {0} • {1} • Term-{2}", it.rollNo, it.name, selectedTerm) } ?: p10Fmt(isHindi, "टर्म-{0}", "Term-{0}", selectedTerm),
                         initiallyExpanded = true
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
@@ -173,12 +174,12 @@ fun CoScholasticScreen(
                                 onSectionSelected = viewModel::selectSection
                             )
 
-                            val stOptions = students.map { "Roll ${it.rollNo} • ${it.name}" }
-                            val currentLabel = student?.let { "Roll ${it.rollNo} • ${it.name}" } ?: "No students"
+                            val stOptions = students.map { p10Fmt(isHindi, "रोल {0} • {1}", "Roll {0} • {1}", it.rollNo, it.name) }
+                            val currentLabel = student?.let { p10Fmt(isHindi, "रोल {0} • {1}", "Roll {0} • {1}", it.rollNo, it.name) } ?: p10Label(isHindi, "कोई छात्र नहीं", "No students")
                             CompactDropdownSelector(
-                                label = "Student",
+                                label = p10Label(isHindi, "छात्र", "Student"),
                                 selectedValue = currentLabel,
-                                options = stOptions.ifEmpty { listOf("No students") },
+                                options = stOptions.ifEmpty { listOf(p10Label(isHindi, "कोई छात्र नहीं", "No students")) },
                                 onSelect = { chosen ->
                                     val idx = stOptions.indexOf(chosen)
                                     if (idx in students.indices) viewModel.selectStudent(students[idx].id)
@@ -189,7 +190,7 @@ fun CoScholasticScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                listOf(1 to "Term-I (Half-Yearly)", 2 to "Term-II (Annual)").forEach { (termNo, label) ->
+                                listOf(1 to p10Label(isHindi, "टर्म-I (अर्धवार्षिक)", "Term-I (Half-Yearly)"), 2 to p10Label(isHindi, "टर्म-II (वार्षिक)", "Term-II (Annual)")).forEach { (termNo, label) ->
                                     GlassChip(
                                         label = label,
                                         selected = selectedTerm == termNo,
@@ -219,9 +220,9 @@ fun CoScholasticScreen(
                                     ) {
                                         Text(
                                             text = if (canEditCoScholastic) {
-                                                "Class Teacher access: You can edit Co-Scholastic grades, attendance, remarks, and promotion for Class ${uiState.effectiveClassName}-${uiState.filter.section}."
+                                                p10Fmt(isHindi, "कक्षा शिक्षक पहुँच: आप कक्षा {0}-{1} के सह-शैक्षिक ग्रेड, उपस्थिति, टिप्पणी व पदोन्नति संपादित कर सकते हैं।", "Class Teacher access: You can edit Co-Scholastic grades, attendance, remarks, and promotion for Class {0}-{1}.", uiState.effectiveClassName, uiState.filter.section)
                                             } else {
-                                                "View-only: Only the assigned Class Teacher of Class ${uiState.effectiveClassName}-${uiState.filter.section} (or Owner) can edit co-scholastic grades, attendance, remarks, and promoted-to."
+                                                p10Fmt(isHindi, "केवल देखने हेतु: केवल कक्षा {0}-{1} के नियुक्त कक्षा शिक्षक (या स्वामी) ही इन्हें संपादित कर सकते हैं।", "View-only: Only the assigned Class Teacher of Class {0}-{1} (or Owner) can edit co-scholastic grades, attendance, remarks, and promoted-to.", uiState.effectiveClassName, uiState.filter.section)
                                             },
                                             style = MaterialTheme.typography.bodySmall,
                                             color = if (canEditCoScholastic) colors.positiveAmount else colors.textPrimary
@@ -233,7 +234,7 @@ fun CoScholasticScreen(
                                             ) {
                                                 myClassTeacherSections.forEach { (cls, sec) ->
                                                     GlassChip(
-                                                        label = "Jump to my section: $cls-$sec",
+                                                        label = p10Fmt(isHindi, "मेरा सेक्शन: {0}-{1}", "Jump to my section: {0}-{1}", cls, sec),
                                                         selected = false,
                                                         onClick = {
                                                             viewModel.selectClass(cls)
@@ -275,12 +276,12 @@ fun CoScholasticScreen(
                         GlassCard(intensity = GlassIntensity.Regular) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(
-                                    text = "Co-Scholastic Areas (Term-$selectedTerm)",
+                                    text = p10Fmt(isHindi, "सह-शैक्षिक क्षेत्र (टर्म-{0})", "Co-Scholastic Areas (Term-{0})", selectedTerm),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = colors.primaryAccent
                                 )
                                 Text(
-                                    text = "Tap a grade (A1, A2, B1, B2, C1, C2, D, E, A, B, or C). Tap again to clear.",
+                                    text = p10Label(isHindi, "ग्रेड पर टैप करें (A1–E या A–C)। हटाने के लिए दोबारा टैप करें।", "Tap a grade (A1, A2, B1, B2, C1, C2, D, E, A, B, or C). Tap again to clear."),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )
@@ -355,14 +356,14 @@ fun CoScholasticScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
-                                        text = "Attendance & Term-$selectedTerm Details",
+                                        text = p10Fmt(isHindi, "उपस्थिति व टर्म-{0} विवरण", "Attendance & Term-{0} Details", selectedTerm),
                                         style = MaterialTheme.typography.titleMedium,
                                         color = colors.primaryAccent,
                                         modifier = Modifier.weight(1f)
                                     )
                                     if (uiState.activeSchoolAutoFillAttendance && effectiveAtt != null) {
                                         StatusChip(
-                                            text = if (effectiveAtt.isManual) "Manual" else "Auto from Daily",
+                                            text = if (effectiveAtt.isManual) p10Label(isHindi, "मैनुअल", "Manual") else p10Label(isHindi, "दैनिक से स्वतः", "Auto from Daily"),
                                             tone = if (effectiveAtt.isManual) StatusMessageTone.WARNING else StatusMessageTone.SUCCESS,
                                             cornerRadius = radii.sm,
                                             modifier = Modifier.testTag("coscholastic_attendance_source_badge")
@@ -377,12 +378,12 @@ fun CoScholasticScreen(
                                         if (tight) {
                                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 Text(
-                                                    text = "Daily attendance total: ${dailyComp.formattedRawDaysPresent()} / ${dailyComp.totalWorkingDays}",
+                                                    text = p10Fmt(isHindi, "दैनिक उपस्थिति योग: {0} / {1}", "Daily attendance total: {0} / {1}", dailyComp.formattedRawDaysPresent(), dailyComp.totalWorkingDays),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = colors.textSecondary
                                                 )
                                                 GlassButton(
-                                                    text = "Recalculate",
+                                                    text = p10Label(isHindi, "पुनः गणना", "Recalculate"),
                                                     onClick = {
                                                         if (effectiveAtt?.isManual == true) {
                                                             confirmOverwriteManual = true
@@ -404,13 +405,13 @@ fun CoScholasticScreen(
                                                 horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
                                                 Text(
-                                                    text = "Daily attendance total: ${dailyComp.formattedRawDaysPresent()} / ${dailyComp.totalWorkingDays}",
+                                                    text = p10Fmt(isHindi, "दैनिक उपस्थिति योग: {0} / {1}", "Daily attendance total: {0} / {1}", dailyComp.formattedRawDaysPresent(), dailyComp.totalWorkingDays),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = colors.textSecondary,
                                                     modifier = Modifier.weight(1f)
                                                 )
                                                 GlassButton(
-                                                    text = "Recalculate",
+                                                    text = p10Label(isHindi, "पुनः गणना", "Recalculate"),
                                                     onClick = {
                                                         if (effectiveAtt?.isManual == true) {
                                                             confirmOverwriteManual = true
@@ -441,9 +442,9 @@ fun CoScholasticScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        AttendancePill("Term-I", liveAttendance.formatCompactTerm1())
-                                        AttendancePill("Term-II", liveAttendance.formatCompactTerm2())
-                                        AttendancePill("Grand Total", liveAttendance.formatCompactGrandTotal(), highlight = true)
+                                        AttendancePill(p10Label(isHindi, "टर्म-I", "Term-I"), liveAttendance.formatCompactTerm1())
+                                        AttendancePill(p10Label(isHindi, "टर्म-II", "Term-II"), liveAttendance.formatCompactTerm2())
+                                        AttendancePill(p10Label(isHindi, "कुल योग", "Grand Total"), liveAttendance.formatCompactGrandTotal(), highlight = true)
                                     }
                                 }
 
@@ -460,7 +461,7 @@ fun CoScholasticScreen(
                                                         workingDaysText.toIntOrNull() ?: 0
                                                     )
                                                 },
-                                                label = "Days Present",
+                                                label = p10Label(isHindi, "उपस्थित दिन", "Days Present"),
                                                 readOnly = !canEditCoScholastic,
                                                 singleLine = true,
                                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -478,7 +479,7 @@ fun CoScholasticScreen(
                                                         workingDaysText.toIntOrNull() ?: 0
                                                     )
                                                 },
-                                                label = "Working Days",
+                                                label = p10Label(isHindi, "कार्य दिवस", "Working Days"),
                                                 readOnly = !canEditCoScholastic,
                                                 singleLine = true,
                                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -500,7 +501,7 @@ fun CoScholasticScreen(
                                                             workingDaysText.toIntOrNull() ?: 0
                                                         )
                                                     },
-                                                    label = "Days Present",
+                                                    label = p10Label(isHindi, "उपस्थित दिन", "Days Present"),
                                                     readOnly = !canEditCoScholastic,
                                                     singleLine = true,
                                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -518,7 +519,7 @@ fun CoScholasticScreen(
                                                             workingDaysText.toIntOrNull() ?: 0
                                                         )
                                                     },
-                                                    label = "Working Days",
+                                                    label = p10Label(isHindi, "कार्य दिवस", "Working Days"),
                                                     readOnly = !canEditCoScholastic,
                                                     singleLine = true,
                                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -543,7 +544,7 @@ fun CoScholasticScreen(
                                     value = remarks,
                                     onValueChange = { remarks = it },
                                     readOnly = !canEditCoScholastic,
-                                    label = "Class Teacher's Remarks",
+                                    label = p10Label(isHindi, "कक्षा शिक्षक की टिप्पणी", "Class Teacher's Remarks"),
                                     maxLines = 3,
                                     singleLine = false,
                                     modifier = Modifier.fillMaxWidth()
@@ -558,13 +559,13 @@ fun CoScholasticScreen(
                                             value = promotedTo,
                                             onValueChange = { promotedTo = it },
                                             readOnly = !canEditCoScholastic,
-                                            label = "Promoted to Class",
+                                            label = p10Label(isHindi, "पदोन्नत कक्षा", "Promoted to Class"),
                                             singleLine = true
                                         )
                                     }
                                     if (canEditCoScholastic) {
                                         GlassButton(
-                                            text = "Suggest",
+                                            text = p10Label(isHindi, "सुझाव", "Suggest"),
                                             onClick = {
                                                 promotedTo = DefaultSchoolTemplate.suggestNextClassName(
                                                     student.className,
@@ -580,7 +581,7 @@ fun CoScholasticScreen(
                                     value = reportDate,
                                     onValueChange = { reportDate = it },
                                     readOnly = !canEditCoScholastic,
-                                    label = "Date (dd/mm/yy, e.g. 25/03/27)",
+                                    label = p10Label(isHindi, "तिथि (dd/mm/yy, उदा. 25/03/27)", "Date (dd/mm/yy, e.g. 25/03/27)"),
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth()
                                 )

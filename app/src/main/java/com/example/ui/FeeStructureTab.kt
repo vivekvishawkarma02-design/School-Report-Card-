@@ -88,6 +88,7 @@ fun FeeStructureTab(
 
     val schoolDocId = uiState.activeSchoolDocId
     val session = uiState.filter.session
+    val isHindi = uiState.phase10HindiLabels
     val entityLookup = rememberEntityLookup(uiState, schoolDocId = schoolDocId, session = session)
     val canEditFees = FeeAccessEvaluator.canEditFees(uiState.accessProfile, schoolDocId) || uiState.canEditFees
     val savedStructure = remember(uiState.feeStructures, schoolDocId, session, uiState.activeSchoolClassNames) {
@@ -182,15 +183,15 @@ fun FeeStructureTab(
             // Summary Header Card
             item {
                 KeyNumberSummaryCard(
-                    title = "Fee Structure • ${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool)}",
-                    subtitle = "Session $session • Already-issued receipts never change on update",
+                    title = p10Fmt(isHindi, "शुल्क संरचना • {0}", "Fee Structure • {0}", com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool)),
+                    subtitle = p10Fmt(isHindi, "सत्र {0} • जारी रसीदें कभी नहीं बदलतीं", "Session {0} • Already-issued receipts never change on update", session),
                     leadingIcon = Icons.Default.Tune,
-                    keyLabel = "Charged Tuition Months",
-                    keyValue = "${chargedMonths.size} of ${monthOrder.size} months",
+                    keyLabel = p10Label(isHindi, "सक्रिय ट्यूशन माह", "Charged Tuition Months"),
+                    keyValue = p10Fmt(isHindi, "{1} में से {0} माह", "{0} of {1} months", chargedMonths.size, monthOrder.size),
                     details = listOf(
-                        SummaryDetailMetric("Transport Months", "${transportChargedMonths.size}"),
-                        SummaryDetailMetric("Catalogue Items", "${optionalCatalogue.size}"),
-                        SummaryDetailMetric("Student Overrides", "${schoolOverrides.size}")
+                        SummaryDetailMetric(p10Label(isHindi, "परिवहन माह", "Transport Months"), "${transportChargedMonths.size}"),
+                        SummaryDetailMetric(p10Label(isHindi, "कैटलॉग वस्तुएँ", "Catalogue Items"), "${optionalCatalogue.size}"),
+                        SummaryDetailMetric(p10Label(isHindi, "छात्र ओवरराइड", "Student Overrides"), "${schoolOverrides.size}")
                     )
                 )
             }
@@ -198,10 +199,10 @@ fun FeeStructureTab(
             // 1. Session Months & Charged Months
             item {
                 CollapsibleGlassSection(
-                    title = "1. Session Month Order & Charged Months",
-                    subtitle = "Untick vacation months not charged for Tuition or Transport",
+                    title = p10Label(isHindi, "1. सत्र माह क्रम व देय माह", "1. Session Month Order & Charged Months"),
+                    subtitle = p10Label(isHindi, "जिन अवकाश माह में ट्यूशन या परिवहन शुल्क न हो उन्हें हटाएँ", "Untick vacation months not charged for Tuition or Transport"),
                     leadingIcon = Icons.Default.CalendarMonth,
-                    badgeText = "${chargedMonths.size} Charged",
+                    badgeText = p10Fmt(isHindi, "{0} सक्रिय", "{0} Charged", chargedMonths.size),
                     initiallyExpanded = true
                 ) {
                     monthOrder.forEachIndexed { idx, mCode ->
@@ -266,7 +267,7 @@ fun FeeStructureTab(
                                             verticalArrangement = Arrangement.spacedBy(spacing.xs)
                                         ) {
                                             GlassChip(
-                                                label = "Tuition",
+                                                label = p10Label(isHindi, "ट्यूशन", "Tuition"),
                                                 selected = isTuitionCharged,
                                                 enabled = canEditFees,
                                                 onClick = {
@@ -275,7 +276,7 @@ fun FeeStructureTab(
                                                 modifier = Modifier.testTag("fee_month_tuition_toggle_$mCode")
                                             )
                                             GlassChip(
-                                                label = "Transport",
+                                                label = p10Label(isHindi, "परिवहन", "Transport"),
                                                 selected = isTransportCharged,
                                                 enabled = canEditFees,
                                                 onClick = {
@@ -307,7 +308,7 @@ fun FeeStructureTab(
                                         horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                                     ) {
                                         GlassChip(
-                                            label = "Tuition",
+                                            label = p10Label(isHindi, "ट्यूशन", "Tuition"),
                                             selected = isTuitionCharged,
                                             enabled = canEditFees,
                                             onClick = {
@@ -316,7 +317,7 @@ fun FeeStructureTab(
                                             modifier = Modifier.testTag("fee_month_tuition_toggle_$mCode")
                                         )
                                         GlassChip(
-                                            label = "Transport",
+                                            label = p10Label(isHindi, "परिवहन", "Transport"),
                                             selected = isTransportCharged,
                                             enabled = canEditFees,
                                             onClick = {
@@ -496,10 +497,10 @@ fun FeeStructureTab(
             // 3. Exam Fees (Collapsible)
             item {
                 CollapsibleGlassSection(
-                    title = "3. Exam Fees",
-                    subtitle = "UT-I, UT-II, Half-Yearly, Yearly month & class rates",
+                    title = p10Label(isHindi, "3. परीक्षा शुल्क", "3. Exam Fees"),
+                    subtitle = p10Label(isHindi, "UT-I, UT-II, अर्धवार्षिक व वार्षिक माह और कक्षा दरें", "UT-I, UT-II, Half-Yearly, Yearly month & class rates"),
                     leadingIcon = Icons.Default.Quiz,
-                    badgeText = "${examFeeHeads.size} Exams",
+                    badgeText = p10Fmt(isHindi, "{0} परीक्षाएँ", "{0} Exams", examFeeHeads.size),
                     initiallyExpanded = false
                 ) {
                     examFeeHeads.forEachIndexed { headIdx, head ->
@@ -525,13 +526,13 @@ fun FeeStructureTab(
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
-                                        text = if (head.amountByClass.values.any { it > 0 }) "Active" else "Set 0 to skip",
+                                        text = if (head.amountByClass.values.any { it > 0 }) p10Label(isHindi, "सक्रिय", "Active") else p10Label(isHindi, "छोड़ने हेतु 0 रखें", "Set 0 to skip"),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.textSecondary
                                     )
                                 }
 
-                                Text("Falls in Month:", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+                                Text(p10Label(isHindi, "लागू माह:", "Falls in Month:"), style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -647,8 +648,8 @@ fun FeeStructureTab(
             // 4. Optional Items Catalogue (Collapsible)
             item {
                 CollapsibleGlassSection(
-                    title = "4. Optional Items Catalogue",
-                    subtitle = "Items like Tie, Belt, Books, Diary, Dress",
+                    title = p10Label(isHindi, "4. वैकल्पिक वस्तु कैटलॉग", "4. Optional Items Catalogue"),
+                    subtitle = p10Label(isHindi, "टाई, बेल्ट, किताबें, डायरी, ड्रेस आदि", "Items like Tie, Belt, Books, Diary, Dress"),
                     leadingIcon = Icons.Default.ShoppingBag,
                     badgeText = "${optionalCatalogue.size}",
                     initiallyExpanded = false
@@ -675,12 +676,12 @@ fun FeeStructureTab(
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = "${item.name} • ${com.example.ui.design.formatIndianRupees(item.price)}" + if (item.hidden) " (Hidden)" else "",
+                                text = "${item.name} • ${com.example.ui.design.formatIndianRupees(item.price)}" + if (item.hidden) p10Label(isHindi, " (छुपा)", " (Hidden)") else "",
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (item.hidden) colors.textSecondary else colors.textPrimary
                             )
                             Text(
-                                text = if (item.classFilter.isEmpty()) "All Classes" else "Classes: ${item.classFilter.joinToString(", ")}",
+                                text = if (item.classFilter.isEmpty()) p10Label(isHindi, "सभी कक्षाएँ", "All Classes") else p10Fmt(isHindi, "कक्षाएँ: {0}", "Classes: {0}", item.classFilter.joinToString(", ")),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.textSecondary
                             )
@@ -697,12 +698,7 @@ fun FeeStructureTab(
                                     ) {
                                         Icon(
                                             Icons.Default.Edit,
-                                            contentDescription = p10Fmt(
-                                                com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
-                                                "{0} संपादित करें",
-                                                "Edit {0}",
-                                                item.name
-                                            )
+                                            contentDescription = p10Fmt(isHindi, "{0} संपादित करें", "Edit {0}", item.name)
                                         )
                                     }
                                     IconButton(
@@ -710,11 +706,7 @@ fun FeeStructureTab(
                                     ) {
                                         Icon(
                                             if (item.hidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                            contentDescription = if (item.hidden) {
-                                                p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "दिखाएँ", "Unhide")
-                                            } else {
-                                                p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "छुपाएँ", "Hide")
-                                            }
+                                            contentDescription = if (item.hidden) p10Label(isHindi, "दिखाएँ", "Unhide") else p10Label(isHindi, "छुपाएँ", "Hide")
                                         )
                                     }
                                     IconButton(
@@ -722,12 +714,7 @@ fun FeeStructureTab(
                                     ) {
                                         Icon(
                                             Icons.Default.Delete,
-                                            contentDescription = p10Fmt(
-                                                com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
-                                                "{0} हटाएँ",
-                                                "Delete {0}",
-                                                item.name
-                                            ),
+                                            contentDescription = p10Fmt(isHindi, "{0} हटाएँ", "Delete {0}", item.name),
                                             tint = colors.negativeAmount
                                         )
                                     }
@@ -742,16 +729,16 @@ fun FeeStructureTab(
             // 5. Concession Limit & Per-Student Fee Overrides (Collapsible)
             item {
                 CollapsibleGlassSection(
-                    title = "5. Concession Limit & Overrides",
-                    subtitle = "Max concession % & per-student head overrides",
+                    title = p10Label(isHindi, "5. छूट सीमा व ओवरराइड", "5. Concession Limit & Overrides"),
+                    subtitle = p10Label(isHindi, "अधिकतम छूट % और छात्र-वार शुल्क ओवरराइड", "Max concession % & per-student head overrides"),
                     leadingIcon = Icons.Default.Tune,
-                    badgeText = "${schoolOverrides.size} Overrides",
+                    badgeText = p10Fmt(isHindi, "{0} ओवरराइड", "{0} Overrides", schoolOverrides.size),
                     initiallyExpanded = false
                 ) {
                     GlassTextField(
                         value = concessionLimitText,
                         onValueChange = { concessionLimitText = it.filter { ch -> ch.isDigit() } },
-                        label = "Max Concession % without Owner Approval (default 20%)",
+                        label = p10Label(isHindi, "स्वामी स्वीकृति बिना अधिकतम छूट % (डिफ़ॉल्ट 20%)", "Max Concession % without Owner Approval (default 20%)"),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         enabled = canEditFees && uiState.isAdmin,
                         modifier = Modifier.testTag("fee_concession_limit_input")
@@ -766,12 +753,12 @@ fun FeeStructureTab(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Per-Student Fee Overrides (${schoolOverrides.size})",
+                                text = p10Fmt(isHindi, "प्रति-छात्र शुल्क ओवरराइड ({0})", "Per-Student Fee Overrides ({0})", schoolOverrides.size),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Override any fee head for an individual student with a mandatory remark.",
+                                text = p10Label(isHindi, "अनिवार्य टिप्पणी के साथ किसी भी छात्र का शुल्क मद बदलें।", "Override any fee head for an individual student with a mandatory remark."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )
@@ -780,7 +767,7 @@ fun FeeStructureTab(
 
                     if (canEditFees) {
                         GlassButton(
-                            text = "Add Override",
+                            text = p10Label(isHindi, "ओवरराइड जोड़ें", "Add Override"),
                             leadingIcon = Icons.Default.Add,
                             onClick = { showAddOverrideDialog = true },
                             variant = GlassButtonVariant.Secondary,
@@ -818,7 +805,7 @@ fun FeeStructureTab(
                                     deletedUserUids = uiState.deletedUserUids
                                 )
                                 Text(
-                                    text = "Remark: ${ov.remark} • by $updatedByLabel",
+                                    text = p10Fmt(isHindi, "टिप्पणी: {0} • {1} द्वारा", "Remark: {0} • by {1}", ov.remark, updatedByLabel),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary
                                 )
@@ -926,7 +913,7 @@ fun FeeStructureTab(
                 )
             }
             if (keepPastUnpaidAtOldRate) {
-                Text("Apply new rates starting from:", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+                Text(p10Label(isHindi, "इस माह से नई दर लागू करें:", "Apply new rates starting from:"), style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -957,15 +944,15 @@ fun FeeStructureTab(
 
         GlassDialog(
             onDismissRequest = { showCatalogueDialog = false },
-            title = if (existing == null) "Add Catalogue Item" else "Edit Catalogue Item",
-            confirmLabel = "Apply",
-            dismissLabel = "Cancel",
+            title = if (existing == null) p10Label(isHindi, "कैटलॉग वस्तु जोड़ें", "Add Catalogue Item") else p10Label(isHindi, "कैटलॉग वस्तु संपादित करें", "Edit Catalogue Item"),
+            confirmLabel = p10Label(isHindi, "लागू करें", "Apply"),
+            dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
             confirmTestTag = "fee_catalogue_confirm_button",
             onConfirm = {
                 val cleanName = itemName.trim()
                 val price = priceText.toIntOrNull()
                 if (cleanName.isBlank() || price == null || price < 0) {
-                    err = "Enter a valid item name and non-negative price."
+                    err = p10Label(isHindi, "सही वस्तु नाम और गैर-ऋणात्मक मूल्य दर्ज करें।", "Enter a valid item name and non-negative price.")
                 } else {
                     val newItem = OptionalFeeCatalogueItem(
                         id = existing?.id ?: "cat_${UUID.randomUUID().toString().take(8)}",
@@ -1046,9 +1033,9 @@ fun FeeStructureTab(
                 val st = pickedStudent
                 val amt = amountText.toIntOrNull()
                 if (st == null) {
-                    err = "Select a student."
+                    err = p10Label(isHindi, "कृपया छात्र चुनें।", "Select a student.")
                 } else if (amt == null) {
-                    err = "Enter a valid amount."
+                    err = p10Label(isHindi, "सही राशि दर्ज करें।", "Enter a valid amount.")
                 } else {
                     val effectiveMonth = if (headType.isExamHead) {
                         examFeeHeads.firstOrNull { it.examHeadKey.equals(headType.key, ignoreCase = true) }?.monthCode ?: "ALL"
@@ -1073,7 +1060,7 @@ fun FeeStructureTab(
             GlassTextField(
                 value = studentQuery,
                 onValueChange = { studentQuery = it },
-                label = "Search Student (Name / Adm No.)"
+                label = p10Label(isHindi, "छात्र खोजें (नाम / प्रवेश सं.)", "Search Student (Name / Adm No.)")
             )
             Row(
                 modifier = Modifier
@@ -1118,7 +1105,7 @@ fun FeeStructureTab(
                     horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                 ) {
                     GlassChip(
-                        label = "All Charged Months",
+                        label = p10Label(isHindi, "सभी सक्रिय माह", "All Charged Months"),
                         selected = selectedMonthCode == "ALL",
                         onClick = { selectedMonthCode = "ALL" }
                     )
