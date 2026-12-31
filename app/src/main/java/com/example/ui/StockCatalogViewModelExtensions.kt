@@ -52,25 +52,26 @@ fun SchoolViewModel.saveStockCategory(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = category.schoolId.ifBlank { state.activeSchoolDocId }
     if (!CampusOpsAccessEvaluator.canEditStock(state.accessProfile, schoolDocId)) {
-        val msg = "You do not have permission to edit stock categories."
+        val msg = p10Label(hi, "स्टॉक श्रेणियाँ संपादित करने की अनुमति नहीं है।", "You do not have permission to edit stock categories.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     if (category.name.trim().isEmpty()) {
-        onResult(false, "Please enter a category name.")
+        onResult(false, p10Label(hi, "कृपया श्रेणी का नाम दर्ज करें।", "Please enter a category name."))
         return
     }
     val exists = category.id.isNotBlank() && state.stockCategories.any { it.id == category.id }
     val clean = category.copy(schoolId = schoolDocId, name = category.name.trim())
     val res = stockCatalogRepo.saveStockCategory(orgId, clean, exists)
     res.onSuccess {
-        emitMessage(if (exists) "Category updated." else "Category added.")
+        emitMessage(if (exists) p10Label(hi, "श्रेणी अपडेट हो गई।", "Category updated.") else p10Label(hi, "श्रेणी जोड़ी गई।", "Category added."))
         onResult(true, null)
     }.onFailure { err ->
-        val msg = friendlyFirestoreErrorMessage(err, "Unable to save category.")
+        val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "श्रेणी सेव नहीं हो सकी।", "Unable to save category."))
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -82,9 +83,10 @@ fun SchoolViewModel.applyStockQuickStartCategories(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (!CampusOpsAccessEvaluator.canEditStock(state.accessProfile, schoolDocId)) {
-        val msg = "You do not have permission to create stock categories."
+        val msg = p10Label(hi, "स्टॉक श्रेणियाँ बनाने की अनुमति नहीं है।", "You do not have permission to create stock categories.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -107,16 +109,16 @@ fun SchoolViewModel.applyStockQuickStartCategories(
             )
         }
     if (toCreate.isEmpty()) {
-        emitMessage("Selected categories already exist.")
+        emitMessage(p10Label(hi, "चुनी गई श्रेणियाँ पहले से मौजूद हैं।", "Selected categories already exist."))
         onResult(true, null)
         return
     }
     val res = stockCatalogRepo.createStockCategoriesBatch(orgId, schoolDocId, toCreate)
     res.onSuccess { count ->
-        emitMessage("Added $count stock categories.")
+        emitMessage(p10Fmt(hi, "{0} स्टॉक श्रेणियाँ जोड़ी गईं।", "Added {0} stock categories.", count))
         onResult(true, null)
     }.onFailure { err ->
-        val msg = friendlyFirestoreErrorMessage(err, "Unable to add categories.")
+        val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "श्रेणियाँ जोड़ी नहीं जा सकीं।", "Unable to add categories."))
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -128,19 +130,20 @@ fun SchoolViewModel.saveStockItem(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = item.schoolId.ifBlank { state.activeSchoolDocId }
     if (!CampusOpsAccessEvaluator.canEditStock(state.accessProfile, schoolDocId)) {
-        val msg = "You do not have permission to edit stock items."
+        val msg = p10Label(hi, "स्टॉक वस्तुएँ संपादित करने की अनुमति नहीं है।", "You do not have permission to edit stock items.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     if (item.name.trim().isEmpty()) {
-        onResult(false, "Please enter an item name.")
+        onResult(false, p10Label(hi, "कृपया वस्तु का नाम दर्ज करें।", "Please enter an item name."))
         return
     }
     if (item.trackBySize && item.variants.isEmpty()) {
-        onResult(false, "Add at least one size/variant or disable size tracking.")
+        onResult(false, p10Label(hi, "कम से कम एक आकार/प्रकार जोड़ें या आकार ट्रैकिंग बंद करें।", "Add at least one size/variant or disable size tracking."))
         return
     }
     val exists = item.id.isNotBlank() && state.stockItems.any { it.id == item.id }
@@ -154,10 +157,10 @@ fun SchoolViewModel.saveStockItem(
         dateIso = LeaveSubDateUtils.todayIso()
     )
     res.onSuccess {
-        emitMessage(if (exists) "Item updated." else "Item added.")
+        emitMessage(if (exists) p10Label(hi, "वस्तु अपडेट हो गई।", "Item updated.") else p10Label(hi, "वस्तु जोड़ी गई।", "Item added."))
         onResult(true, null)
     }.onFailure { err ->
-        val msg = friendlyFirestoreErrorMessage(err, "Unable to save stock item.")
+        val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "स्टॉक वस्तु सेव नहीं हो सकी।", "Unable to save stock item."))
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -168,24 +171,25 @@ fun SchoolViewModel.saveStockSupplier(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = supplier.schoolId.ifBlank { state.activeSchoolDocId }
     if (!CampusOpsAccessEvaluator.canEditStock(state.accessProfile, schoolDocId)) {
-        val msg = "You do not have permission to manage suppliers."
+        val msg = p10Label(hi, "आपूर्तिकर्ता प्रबंधन की अनुमति नहीं है।", "You do not have permission to manage suppliers.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     if (supplier.name.trim().isEmpty()) {
-        onResult(false, "Please enter a supplier name.")
+        onResult(false, p10Label(hi, "कृपया आपूर्तिकर्ता का नाम दर्ज करें।", "Please enter a supplier name."))
         return
     }
     val exists = supplier.id.isNotBlank() && state.stockSuppliers.any { it.id == supplier.id }
     val res = stockCatalogRepo.saveStockSupplier(orgId, supplier.copy(schoolId = schoolDocId), exists)
     res.onSuccess {
-        emitMessage(if (exists) "Supplier updated." else "Supplier added.")
+        emitMessage(if (exists) p10Label(hi, "आपूर्तिकर्ता अपडेट हो गया।", "Supplier updated.") else p10Label(hi, "आपूर्तिकर्ता जोड़ा गया।", "Supplier added."))
         onResult(true, null)
     }.onFailure { err ->
-        val msg = friendlyFirestoreErrorMessage(err, "Unable to save supplier.")
+        val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "आपूर्तिकर्ता सेव नहीं हो सका।", "Unable to save supplier."))
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -196,11 +200,12 @@ fun SchoolViewModel.saveStockSettings(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = updated.schoolId.ifBlank { state.activeSchoolDocId }
     val current = state.stockSettingsForSchool(schoolDocId)
     val changingNegativeFlag = current.allowNegativeStock != updated.allowNegativeStock
     if (changingNegativeFlag && !OrgAccessEvaluator.canEditModule(state.accessProfile, AppModule.SETTINGS)) {
-        val msg = "Changing negative-stock policy requires Settings edit permission."
+        val msg = p10Label(hi, "नकारात्मक स्टॉक नीति बदलने के लिए सेटिंग संपादन अनुमति आवश्यक है।", "Changing negative-stock policy requires Settings edit permission.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -208,7 +213,7 @@ fun SchoolViewModel.saveStockSettings(
     if (!CampusOpsAccessEvaluator.canEditStock(state.accessProfile, schoolDocId) &&
         !OrgAccessEvaluator.canEditModule(state.accessProfile, AppModule.SETTINGS)
     ) {
-        val msg = "You do not have permission to edit stock settings."
+        val msg = p10Label(hi, "स्टॉक सेटिंग संपादित करने की अनुमति नहीं है।", "You do not have permission to edit stock settings.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -216,10 +221,10 @@ fun SchoolViewModel.saveStockSettings(
     val exists = state.stockSettingsList.any { it.schoolId == schoolDocId }
     val res = stockCatalogRepo.saveStockSettings(orgId, updated.copy(schoolId = schoolDocId), exists)
     res.onSuccess {
-        emitMessage("Stock settings saved.")
+        emitMessage(p10Label(hi, "स्टॉक सेटिंग सेव हो गई।", "Stock settings saved."))
         onResult(true, null)
     }.onFailure { err ->
-        val msg = friendlyFirestoreErrorMessage(err, "Unable to save stock settings.")
+        val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "स्टॉक सेटिंग सेव नहीं हो सकी।", "Unable to save stock settings."))
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -235,16 +240,17 @@ fun SchoolViewModel.recordMultiLineStockIn(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (!CampusOpsAccessEvaluator.canEditStock(state.accessProfile, schoolDocId)) {
-        val msg = "You do not have permission to record stock purchases."
+        val msg = p10Label(hi, "स्टॉक खरीद दर्ज करने की अनुमति नहीं है।", "You do not have permission to record stock purchases.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     val validLines = lines.filter { it.quantity > 0 && it.itemId.isNotBlank() }
     if (validLines.isEmpty()) {
-        onResult(false, "Add at least one item with quantity > 0.")
+        onResult(false, p10Label(hi, "0 से अधिक मात्रा वाली कम से कम एक वस्तु जोड़ें।", "Add at least one item with quantity > 0."))
         return
     }
     val batchId = "sbin_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}"
@@ -281,10 +287,10 @@ fun SchoolViewModel.recordMultiLineStockIn(
         auditSummary = "Stock-In (${txs.size} lines, total qty +${txs.sumOf { it.quantityDelta }})"
     )
     res.onSuccess {
-        emitMessage("Recorded Stock-In (${txs.size} item lines).")
+        emitMessage(p10Fmt(hi, "स्टॉक आवक दर्ज हो गई ({0} वस्तु पंक्तियाँ)।", "Recorded Stock-In ({0} item lines).", txs.size))
         onResult(true, null)
     }.onFailure { err ->
-        val msg = friendlyFirestoreErrorMessage(err, "Unable to save Stock-In.")
+        val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "स्टॉक आवक सेव नहीं हो सकी।", "Unable to save Stock-In."))
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -304,29 +310,31 @@ fun SchoolViewModel.recordStockIssueOrSale(
     onResult: (Boolean, String?, FeeReceiptRecord?) -> Unit = { _, _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (!CampusOpsAccessEvaluator.canEditStock(state.accessProfile, schoolDocId)) {
-        val msg = "You do not have permission to issue or sell stock."
+        val msg = p10Label(hi, "स्टॉक जारी करने या बेचने की अनुमति नहीं है।", "You do not have permission to issue or sell stock.")
         emitMessage(msg)
         onResult(false, msg, null)
         return
     }
     if (recipientType == StockRecipientType.STUDENT) {
         if (student == null) {
-            onResult(false, "Please select a student.", null)
+            onResult(false, p10Label(hi, "कृपया एक छात्र चुनें।", "Please select a student."), null)
             return
         }
         val activeCheck = StockCatalogEngine.validateStudentCanReceiveStock(student)
         if (activeCheck != null) {
-            emitMessage(activeCheck.messageEn)
-            onResult(false, activeCheck.messageEn, null)
+            val msg = p10Label(hi, activeCheck.messageHi, activeCheck.messageEn)
+            emitMessage(msg)
+            onResult(false, msg, null)
             return
         }
     }
     if (feeChargeMode == StockFeeChargeMode.COLLECT_NOW &&
         !FeeAccessEvaluator.canEditFees(state.accessProfile, schoolDocId)
     ) {
-        val msg = "Collecting payment now requires Fees edit permission."
+        val msg = p10Label(hi, "अभी भुगतान लेने के लिए फीस संपादन अनुमति आवश्यक है।", "Collecting payment now requires Fees edit permission.")
         emitMessage(msg)
         onResult(false, msg, null)
         return
@@ -340,7 +348,7 @@ fun SchoolViewModel.recordStockIssueOrSale(
         allowNegativeStock = settings.allowNegativeStock
     )
     if (issues.isNotEmpty()) {
-        val msg = issues.first().messageEn
+        val msg = p10Label(hi, issues.first().messageHi, issues.first().messageEn)
         emitMessage(msg)
         onResult(false, msg, null)
         return
@@ -398,10 +406,10 @@ fun SchoolViewModel.recordStockIssueOrSale(
             auditSummary = "Issued ${txs.size} stock lines to $resolvedName"
         )
         res.onSuccess {
-            emitMessage("Stock issued to $resolvedName.")
+            emitMessage(p10Fmt(hi, "{0} को स्टॉक जारी किया गया।", "Stock issued to {0}.", resolvedName))
             onResult(true, null, null)
         }.onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Unable to issue stock.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "स्टॉक जारी नहीं हो सका।", "Unable to issue stock."))
             emitMessage(msg)
             onResult(false, msg, null)
         }
@@ -410,8 +418,9 @@ fun SchoolViewModel.recordStockIssueOrSale(
 
     // Student fee-linked issue (ADD_TO_FEE_DUES or COLLECT_NOW)
     val safeStudent = student ?: run {
-        emitMessage("Please select a student before charging fees.")
-        onResult(false, "Please select a student before charging fees.", null)
+        val msg = p10Label(hi, "शुल्क जोड़ने से पहले कृपया एक छात्र चुनें।", "Please select a student before charging fees.")
+        emitMessage(msg)
+        onResult(false, msg, null)
         return
     }
     val existingOverride = state.effectivePhase11FeeOverrides.firstOrNull {
@@ -453,7 +462,7 @@ fun SchoolViewModel.recordStockIssueOrSale(
     } else if (feeChargeMode == StockFeeChargeMode.COLLECT_NOW) {
         val totalRs = lines.sumOf { StockMoneyFormat.paiseToWholeRupees(it.lineTotalPaise) }
         if (totalRs <= 0) {
-            onResult(false, "Sale total must be greater than ${com.example.ui.design.formatIndianRupees(0)} for Collect Now.", null)
+            onResult(false, p10Fmt(hi, "अभी भुगतान के लिए बिक्री कुल {0} से अधिक होना चाहिए।", "Sale total must be greater than {0} for Collect Now.", com.example.ui.design.formatIndianRupees(0)), null)
             return
         }
         val uid = state.currentMember?.uid ?: currentUserId
@@ -542,14 +551,14 @@ fun SchoolViewModel.recordStockIssueOrSale(
             trigger = ChildSummaryTrigger.FEES
         )
         val msg = when {
-            issuedReceipt != null -> "Stock sold & Receipt ${issuedReceipt.receiptNumber} issued (${com.example.ui.design.formatIndianRupees(issuedReceipt.amountPaid)})."
-            feeChargeMode == StockFeeChargeMode.ADD_TO_FEE_DUES -> "Stock issued & added to ${safeStudent.name}'s fee dues."
-            else -> "Stock issued to ${safeStudent.name}."
+            issuedReceipt != null -> p10Fmt(hi, "स्टॉक बेचा गया और रसीद {0} जारी हुई ({1})।", "Stock sold & Receipt {0} issued ({1}).", issuedReceipt.receiptNumber, com.example.ui.design.formatIndianRupees(issuedReceipt.amountPaid))
+            feeChargeMode == StockFeeChargeMode.ADD_TO_FEE_DUES -> p10Fmt(hi, "स्टॉक जारी किया गया और {0} के शुल्क बकाया में जोड़ा गया।", "Stock issued & added to {0}'s fee dues.", safeStudent.name)
+            else -> p10Fmt(hi, "{0} को स्टॉक जारी किया गया।", "Stock issued to {0}.", safeStudent.name)
         }
         emitMessage(msg)
         onResult(true, null, issuedReceipt)
     }.onFailure { err ->
-        val msg = friendlyFirestoreErrorMessage(err, "Unable to complete stock issue.")
+        val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "स्टॉक जारी पूरा नहीं हो सका।", "Unable to complete stock issue."))
         emitMessage(msg)
         onResult(false, msg, null)
     }
@@ -568,19 +577,20 @@ fun SchoolViewModel.recordStockReturnOrDamage(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (!CampusOpsAccessEvaluator.canEditStock(state.accessProfile, schoolDocId)) {
-        val msg = "You do not have permission to edit stock."
+        val msg = p10Label(hi, "स्टॉक संपादित करने की अनुमति नहीं है।", "You do not have permission to edit stock.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     if (quantity <= 0) {
-        onResult(false, "Quantity must be greater than 0.")
+        onResult(false, p10Label(hi, "मात्रा 0 से अधिक होनी चाहिए।", "Quantity must be greater than 0."))
         return
     }
     if (txType.requiresReason && reason.trim().isEmpty()) {
-        onResult(false, "Please enter a reason.")
+        onResult(false, p10Label(hi, "कृपया कारण दर्ज करें।", "Please enter a reason."))
         return
     }
     val delta = if (txType == StockTransactionType.RETURN) quantity else -quantity
@@ -593,8 +603,9 @@ fun SchoolViewModel.recordStockReturnOrDamage(
             allowNegativeStock = settings.allowNegativeStock
         )
         if (issues.isNotEmpty()) {
-            emitMessage(issues.first().messageEn)
-            onResult(false, issues.first().messageEn)
+            val msg = p10Label(hi, issues.first().messageHi, issues.first().messageEn)
+            emitMessage(msg)
+            onResult(false, msg)
             return
         }
     }
@@ -621,10 +632,15 @@ fun SchoolViewModel.recordStockReturnOrDamage(
         auditSummary = "${txType.englishLabel}: $itemName (${if (delta > 0) "+$delta" else "$delta"})"
     )
     res.onSuccess {
-        emitMessage("${txType.englishLabel} recorded.")
+        val txLabel = when (txType) {
+            StockTransactionType.RETURN -> p10Label(hi, "वापसी आवक", txType.englishLabel)
+            StockTransactionType.DAMAGE_LOSS -> p10Label(hi, "क्षति / हानि", txType.englishLabel)
+            else -> p10Label(hi, txType.hindiLabel, txType.englishLabel)
+        }
+        emitMessage(p10Fmt(hi, "{0} दर्ज हो गई।", "{0} recorded.", txLabel))
         onResult(true, null)
     }.onFailure { err ->
-        val msg = friendlyFirestoreErrorMessage(err, "Unable to record transaction.")
+        val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "लेन-देन दर्ज नहीं हो सका।", "Unable to record transaction."))
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -637,9 +653,10 @@ fun SchoolViewModel.submitStockTakeVariances(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (!CampusOpsAccessEvaluator.canEditStock(state.accessProfile, schoolDocId)) {
-        val msg = "You do not have permission to record a stock-take."
+        val msg = p10Label(hi, "स्टॉक मिलान दर्ज करने की अनुमति नहीं है।", "You do not have permission to record a stock-take.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -654,7 +671,7 @@ fun SchoolViewModel.submitStockTakeVariances(
         batchId = batchId
     )
     if (txs.isEmpty()) {
-        emitMessage("No stock variances to record — all counts match system balances.")
+        emitMessage(p10Label(hi, "कोई अंतर नहीं मिला — सभी गिनतियाँ सिस्टम बैलेंस से मेल खाती हैं।", "No stock variances to record — all counts match system balances."))
         onResult(true, null)
         return
     }
@@ -665,10 +682,10 @@ fun SchoolViewModel.submitStockTakeVariances(
         auditSummary = "Stock-Take posted: ${txs.size} variance adjustments"
     )
     res.onSuccess {
-        emitMessage("Stock-Take saved (${txs.size} variance adjustments).")
+        emitMessage(p10Fmt(hi, "स्टॉक मिलान सेव हो गया ({0} अंतर समायोजन)।", "Stock-Take saved ({0} variance adjustments).", txs.size))
         onResult(true, null)
     }.onFailure { err ->
-        val msg = friendlyFirestoreErrorMessage(err, "Unable to save Stock-Take.")
+        val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "स्टॉक मिलान सेव नहीं हो सका।", "Unable to save Stock-Take."))
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -685,8 +702,9 @@ fun SchoolViewModel.initiateInterSchoolStockTransfer(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!OrgAccessEvaluator.isOwner(state.accessProfile)) {
-        val msg = "Only the Organisation Owner can transfer stock between schools."
+        val msg = p10Label(hi, "केवल संस्था स्वामी ही शाखाओं के बीच स्टॉक स्थानांतरित कर सकते हैं।", "Only the Organisation Owner can transfer stock between schools.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -704,8 +722,9 @@ fun SchoolViewModel.initiateInterSchoolStockTransfer(
         allowNegativeStock = state.stockSettingsForSchool(fromSchoolId).allowNegativeStock
     )
     if (issue != null) {
-        emitMessage(issue.messageEn)
-        onResult(false, issue.messageEn)
+        val msg = p10Label(hi, issue.messageHi, issue.messageEn)
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     val groupId = "xgrp_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}"
@@ -722,10 +741,10 @@ fun SchoolViewModel.initiateInterSchoolStockTransfer(
     )
     val res = stockCatalogRepo.createStockTransfer(orgId, transfer)
     res.onSuccess {
-        emitMessage("Transfer created (Pending Acceptance).")
+        emitMessage(p10Label(hi, "स्थानांतरण बनाया गया (स्वीकृति लंबित)।", "Transfer created (Pending Acceptance)."))
         onResult(true, null)
     }.onFailure { err ->
-        val msg = friendlyFirestoreErrorMessage(err, "Unable to create transfer.")
+        val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "स्थानांतरण बनाया नहीं जा सका।", "Unable to create transfer."))
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -737,14 +756,20 @@ fun SchoolViewModel.resolveInterSchoolStockTransfer(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!OrgAccessEvaluator.isOwner(state.accessProfile)) {
-        val msg = "Only the Organisation Owner can accept or cancel stock transfers."
+        val msg = p10Label(hi, "केवल संस्था स्वामी ही स्टॉक स्थानांतरण स्वीकार या रद्द कर सकते हैं।", "Only the Organisation Owner can accept or cancel stock transfers.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     if (transfer.status != StockTransferStatus.PENDING) {
-        onResult(false, "Transfer is already ${transfer.status.labelEn}.")
+        val stLabel = when (transfer.status) {
+            StockTransferStatus.ACCEPTED -> p10Label(hi, "स्वीकृत", transfer.status.labelEn)
+            StockTransferStatus.CANCELLED -> p10Label(hi, "रद्द", transfer.status.labelEn)
+            else -> p10Label(hi, "लंबित", transfer.status.labelEn)
+        }
+        onResult(false, p10Fmt(hi, "स्थानांतरण पहले से ही {0} है।", "Transfer is already {0}.", stLabel))
         return
     }
     var outTx: StockTransactionRecord? = null
@@ -795,10 +820,10 @@ fun SchoolViewModel.resolveInterSchoolStockTransfer(
         destinationItemToCreate = destItemToCreate
     )
     res.onSuccess {
-        emitMessage(if (accept) "Stock transfer accepted and posted to both schools." else "Stock transfer cancelled.")
+        emitMessage(if (accept) p10Label(hi, "स्टॉक स्थानांतरण स्वीकार किया गया और दोनों स्कूलों में दर्ज हो गया।", "Stock transfer accepted and posted to both schools.") else p10Label(hi, "स्टॉक स्थानांतरण रद्द किया गया।", "Stock transfer cancelled."))
         onResult(true, null)
     }.onFailure { err ->
-        val msg = friendlyFirestoreErrorMessage(err, "Unable to update transfer.")
+        val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "स्थानांतरण अपडेट नहीं हो सका।", "Unable to update transfer."))
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -809,14 +834,15 @@ fun SchoolViewModel.generateUniversalStockReportPdf(
     onReady: (File?) -> Unit
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val summaries = state.unifiedStockSummariesForSchool()
     val today = LeaveSubDateUtils.todayIso()
     viewModelScope.launch {
         val file = feedbackController.withLoading(
-            message = if (state.phase10HindiLabels) {
-                if (lowStockOnly) "कम स्टॉक PDF बन रही है…" else "स्टॉक रिपोर्ट PDF बन रही है…"
+            message = if (lowStockOnly) {
+                p10Label(hi, "कम स्टॉक PDF बन रही है…", "Generating Low-Stock PDF…")
             } else {
-                if (lowStockOnly) "Generating Low-Stock PDF…" else "Generating Stock Report PDF…"
+                p10Label(hi, "स्टॉक रिपोर्ट PDF बन रही है…", "Generating Stock Report PDF…")
             }
         ) {
             withContext(Dispatchers.IO) {
@@ -832,7 +858,7 @@ fun SchoolViewModel.generateUniversalStockReportPdf(
                 }.getOrNull()
             }
         }
-        if (file == null) emitMessage("Unable to generate stock PDF.")
+        if (file == null) emitMessage(p10Label(hi, "स्टॉक PDF नहीं बन सकी।", "Unable to generate stock PDF."))
         onReady(file)
     }
 }
@@ -843,10 +869,11 @@ fun SchoolViewModel.generateUniversalStockLedgerPdf(
     onReady: (File?) -> Unit
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val today = LeaveSubDateUtils.todayIso()
     viewModelScope.launch {
         val file = feedbackController.withLoading(
-            message = if (state.phase10HindiLabels) "स्टॉक खाता PDF बन रही है…" else "Generating Stock Ledger PDF…"
+            message = p10Label(hi, "स्टॉक खाता PDF बन रही है…", "Generating Stock Ledger PDF…")
         ) {
             withContext(Dispatchers.IO) {
                 runCatching {
@@ -861,7 +888,7 @@ fun SchoolViewModel.generateUniversalStockLedgerPdf(
                 }.getOrNull()
             }
         }
-        if (file == null) emitMessage("Unable to generate stock ledger PDF.")
+        if (file == null) emitMessage(p10Label(hi, "स्टॉक खाता PDF नहीं बन सकी।", "Unable to generate stock ledger PDF."))
         onReady(file)
     }
 }
@@ -872,6 +899,7 @@ fun SchoolViewModel.exportUniversalStockCsv(
     onReady: (File?) -> Unit
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val summaries = state.unifiedStockSummariesForSchool()
     val today = LeaveSubDateUtils.todayIso()
     viewModelScope.launch {
@@ -888,7 +916,7 @@ fun SchoolViewModel.exportUniversalStockCsv(
                 f
             }.getOrNull()
         }
-        if (file == null) emitMessage("Unable to export CSV.")
+        if (file == null) emitMessage(p10Label(hi, "CSV एक्सपोर्ट नहीं हो सकी।", "Unable to export CSV."))
         onReady(file)
     }
 }
