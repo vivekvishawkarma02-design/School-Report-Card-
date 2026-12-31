@@ -29,23 +29,27 @@ fun SchoolViewModel.saveSalaryRuleConfigForActiveSchool(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (schoolDocId.isBlank()) {
-        emitMessage("Please select an active school first.")
-        onResult(false, "No active school")
+        val msg = p10Label(hi, "कृपया पहले एक सक्रिय स्कूल चुनें।", "Please select an active school first.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     if (!SalaryAccessEvaluator.canEditSalary(state.accessProfile, schoolDocId)) {
-        emitMessage("You do not have permission to edit Salary settings.")
-        onResult(false, "Permission denied")
+        val msg = p10Label(hi, "वेतन सेटिंग संपादित करने की अनुमति नहीं है।", "You do not have permission to edit Salary settings.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     val previousConfig = state.salaryRuleConfigForSchool(schoolDocId)
     if (updatedConfig.allowTeachersToViewOwnSlips != previousConfig.allowTeachersToViewOwnSlips &&
         !OrgAccessEvaluator.isOwner(state.accessProfile)
     ) {
-        emitMessage("Only the Organisation Owner can enable or disable teacher salary slip visibility.")
-        onResult(false, "Owner required")
+        val msg = p10Label(hi, "शिक्षक वेतन पर्ची दृश्यता केवल संस्था स्वामी बदल सकते हैं।", "Only the Organisation Owner can enable or disable teacher salary slip visibility.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     val normalized = updatedConfig.copy(
@@ -57,8 +61,9 @@ fun SchoolViewModel.saveSalaryRuleConfigForActiveSchool(
         config = normalized,
         existingSchoolMonthlyRecords = state.salaryMonthlyRecords.filter { it.schoolId == schoolDocId }
     )
-    emitMessage("Salary rules updated.")
-    onResult(true, "Saved")
+    val savedMsg = p10Label(hi, "वेतन नियम अपडेट हो गए।", "Salary rules updated.")
+    emitMessage(savedMsg)
+    onResult(true, savedMsg)
 }
 
 /**
@@ -69,13 +74,14 @@ fun SchoolViewModel.syncTeachersToSalaryProfiles(
     onResult: (Int) -> Unit = {}
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (schoolDocId.isBlank()) {
-        emitMessage("Please select an active school first.")
+        emitMessage(p10Label(hi, "कृपया पहले एक सक्रिय स्कूल चुनें।", "Please select an active school first."))
         return
     }
     if (!SalaryAccessEvaluator.canEditSalary(state.accessProfile, schoolDocId)) {
-        emitMessage("You do not have permission to edit Staff Salary setup.")
+        emitMessage(p10Label(hi, "स्टाफ वेतन सेटअप संपादित करने की अनुमति नहीं है।", "You do not have permission to edit Staff Salary setup."))
         return
     }
     val rule = state.salaryRuleConfigForSchool(schoolDocId)
@@ -113,9 +119,9 @@ fun SchoolViewModel.syncTeachersToSalaryProfiles(
         }
     }
     if (addedCount > 0) {
-        emitMessage("Imported $addedCount teacher(s) into Staff Salary Setup.")
+        emitMessage(p10Fmt(hi, "{0} शिक्षक स्टाफ वेतन सेटअप में जोड़े गए।", "Imported {0} teacher(s) into Staff Salary Setup.", addedCount))
     } else {
-        emitMessage("All active teachers for this school are already in Staff Salary Setup.")
+        emitMessage(p10Label(hi, "इस स्कूल के सभी सक्रिय शिक्षक पहले से वेतन सेटअप में हैं।", "All active teachers for this school are already in Staff Salary Setup."))
     }
     onResult(addedCount)
 }
@@ -125,20 +131,24 @@ fun SchoolViewModel.saveStaffSalaryProfileForActiveSchool(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (schoolDocId.isBlank()) {
-        emitMessage("Please select an active school first.")
-        onResult(false, "No active school")
+        val msg = p10Label(hi, "कृपया पहले एक सक्रिय स्कूल चुनें।", "Please select an active school first.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     if (!SalaryAccessEvaluator.canEditSalary(state.accessProfile, schoolDocId)) {
-        emitMessage("You do not have permission to edit Staff Salary setup.")
-        onResult(false, "Permission denied")
+        val msg = p10Label(hi, "स्टाफ वेतन सेटअप संपादित करने की अनुमति नहीं है।", "You do not have permission to edit Staff Salary setup.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     if (profile.staffName.trim().isEmpty()) {
-        emitMessage("Staff name is required.")
-        onResult(false, "Name required")
+        val msg = p10Label(hi, "स्टाफ का नाम आवश्यक है।", "Staff name is required.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     val schoolIds = if (profile.allSchools) {
@@ -151,19 +161,21 @@ fun SchoolViewModel.saveStaffSalaryProfileForActiveSchool(
         schoolIds = schoolIds
     )
     salaryRepo.saveStaffSalaryProfile(orgId, normalized)
-    emitMessage("Saved salary setup for ${normalized.staffName}.")
-    onResult(true, "Saved")
+    val savedMsg = p10Fmt(hi, "{0} का वेतन सेटअप सेव हो गया।", "Saved salary setup for {0}.", normalized.staffName)
+    emitMessage(savedMsg)
+    onResult(true, savedMsg)
 }
 
 fun SchoolViewModel.deleteStaffSalaryProfileForActiveSchool(profile: StaffSalaryProfileRecord) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (!SalaryAccessEvaluator.canEditSalary(state.accessProfile, schoolDocId)) {
-        emitMessage("You do not have permission to delete Staff Salary setup.")
+        emitMessage(p10Label(hi, "स्टाफ वेतन सेटअप हटाने की अनुमति नहीं है।", "You do not have permission to delete Staff Salary setup."))
         return
     }
     salaryRepo.deleteStaffSalaryProfile(orgId, profile.id)
-    emitMessage("Removed salary profile for ${profile.staffName}.")
+    emitMessage(p10Fmt(hi, "{0} का वेतन प्रोफ़ाइल हटाया गया।", "Removed salary profile for {0}.", profile.staffName))
 }
 
 /**
@@ -176,15 +188,18 @@ fun SchoolViewModel.pullAttendanceAndComputeMonthlySalarySheet(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (schoolDocId.isBlank()) {
-        emitMessage("Please select an active school first.")
-        onResult(false, "No active school")
+        val msg = p10Label(hi, "कृपया पहले एक सक्रिय स्कूल चुनें।", "Please select an active school first.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     if (!SalaryAccessEvaluator.canEditSalary(state.accessProfile, schoolDocId)) {
-        emitMessage("You do not have permission to edit the monthly salary sheet.")
-        onResult(false, "Permission denied")
+        val msg = p10Label(hi, "मासिक वेतन शीट संपादित करने की अनुमति नहीं है।", "You do not have permission to edit the monthly salary sheet.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     val isLocked = state.isSalaryMonthLocked(schoolDocId, yearMonth)
@@ -197,8 +212,9 @@ fun SchoolViewModel.pullAttendanceAndComputeMonthlySalarySheet(
 
     val profiles = state.staffSalaryProfiles.filter { it.active && it.appliesToSchool(schoolDocId) }
     if (profiles.isEmpty()) {
-        emitMessage("No staff salary profiles found. Add or sync staff in the Staff Setup tab first.")
-        onResult(false, "No staff profiles")
+        val msg = p10Label(hi, "कोई स्टाफ वेतन प्रोफ़ाइल नहीं मिला। पहले स्टाफ सेटअप टैब में स्टाफ जोड़ें या सिंक करें।", "No staff salary profiles found. Add or sync staff in the Staff Setup tab first.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
 
@@ -261,8 +277,9 @@ fun SchoolViewModel.pullAttendanceAndComputeMonthlySalarySheet(
             lockOverrideReason = lockOverrideReason,
             auditAction = "SHEET_COMPUTED"
         )
-        emitMessage("Computed monthly salary sheet for ${computedRecords.size} staff member(s) ($yearMonth).")
-        onResult(true, "Computed ${computedRecords.size} records")
+        val doneMsg = p10Fmt(freshState.phase10HindiLabels, "{0} स्टाफ सदस्यों के लिए मासिक वेतन शीट तैयार हो गई ({1})।", "Computed monthly salary sheet for {0} staff member(s) ({1}).", computedRecords.size, yearMonth)
+        emitMessage(doneMsg)
+        onResult(true, doneMsg)
     }
 }
 
@@ -284,10 +301,12 @@ fun SchoolViewModel.updateSingleStaffMonthlySalary(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = existingRecord.schoolId.ifBlank { state.activeSchoolDocId }
     if (!SalaryAccessEvaluator.canEditSalary(state.accessProfile, schoolDocId)) {
-        emitMessage("You do not have permission to edit salary records.")
-        onResult(false, "Permission denied")
+        val msg = p10Label(hi, "वेतन रिकॉर्ड संपादित करने की अनुमति नहीं है।", "You do not have permission to edit salary records.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     val adjErr = StaffSalaryEngine.validateManualAdjustment(manualAdjustmentRs, adjustmentRemark)
@@ -350,8 +369,9 @@ fun SchoolViewModel.updateSingleStaffMonthlySalary(
         lockOverrideReason = lockOverrideReason,
         auditAction = auditAction
     )
-    emitMessage("Updated salary for ${computed.staffName} (Net ${com.example.ui.design.formatIndianRupees(computed.netPayableRs)}).")
-    onResult(true, "Saved")
+    val savedMsg = p10Fmt(hi, "{0} का वेतन अपडेट हो गया (शुद्ध {1})।", "Updated salary for {0} (Net {1}).", computed.staffName, com.example.ui.design.formatIndianRupees(computed.netPayableRs))
+    emitMessage(savedMsg)
+    onResult(true, savedMsg)
 }
 
 fun SchoolViewModel.markStaffSalaryPaid(
@@ -363,15 +383,18 @@ fun SchoolViewModel.markStaffSalaryPaid(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = record.schoolId.ifBlank { state.activeSchoolDocId }
     if (!SalaryAccessEvaluator.canEditSalary(state.accessProfile, schoolDocId)) {
-        emitMessage("You do not have permission to mark salary paid.")
-        onResult(false, "Permission denied")
+        val msg = p10Label(hi, "वेतन भुगतान चिह्नित करने की अनुमति नहीं है।", "You do not have permission to mark salary paid.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     if (paidDateIso.trim().isEmpty()) {
-        emitMessage("Please enter a valid payment date.")
-        onResult(false, "Payment date required")
+        val msg = p10Label(hi, "कृपया वैध भुगतान तिथि दर्ज करें।", "Please enter a valid payment date.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     val isLocked = state.isSalaryMonthLocked(schoolDocId, record.yearMonth)
@@ -392,8 +415,9 @@ fun SchoolViewModel.markStaffSalaryPaid(
         isMonthLocked = isLocked,
         lockOverrideReason = lockOverrideReason
     )
-    emitMessage("Marked ${record.staffName}'s salary (${com.example.ui.design.formatIndianRupees(record.netPayableRs)}) as Paid. Added automatically to Cash Book.")
-    onResult(true, "Paid")
+    val paidMsg = p10Fmt(hi, "{0} का वेतन ({1}) भुगतान चिह्नित हो गया और रोकड़ बही में स्वतः जोड़ा गया।", "Marked {0}'s salary ({1}) as Paid. Added automatically to Cash Book.", record.staffName, com.example.ui.design.formatIndianRupees(record.netPayableRs))
+    emitMessage(paidMsg)
+    onResult(true, paidMsg)
 }
 
 fun SchoolViewModel.issueStaffSalaryAdvance(
@@ -408,20 +432,24 @@ fun SchoolViewModel.issueStaffSalaryAdvance(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (!SalaryAccessEvaluator.canEditSalary(state.accessProfile, schoolDocId)) {
-        emitMessage("You do not have permission to issue salary advances.")
-        onResult(false, "Permission denied")
+        val msg = p10Label(hi, "वेतन अग्रिम जारी करने की अनुमति नहीं है।", "You do not have permission to issue salary advances.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     if (staffId.isBlank() || staffName.isBlank()) {
-        emitMessage("Please select a staff member.")
-        onResult(false, "Staff required")
+        val msg = p10Label(hi, "कृपया एक स्टाफ सदस्य चुनें।", "Please select a staff member.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     if (principalAmountRs <= 0) {
-        emitMessage("Advance amount must be greater than ₹0.")
-        onResult(false, "Invalid amount")
+        val msg = p10Label(hi, "अग्रिम राशि ₹0 से अधिक होनी चाहिए।", "Advance amount must be greater than ₹0.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     val advance = StaffSalaryAdvanceRecord(
@@ -437,8 +465,9 @@ fun SchoolViewModel.issueStaffSalaryAdvance(
         note = note.trim()
     )
     salaryRepo.createSalaryAdvance(orgId, advance)
-    emitMessage("Issued advance of ${com.example.ui.design.formatIndianRupees(principalAmountRs)} to $staffName.")
-    onResult(true, "Advance issued")
+    val issuedMsg = p10Fmt(hi, "{1} को {0} का अग्रिम जारी किया गया।", "Issued advance of {0} to {1}.", com.example.ui.design.formatIndianRupees(principalAmountRs), staffName)
+    emitMessage(issuedMsg)
+    onResult(true, issuedMsg)
 }
 
 fun SchoolViewModel.recordStaffAdvanceManualRepayment(
@@ -450,15 +479,18 @@ fun SchoolViewModel.recordStaffAdvanceManualRepayment(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = advance.schoolId.ifBlank { state.activeSchoolDocId }
     if (!SalaryAccessEvaluator.canEditSalary(state.accessProfile, schoolDocId)) {
-        emitMessage("You do not have permission to record advance repayments.")
-        onResult(false, "Permission denied")
+        val msg = p10Label(hi, "अग्रिम वापसी दर्ज करने की अनुमति नहीं है।", "You do not have permission to record advance repayments.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     if (repaymentAmountRs <= 0 || repaymentAmountRs > advance.remainingBalanceRs) {
-        emitMessage("Repayment amount must be between ${com.example.ui.design.formatIndianRupees(1)} and ${com.example.ui.design.formatIndianRupees(advance.remainingBalanceRs)}.")
-        onResult(false, "Invalid amount")
+        val msg = p10Fmt(hi, "वापसी राशि {0} और {1} के बीच होनी चाहिए।", "Repayment amount must be between {0} and {1}.", com.example.ui.design.formatIndianRupees(1), com.example.ui.design.formatIndianRupees(advance.remainingBalanceRs))
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     salaryRepo.recordManualAdvanceRepayment(
@@ -469,8 +501,9 @@ fun SchoolViewModel.recordStaffAdvanceManualRepayment(
         paymentMode = paymentMode,
         note = note
     )
-    emitMessage("Recorded repayment of ${com.example.ui.design.formatIndianRupees(repaymentAmountRs)} for ${advance.staffName}.")
-    onResult(true, "Repayment recorded")
+    val repayMsg = p10Fmt(hi, "{1} के लिए {0} की वापसी दर्ज हो गई।", "Recorded repayment of {0} for {1}.", com.example.ui.design.formatIndianRupees(repaymentAmountRs), advance.staffName)
+    emitMessage(repayMsg)
+    onResult(true, repayMsg)
 }
 
 fun SchoolViewModel.setFinishedSalaryMonthLock(
@@ -480,15 +513,18 @@ fun SchoolViewModel.setFinishedSalaryMonthLock(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (!SalaryAccessEvaluator.canLockOrUnlockSalaryMonth(state.accessProfile)) {
-        emitMessage("Only the Organisation Owner can lock or unlock a salary month.")
-        onResult(false, "Owner required")
+        val msg = p10Label(hi, "वेतन माह लॉक या अनलॉक केवल संस्था स्वामी कर सकते हैं।", "Only the Organisation Owner can lock or unlock a salary month.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     if (!locked && note.trim().isEmpty()) {
-        emitMessage("Please enter a reason to unlock this salary month.")
-        onResult(false, "Reason required")
+        val msg = p10Label(hi, "कृपया इस वेतन माह को अनलॉक करने का कारण दर्ज करें।", "Please enter a reason to unlock this salary month.")
+        emitMessage(msg)
+        onResult(false, msg)
         return
     }
     salaryRepo.setSalaryMonthLock(
@@ -498,11 +534,13 @@ fun SchoolViewModel.setFinishedSalaryMonthLock(
         locked = locked,
         note = note
     )
-    emitMessage(
-        if (locked) "Locked salary month $yearMonth."
-        else "Unlocked salary month $yearMonth (logged in audit trail)."
-    )
-    onResult(true, if (locked) "Locked" else "Unlocked")
+    val lockMsg = if (locked) {
+        p10Fmt(hi, "वेतन माह {0} लॉक किया गया।", "Locked salary month {0}.", yearMonth)
+    } else {
+        p10Fmt(hi, "वेतन माह {0} अनलॉक किया गया (ऑडिट लॉग में दर्ज)।", "Unlocked salary month {0} (logged in audit trail).", yearMonth)
+    }
+    emitMessage(lockMsg)
+    onResult(true, lockMsg)
 }
 
 fun SchoolViewModel.generateSalarySlipPdfAndPreview(
