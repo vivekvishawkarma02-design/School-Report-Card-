@@ -148,19 +148,20 @@ fun SchoolViewModel.archiveStudent(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.isOwner) {
-        val msg = "Only the Owner can archive students."
+        val msg = p10Label(hi, "छात्रों को संग्रहीत करने की अनुमति केवल संस्था स्वामी को है।", "Only the Owner can archive students.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     val rec = activeSchoolRecord(student.schoolId) ?: run {
-        onResult(false, "School record not found.")
+        onResult(false, p10Label(hi, "स्कूल रिकॉर्ड नहीं मिला।", "School record not found."))
         return
     }
     val docId = state.studentDocIdFor(student.id)
     if (docId.isBlank()) {
-        onResult(false, "Student cloud ID not found.")
+        onResult(false, p10Label(hi, "छात्र क्लाउड आईडी नहीं मिली।", "Student cloud ID not found."))
         return
     }
     viewModelScope.launch {
@@ -226,10 +227,10 @@ fun SchoolViewModel.archiveStudent(
                 truncated = leftSummary.truncated,
                 timestampMs = nowMs
             )
-            emitMessage("Archived ${student.name} (history & receipts preserved)")
+            emitMessage(p10Fmt(hi, "{0} को संग्रहीत किया गया (इतिहास व रसीदें सुरक्षित)।", "Archived {0} (history & receipts preserved)", student.name))
             onResult(true, null)
         }.onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Unable to archive student.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "छात्र को संग्रहीत नहीं किया जा सका।", "Unable to archive student."))
             emitMessage(msg)
             onResult(false, msg)
         }
@@ -241,19 +242,20 @@ fun SchoolViewModel.restoreStudent(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.isOwner) {
-        val msg = "Only the Owner can restore archived students."
+        val msg = p10Label(hi, "संग्रहीत छात्रों को पुनः सक्रिय करने की अनुमति केवल संस्था स्वामी को है।", "Only the Owner can restore archived students.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     val rec = activeSchoolRecord(student.schoolId) ?: run {
-        onResult(false, "School record not found.")
+        onResult(false, p10Label(hi, "स्कूल रिकॉर्ड नहीं मिला।", "School record not found."))
         return
     }
     val docId = state.studentDocIdFor(student.id)
     if (docId.isBlank()) {
-        onResult(false, "Student cloud ID not found.")
+        onResult(false, p10Label(hi, "छात्र क्लाउड आईडी नहीं मिली।", "Student cloud ID not found."))
         return
     }
     viewModelScope.launch {
@@ -280,10 +282,10 @@ fun SchoolViewModel.restoreStudent(
                 forceWrite = true,
                 stateOverride = patchedState
             )
-            emitMessage("Restored ${student.name} to Active")
+            emitMessage(p10Fmt(hi, "{0} को पुनः सक्रिय किया गया।", "Restored {0} to Active", student.name))
             onResult(true, null)
         }.onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Unable to restore student.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "छात्र को पुनः सक्रिय नहीं किया जा सका।", "Unable to restore student."))
             emitMessage(msg)
             onResult(false, msg)
         }
@@ -295,26 +297,27 @@ fun SchoolViewModel.confirmHardDeleteStudent(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.isOwner) {
-        val msg = "Only the Owner can permanently delete students."
+        val msg = p10Label(hi, "छात्रों को स्थायी रूप से हटाने की अनुमति केवल संस्था स्वामी को है।", "Only the Owner can permanently delete students.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     val summary = previewStudentDeletion(student)
     if (!summary.canHardDelete) {
-        val msg = "Cannot delete '${student.name}': ${summary.totalLinkedRecords} linked record(s) exist. Archive instead."
+        val msg = p10Fmt(hi, "'{0}' को हटाया नहीं जा सकता: {1} जुड़े रिकॉर्ड मौजूद हैं। इसके बजाय संग्रहीत करें।", "Cannot delete '{0}': {1} linked record(s) exist. Archive instead.", student.name, summary.totalLinkedRecords)
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     val rec = activeSchoolRecord(student.schoolId) ?: run {
-        onResult(false, "School record not found.")
+        onResult(false, p10Label(hi, "स्कूल रिकॉर्ड नहीं मिला।", "School record not found."))
         return
     }
     val docId = state.studentDocIdFor(student.id)
     if (docId.isBlank()) {
-        onResult(false, "Student cloud ID not found.")
+        onResult(false, p10Label(hi, "छात्र क्लाउड आईडी नहीं मिली।", "Student cloud ID not found."))
         return
     }
     viewModelScope.launch {
@@ -323,11 +326,11 @@ fun SchoolViewModel.confirmHardDeleteStudent(
                 if (_filter.value.selectedStudentId == student.id) {
                     _filter.value = _filter.value.copy(selectedStudentId = null)
                 }
-                emitMessage("Permanently deleted ${student.name}")
+                emitMessage(p10Fmt(hi, "{0} को स्थायी रूप से हटाया गया।", "Permanently deleted {0}", student.name))
                 onResult(true, null)
             }
             .onFailure { err ->
-                val msg = friendlyFirestoreErrorMessage(err, "Unable to delete student.")
+                val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "छात्र को हटाया नहीं जा सका।", "Unable to delete student."))
                 emitMessage(msg)
                 onResult(false, msg)
             }
@@ -339,8 +342,9 @@ fun SchoolViewModel.confirmHardDeleteTeacher(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.isOwner) {
-        val msg = "Only the Owner can permanently delete teachers."
+        val msg = p10Label(hi, "शिक्षकों को स्थायी रूप से हटाने की अनुमति केवल संस्था स्वामी को है।", "Only the Owner can permanently delete teachers.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -348,11 +352,11 @@ fun SchoolViewModel.confirmHardDeleteTeacher(
     val summary = previewTeacherDeletion(teacher)
     teachersSetupRepo.deleteTeacher(orgId, teacher, state.classAssignments, blockingSummary = summary)
         .onSuccess {
-            emitMessage("Deleted teacher '${teacher.name}'")
+            emitMessage(p10Fmt(hi, "शिक्षक '{0}' हटाया गया।", "Deleted teacher '{0}'", teacher.name))
             onResult(true, null)
         }
         .onFailure { err ->
-            val msg = err.message ?: friendlyFirestoreErrorMessage(err, "Could not delete teacher.")
+            val msg = err.message ?: friendlyFirestoreErrorMessage(err, p10Label(hi, "शिक्षक हटाया नहीं जा सका।", "Could not delete teacher."))
             emitMessage(msg)
             onResult(false, msg)
         }
@@ -363,19 +367,20 @@ fun SchoolViewModel.confirmDeleteSchoolClass(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.isOwner) {
-        val msg = "Only the Owner can delete classes."
+        val msg = p10Label(hi, "कक्षाएँ हटाने की अनुमति केवल संस्था स्वामी को है।", "Only the Owner can delete classes.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     val rec = activeSchoolRecord(schoolClass.schoolId) ?: run {
-        onResult(false, "School record not found.")
+        onResult(false, p10Label(hi, "स्कूल रिकॉर्ड नहीं मिला।", "School record not found."))
         return
     }
     val summary = previewClassDeletion(schoolClass)
     if (!summary.canHardDelete) {
-        val msg = "Cannot delete class '${schoolClass.name}': ${summary.totalLinkedRecords} linked record(s) exist. Rename with an alias instead."
+        val msg = p10Fmt(hi, "कक्षा '{0}' हटाई नहीं जा सकती: {1} जुड़े रिकॉर्ड हैं। इसके बजाय उपनाम के साथ नाम बदलें।", "Cannot delete class '{0}': {1} linked record(s) exist. Rename with an alias instead.", schoolClass.name, summary.totalLinkedRecords)
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -386,11 +391,11 @@ fun SchoolViewModel.confirmDeleteSchoolClass(
     viewModelScope.launch {
         academicRepo.updateSchoolRecord(orgId, rec.copy(classes = remaining))
             .onSuccess {
-                emitMessage("Removed class '${schoolClass.name}'")
+                emitMessage(p10Fmt(hi, "कक्षा '{0}' हटाई गई।", "Removed class '{0}'", schoolClass.name))
                 onResult(true, null)
             }
             .onFailure { err ->
-                val msg = friendlyFirestoreErrorMessage(err, "Unable to remove class.")
+                val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "कक्षा हटाई नहीं जा सकी।", "Unable to remove class."))
                 emitMessage(msg)
                 onResult(false, msg)
             }
@@ -402,19 +407,20 @@ fun SchoolViewModel.confirmDeleteSubject(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.isOwner) {
-        val msg = "Only the Owner can remove subjects."
+        val msg = p10Label(hi, "विषय हटाने की अनुमति केवल संस्था स्वामी को है।", "Only the Owner can remove subjects.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     val rec = activeSchoolRecord(subject.schoolId) ?: run {
-        onResult(false, "School record not found.")
+        onResult(false, p10Label(hi, "स्कूल रिकॉर्ड नहीं मिला।", "School record not found."))
         return
     }
     val summary = previewSubjectDeletion(subject)
     if (!summary.canHardDelete) {
-        val msg = "Cannot remove subject '${subject.name}': ${summary.totalLinkedRecords} linked record(s) exist. Rename with an alias instead."
+        val msg = p10Fmt(hi, "विषय '{0}' हटाया नहीं जा सकता: {1} जुड़े रिकॉर्ड हैं। इसके बजाय उपनाम के साथ नाम बदलें।", "Cannot remove subject '{0}': {1} linked record(s) exist. Rename with an alias instead.", subject.name, summary.totalLinkedRecords)
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -427,11 +433,11 @@ fun SchoolViewModel.confirmDeleteSubject(
     viewModelScope.launch {
         academicRepo.updateSchoolRecord(orgId, rec.copy(classGroups = updatedGroups))
             .onSuccess {
-                emitMessage("Removed subject ${subject.name}")
+                emitMessage(p10Fmt(hi, "विषय '{0}' हटाया गया।", "Removed subject {0}", subject.name))
                 onResult(true, null)
             }
             .onFailure { err ->
-                val msg = friendlyFirestoreErrorMessage(err, "Unable to remove subject.")
+                val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "विषय हटाया नहीं जा सका।", "Unable to remove subject."))
                 emitMessage(msg)
                 onResult(false, msg)
             }
@@ -445,14 +451,15 @@ fun SchoolViewModel.renameClassWithAlias(
     onResult: (Boolean, String?, RenameAliasRecord?) -> Unit = { _, _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.isOwner) {
-        val msg = "Only the Owner can rename classes."
+        val msg = p10Label(hi, "कक्षाओं का नाम बदलने की अनुमति केवल संस्था स्वामी को है।", "Only the Owner can rename classes.")
         emitMessage(msg)
         onResult(false, msg, null)
         return
     }
     val rec = activeSchoolRecord(schoolClass.schoolId) ?: run {
-        onResult(false, "School record not found.", null)
+        onResult(false, p10Label(hi, "स्कूल रिकॉर्ड नहीं मिला।", "School record not found."), null)
         return
     }
     val cleanNew = newName.trim()
@@ -511,10 +518,10 @@ fun SchoolViewModel.renameClassWithAlias(
             ) {
                 _filter.value = _filter.value.copy(className = cleanNew)
             }
-            emitMessage("Renamed class '${schoolClass.name}' -> '$cleanNew' (old records remain linked)")
+            emitMessage(p10Fmt(hi, "कक्षा '{0}' → '{1}' में बदली गई (पुराने रिकॉर्ड जुड़े रहेंगे)।", "Renamed class '{0}' -> '{1}' (old records remain linked)", schoolClass.name, cleanNew))
             onResult(true, null, newAlias)
         }.onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Unable to rename class.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "कक्षा का नाम बदला नहीं जा सका।", "Unable to rename class."))
             emitMessage(msg)
             onResult(false, msg, null)
         }
@@ -529,14 +536,15 @@ fun SchoolViewModel.renameSectionWithAlias(
     onResult: (Boolean, String?, RenameAliasRecord?) -> Unit = { _, _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.isOwner) {
-        val msg = "Only the Owner can rename sections."
+        val msg = p10Label(hi, "सेक्शन का नाम बदलने की अनुमति केवल संस्था स्वामी को है।", "Only the Owner can rename sections.")
         emitMessage(msg)
         onResult(false, msg, null)
         return
     }
     val rec = activeSchoolRecord(schoolId) ?: run {
-        onResult(false, "School record not found.", null)
+        onResult(false, p10Label(hi, "स्कूल रिकॉर्ड नहीं मिला।", "School record not found."), null)
         return
     }
     val cleanNew = newSection.trim().uppercase()
@@ -589,10 +597,10 @@ fun SchoolViewModel.renameSectionWithAlias(
             ) {
                 _filter.value = _filter.value.copy(section = cleanNew)
             }
-            emitMessage("Saved section alias '$cleanOld' -> '$cleanNew'")
+            emitMessage(p10Fmt(hi, "सेक्शन उपनाम '{0}' → '{1}' सेव हो गया।", "Saved section alias '{0}' -> '{1}'", cleanOld, cleanNew))
             onResult(true, null, newAlias)
         }.onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Unable to save section alias.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "सेक्शन उपनाम सेव नहीं हो सका।", "Unable to save section alias."))
             emitMessage(msg)
             onResult(false, msg, null)
         }
@@ -605,14 +613,15 @@ fun SchoolViewModel.renameSubjectWithAlias(
     onResult: (Boolean, String?, RenameAliasRecord?) -> Unit = { _, _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.isOwner) {
-        val msg = "Only the Owner can rename subjects."
+        val msg = p10Label(hi, "विषयों का नाम बदलने की अनुमति केवल संस्था स्वामी को है।", "Only the Owner can rename subjects.")
         emitMessage(msg)
         onResult(false, msg, null)
         return
     }
     val rec = activeSchoolRecord(subject.schoolId) ?: run {
-        onResult(false, "School record not found.", null)
+        onResult(false, p10Label(hi, "स्कूल रिकॉर्ड नहीं मिला।", "School record not found."), null)
         return
     }
     val cleanNew = newName.trim().uppercase()
@@ -666,10 +675,10 @@ fun SchoolViewModel.renameSubjectWithAlias(
             auditAction = "SUBJECT_RENAMED_ALIAS",
             auditSummary = "Renamed subject '${subject.name}' -> '$cleanNew' (alias saved)"
         ).onSuccess {
-            emitMessage("Renamed subject '${subject.name}' -> '$cleanNew' (old marks remain linked)")
+            emitMessage(p10Fmt(hi, "विषय '{0}' → '{1}' में बदला गया (पुराने अंक जुड़े रहेंगे)।", "Renamed subject '{0}' -> '{1}' (old marks remain linked)", subject.name, cleanNew))
             onResult(true, null, newAlias)
         }.onFailure { err ->
-            val msg = friendlyFirestoreErrorMessage(err, "Unable to rename subject.")
+            val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "विषय का नाम बदला नहीं जा सका।", "Unable to rename subject."))
             emitMessage(msg)
             onResult(false, msg, null)
         }
@@ -706,8 +715,9 @@ fun SchoolViewModel.runCurrentSessionPropagation(
     onFinished: (Result<Int>) -> Unit = {}
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.isOwner) {
-        val err = IllegalStateException("Only the Owner can propagate renames to current session records.")
+        val err = IllegalStateException(p10Label(hi, "वर्तमान सत्र रिकॉर्ड में नाम परिवर्तन केवल संस्था स्वामी फैला सकते हैं।", "Only the Owner can propagate renames to current session records."))
         _propagationState.value = PropagationProgressState(
             isRunning = false,
             errorMessage = err.message
@@ -722,7 +732,7 @@ fun SchoolViewModel.runCurrentSessionPropagation(
         isRunning = true,
         doneOps = 0,
         totalOps = plan.totalWriteOps,
-        stepLabel = "Preparing ${plan.totalDocsToUpdate} record(s)…"
+        stepLabel = p10Fmt(hi, "{0} रिकॉर्ड तैयार हो रहे हैं…", "Preparing {0} record(s)…", plan.totalDocsToUpdate)
     )
     viewModelScope.launch {
         val result = academicRepo.executeCurrentSessionPropagationChunked(
@@ -750,9 +760,9 @@ fun SchoolViewModel.runCurrentSessionPropagation(
         )
         result.onSuccess { ops ->
             val msg = if (ops == 0) {
-                "All current-session records already match '${plan.newName}'."
+                p10Fmt(hi, "सभी वर्तमान सत्र रिकॉर्ड पहले से '{0}' से मेल खाते हैं।", "All current-session records already match '{0}'.", plan.newName)
             } else {
-                "Updated ${plan.totalDocsToUpdate} record(s) ($ops ops) to '${plan.newName}'."
+                p10Fmt(hi, "{0} रिकॉर्ड ({1} चरण) '{2}' में अपडेट हुए।", "Updated {0} record(s) ({1} ops) to '{2}'.", plan.totalDocsToUpdate, ops, plan.newName)
             }
             _propagationState.value = PropagationProgressState(
                 isRunning = false,
@@ -763,7 +773,7 @@ fun SchoolViewModel.runCurrentSessionPropagation(
             )
             emitMessage(msg)
         }.onFailure { err ->
-            val msg = err.message ?: "Propagation stopped due to write error."
+            val msg = err.message ?: p10Label(hi, "लेखन त्रुटि के कारण अद्यतन रुक गया।", "Propagation stopped due to write error.")
             _propagationState.value = _propagationState.value.copy(
                 isRunning = false,
                 errorMessage = msg
