@@ -84,6 +84,7 @@ internal fun FreePeriodsTab(
     onSelectSchoolDocId: (String) -> Unit
 ) {
     val colors = AppTheme.colors
+    val isHindi = uiState.phase10HindiLabels
     val bottomPadding = rememberScrollBottomPadding()
     val structure = remember(selectedSchoolDocId, uiState.effectivePeriodStructuresBySchool) {
         uiState.periodStructureForSchool(selectedSchoolDocId)
@@ -136,7 +137,7 @@ internal fun FreePeriodsTab(
         ) {
             if (uiState.activeSchools.size > 1) {
                 CompactDropdownSelector(
-                    label = "School Timing Reference",
+                    label = p10Label(isHindi, "स्कूल समय संदर्भ", "School Timing Reference"),
                     selectedValue = uiState.schoolNameByDocId(selectedSchoolDocId),
                     options = uiState.activeSchools.map { it.name },
                     onSelect = { picked ->
@@ -168,7 +169,7 @@ internal fun FreePeriodsTab(
                 val slotOptions = teachingSlots.map { "${it.label} (${it.startTimeFormatted}–${it.endTimeFormatted})" }
                 val curLabel = selectedSlot?.let { "${it.label} (${it.startTimeFormatted}–${it.endTimeFormatted})" } ?: slotOptions.first()
                 CompactDropdownSelector(
-                    label = "Period Slot",
+                    label = p10Label(isHindi, "पीरियड स्लॉट", "Period Slot"),
                     selectedValue = curLabel,
                     options = slotOptions,
                     onSelect = { picked ->
@@ -196,7 +197,7 @@ internal fun FreePeriodsTab(
             item(key = "free_header") {
                 val timeDesc = selectedSlot?.let { "${it.startTimeFormatted}–${it.endTimeFormatted}" }.orEmpty()
                 Text(
-                    text = "${freeTeachers.size} free teacher(s) on ${selectedDay.fullLabel} • $timeDesc (checked across all schools)",
+                    text = p10Fmt(isHindi, "{1} को {0} खाली शिक्षक • {2} (सभी स्कूलों में जाँचा गया)", "{0} free teacher(s) on {1} • {2} (checked across all schools)", freeTeachers.size, selectedDay.fullLabel, timeDesc),
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.primaryAccent
                 )
@@ -205,8 +206,8 @@ internal fun FreePeriodsTab(
                 item(key = "free_empty") {
                     EmptyState(
                         icon = AppIcons.Teacher,
-                        title = "No free teachers",
-                        message = "No active teachers are free during this slot."
+                        title = p10Label(isHindi, "कोई खाली शिक्षक नहीं", "No free teachers"),
+                        message = p10Label(isHindi, "इस स्लॉट में कोई सक्रिय शिक्षक खाली नहीं है।", "No active teachers are free during this slot.")
                     )
                 }
             } else {
@@ -230,7 +231,7 @@ internal fun FreePeriodsTab(
                                     color = colors.textPrimary,
                                     maxLines = 2
                                 )
-                                val subLine = entry.teacher.subjects.joinToString(", ").ifBlank { "No subjects listed" }
+                                val subLine = entry.teacher.subjects.joinToString(", ").ifBlank { p10Label(isHindi, "कोई विषय दर्ज नहीं", "No subjects listed") }
                                 Text(
                                     text = subLine,
                                     style = MaterialTheme.typography.bodySmall,
@@ -239,14 +240,14 @@ internal fun FreePeriodsTab(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = if (entry.worksInSelectedSchool) "Works in this school" else "Other school in organisation",
+                                    text = if (entry.worksInSelectedSchool) p10Label(isHindi, "इस स्कूल में कार्यरत", "Works in this school") else p10Label(isHindi, "संस्थान का अन्य स्कूल", "Other school in organisation"),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (entry.worksInSelectedSchool) colors.positiveAmount else colors.secondaryAccent
                                 )
                             }
                             val nearLimit = entry.periodsToday >= entry.maxPeriodsPerDay
                             StatusChip(
-                                label = "${entry.periodsToday}/${entry.maxPeriodsPerDay} today",
+                                label = p10Fmt(isHindi, "आज {0}/{1}", "{0}/{1} today", entry.periodsToday, entry.maxPeriodsPerDay),
                                 tone = if (nearLimit) StatusTone.WARNING else StatusTone.SUCCESS
                             )
                         }
@@ -270,7 +271,8 @@ internal fun TimetablePrintHubDialog(
     onPrintTeacher: () -> Unit,
     onBatchAllTeachers: (Boolean) -> Unit,
     onPrintMaster: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     var orientation by remember { mutableStateOf(TimetablePrintOrientation.LANDSCAPE) }
@@ -278,16 +280,16 @@ internal fun TimetablePrintHubDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = "Print & Export Timetables",
-        subtitle = "Offline A4 PDF & batch ZIP exports",
+        title = p10Label(isHindi, "समय-सारणी प्रिंट व निर्यात", "Print & Export Timetables"),
+        subtitle = p10Label(isHindi, "ऑफ़लाइन A4 PDF और बैच ZIP निर्यात", "Offline A4 PDF & batch ZIP exports"),
         icon = Icons.Default.Print,
-        confirmLabel = "Close",
+        confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
         onConfirm = onDismiss,
         dismissLabel = null,
         onDismiss = null
     ) {
         Text(
-            text = "Class Timetable Orientation",
+            text = p10Label(isHindi, "कक्षा समय-सारणी ओरिएंटेशन", "Class Timetable Orientation"),
             style = MaterialTheme.typography.labelLarge,
             color = colors.primaryAccent
         )
@@ -305,7 +307,7 @@ internal fun TimetablePrintHubDialog(
         }
 
         GlassButton(
-            text = "Class $className-$section PDF",
+            text = p10Fmt(isHindi, "कक्षा {0}-{1} PDF", "Class {0}-{1} PDF", className, section),
             onClick = { onPrintClass(orientation) },
             variant = GlassButtonVariant.Secondary,
             enabled = className.isNotBlank(),
@@ -316,7 +318,7 @@ internal fun TimetablePrintHubDialog(
         )
 
         GlassButton(
-            text = if (selectedTeacherName.isNotBlank()) "Teacher: $selectedTeacherName" else "Teacher Timetable",
+            text = if (selectedTeacherName.isNotBlank()) p10Fmt(isHindi, "शिक्षक: {0}", "Teacher: {0}", selectedTeacherName) else p10Label(isHindi, "शिक्षक समय-सारणी", "Teacher Timetable"),
             onClick = onPrintTeacher,
             variant = GlassButtonVariant.Secondary,
             enabled = hasSelectedTeacher,
@@ -327,7 +329,7 @@ internal fun TimetablePrintHubDialog(
         )
 
         GlassButton(
-            text = "Master — $schoolName",
+            text = p10Fmt(isHindi, "मास्टर — {0}", "Master — {0}", schoolName),
             onClick = onPrintMaster,
             variant = GlassButtonVariant.Secondary,
             leadingIcon = Icons.Default.TableChart,
@@ -339,7 +341,7 @@ internal fun TimetablePrintHubDialog(
         HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.6f))
 
         Text(
-            text = "Batch Exports",
+            text = p10Label(isHindi, "बैच निर्यात", "Batch Exports"),
             style = MaterialTheme.typography.labelLarge,
             color = colors.primaryAccent
         )
@@ -352,14 +354,14 @@ internal fun TimetablePrintHubDialog(
         ) {
             Checkbox(checked = includeZip, onCheckedChange = { includeZip = it })
             Text(
-                "Also bundle individual PDFs as a ZIP archive",
+                p10Label(isHindi, "अलग-अलग PDF को ZIP संग्रह में भी जोड़ें", "Also bundle individual PDFs as a ZIP archive"),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textPrimary
             )
         }
 
         GlassButton(
-            text = "All Classes (PDF${if (includeZip) "+ZIP" else ""})",
+            text = p10Fmt(isHindi, "सभी कक्षाएँ (PDF{0})", "All Classes (PDF{0})", if (includeZip) "+ZIP" else ""),
             onClick = { onBatchAllClasses(orientation, includeZip) },
             leadingIcon = Icons.Default.Archive,
             modifier = Modifier
@@ -368,7 +370,7 @@ internal fun TimetablePrintHubDialog(
         )
 
         GlassButton(
-            text = "All Teachers (PDF${if (includeZip) "+ZIP" else ""})",
+            text = p10Fmt(isHindi, "सभी शिक्षक (PDF{0})", "All Teachers (PDF{0})", if (includeZip) "+ZIP" else ""),
             onClick = { onBatchAllTeachers(includeZip) },
             leadingIcon = Icons.Default.FolderZip,
             modifier = Modifier
@@ -516,7 +518,7 @@ internal fun TimetablePdfPreviewDialog(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "Print signatures and seal",
+                                            text = p10Label(isHindi, "हस्ताक्षर और मुहर प्रिंट करें", "Print signatures and seal"),
                                             style = MaterialTheme.typography.labelLarge,
                                             color = colors.textPrimary,
                                             modifier = Modifier.weight(1f)

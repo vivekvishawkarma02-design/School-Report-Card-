@@ -85,12 +85,13 @@ fun PeriodStructureTab(
 ) {
     val colors = AppTheme.colors
     val radii = AppTheme.radii
+    val isHindi = uiState.phase10HindiLabels
     val activeSchoolDocId = uiState.activeSchoolDocId
     if (activeSchoolDocId.isBlank()) {
         EmptyState(
             icon = AppIcons.Timetable,
-            title = "No active school selected",
-            message = "Select or add a school first to configure daily periods and timings.",
+            title = p10Label(isHindi, "कोई सक्रिय स्कूल चयनित नहीं", "No active school selected"),
+            message = p10Label(isHindi, "दैनिक पीरियड व समय सेट करने के लिए पहले कोई स्कूल चुनें या जोड़ें।", "Select or add a school first to configure daily periods and timings."),
             modifier = modifier
         )
         return
@@ -136,14 +137,14 @@ fun PeriodStructureTab(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             AdaptiveTitleText(
-                                text = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool)} — Schedule",
+                                text = p10Fmt(isHindi, "{0} — समय-सारणी", "{0} — Schedule", com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool)),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.primaryAccent,
                                 maxLines = 2
                             )
                             Text(
-                                text = "${draft.workingDays.size} working day(s) • ${draft.totalTeachingPeriodsPerWeek()} teaching periods/week" +
-                                    if (!savedStructure.isCustomized) " (Default template)" else "",
+                                text = p10Fmt(isHindi, "{0} कार्य दिवस • {1} शिक्षण पीरियड/सप्ताह", "{0} working day(s) • {1} teaching periods/week", draft.workingDays.size, draft.totalTeachingPeriodsPerWeek()) +
+                                    if (!savedStructure.isCustomized) p10Label(isHindi, " (डिफ़ॉल्ट टेम्प्लेट)", " (Default template)") else "",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )
@@ -168,7 +169,7 @@ fun PeriodStructureTab(
                     }
 
                     Text(
-                        text = "Working Days",
+                        text = p10Label(isHindi, "कार्य दिवस", "Working Days"),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.textSecondary
                     )
@@ -234,7 +235,7 @@ fun PeriodStructureTab(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = "Fix Timing Errors Before Saving",
+                                    text = p10Label(uiState.phase10HindiLabels, "सेव करने से पहले समय त्रुटियाँ सुधारें", "Fix Timing Errors Before Saving"),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = colors.negativeAmount,
                                     fontWeight = FontWeight.Bold
@@ -276,7 +277,7 @@ fun PeriodStructureTab(
                             actions = listOf(
                                 AdaptiveActionItem(
                                     id = "add_slot",
-                                    label = "Add Slot",
+                                    label = p10Label(isHindi, "स्लॉट जोड़ें", "Add Slot"),
                                     icon = Icons.Default.Add,
                                     variant = GlassButtonVariant.Primary,
                                     testTag = "period_add_slot_button",
@@ -295,7 +296,7 @@ fun PeriodStructureTab(
                                 ),
                                 AdaptiveActionItem(
                                     id = "copy_day",
-                                    label = "Copy Day",
+                                    label = p10Label(isHindi, "दिन कॉपी करें", "Copy Day"),
                                     icon = Icons.Default.ContentCopy,
                                     variant = GlassButtonVariant.Secondary,
                                     enabled = draft.workingDays.size > 1,
@@ -312,8 +313,8 @@ fun PeriodStructureTab(
                 item {
                     EmptyState(
                         icon = Icons.Default.Schedule,
-                        title = "No slots on ${selectedDay.fullLabel}",
-                        message = "Tap 'Add Slot' or 'Copy Day' from another day."
+                        title = p10Fmt(isHindi, "{0} को कोई स्लॉट नहीं", "No slots on {0}", selectedDay.fullLabel),
+                        message = p10Label(isHindi, "'स्लॉट जोड़ें' या अन्य दिन से 'दिन कॉपी करें' दबाएँ।", "Tap 'Add Slot' or 'Copy Day' from another day.")
                     )
                 }
             } else {
@@ -351,16 +352,16 @@ fun PeriodStructureTab(
         if (canEdit) {
             StickyGlassActionBar(
                 summaryText = com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool),
-                summaryValue = "${draft.totalTeachingPeriodsPerWeek()} pds/wk",
+                summaryValue = p10Fmt(isHindi, "{0} पी./सप्ताह", "{0} pds/wk", draft.totalTeachingPeriodsPerWeek()),
                 applyNavigationBarInsets = false
             ) {
                 GlassButton(
                     text = if (!savedStructure.isCustomized) {
-                        "Save Period Structure"
+                        p10Label(isHindi, "पीरियड संरचना सेव करें", "Save Period Structure")
                     } else if (hasLocalEdits) {
-                        "Save Changes (${draft.totalTeachingPeriodsPerWeek()}/wk)"
+                        p10Fmt(isHindi, "बदलाव सेव करें ({0}/सप्ताह)", "Save Changes ({0}/wk)", draft.totalTeachingPeriodsPerWeek())
                     } else {
-                        "Saved (${draft.totalTeachingPeriodsPerWeek()}/wk)"
+                        p10Fmt(isHindi, "सहेजा गया ({0}/सप्ताह)", "Saved ({0}/wk)", draft.totalTeachingPeriodsPerWeek())
                     },
                     onClick = {
                         viewModel.savePeriodStructure(draft) { ok, _ ->
@@ -382,6 +383,7 @@ fun PeriodStructureTab(
             day = selectedDay,
             initialSlot = initialSlot,
             existingOtherSlots = daySlots.filterIndexed { idx, _ -> idx != slotIndex },
+            isHindi = isHindi,
             onConfirm = { newSlot ->
                 val updated = daySlots.toMutableList()
                 if (slotIndex == null) {
@@ -402,6 +404,7 @@ fun PeriodStructureTab(
         CopyDayDialog(
             sourceDay = selectedDay,
             workingDays = draft.workingDays,
+            isHindi = isHindi,
             onConfirm = { targets ->
                 draft = TeacherSetupValidator.copyDaySlots(draft, selectedDay, targets)
                 hasLocalEdits = true
@@ -564,7 +567,8 @@ internal fun PeriodSlotEditDialog(
     initialSlot: PeriodSlot,
     existingOtherSlots: List<PeriodSlot>,
     onConfirm: (PeriodSlot) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     val radii = AppTheme.radii
@@ -576,11 +580,11 @@ internal fun PeriodSlotEditDialog(
     val parsedStart = TeacherSetupValidator.parseTimeToMinutes(startText)
     val parsedEnd = TeacherSetupValidator.parseTimeToMinutes(endText)
 
-    val liveError = remember(parsedStart, parsedEnd, slotType, label, existingOtherSlots) {
+    val liveError = remember(parsedStart, parsedEnd, slotType, label, existingOtherSlots, isHindi) {
         when {
-            parsedStart == null -> "Start time must be in 24-hour HH:mm format (e.g. 08:15)."
-            parsedEnd == null -> "End time must be in 24-hour HH:mm format (e.g. 08:55)."
-            parsedEnd <= parsedStart -> "End time (${TeacherSetupValidator.formatMinutes(parsedEnd)}) must be after start time (${TeacherSetupValidator.formatMinutes(parsedStart)})."
+            parsedStart == null -> p10Label(isHindi, "प्रारंभ समय 24-घंटे HH:mm प्रारूप में हो (जैसे 08:15)।", "Start time must be in 24-hour HH:mm format (e.g. 08:15).")
+            parsedEnd == null -> p10Label(isHindi, "समाप्ति समय 24-घंटे HH:mm प्रारूप में हो (जैसे 08:55)।", "End time must be in 24-hour HH:mm format (e.g. 08:55).")
+            parsedEnd <= parsedStart -> p10Fmt(isHindi, "समाप्ति समय ({0}) प्रारंभ समय ({1}) के बाद होना चाहिए।", "End time ({0}) must be after start time ({1}).", TeacherSetupValidator.formatMinutes(parsedEnd), TeacherSetupValidator.formatMinutes(parsedStart))
             else -> {
                 val candidate = initialSlot.copy(
                     type = slotType,
@@ -592,7 +596,7 @@ internal fun PeriodSlotEditDialog(
                     candidate.startMinutes < other.endMinutes && other.startMinutes < candidate.endMinutes
                 }
                 if (overlapping != null) {
-                    "Overlaps with '${overlapping.label}' (${overlapping.startTimeFormatted}–${overlapping.endTimeFormatted})."
+                    p10Fmt(isHindi, "'{0}' ({1}–{2}) से ओवरलैप होता है।", "Overlaps with '{0}' ({1}–{2}).", overlapping.label, overlapping.startTimeFormatted, overlapping.endTimeFormatted)
                 } else null
             }
         }
@@ -600,8 +604,8 @@ internal fun PeriodSlotEditDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = "${day.fullLabel} Slot",
-        confirmLabel = "Save Slot",
+        title = p10Fmt(isHindi, "{0} स्लॉट", "{0} Slot", day.fullLabel),
+        confirmLabel = p10Label(isHindi, "स्लॉट सेव करें", "Save Slot"),
         onConfirm = {
             val start = parsedStart ?: return@GlassDialog
             val end = parsedEnd ?: return@GlassDialog
@@ -615,11 +619,11 @@ internal fun PeriodSlotEditDialog(
             )
         },
         confirmEnabled = liveError == null && parsedStart != null && parsedEnd != null,
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         confirmTestTag = "slot_dialog_save_button"
     ) {
-        Text("Slot Type", style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
+        Text(p10Label(isHindi, "स्लॉट प्रकार", "Slot Type"), style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -641,7 +645,7 @@ internal fun PeriodSlotEditDialog(
         GlassTextField(
             value = label,
             onValueChange = { label = it },
-            label = "Slot Label",
+            label = p10Label(isHindi, "स्लॉट लेबल", "Slot Label"),
             singleLine = true,
             modifier = Modifier.testTag("slot_label_input")
         )
@@ -654,7 +658,7 @@ internal fun PeriodSlotEditDialog(
                 GlassTextField(
                     value = startText,
                     onValueChange = { startText = it },
-                    label = "Start (HH:mm)",
+                    label = p10Label(isHindi, "प्रारंभ (HH:mm)", "Start (HH:mm)"),
                     singleLine = true,
                     modifier = Modifier.testTag("slot_start_input")
                 )
@@ -663,7 +667,7 @@ internal fun PeriodSlotEditDialog(
                 GlassTextField(
                     value = endText,
                     onValueChange = { endText = it },
-                    label = "End (HH:mm)",
+                    label = p10Label(isHindi, "समाप्ति (HH:mm)", "End (HH:mm)"),
                     singleLine = true,
                     modifier = Modifier.testTag("slot_end_input")
                 )
@@ -671,7 +675,7 @@ internal fun PeriodSlotEditDialog(
         }
 
         if (parsedStart != null) {
-            Text("Quick Duration", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+            Text(p10Label(isHindi, "त्वरित अवधि", "Quick Duration"), style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -716,7 +720,8 @@ internal fun CopyDayDialog(
     sourceDay: DayOfWeekCode,
     workingDays: List<DayOfWeekCode>,
     onConfirm: (List<DayOfWeekCode>) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     val candidates = remember(workingDays, sourceDay) {
@@ -731,13 +736,13 @@ internal fun CopyDayDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = "Copy ${sourceDay.fullLabel}",
-        subtitle = "Replace target day slots with ${sourceDay.fullLabel}'s slots",
+        title = p10Fmt(isHindi, "{0} कॉपी करें", "Copy {0}", sourceDay.fullLabel),
+        subtitle = p10Fmt(isHindi, "लक्ष्य दिन के स्लॉट को {0} के स्लॉट से बदलें", "Replace target day slots with {0}'s slots", sourceDay.fullLabel),
         icon = Icons.Default.ContentCopy,
-        confirmLabel = "Copy (${selected.size})",
+        confirmLabel = p10Fmt(isHindi, "कॉपी करें ({0})", "Copy ({0})", selected.size),
         onConfirm = { onConfirm(selected.toList()) },
         confirmEnabled = selected.isNotEmpty(),
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         confirmTestTag = "confirm_copy_day_button"
     ) {

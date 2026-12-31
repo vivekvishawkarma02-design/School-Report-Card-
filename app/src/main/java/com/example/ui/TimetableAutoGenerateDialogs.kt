@@ -63,7 +63,8 @@ fun AutoGenerateConfigDialog(
     session: String,
     lockedCellsCount: Int,
     onStart: (AutoGenerateConfig) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     val radii = AppTheme.radii
@@ -74,10 +75,10 @@ fun AutoGenerateConfigDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = "Auto-Generate Timetable",
-        subtitle = "$schoolName • Session $session",
+        title = p10Label(isHindi, "समय-सारणी स्वतः बनाएँ", "Auto-Generate Timetable"),
+        subtitle = p10Fmt(isHindi, "{0} • सत्र {1}", "{0} • Session {1}", schoolName, session),
         icon = Icons.Default.AutoAwesome,
-        confirmLabel = "Generate",
+        confirmLabel = p10Label(isHindi, "बनाएँ", "Generate"),
         onConfirm = {
             val parsedSeed = seedText.toLongOrNull() ?: System.currentTimeMillis()
             onStart(
@@ -93,20 +94,20 @@ fun AutoGenerateConfigDialog(
                 )
             )
         },
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         confirmTestTag = "autogen_start_button",
         dismissTestTag = "autogen_cancel_config_button"
     ) {
         Text(
-            text = "Generate scope",
+            text = p10Label(isHindi, "दायरा चुनें", "Generate scope"),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = colors.textPrimary
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             GlassChip(
-                label = "Whole school (all classes)",
+                label = p10Label(isHindi, "पूरा स्कूल (सभी कक्षाएँ)", "Whole school (all classes)"),
                 selected = scopeMode == AutoGenerateScopeMode.WHOLE_SCHOOL,
                 onClick = { scopeMode = AutoGenerateScopeMode.WHOLE_SCHOOL },
                 modifier = Modifier
@@ -115,7 +116,7 @@ fun AutoGenerateConfigDialog(
             )
             if (selectedClassName.isNotBlank()) {
                 GlassChip(
-                    label = "Only Class $selectedClassName-$selectedSection",
+                    label = p10Fmt(isHindi, "केवल कक्षा {0}-{1}", "Only Class {0}-{1}", selectedClassName, selectedSection),
                     selected = scopeMode == AutoGenerateScopeMode.SINGLE_CLASS_SECTION,
                     onClick = { scopeMode = AutoGenerateScopeMode.SINGLE_CLASS_SECTION },
                     modifier = Modifier
@@ -147,13 +148,13 @@ fun AutoGenerateConfigDialog(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Keep already-filled unlocked cells",
+                        text = p10Label(isHindi, "पहले से भरे अनलॉक सेल सुरक्षित रखें", "Keep already-filled unlocked cells"),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                         color = colors.textPrimary
                     )
                     Text(
-                        text = "Locked cells ($lockedCellsCount in school) are ALWAYS kept untouched.",
+                        text = p10Fmt(isHindi, "लॉक किए गए सेल (स्कूल में {0}) हमेशा अपरिवर्तित रहते हैं।", "Locked cells ({0} in school) are ALWAYS kept untouched.", lockedCellsCount),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary
                     )
@@ -162,7 +163,7 @@ fun AutoGenerateConfigDialog(
         }
 
         Text(
-            text = "Search time limit",
+            text = p10Label(isHindi, "खोज समय सीमा", "Search time limit"),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = colors.textPrimary
@@ -184,8 +185,8 @@ fun AutoGenerateConfigDialog(
         GlassTextField(
             value = seedText,
             onValueChange = { raw -> seedText = raw.filter { it.isDigit() || it == '-' }.take(14) },
-            label = "Deterministic seed",
-            supportingText = "Same seed gives the same schedule",
+            label = p10Label(isHindi, "निर्धारित सीड", "Deterministic seed"),
+            supportingText = p10Label(isHindi, "समान सीड से समान समय-सारणी बनती है", "Same seed gives the same schedule"),
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             trailingIcon = {
@@ -202,7 +203,11 @@ fun AutoGenerateConfigDialog(
         )
 
         Text(
-            text = "Hard rules (cross-school real clock times, teacher limits, off-days, inactive teachers) are never broken. You can Undo in 1 tap after applying.",
+            text = p10Label(
+                isHindi,
+                "कठोर नियम (अंतर-स्कूल समय, शिक्षक सीमा, अवकाश दिन, निष्क्रिय शिक्षक) कभी नहीं तोड़े जाते। लागू करने के बाद आप 1 टैप में पूर्ववत कर सकते हैं।",
+                "Hard rules (cross-school real clock times, teacher limits, off-days, inactive teachers) are never broken. You can Undo in 1 tap after applying."
+            ),
             style = MaterialTheme.typography.labelSmall,
             color = colors.textSecondary
         )
@@ -212,14 +217,15 @@ fun AutoGenerateConfigDialog(
 @Composable
 fun AutoGenerateProgressDialog(
     progress: AutoGenerateProgress,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     GlassDialog(
         onDismissRequest = { /* User must tap Cancel */ },
-        title = "Generating Timetable…",
+        title = p10Label(isHindi, "समय-सारणी बन रही है…", "Generating Timetable…"),
         icon = Icons.Default.AutoAwesome,
-        confirmLabel = "Cancel Search",
+        confirmLabel = p10Label(isHindi, "खोज रद्द करें", "Cancel Search"),
         onConfirm = onCancel,
         dismissLabel = null,
         onDismiss = null,
@@ -236,12 +242,12 @@ fun AutoGenerateProgressDialog(
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
         Text(
-            text = progress.statusText.ifBlank { "Searching valid slot assignments…" },
+            text = progress.statusText.ifBlank { p10Label(isHindi, "मान्य स्लॉट संयोजन खोजे जा रहे हैं…", "Searching valid slot assignments…") },
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textPrimary
         )
         Text(
-            text = "Pass #${progress.restartAttempt} • ${(progress.elapsedMs / 1000.0).let { "%.1fs".format(it) }} elapsed",
+            text = p10Fmt(isHindi, "प्रयास #{0} • {1} व्यतीत", "Pass #{0} • {1} elapsed", progress.restartAttempt, (progress.elapsedMs / 1000.0).let { "%.1fs".format(it) }),
             style = MaterialTheme.typography.labelSmall,
             color = colors.textSecondary
         )
@@ -253,7 +259,8 @@ fun AutoGenerateResultDialog(
     result: AutoGenerateResult,
     onApply: () -> Unit,
     onRegenerateNewSeed: (AutoGenerateConfig) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     val radii = AppTheme.radii
@@ -261,11 +268,11 @@ fun AutoGenerateResultDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (unplacedTotal == 0) "Timetable Generated" else "Partial Result ($unplacedTotal Unplaced)",
+        title = if (unplacedTotal == 0) p10Label(isHindi, "समय-सारणी तैयार", "Timetable Generated") else p10Fmt(isHindi, "आंशिक परिणाम ({0} शेष)", "Partial Result ({0} Unplaced)", unplacedTotal),
         icon = if (unplacedTotal == 0) Icons.Default.CheckCircle else Icons.Default.WarningAmber,
-        confirmLabel = "Apply to Timetable",
+        confirmLabel = p10Label(isHindi, "समय-सारणी में लागू करें", "Apply to Timetable"),
         onConfirm = onApply,
-        dismissLabel = "Discard",
+        dismissLabel = p10Label(isHindi, "हटाएँ", "Discard"),
         onDismiss = onDismiss,
         confirmTestTag = "autogen_apply_button",
         dismissTestTag = "autogen_discard_button"
@@ -282,18 +289,18 @@ fun AutoGenerateResultDialog(
         ) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Placed ${result.totalPlacedPeriods} of ${result.totalRequestedPeriods} periods",
+                    text = p10Fmt(isHindi, "{1} में से {0} पीरियड रखे गए", "Placed {0} of {1} periods", result.totalPlacedPeriods, result.totalRequestedPeriods),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary
                 )
                 Text(
-                    text = "New/updated cells: ${result.newlyPlacedPeriods} • Kept locked/filled: ${result.untouchedLockedOrKeptCells.size}",
+                    text = p10Fmt(isHindi, "नए/अपडेटेड सेल: {0} • सुरक्षित रखे गए: {1}", "New/updated cells: {0} • Kept locked/filled: {1}", result.newlyPlacedPeriods, result.untouchedLockedOrKeptCells.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textPrimary
                 )
                 Text(
-                    text = "Seed: ${result.config.seed} • ${result.restartsCompleted} pass(es) in ${result.elapsedMs} ms • Soft penalty: ${result.softPenaltyScore}",
+                    text = p10Fmt(isHindi, "सीड: {0} • {1} प्रयास ({2} ms) • सॉफ्ट स्कोर: {3}", "Seed: {0} • {1} pass(es) in {2} ms • Soft penalty: {3}", result.config.seed, result.restartsCompleted, result.elapsedMs, result.softPenaltyScore),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary
                 )
@@ -303,7 +310,7 @@ fun AutoGenerateResultDialog(
         if (result.unplacedItems.isNotEmpty()) {
             HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.6f))
             Text(
-                text = "Unplaced Periods Report (${result.unplacedItems.size} item(s))",
+                text = p10Fmt(isHindi, "अनिर्धारित पीरियड रिपोर्ट ({0})", "Unplaced Periods Report ({0} item(s))", result.unplacedItems.size),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = colors.negativeAmount
@@ -314,13 +321,13 @@ fun AutoGenerateResultDialog(
                     borderOverride = BorderStroke(1.dp, colors.negativeAmount.copy(alpha = 0.35f))
                 ) {
                     Text(
-                        text = "${item.className}-${item.section} • ${item.subjectName} (Missing ${item.missingPeriods}/${item.requestedPeriods})",
+                        text = p10Fmt(isHindi, "{0}-{1} • {2} (शेष {3}/{4})", "{0}-{1} • {2} (Missing {3}/{4})", item.className, item.section, item.subjectName, item.missingPeriods, item.requestedPeriods),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.textPrimary
                     )
                     Text(
-                        text = "Teacher: ${item.teacherName}",
+                        text = p10Fmt(isHindi, "शिक्षक: {0}", "Teacher: {0}", item.teacherName),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary
                     )
@@ -334,7 +341,7 @@ fun AutoGenerateResultDialog(
         }
 
         GlassButton(
-            text = "Regenerate (New Seed)",
+            text = p10Label(isHindi, "फिर से बनाएँ (नया सीड)", "Regenerate (New Seed)"),
             onClick = {
                 val freshSeed = Random.nextLong(100_000L, 9_999_999L)
                 onRegenerateNewSeed(result.config.copy(seed = freshSeed))
