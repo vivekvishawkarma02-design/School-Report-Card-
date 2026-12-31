@@ -86,11 +86,11 @@ fun SchoolViewModel.executeAtomicStudentLeave(
         return
     }
     if (!state.isOwner) {
-        val msg = if (isHi) {
-            "केवल संस्था स्वामी ही TC जारी कर सकते हैं या छात्र को विद्यालय से छोड़ना चिह्नित कर सकते हैं।"
-        } else {
+        val msg = p10Label(
+            isHi,
+            "केवल संस्था स्वामी ही TC जारी कर सकते हैं या छात्र को विद्यालय से छोड़ना चिह्नित कर सकते हैं।",
             "Only the Organisation Owner can issue a TC or mark a student as Left."
-        }
+        )
         feedbackController.showError(msg)
         onResult(false, msg, null)
         return
@@ -111,11 +111,8 @@ fun SchoolViewModel.executeAtomicStudentLeave(
 
     viewModelScope.launch {
         feedbackController.showLoading(
-            if (isHi) {
-                if (issueTc) "TC जारी हो रहा है और छात्र रिकॉर्ड अपडेट हो रहा है..." else "छात्र को विद्यालय छोड़ने की प्रक्रिया पूरी हो रही है..."
-            } else {
-                if (issueTc) "Issuing TC and updating student records..." else "Updating student leaving records..."
-            }
+            if (issueTc) p10Label(isHi, "TC जारी हो रहा है और छात्र रिकॉर्ड अपडेट हो रहा है…", "Issuing TC and updating student records…")
+            else p10Label(isHi, "छात्र को विद्यालय छोड़ने की प्रक्रिया पूरी हो रही है…", "Updating student leaving records…")
         )
         try {
             // Ensure linked pickup persons and gate passes are available even if Gate tab wasn't opened
@@ -165,18 +162,20 @@ fun SchoolViewModel.executeAtomicStudentLeave(
 
             when (planResult) {
                 is StudentLeavingEngine.LeaveSchoolPlanResult.Rejected -> {
-                    val msg = if (isHi) planResult.messageHi else planResult.messageEn
+                    val msg = p10Label(isHi, planResult.messageHi, planResult.messageEn)
                     feedbackController.showError(msg)
                     onResult(false, msg, null)
                 }
 
                 is StudentLeavingEngine.LeaveSchoolPlanResult.AlreadyCompleted -> {
                     val tcTag = planResult.existingTcNumber.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
-                    val msg = if (isHi) {
-                        "${student.name} पहले ही विद्यालय छोड़ चुके हैं$tcTag।"
-                    } else {
-                        "${student.name} is already marked Left$tcTag."
-                    }
+                    val msg = p10Fmt(
+                        isHi,
+                        "{0} पहले ही विद्यालय छोड़ चुके हैं{1}।",
+                        "{0} is already marked Left{1}.",
+                        student.name,
+                        tcTag
+                    )
                     feedbackController.showInfo(msg)
                     onResult(true, null, null)
                 }
@@ -186,27 +185,31 @@ fun SchoolViewModel.executeAtomicStudentLeave(
                     execRes.onSuccess { result ->
                         val tcNo = result.plan.tcRecord?.certificateNumber.orEmpty()
                         val successMsg = if (tcNo.isNotBlank()) {
-                            if (isHi) {
-                                "TC $tcNo जारी हुआ और ${student.name} को विद्यालय से छोड़ा हुआ चिह्नित किया गया।"
-                            } else {
-                                "Issued TC $tcNo and marked ${student.name} as Left."
-                            }
+                            p10Fmt(
+                                isHi,
+                                "TC {0} जारी हुआ और {1} को विद्यालय से छोड़ा हुआ चिह्नित किया गया।",
+                                "Issued TC {0} and marked {1} as Left.",
+                                tcNo,
+                                student.name
+                            )
                         } else {
-                            if (isHi) {
-                                "${student.name} को विद्यालय से छोड़ा हुआ चिह्नित किया गया।"
-                            } else {
-                                "Marked ${student.name} as Left School."
-                            }
+                            p10Fmt(
+                                isHi,
+                                "{0} को विद्यालय से छोड़ा हुआ चिह्नित किया गया।",
+                                "Marked {0} as Left School.",
+                                student.name
+                            )
                         }
                         feedbackController.showSuccess(successMsg)
                         if (result.failedHooks.isNotEmpty()) {
                             val hookNames = result.failedHooks.joinToString(", ") { it.hookName }
                             feedbackController.showInfo(
-                                if (isHi) {
-                                    "छात्र छोड़ने की प्रक्रिया पूरी हुई, पर कुछ सहायक कार्य अधूरे रहे: $hookNames"
-                                } else {
-                                    "Leave saved; follow-up hook warning: $hookNames"
-                                }
+                                p10Fmt(
+                                    isHi,
+                                    "छात्र छोड़ने की प्रक्रिया पूरी हुई, पर कुछ सहायक कार्य अधूरे रहे: {0}",
+                                    "Leave saved; follow-up hook warning: {0}",
+                                    hookNames
+                                )
                             )
                         }
                         onResult(true, null, result)
@@ -239,11 +242,11 @@ fun SchoolViewModel.cancelTcAndRestoreStudent(
     val state = uiState.value
     val isHi = state.phase10HindiLabels
     if (!state.isOwner) {
-        val msg = if (isHi) {
-            "केवल संस्था स्वामी ही TC रद्द कर सकते हैं।"
-        } else {
+        val msg = p10Label(
+            isHi,
+            "केवल संस्था स्वामी ही TC रद्द कर सकते हैं।",
             "Only the Organisation Owner can cancel a Transfer Certificate."
-        }
+        )
         feedbackController.showError(msg)
         onResult(false, msg, null)
         return
@@ -284,7 +287,7 @@ fun SchoolViewModel.cancelTcAndRestoreStudent(
 
             when (planRes) {
                 is StudentLeavingEngine.TcCancelPlanResult.Rejected -> {
-                    val msg = if (isHi) planRes.messageHi else planRes.messageEn
+                    val msg = p10Label(isHi, planRes.messageHi, planRes.messageEn)
                     feedbackController.showError(msg)
                     onResult(false, msg, null)
                 }
@@ -292,11 +295,13 @@ fun SchoolViewModel.cancelTcAndRestoreStudent(
                 is StudentLeavingEngine.TcCancelPlanResult.Ready -> {
                     studentLeavingRepo.executeCancelTcPlan(planRes.plan)
                         .onSuccess { committed ->
-                            val msg = if (isHi) {
-                                "TC ${cert.certificateNumber} रद्द हुआ और ${cert.studentName} पुनः सक्रिय हैं।"
-                            } else {
-                                "Cancelled TC ${cert.certificateNumber} and restored ${cert.studentName} to ACTIVE."
-                            }
+                            val msg = p10Fmt(
+                                isHi,
+                                "TC {0} रद्द हुआ और {1} पुनः सक्रिय हैं।",
+                                "Cancelled TC {0} and restored {1} to ACTIVE.",
+                                cert.certificateNumber,
+                                cert.studentName
+                            )
                             if (student != null) {
                                 scheduleChildSummarySyncForStudent(
                                     student = student.copy(
@@ -345,11 +350,11 @@ fun SchoolViewModel.readmitLeftStudent(
     val state = uiState.value
     val isHi = state.phase10HindiLabels
     if (!state.isOwner) {
-        val msg = if (isHi) {
-            "केवल संस्था स्वामी ही पुनः प्रवेश कर सकते हैं।"
-        } else {
+        val msg = p10Label(
+            isHi,
+            "केवल संस्था स्वामी ही पुनः प्रवेश कर सकते हैं।",
             "Only the Organisation Owner can re-admit a Left student."
-        }
+        )
         feedbackController.showError(msg)
         onResult(false, msg)
         return
@@ -400,14 +405,14 @@ fun SchoolViewModel.readmitLeftStudent(
 
     when (planRes) {
         is StudentLeavingEngine.ReadmitPlanResult.PlanLimitBlocked -> {
-            val msg = if (isHi) planRes.messageHi else planRes.messageEn
+            val msg = p10Label(isHi, planRes.messageHi, planRes.messageEn)
             feedbackController.showError(msg)
             onPlanLimitBlocked(msg)
             onResult(false, msg)
         }
 
         is StudentLeavingEngine.ReadmitPlanResult.Rejected -> {
-            val msg = if (isHi) planRes.messageHi else planRes.messageEn
+            val msg = p10Label(isHi, planRes.messageHi, planRes.messageEn)
             feedbackController.showError(msg)
             onResult(false, msg)
         }

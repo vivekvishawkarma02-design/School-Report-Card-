@@ -833,7 +833,7 @@ private fun SuiteCommunityAndAiModal(
                     GlassTextField(
                         value = videoTopic,
                         onValueChange = { videoTopic = it.take(40) },
-                        label = "Room / Batch / Audio / Live Class Topic",
+                        label = suiteUiStr(isHindi, "रूम / बैच / ऑडियो / लाइव क्लास विषय", "Room / Batch / Audio / Live Class Topic"),
                         singleLine = true
                     )
                     FlowRow(
@@ -842,14 +842,20 @@ private fun SuiteCommunityAndAiModal(
                     ) {
                         listOf("ALL", "PARENT", "TRANSPORT", "TEACHER").forEach { role ->
                             GlassChip(
-                                label = role,
+                                label = when (role) {
+                                    "ALL" -> suiteUiStr(isHindi, "सभी", "ALL")
+                                    "PARENT" -> suiteUiStr(isHindi, "अभिभावक", "PARENT")
+                                    "TRANSPORT" -> suiteUiStr(isHindi, "परिवहन", "TRANSPORT")
+                                    "TEACHER" -> suiteUiStr(isHindi, "शिक्षक", "TEACHER")
+                                    else -> role
+                                },
                                 selected = videoTargetRole == role,
                                 onClick = { videoTargetRole = role }
                             )
                         }
                     }
                     GlassButton(
-                        text = suiteUiFmt(isHindi, "लाइव कॉल या क्लास शुरू करें", "Launch {0} Room", callMode.labelEn),
+                        text = suiteUiFmt(isHindi, "{0} रूम शुरू करें", "Launch {0} Room", suiteUiStr(isHindi, callMode.labelHi, callMode.labelEn)),
                         leadingIcon = Icons.Default.VideoCall,
                         onClick = {
                             val (typedTopic, roomCode, cleanUrl) = VideoCallRoomPlanner.buildTypedRoom(
@@ -892,10 +898,17 @@ private fun SuiteCommunityAndAiModal(
                     generatedRoom?.let { (roomCode, url) ->
                         StatusMessageBox(
                             tone = StatusMessageTone.SUCCESS,
-                            message = "Room $roomCode live for $videoTargetRole! Parent Call/Class Access: ${if (policy.allowParentVideoPtm) "Enabled" else "Owner Restricted"}"
+                            message = suiteUiFmt(
+                                isHindi,
+                                "रूम {0} ({1}) लाइव है! अभिभावक कॉल व क्लास अनुमति: {2}",
+                                "Room {0} live for {1}! Parent Call/Class Access: {2}",
+                                roomCode,
+                                videoTargetRole,
+                                if (policy.allowParentVideoPtm) suiteUiStr(isHindi, "चालू", "Enabled") else suiteUiStr(isHindi, "स्वामी द्वारा सीमित", "Owner Restricted")
+                            )
                         )
                         GlassButton(
-                            text = "Join ${callMode.labelEn} in Browser",
+                            text = suiteUiFmt(isHindi, "ब्राउज़र में {0} से जुड़ें", "Join {0} in Browser", suiteUiStr(isHindi, callMode.labelHi, callMode.labelEn)),
                             variant = GlassButtonVariant.Secondary,
                             onClick = {
                                 runCatching {
@@ -912,7 +925,7 @@ private fun SuiteCommunityAndAiModal(
                     if (videoRooms.isNotEmpty()) {
                         HorizontalDivider()
                         Text(
-                            text = "Active & Recent Sessions (${videoRooms.size})",
+                            text = suiteUiFmt(isHindi, "सक्रिय व हाल के सत्र ({0})", "Active & Recent Sessions ({0})", videoRooms.size),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -928,7 +941,7 @@ private fun SuiteCommunityAndAiModal(
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Text(
-                                        text = "${r.topic} · ${r.targetRole} · ${if (r.active) "LIVE" else "Ended"}",
+                                        text = "${r.topic} · ${r.targetRole} · ${if (r.active) suiteUiStr(isHindi, "लाइव", "LIVE") else suiteUiStr(isHindi, "समाप्त", "Ended")}",
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold
                                     )
