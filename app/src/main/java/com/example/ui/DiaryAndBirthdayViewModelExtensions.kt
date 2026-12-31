@@ -435,9 +435,9 @@ fun SchoolViewModel.unmarkBirthdayPersonWished(
         actor = actorProfile,
         teacherScope = state.effectiveOwnTeacherScope
     ).onSuccess {
-        emitMessage("Cleared wished mark for ${item.name}.")
+        emitMessage(p10Fmt(state.phase10HindiLabels, "{0} के लिए शुभकामना चिह्न हटाया गया।", "Cleared wished mark for {0}.", item.name))
     }.onFailure { err ->
-        emitMessage(err.message ?: "Could not clear wished mark.")
+        emitMessage(err.message ?: p10Label(state.phase10HindiLabels, "शुभकामना चिह्न हटाया नहीं जा सका।", "Could not clear wished mark."))
     }
 }
 

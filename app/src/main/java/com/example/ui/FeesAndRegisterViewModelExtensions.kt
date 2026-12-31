@@ -88,7 +88,17 @@ fun SchoolViewModel.changeStudentClassAndSection(
     )
     saveStudent(updated) { ok, err ->
         if (ok) {
-            emitMessage("Moved ${student.name} to ${updated.className}-$cleanSec (Roll ${updated.rollNo})")
+            emitMessage(
+                p10Fmt(
+                    uiState.value.phase10HindiLabels,
+                    "{0} को कक्षा {1}-{2} (रोल {3}) में भेजा गया।",
+                    "Moved {0} to {1}-{2} (Roll {3})",
+                    student.name,
+                    updated.className,
+                    cleanSec,
+                    updated.rollNo
+                )
+            )
         }
         onResult(ok, err)
     }
@@ -178,7 +188,15 @@ fun SchoolViewModel.linkStudentsAsSiblings(
                 trigger = com.example.domain.ChildSummaryTrigger.FEES,
                 stateOverride = patchedState
             )
-            emitMessage("Linked ${allTargets.size} siblings under family group $groupId")
+            emitMessage(
+                p10Fmt(
+                    uiState.value.phase10HindiLabels,
+                    "{0} भाई-बहनों को परिवार समूह {1} से जोड़ा गया।",
+                    "Linked {0} siblings under family group {1}",
+                    allTargets.size,
+                    groupId
+                )
+            )
             onResult(true, null)
         } else {
             onResult(false, firstErr)
@@ -420,7 +438,14 @@ fun SchoolViewModel.saveFeeStructure(
                 trigger = com.example.domain.ChildSummaryTrigger.FEES,
                 stateOverride = patchedState
             )
-            emitMessage("Saved Fee Structure for ${updatedStructure.session}")
+            emitMessage(
+                p10Fmt(
+                    uiState.value.phase10HindiLabels,
+                    "सत्र {0} की शुल्क संरचना सेव हो गई।",
+                    "Saved Fee Structure for {0}",
+                    updatedStructure.session
+                )
+            )
             onResult(true, null)
         }.onFailure { err ->
             onResult(false, friendlyFirestoreErrorMessage(err, "Unable to save fee structure."))

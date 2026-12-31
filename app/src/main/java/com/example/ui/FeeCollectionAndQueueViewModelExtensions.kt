@@ -214,7 +214,6 @@ fun SchoolViewModel.issueFeeReceipt(
                 trigger = com.example.domain.ChildSummaryTrigger.FEES,
                 stateOverride = patchedState
             )
-            emitMessage("Issued Receipt ${finalized.receiptNumber} (${formatIndianRupees(finalized.amountPaid)})")
             onResult(true, null, finalized)
         }.onFailure { err ->
             if (useFeeGuard) SuiteHardeningRuntime.actionGuard.releaseImmediately(feeActionKey)
@@ -259,7 +258,14 @@ fun SchoolViewModel.cancelFeeReceipt(
                 trigger = com.example.domain.ChildSummaryTrigger.FEES,
                 stateOverride = patchedState
             )
-            emitMessage("Cancelled Receipt ${receipt.receiptNumber}. Cells are due again.")
+            emitMessage(
+                p10Fmt(
+                    uiState.value.phase10HindiLabels,
+                    "रसीद {0} रद्द हुई। शुल्क फिर से बकाया हैं।",
+                    "Cancelled Receipt {0}. Cells are due again.",
+                    receipt.receiptNumber
+                )
+            )
             onResult(true, null)
         }.onFailure { err ->
             onResult(false, friendlyFirestoreErrorMessage(err, "Unable to cancel receipt."))
@@ -773,7 +779,14 @@ fun SchoolViewModel.saveSchoolNotice(
                 trigger = com.example.domain.ChildSummaryTrigger.NOTICE,
                 stateOverride = patchedState
             )
-            emitMessage("Saved notice '${notice.title}'")
+            emitMessage(
+                p10Fmt(
+                    uiState.value.phase10HindiLabels,
+                    "सूचना '{0}' सेव हो गई।",
+                    "Saved notice '{0}'",
+                    notice.title
+                )
+            )
             onResult(true, null)
         }.onFailure { err ->
             onResult(false, friendlyFirestoreErrorMessage(err, "Unable to save notice."))
@@ -801,7 +814,7 @@ fun SchoolViewModel.deleteSchoolNotice(
                         stateOverride = patchedState
                     )
                 }
-                emitMessage("Deleted notice")
+                emitMessage(p10Label(uiState.value.phase10HindiLabels, "सूचना हटाई गई।", "Deleted notice"))
                 onResult(true, null)
             }
             .onFailure { err ->

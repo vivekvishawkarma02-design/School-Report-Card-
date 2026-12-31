@@ -593,7 +593,7 @@ fun SchoolViewModel.saveEnquirySettings(
     viewModelScope.launch {
         officeOpsRepo.saveEnquirySettings(orgId, cfg, actorName, existsInCloud = existing != null)
             .onSuccess {
-                emitMessage("Saved Enquiry settings")
+                emitMessage(p10Label(uiState.value.phase10HindiLabels, "पूछताछ सेटिंग्स सेव हो गईं।", "Saved Enquiry settings"))
                 onResult(true, null)
             }
             .onFailure { e ->
@@ -747,7 +747,15 @@ fun SchoolViewModel.convertEnquiryToStudent(
                 studentAdmNo = cleanAdmNo,
                 actorName = actorName
             ).onSuccess {
-                emitMessage("Converted ${enquiry.childName} to Student ($cleanAdmNo) in Student Register!")
+                emitMessage(
+                    p10Fmt(
+                        uiState.value.phase10HindiLabels,
+                        "{0} को छात्र रजिस्टर ({1}) में प्रवेश दिया गया!",
+                        "Converted {0} to Student ({1}) in Student Register!",
+                        enquiry.childName,
+                        cleanAdmNo
+                    )
+                )
                 onResult(true, null)
             }.onFailure { e ->
                 onResult(false, friendlyFirestoreErrorMessage(e, "Student created, but failed to update enquiry link."))
