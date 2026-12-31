@@ -66,14 +66,15 @@ internal fun JoinRequestAdminCard(
     canApprove: Boolean,
     onApproveClick: () -> Unit,
     onRejectClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val radii = AppTheme.radii
     val dateLabel = request.createdAt?.toDate()?.let {
-        com.example.ui.design.formatIstDateTime(it.time)
-    } ?: "Just now"
+        com.example.ui.design.formatIstDateTime(it.time, isHindi = isHindi)
+    } ?: p10Label(isHindi, "अभी", "Just now")
     GlassCard(
         borderOverride = BorderStroke(1.dp, AbsentAmber.copy(alpha = 0.55f)),
         modifier = modifier
@@ -88,7 +89,7 @@ internal fun JoinRequestAdminCard(
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     AdaptiveTitleText(
-                        text = request.name.ifBlank { "Applicant" },
+                        text = request.name.ifBlank { p10Label(isHindi, "आवेदक", "Applicant") },
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2
@@ -104,7 +105,7 @@ internal fun JoinRequestAdminCard(
                     }
                     if (request.phone.isNotBlank()) {
                         Text(
-                            text = "Phone: ${request.phone}",
+                            text = p10Fmt(isHindi, "फ़ोन: {0}", "Phone: {0}", request.phone),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textPrimary,
                             maxLines = 1,
@@ -114,22 +115,23 @@ internal fun JoinRequestAdminCard(
                     val reqKnownRole = OrgRole.fromRawOrNull(request.requestedRole)
                     if (reqKnownRole != null && reqKnownRole.isTransportOnly) {
                         Text(
-                            text = "Requested role: ${reqKnownRole.label}",
+                            text = p10Fmt(isHindi, "अनुरोधित भूमिका: {0}", "Requested role: {0}", reqKnownRole.label),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.primaryAccent
                         )
                     }
                     Text(
-                        text = "Requested on $dateLabel",
+                        text = p10Fmt(isHindi, "अनुरोध तिथि: {0}", "Requested on {0}", dateLabel),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary
                     )
                 }
                 Spacer(modifier = Modifier.width(spacing.sm))
                 StatusChip(
-                    label = "Pending",
-                    tone = StatusTone.WARNING
+                    label = p10Label(isHindi, "लंबित", "Pending"),
+                    tone = StatusTone.WARNING,
+                    isHindi = isHindi
                 )
             }
             if (request.message.isNotBlank()) {
@@ -153,14 +155,14 @@ internal fun JoinRequestAdminCard(
                     verticalArrangement = Arrangement.spacedBy(spacing.sm)
                 ) {
                     GlassButton(
-                        text = "Approve",
+                        text = p10Label(isHindi, "स्वीकृत करें", "Approve"),
                         onClick = onApproveClick,
                         variant = GlassButtonVariant.Primary,
                         leadingIcon = Icons.Default.Check,
                         modifier = Modifier.testTag("approve_request_${request.uid}")
                     )
                     GlassButton(
-                        text = "Reject",
+                        text = p10Label(isHindi, "अस्वीकार करें", "Reject"),
                         onClick = onRejectClick,
                         variant = GlassButtonVariant.Secondary,
                         isDestructive = true,
@@ -181,19 +183,20 @@ internal fun InviteCodeCard(
     canRevoke: Boolean,
     onCopy: () -> Unit,
     onRevoke: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val expired = invite.expiredNow()
     val statusText = when {
-        invite.used -> "Used"
-        expired -> "Expired"
-        else -> "Active"
+        invite.used -> p10Label(isHindi, "उपयोग किया", "Used")
+        expired -> p10Label(isHindi, "समाप्त", "Expired")
+        else -> p10Label(isHindi, "सक्रिय", "Active")
     }
     val statusTone = if (invite.used || expired) StatusTone.ERROR else StatusTone.SUCCESS
     val expFormatted = invite.expiresAt?.toDate()?.let {
-        com.example.ui.design.formatIstDateTime(it.time)
+        com.example.ui.design.formatIstDateTime(it.time, isHindi = isHindi)
     } ?: "—"
 
     GlassCard(modifier = modifier.fillMaxWidth()) {
@@ -212,18 +215,25 @@ internal fun InviteCodeCard(
                         maxLines = 1
                     )
                     Text(
-                        text = "Org: @${com.example.domain.OrgCodeGenerator.displayCode(orgCode)} • Preset: ${invite.roleEnum.label}",
+                        text = p10Fmt(isHindi, "संस्थान: @{0} • भूमिका: {1}", "Org: @{0} • Preset: {1}", com.example.domain.OrgCodeGenerator.displayCode(orgCode), invite.roleEnum.localizedShortLabel(isHindi)),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
                 }
                 StatusChip(
                     label = statusText,
-                    tone = statusTone
+                    tone = statusTone,
+                    isHindi = isHindi
                 )
             }
             Text(
-                text = "Expires: $expFormatted • Schools: ${if (invite.allSchools) "All" else "${invite.schools.size} selected"}",
+                text = p10Fmt(
+                    isHindi,
+                    "समाप्ति: {0} • स्कूल: {1}",
+                    "Expires: {0} • Schools: {1}",
+                    expFormatted,
+                    if (invite.allSchools) p10Label(isHindi, "सभी", "All") else p10Fmt(isHindi, "{0} चयनित", "{0} selected", invite.schools.size)
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary
             )
@@ -233,7 +243,7 @@ internal fun InviteCodeCard(
             ) {
                 if (!invite.used && !expired) {
                     GlassButton(
-                        text = "Copy Invite",
+                        text = p10Label(isHindi, "आमंत्रण कॉपी करें", "Copy Invite"),
                         onClick = onCopy,
                         variant = GlassButtonVariant.Secondary,
                         leadingIcon = Icons.Default.ContentCopy
@@ -241,7 +251,7 @@ internal fun InviteCodeCard(
                 }
                 if (canRevoke) {
                     GlassButton(
-                        text = "Revoke",
+                        text = p10Label(isHindi, "निरस्त करें", "Revoke"),
                         onClick = onRevoke,
                         variant = GlassButtonVariant.Text,
                         isDestructive = true
@@ -256,12 +266,13 @@ internal fun InviteCodeCard(
 internal fun AuditLogRowCard(
     log: CloudAuditLog,
     deletedUserUids: Set<String> = emptySet(),
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     val timeText = log.createdAt?.toDate()?.let {
-        com.example.ui.design.formatIstDateTime(it.time)
-    } ?: "Just now"
+        com.example.ui.design.formatIstDateTime(it.time, isHindi = isHindi)
+    } ?: p10Label(isHindi, "अभी", "Just now")
     val resolvedAuthor = com.example.domain.AuthorDisplayHelper.resolveAuthorName(
         authorUid = log.actorUid,
         storedName = log.actorName,
@@ -292,7 +303,7 @@ internal fun AuditLogRowCard(
             }
             Text(log.summary, style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
             Text(
-                text = "By $resolvedAuthor",
+                text = p10Fmt(isHindi, "{0} द्वारा", "By {0}", resolvedAuthor),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary
             )
@@ -326,8 +337,8 @@ internal fun CreateInviteDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = "New One-Time Invite Code",
-        confirmLabel = "Generate Code",
+        title = p10Label(isHindi, "नया एकबारगी आमंत्रण कोड", "New One-Time Invite Code"),
+        confirmLabel = p10Label(isHindi, "कोड बनाएँ", "Generate Code"),
         onConfirm = {
             if (isTransportOnly) {
                 onCreate(role, false, emptyList(), MemberPermissions(), hours)
@@ -341,11 +352,11 @@ internal fun CreateInviteDialog(
                 )
             }
         },
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         confirmTestTag = "confirm_create_invite_button"
     ) {
-        Text("Preset Role", style = MaterialTheme.typography.labelLarge, color = colors.primaryAccent)
+        Text(p10Label(isHindi, "प्रीसेट भूमिका", "Preset Role"), style = MaterialTheme.typography.labelLarge, color = colors.primaryAccent)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs + 2.dp),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs + 2.dp)
@@ -383,7 +394,7 @@ internal fun CreateInviteDialog(
             }
         }
         if (savedRoles.isNotEmpty()) {
-            Text("Or Saved Custom Role", style = MaterialTheme.typography.labelMedium, color = colors.primaryAccent)
+            Text(p10Label(isHindi, "या सहेजी गई कस्टम भूमिका", "Or Saved Custom Role"), style = MaterialTheme.typography.labelMedium, color = colors.primaryAccent)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs + 2.dp),
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs + 2.dp)
@@ -402,12 +413,12 @@ internal fun CreateInviteDialog(
             }
         }
 
-        Text("Expires In", style = MaterialTheme.typography.labelLarge, color = colors.primaryAccent)
+        Text(p10Label(isHindi, "वैधता अवधि", "Expires In"), style = MaterialTheme.typography.labelLarge, color = colors.primaryAccent)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs + 2.dp),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs + 2.dp)
         ) {
-            listOf(24 to "24h", 48 to "48h", 168 to "7 days").forEach { (h, label) ->
+            listOf(24 to p10Label(isHindi, "24 घंटे", "24h"), 48 to p10Label(isHindi, "48 घंटे", "48h"), 168 to p10Label(isHindi, "7 दिन", "7 days")).forEach { (h, label) ->
                 GlassChip(
                     label = label,
                     selected = hours == h,
@@ -424,7 +435,7 @@ internal fun CreateInviteDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("All Schools", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+                Text(p10Label(isHindi, "सभी स्कूल", "All Schools"), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
                 Switch(
                     checked = allSchools,
                     onCheckedChange = { allSchools = it }
@@ -467,7 +478,8 @@ fun TransferOwnershipDialog(
     orgCode: String,
     targetMember: CloudMember,
     onConfirmTransfer: (typedOrgCode: String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     var typedCode by remember { mutableStateOf("") }
@@ -490,32 +502,32 @@ fun TransferOwnershipDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = "Transfer Ownership to ${targetMember.name.ifBlank { targetMember.email }}?",
-        confirmLabel = "Transfer Ownership",
+        title = p10Fmt(isHindi, "स्वामित्व {0} को सौंपें?", "Transfer Ownership to {0}?", targetMember.name.ifBlank { targetMember.email }),
+        confirmLabel = p10Label(isHindi, "स्वामित्व ट्रांसफ़र करें", "Transfer Ownership"),
         onConfirm = {
             if (checklist.canConfirmTransfer) {
                 onConfirmTransfer(typedCode)
             }
         },
         confirmEnabled = checklist.canConfirmTransfer,
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         confirmTestTag = "transfer_ownership_confirm_button"
     ) {
         Text(
-            text = "${targetMember.name.ifBlank { targetMember.email }} will become the sole Owner of '$orgName' with full control over members, roles, signatures, settings, backups, and deleting the organisation.",
+            text = p10Fmt(isHindi, "{0} '{1}' के एकमात्र स्वामी बन जाएँगे और उन्हें सदस्य, भूमिका, हस्ताक्षर, सेटिंग्स, बैकअप व संस्थान हटाने का पूरा अधिकार मिलेगा।", "{0} will become the sole Owner of '{1}' with full control over members, roles, signatures, settings, backups, and deleting the organisation.", targetMember.name.ifBlank { targetMember.email }, orgName),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textPrimary,
             modifier = Modifier.testTag("transfer_ownership_summary_new_owner")
         )
         Text(
-            text = "Your account will be changed to '${OrgAccessEvaluator.FORMER_OWNER_CUSTOM_ROLE_NAME}' (standard staff role without Owner management powers). Only the new Owner will be able to change your permissions or transfer ownership back.",
+            text = p10Fmt(isHindi, "आपका खाता '{0}' (मानक स्टाफ भूमिका, बिना स्वामी अधिकार) में बदल जाएगा। केवल नए स्वामी ही आपकी अनुमतियाँ बदल सकते हैं या स्वामित्व वापस कर सकते हैं।", "Your account will be changed to '{0}' (standard staff role without Owner management powers). Only the new Owner will be able to change your permissions or transfer ownership back.", OrgAccessEvaluator.FORMER_OWNER_CUSTOM_ROLE_NAME),
             style = MaterialTheme.typography.bodySmall,
             color = FailRed,
             modifier = Modifier.testTag("transfer_ownership_summary_former_owner")
         )
         Text(
-            text = "To confirm, type the exact school code: ${com.example.domain.OrgCodeGenerator.displayCode(checklist.expectedOrgCode)}",
+            text = p10Fmt(isHindi, "पुष्टि के लिए सटीक संस्थान कोड टाइप करें: {0}", "To confirm, type the exact school code: {0}", com.example.domain.OrgCodeGenerator.displayCode(checklist.expectedOrgCode)),
             style = MaterialTheme.typography.labelLarge,
             color = colors.primaryAccent,
             fontWeight = FontWeight.SemiBold
@@ -523,7 +535,7 @@ fun TransferOwnershipDialog(
         GlassTextField(
             value = typedCode,
             onValueChange = { typedCode = it },
-            label = "Type School Code (${checklist.expectedOrgCode})",
+            label = p10Fmt(isHindi, "संस्थान कोड टाइप करें ({0})", "Type School Code ({0})", checklist.expectedOrgCode),
             placeholder = checklist.expectedOrgCode,
             singleLine = true,
             modifier = Modifier

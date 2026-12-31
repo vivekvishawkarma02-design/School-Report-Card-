@@ -69,7 +69,8 @@ fun SafeRenameAliasDialog(
     isAdmin: Boolean,
     confirmLabel: String = "Rename with Alias",
     onConfirmRename: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     var inputName by remember(oldName) { mutableStateOf(oldName) }
     val normalizedCandidate = remember(inputName, uppercaseResult) {
@@ -91,10 +92,10 @@ fun SafeRenameAliasDialog(
     GlassDialog(
         onDismissRequest = onDismiss,
         title = title,
-        confirmLabel = confirmLabel,
+        confirmLabel = if (confirmLabel == "Rename with Alias") p10Label(isHindi, "उपनाम से नाम बदलें", "Rename with Alias") else confirmLabel,
         onConfirm = { onConfirmRename(normalizedCandidate) },
         confirmEnabled = isAdmin && !unchanged && normalizedCandidate.isNotBlank() && validation.isAllowed,
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         confirmTestTag = "n5_rename_confirm_btn",
         dismissTestTag = "n5_rename_cancel_btn",
@@ -117,7 +118,7 @@ fun SafeRenameAliasDialog(
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    text = "Saves an alias ($oldName → new name) so past marks, fee structures, timetable, attendance & report cards keep working without altering legal/past history.",
+                    text = p10Fmt(isHindi, "एक उपनाम ({0} → नया नाम) सहेजा जाता है ताकि पुराने अंक, शुल्क संरचना, समय-सारणी, उपस्थिति व रिपोर्ट कार्ड बिना इतिहास बदले जुड़े रहें।", "Saves an alias ({0} → new name) so past marks, fee structures, timetable, attendance & report cards keep working without altering legal/past history.", oldName),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -142,7 +143,7 @@ fun SafeRenameAliasDialog(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "Owner permission required to rename $entityLabel.",
+                        text = p10Fmt(isHindi, "{0} का नाम बदलने के लिए स्वामी अनुमति आवश्यक है।", "Owner permission required to rename {0}.", entityLabel),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer
                     )
@@ -153,7 +154,7 @@ fun SafeRenameAliasDialog(
         GlassTextField(
             value = inputName,
             onValueChange = { inputName = it },
-            label = "New $entityLabel Name",
+            label = p10Fmt(isHindi, "नया {0} नाम", "New {0} Name", entityLabel),
             singleLine = true,
             enabled = isAdmin,
             modifier = Modifier.testTag("n5_rename_new_name_input")
@@ -224,7 +225,8 @@ fun SectionRenamePickerDialog(
     aliasSet: NameAliasSet,
     isAdmin: Boolean,
     onConfirmSectionRename: (className: String, oldSection: String, newSection: String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     var selectedClass by remember(classes) { mutableStateOf("") } // "" means All classes
     val availableSections = remember(selectedClass, classes) {
@@ -252,12 +254,12 @@ fun SectionRenamePickerDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = "Rename Section ($schoolName)",
-        confirmLabel = "Save Section Alias",
+        title = p10Fmt(isHindi, "सेक्शन नाम बदलें ({0})", "Rename Section ({0})", schoolName),
+        confirmLabel = p10Label(isHindi, "सेक्शन उपनाम सेव करें", "Save Section Alias"),
         onConfirm = { onConfirmSectionRename(selectedClass, cleanOld, cleanNew) },
         confirmEnabled = isAdmin && cleanOld.isNotBlank() && cleanNew.isNotBlank() &&
             cleanOld != cleanNew && validation?.isAllowed == true,
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         modifier = Modifier.testTag("n5_section_rename_dialog")
     ) {
@@ -268,20 +270,20 @@ fun SectionRenamePickerDialog(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Owner permission required.",
+                    text = p10Label(isHindi, "स्वामी अनुमति आवश्यक है।", "Owner permission required."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                     modifier = Modifier.padding(10.dp)
                 )
             }
         }
-        Text("Scope Class (optional)", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        Text(p10Label(isHindi, "लक्ष्य कक्षा (वैकल्पिक)", "Scope Class (optional)"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             GlassChip(
-                label = "All Classes",
+                label = p10Label(isHindi, "सभी कक्षाएँ", "All Classes"),
                 selected = selectedClass.isBlank(),
                 onClick = { selectedClass = "" }
             )
@@ -294,7 +296,7 @@ fun SectionRenamePickerDialog(
             }
         }
 
-        Text("Old Section", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        Text(p10Label(isHindi, "पुराना सेक्शन", "Old Section"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -310,14 +312,14 @@ fun SectionRenamePickerDialog(
         GlassTextField(
             value = oldSectionInput,
             onValueChange = { oldSectionInput = it },
-            label = "Current Section Name",
+            label = p10Label(isHindi, "वर्तमान सेक्शन नाम", "Current Section Name"),
             singleLine = true,
             enabled = isAdmin
         )
         GlassTextField(
             value = newSectionInput,
             onValueChange = { newSectionInput = it },
-            label = "New Section Name (e.g. ROSE, A1)",
+            label = p10Label(isHindi, "नया सेक्शन नाम (जैसे ROSE, A1)", "New Section Name (e.g. ROSE, A1)"),
             singleLine = true,
             enabled = isAdmin,
             modifier = Modifier.testTag("n5_section_new_name_input")
@@ -348,7 +350,8 @@ fun PropagationOfferAndRunDialog(
     initialShowPreviewStep: Boolean = false,
     onExportBackupUri: (Uri) -> Unit,
     onStartPropagation: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     var showPreviewStep by remember(alias.id, initialShowPreviewStep) { mutableStateOf(initialShowPreviewStep) }
     var typedConfirmation by remember(alias.id) { mutableStateOf("") }
@@ -376,18 +379,18 @@ fun PropagationOfferAndRunDialog(
         propagationState.completedSummary != null
 
     val dialogTitle = when {
-        propagationState.isRunning -> "Updating Current Session…"
-        propagationState.completedSummary != null -> "Session Update Complete"
-        propagationState.errorMessage != null -> "Update Stopped"
-        showPreviewStep -> "Preview Current Session Update"
-        else -> "Alias Saved Safely"
+        propagationState.isRunning -> p10Label(isHindi, "वर्तमान सत्र अपडेट हो रहा है…", "Updating Current Session…")
+        propagationState.completedSummary != null -> p10Label(isHindi, "सत्र अपडेट पूर्ण", "Session Update Complete")
+        propagationState.errorMessage != null -> p10Label(isHindi, "अपडेट रुका", "Update Stopped")
+        showPreviewStep -> p10Label(isHindi, "सत्र अपडेट पूर्वावलोकन", "Preview Current Session Update")
+        else -> p10Label(isHindi, "उपनाम सुरक्षित रूप से सहेजा गया", "Alias Saved Safely")
     }
     val confirmLabel = when {
-        propagationState.isRunning -> "Running…"
-        propagationState.errorMessage != null -> "Resume / Retry"
-        propagationState.completedSummary != null -> "Done"
-        showPreviewStep -> "Confirm & Update (${plan.totalDocsToUpdate})"
-        else -> "Keep Alias Only"
+        propagationState.isRunning -> p10Label(isHindi, "चल रहा है…", "Running…")
+        propagationState.errorMessage != null -> p10Label(isHindi, "पुनः प्रयास करें", "Resume / Retry")
+        propagationState.completedSummary != null -> p10Label(isHindi, "पूर्ण", "Done")
+        showPreviewStep -> p10Fmt(isHindi, "पुष्टि कर अपडेट करें ({0})", "Confirm & Update ({0})", plan.totalDocsToUpdate)
+        else -> p10Label(isHindi, "केवल उपनाम रखें", "Keep Alias Only")
     }
     val confirmEnabled = when {
         propagationState.isRunning -> false
@@ -418,7 +421,7 @@ fun PropagationOfferAndRunDialog(
         confirmLabel = confirmLabel,
         onConfirm = confirmAction,
         confirmEnabled = confirmEnabled,
-        dismissLabel = if (showDismiss) { if (showPreviewStep) "Cancel" else "Close" } else null,
+        dismissLabel = if (showDismiss) { if (showPreviewStep) p10Label(isHindi, "रद्द करें", "Cancel") else p10Label(isHindi, "बंद करें", "Close") } else null,
         onDismiss = if (showDismiss) onDismiss else null,
         confirmTestTag = confirmTag,
         modifier = Modifier.testTag("n5_propagation_dialog")
@@ -537,7 +540,7 @@ fun PropagationOfferAndRunDialog(
 
             if (isAdmin) {
                 GlassButton(
-                    text = "Update current session records to the new name",
+                    text = p10Label(isHindi, "वर्तमान सत्र रिकॉर्ड नए नाम पर अपडेट करें", "Update current session records to the new name"),
                     onClick = { showPreviewStep = true },
                     variant = GlassButtonVariant.Secondary,
                     leadingIcon = Icons.Default.Sync,
@@ -554,7 +557,7 @@ fun PropagationOfferAndRunDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Only the Owner can propagate renames.",
+                        text = p10Label(isHindi, "केवल स्वामी ही नाम बदलाव लागू कर सकते हैं।", "Only the Owner can propagate renames."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.padding(10.dp)
@@ -653,7 +656,7 @@ fun PropagationOfferAndRunDialog(
 
             if (plan.totalDocsToUpdate > 0 && isAdmin) {
                 GlassButton(
-                    text = if (backupRequestedNote) "Backup Exported (Export Again)" else "Export Backup ZIP Before Starting",
+                    text = if (backupRequestedNote) p10Label(isHindi, "बैकअप निर्यात हुआ (फिर से करें)", "Backup Exported (Export Again)") else p10Label(isHindi, "शुरू करने से पहले बैकअप ZIP निर्यात करें", "Export Backup ZIP Before Starting"),
                     onClick = {
                         val safeDate = LeaveSubDateUtils.todayIso().replace("-", "")
                         backupLauncher.launch("school_backup_before_rename_$safeDate.zip")
@@ -668,7 +671,7 @@ fun PropagationOfferAndRunDialog(
                 GlassTextField(
                     value = typedConfirmation,
                     onValueChange = { typedConfirmation = it },
-                    label = "Type '${plan.newName}' to confirm",
+                    label = p10Fmt(isHindi, "पुष्टि हेतु '{0}' टाइप करें", "Type '{0}' to confirm", plan.newName),
                     singleLine = true,
                     modifier = Modifier.testTag("n5_confirm_new_name_input")
                 )
@@ -684,7 +687,8 @@ fun EntitySafeDeleteDialog(
     alternativeActionLabel: String? = null,
     onAlternativeAction: (() -> Unit)? = null,
     onConfirmHardDelete: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val nonZero = summary.nonZeroModules
     val altLabel = alternativeActionLabel
@@ -694,16 +698,16 @@ fun EntitySafeDeleteDialog(
     GlassDialog(
         onDismissRequest = onDismiss,
         title = if (summary.canHardDelete) {
-            "Delete ${summary.entityTypeLabel}?"
+            p10Fmt(isHindi, "{0} हटाएँ?", "Delete {0}?", summary.entityTypeLabel)
         } else {
-            "${summary.entityTypeLabel} Has Linked Records"
+            p10Fmt(isHindi, "{0} से जुड़े रिकॉर्ड मौजूद हैं", "{0} Has Linked Records", summary.entityTypeLabel)
         },
         icon = if (useAlternative) Icons.Default.Archive else Icons.Default.DeleteForever,
-        confirmLabel = if (useAlternative) altLabel else "Delete Permanently",
+        confirmLabel = if (useAlternative) altLabel else p10Label(isHindi, "स्थायी रूप से हटाएँ", "Delete Permanently"),
         onConfirm = { if (useAlternative) altAction.invoke() else onConfirmHardDelete() },
         confirmEnabled = if (useAlternative) isAdmin else (summary.canHardDelete && isAdmin),
         isDestructiveConfirm = !useAlternative,
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         confirmTestTag = if (useAlternative) "n5_safe_archive_btn" else "n5_confirm_hard_delete_btn",
         dismissTestTag = "n5_safe_delete_cancel_btn",
@@ -730,7 +734,7 @@ fun EntitySafeDeleteDialog(
                 ) {
                     Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                     Text(
-                        text = "Only the Owner can archive or delete records.",
+                        text = p10Label(isHindi, "केवल स्वामी ही रिकॉर्ड संग्रहीत या हटा सकते हैं।", "Only the Owner can archive or delete records."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer
                     )
@@ -745,7 +749,7 @@ fun EntitySafeDeleteDialog(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "0 linked records found across all modules. Safe to delete permanently.",
+                    text = p10Label(isHindi, "सभी मॉड्यूल में 0 जुड़े रिकॉर्ड मिले। स्थायी रूप से हटाना सुरक्षित है।", "0 linked records found across all modules. Safe to delete permanently."),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textPrimary,
                     modifier = Modifier.padding(10.dp)
@@ -765,7 +769,7 @@ fun EntitySafeDeleteDialog(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "Linked Records (${summary.totalLinkedRecords} total)",
+                        text = p10Fmt(isHindi, "जुड़े रिकॉर्ड (कुल {0})", "Linked Records ({0} total)", summary.totalLinkedRecords),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary
@@ -813,7 +817,7 @@ fun EntitySafeDeleteDialog(
 
             if (!summary.canHardDelete) {
                 Text(
-                    text = "Permanent delete is blocked while linked records exist so history and financial audit trails stay intact.",
+                    text = p10Label(isHindi, "इतिहास व वित्तीय ऑडिट ट्रेल सुरक्षित रखने के लिए जुड़े रिकॉर्ड होने पर स्थायी रूप से हटाना अवरुद्ध है।", "Permanent delete is blocked while linked records exist so history and financial audit trails stay intact."),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error
                 )
