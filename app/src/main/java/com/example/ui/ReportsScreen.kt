@@ -538,7 +538,7 @@ fun ReportsScreen(
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Text(
-                                            text = "Class ZIP Ready: ${generatedZip.name}",
+                                            text = p10Fmt(isHindi, "कक्षा ZIP तैयार: {0}", "Class ZIP Ready: {0}", generatedZip.name),
                                             style = MaterialTheme.typography.titleSmall,
                                             color = colors.onSecondaryContainer,
                                             maxLines = 1,
@@ -548,7 +548,7 @@ fun ReportsScreen(
                                             actions = listOf(
                                                 AdaptiveActionItem(
                                                     id = "save_zip",
-                                                    label = "Save ZIP",
+                                                    label = p10Label(isHindi, "ZIP सेव करें", "Save ZIP"),
                                                     icon = Icons.Default.Download,
                                                     variant = GlassButtonVariant.Primary,
                                                     onClick = { saveZipLauncher.launch(generatedZip.name) },
@@ -580,7 +580,7 @@ fun ReportsScreen(
                                                 ),
                                                 AdaptiveActionItem(
                                                     id = "share_zip",
-                                                    label = "Share ZIP",
+                                                    label = p10Label(isHindi, "ZIP शेयर करें", "Share ZIP"),
                                                     icon = Icons.Default.Share,
                                                     variant = GlassButtonVariant.Secondary,
                                                     onClick = {
@@ -588,7 +588,7 @@ fun ReportsScreen(
                                                             context = context,
                                                             file = generatedZip,
                                                             mimeType = "application/zip",
-                                                            chooserTitle = "Share Class Report Cards ZIP"
+                                                            chooserTitle = p10Label(isHindi, "कक्षा रिपोर्ट कार्ड ZIP शेयर करें", "Share Class Report Cards ZIP")
                                                         )
                                                     },
                                                     testTag = "share_zip_button"
@@ -803,7 +803,7 @@ fun ReportsScreen(
                                     actions = listOf(
                                         AdaptiveActionItem(
                                             id = "print",
-                                            label = "Print",
+                                            label = p10Label(isHindi, "प्रिंट", "Print"),
                                             icon = Icons.Default.Print,
                                             variant = GlassButtonVariant.Primary,
                                             onClick = {
@@ -818,7 +818,7 @@ fun ReportsScreen(
                                         ),
                                         AdaptiveActionItem(
                                             id = "save",
-                                            label = "Save",
+                                            label = p10Label(isHindi, "सेव करें", "Save"),
                                             icon = Icons.Default.Download,
                                             variant = GlassButtonVariant.Secondary,
                                             onClick = { savePdfLauncher.launch(generatedFile.name) },
@@ -874,7 +874,7 @@ fun ReportsScreen(
                                         ),
                                         AdaptiveActionItem(
                                             id = "share",
-                                            label = "Share",
+                                            label = p10Label(isHindi, "शेयर", "Share"),
                                             icon = Icons.Default.Share,
                                             variant = GlassButtonVariant.Secondary,
                                             onClick = {
@@ -882,7 +882,7 @@ fun ReportsScreen(
                                                     context = context,
                                                     file = generatedFile,
                                                     mimeType = "application/pdf",
-                                                    chooserTitle = "Share Report Card PDF"
+                                                    chooserTitle = p10Label(isHindi, "रिपोर्ट कार्ड PDF शेयर करें", "Share Report Card PDF")
                                                 )
                                             },
                                             testTag = "share_pdf_button"
@@ -1003,7 +1003,7 @@ fun ReportsScreen(
             result.issues.forEach { issue ->
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "Roll ${issue.rollNo} • ${issue.studentName}",
+                        text = p10Fmt(isHindi, "रोल {0} • {1}", "Roll {0} • {1}", issue.rollNo, issue.studentName),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary

@@ -440,11 +440,12 @@ internal fun LegacyBackupMigrationDialog(
     payload: LegacyBackupPayload,
     existingSchools: List<SchoolEntity>,
     onConfirm: (LegacyImportTarget) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val suggested = payload.suggestedSchools.firstOrNull()
     var createNewSchool by remember { mutableStateOf(true) }
-    var newSchoolName by remember { mutableStateOf(suggested?.suggestedName ?: "Imported School") }
+    var newSchoolName by remember { mutableStateOf(suggested?.suggestedName ?: p10Label(isHindi, "आयातित स्कूल", "Imported School")) }
     var newSchoolAddress by remember { mutableStateOf(suggested?.address ?: "") }
     var newSchoolMobile by remember { mutableStateOf(suggested?.mobile ?: "") }
     var newSchoolEmail by remember { mutableStateOf(suggested?.email ?: "") }
@@ -454,8 +455,8 @@ internal fun LegacyBackupMigrationDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = "Import Older Backup Format",
-        confirmLabel = "Import All Data",
+        title = p10Label(isHindi, "पुराना बैकअप प्रारूप आयात करें", "Import Older Backup Format"),
+        confirmLabel = p10Label(isHindi, "सभी डेटा आयात करें", "Import All Data"),
         onConfirm = {
             val target = if (createNewSchool) {
                 LegacyImportTarget.CreateNewSchool(
@@ -472,13 +473,13 @@ internal fun LegacyBackupMigrationDialog(
             }
             onConfirm(target)
         },
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         confirmEnabled = !createNewSchool || newSchoolName.isNotBlank(),
         confirmTestTag = "confirm_legacy_backup_import_button"
     ) {
         Text(
-            text = "This backup was created before multi-school support (${payload.students.size} student(s), ${payload.marks.size} marks, ${payload.termInfos.size} attendance records). Choose which school these students belong to:",
+            text = p10Fmt(isHindi, "यह बैकअप मल्टी-स्कूल समर्थन से पहले का है ({0} छात्र, {1} अंक, {2} उपस्थिति रिकॉर्ड)। चुनें कि ये छात्र किस स्कूल के हैं:", "This backup was created before multi-school support ({0} student(s), {1} marks, {2} attendance records). Choose which school these students belong to:", payload.students.size, payload.marks.size, payload.termInfos.size),
             style = MaterialTheme.typography.bodyMedium,
             color = AppTheme.colors.textSecondary
         )
@@ -492,7 +493,7 @@ internal fun LegacyBackupMigrationDialog(
         ) {
             RadioButton(selected = createNewSchool, onClick = { createNewSchool = true })
             Text(
-                "Create a new school from backup",
+                p10Label(isHindi, "बैकअप से नया स्कूल बनाएँ", "Create a new school from backup"),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = AppTheme.colors.textPrimary
@@ -524,7 +525,7 @@ internal fun LegacyBackupMigrationDialog(
             GlassTextField(
                 value = newSchoolName,
                 onValueChange = { newSchoolName = it },
-                label = "New School Name*",
+                label = p10Label(isHindi, "नए स्कूल का नाम*", "New School Name*"),
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -533,7 +534,7 @@ internal fun LegacyBackupMigrationDialog(
             GlassTextField(
                 value = newSchoolAddress,
                 onValueChange = { newSchoolAddress = it },
-                label = "Address",
+                label = p10Label(isHindi, "पता", "Address"),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -549,7 +550,7 @@ internal fun LegacyBackupMigrationDialog(
             ) {
                 RadioButton(selected = !createNewSchool, onClick = { createNewSchool = false })
                 Text(
-                    "Attach to an existing school",
+                    p10Label(isHindi, "मौजूदा स्कूल से जोड़ें", "Attach to an existing school"),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = AppTheme.colors.textPrimary
@@ -560,7 +561,7 @@ internal fun LegacyBackupMigrationDialog(
                 val currentName = existingSchools.firstOrNull { it.id == selectedExistingSchoolId }?.name
                     ?: existingSchools.first().name
                 CompactDropdownSelector(
-                    label = "Target School",
+                    label = p10Label(isHindi, "लक्ष्य स्कूल", "Target School"),
                     selectedValue = currentName,
                     options = existingSchools.map { it.name },
                     onSelect = { chosen ->
@@ -647,7 +648,7 @@ fun SettingsAboutAndLegalCard(
                 )
             }
             GlassListItem(
-                headline = "Privacy Policy",
+                headline = suiteUiStr(isHindi, "गोपनीयता नीति", "Privacy Policy"),
                 leadingIcon = Icons.Default.PrivacyTip,
                 trailingContent = {
                     Icon(
@@ -660,7 +661,7 @@ fun SettingsAboutAndLegalCard(
                 modifier = Modifier.testTag("settings_about_privacy_button")
             )
             GlassListItem(
-                headline = "Support & Help",
+                headline = suiteUiStr(isHindi, "सहायता व समर्थन", "Support & Help"),
                 leadingIcon = Icons.Default.HelpOutline,
                 trailingContent = {
                     Icon(
@@ -673,7 +674,7 @@ fun SettingsAboutAndLegalCard(
                 modifier = Modifier.testTag("settings_about_support_button")
             )
             GlassListItem(
-                headline = "Terms of Service",
+                headline = suiteUiStr(isHindi, "सेवा की शर्तें", "Terms of Service"),
                 leadingIcon = Icons.Default.Gavel,
                 trailingContent = {
                     Icon(
@@ -686,7 +687,7 @@ fun SettingsAboutAndLegalCard(
                 modifier = Modifier.testTag("settings_about_terms_button")
             )
             GlassListItem(
-                headline = "Delete Account Info",
+                headline = suiteUiStr(isHindi, "खाता हटाने की जानकारी", "Delete Account Info"),
                 leadingIcon = Icons.Default.DeleteOutline,
                 trailingContent = {
                     Icon(
@@ -713,7 +714,8 @@ internal fun SingleInputDialog(
     initialValue: String,
     confirmLabel: String,
     onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     var value by remember { mutableStateOf(initialValue) }
     GlassDialog(
@@ -721,7 +723,7 @@ internal fun SingleInputDialog(
         title = title,
         confirmLabel = confirmLabel,
         onConfirm = { if (value.isNotBlank()) onConfirm(value.trim()) },
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         confirmEnabled = value.isNotBlank()
     ) {

@@ -65,11 +65,11 @@ import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AppTheme
 
-enum class DashboardStatusFilter(val label: String) {
-    ALL("All"),
-    PASS("Pass"),
-    NEEDS_ATTENTION("Needs Attention"),
-    PENDING("Pending")
+enum class DashboardStatusFilter(val label: String, val labelHi: String) {
+    ALL("All", "सभी"),
+    PASS("Pass", "उत्तीर्ण"),
+    NEEDS_ATTENTION("Needs Attention", "ध्यान दें"),
+    PENDING("Pending", "लंबित")
 }
 
 @Composable
@@ -87,7 +87,8 @@ fun StudentDashboardHeaderControls(
     onToggleOnlyActiveClass: () -> Unit,
     onManageAllStudents: () -> Unit,
     showManageButton: Boolean = true,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     val fontScale = LocalDensity.current.fontScale
@@ -104,17 +105,17 @@ fun StudentDashboardHeaderControls(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     AdaptiveTitleText(
-                        text = "Student Directory & Status",
+                        text = p10Label(isHindi, "छात्र निर्देशिका व स्थिति", "Student Directory & Status"),
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.primaryAccent
                     )
                     Text(
-                        text = "Tap any student to jump directly to marks, attendance, or A4 report",
+                        text = p10Label(isHindi, "अंक, उपस्थिति या A4 रिपोर्ट पर जाने के लिए किसी भी छात्र पर टैप करें", "Tap any student to jump directly to marks, attendance, or A4 report"),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
                     GlassButton(
-                        text = "Manage",
+                        text = p10Label(isHindi, "प्रबंधित करें", "Manage"),
                         onClick = onManageAllStudents,
                         variant = GlassButtonVariant.Text,
                         modifier = Modifier.testTag("dashboard_manage_students_button")
@@ -128,19 +129,19 @@ fun StudentDashboardHeaderControls(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         AdaptiveTitleText(
-                            text = "Student Directory & Status",
+                            text = p10Label(isHindi, "छात्र निर्देशिका व स्थिति", "Student Directory & Status"),
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.primaryAccent
                         )
                         Text(
-                            text = "Tap any student to jump directly to marks, attendance, or A4 report",
+                            text = p10Label(isHindi, "अंक, उपस्थिति या A4 रिपोर्ट पर जाने के लिए किसी भी छात्र पर टैप करें", "Tap any student to jump directly to marks, attendance, or A4 report"),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )
                     }
                     if (showManageButton) {
                         GlassButton(
-                            text = "Manage",
+                            text = p10Label(isHindi, "प्रबंधित करें", "Manage"),
                             onClick = onManageAllStudents,
                             variant = GlassButtonVariant.Text,
                             modifier = Modifier.testTag("dashboard_manage_students_button")
@@ -153,8 +154,8 @@ fun StudentDashboardHeaderControls(
         GlassTextField(
             value = searchQuery,
             onValueChange = onSearchQueryChange,
-            label = "Search students",
-            placeholder = "Search student, class, roll no., or Adm No.",
+            label = p10Label(isHindi, "छात्र खोजें", "Search students"),
+            placeholder = p10Label(isHindi, "नाम, कक्षा, रोल नं. या प्रवेश सं. खोजें", "Search student, class, roll no., or Adm No."),
             leadingIcon = Icons.Default.Search,
             trailingIcon = if (searchQuery.isNotEmpty()) {
                 {
@@ -177,7 +178,7 @@ fun StudentDashboardHeaderControls(
             verticalAlignment = Alignment.CenterVertically
         ) {
             GlassChip(
-                label = if (onlyActiveClass) "Class $activeClassLabel Only" else "All Classes",
+                label = if (onlyActiveClass) p10Fmt(isHindi, "केवल कक्षा {0}", "Class {0} Only", activeClassLabel) else p10Label(isHindi, "सभी कक्षाएँ", "All Classes"),
                 selected = onlyActiveClass,
                 onClick = onToggleOnlyActiveClass,
                 modifier = Modifier.testTag("dashboard_scope_class_chip")
@@ -192,7 +193,7 @@ fun StudentDashboardHeaderControls(
                 }
                 val selected = statusFilter == filter
                 GlassChip(
-                    label = "${filter.label} ($count)",
+                    label = "${p10Label(isHindi, filter.labelHi, filter.label)} ($count)",
                     selected = selected,
                     onClick = { onStatusFilterSelected(filter) },
                     modifier = Modifier.testTag("dashboard_status_chip_${filter.name}")
@@ -214,7 +215,8 @@ fun StudentSummaryDashboardCard(
     canOpenMarks: Boolean = true,
     canOpenCoScholastic: Boolean = true,
     canOpenReport: Boolean = true,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val st = summary.student
     val colors = AppTheme.colors
@@ -223,19 +225,19 @@ fun StudentSummaryDashboardCard(
             bg = colors.positiveAmountContainer,
             fg = colors.onSuccessContainer,
             icon = Icons.Default.CheckCircle,
-            label = "PASS  •  ${ReportCalculations.formatPercent(summary.overallPercent)}% (${summary.overallGrade})"
+            label = "${p10Label(isHindi, "उत्तीर्ण", "PASS")}  •  ${ReportCalculations.formatPercent(summary.overallPercent)}% (${summary.overallGrade})"
         )
         StudentAcademicStatus.NEEDS_ATTENTION -> QuadStatusStyle(
             bg = colors.negativeAmountContainer,
             fg = colors.onDangerContainer,
             icon = Icons.Default.ErrorOutline,
-            label = "FAIL  •  ${ReportCalculations.formatPercent(summary.overallPercent)}% (${summary.overallGrade})"
+            label = "${p10Label(isHindi, "अनुत्तीर्ण", "FAIL")}  •  ${ReportCalculations.formatPercent(summary.overallPercent)}% (${summary.overallGrade})"
         )
         StudentAcademicStatus.PENDING -> QuadStatusStyle(
             bg = colors.warningMoneyDueContainer,
             fg = colors.onWarningContainer,
             icon = Icons.Default.HourglassEmpty,
-            label = "PENDING  •  No Marks"
+            label = p10Label(isHindi, "लंबित  •  कोई अंक नहीं", "PENDING  •  No Marks")
         )
     }
 
@@ -279,7 +281,7 @@ fun StudentSummaryDashboardCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Roll ${st.rollNo}",
+                        text = p10Fmt(isHindi, "रोल {0}", "Roll {0}", st.rollNo),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.primaryAccent,
                         maxLines = 1,
@@ -304,8 +306,8 @@ fun StudentSummaryDashboardCard(
                     } else {
                         append(summary.schoolName)
                     }
-                    if (st.admNo.isNotBlank()) append("  •  Adm ${st.admNo}")
-                    if (summary.classRank != null) append("  •  Rank #${summary.classRank}")
+                    if (st.admNo.isNotBlank()) append("  •  ${p10Fmt(isHindi, "प्रवेश {0}", "Adm {0}", st.admNo)}")
+                    if (summary.classRank != null) append("  •  ${p10Fmt(isHindi, "रैंक #{0}", "Rank #{0}", summary.classRank)}")
                 }
                 Text(
                     text = metaText,
@@ -357,7 +359,7 @@ fun StudentSummaryDashboardCard(
             ) {
                 if (onOpenProfile != null) {
                     StudentQuickNavChip(
-                        label = "Profile",
+                        label = p10Label(isHindi, "प्रोफ़ाइल", "Profile"),
                         icon = Icons.Default.Person,
                         tint = colors.primaryAccent,
                         onClick = { onOpenProfile(st) },
@@ -366,7 +368,7 @@ fun StudentSummaryDashboardCard(
                 }
                 if (canOpenMarks) {
                     StudentQuickNavChip(
-                        label = "Marks",
+                        label = p10Label(isHindi, "अंक", "Marks"),
                         icon = Icons.Default.EditNote,
                         tint = colors.primaryAccent,
                         onClick = { onOpenMarks(st) },
@@ -375,7 +377,7 @@ fun StudentSummaryDashboardCard(
                 }
                 if (canOpenCoScholastic) {
                     StudentQuickNavChip(
-                        label = "Attendance",
+                        label = p10Label(isHindi, "उपस्थिति", "Attendance"),
                         icon = Icons.Default.FactCheck,
                         tint = colors.secondaryAccent,
                         onClick = { onOpenCoScholastic(st) },
@@ -384,7 +386,7 @@ fun StudentSummaryDashboardCard(
                 }
                 if (canOpenReport) {
                     StudentQuickNavChip(
-                        label = "Report",
+                        label = p10Label(isHindi, "रिपोर्ट", "Report"),
                         icon = Icons.Default.Description,
                         tint = colors.primaryAccent,
                         onClick = { onOpenReport(st) },

@@ -337,7 +337,7 @@ internal fun SettingsSchoolProfileGroupContent(
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "Active: ${activeSchool.name}  •  ${uiState.activeSchools.size} active / ${uiState.schools.size} total",
+                        text = suiteUiFmt(hi, "सक्रिय: {0}  •  {1} सक्रिय / कुल {2}", "Active: {0}  •  {1} active / {2} total", activeSchool.name, uiState.activeSchools.size, uiState.schools.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -362,7 +362,7 @@ internal fun SettingsSchoolProfileGroupContent(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "${school.name}${if (school.id == activeSchool.id) " (Active)" else ""}",
+                            text = "${school.name}${if (school.id == activeSchool.id) suiteUiStr(hi, " (सक्रिय)", " (Active)") else ""}",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -422,7 +422,7 @@ internal fun SettingsSchoolProfileGroupContent(
                     )
                 }
                 GlassChip(
-                    label = "$activeSchoolSignaturesCount active",
+                    label = suiteUiFmt(hi, "{0} सक्रिय", "{0} active", activeSchoolSignaturesCount),
                     selected = activeSchoolSignaturesCount > 0,
                     onClick = onOpenSignaturesAndSeal
                 )
@@ -591,10 +591,11 @@ internal fun SettingsAcademicYearGroupContent(
 
     if (showAddSessionDialog) {
         SingleInputDialog(
-            title = "Add Academic Session",
-            label = "Session (e.g. 2027-2028)",
+            title = suiteUiStr(hi, "शैक्षणिक सत्र जोड़ें", "Add Academic Session"),
+            label = suiteUiStr(hi, "सत्र (उदा. 2027-2028)", "Session (e.g. 2027-2028)"),
             initialValue = "",
-            confirmLabel = "Add",
+            confirmLabel = suiteUiStr(hi, "जोड़ें", "Add"),
+            isHindi = hi,
             onConfirm = {
                 viewModel?.addSession(it)
                 showAddSessionDialog = false
@@ -672,7 +673,7 @@ internal fun SettingsClassesSubjectsGroupContent(
                 val titleCol: @Composable (Modifier) -> Unit = { mod ->
                     Column(modifier = mod) {
                         AdaptiveTitleText(
-                            text = "Subjects (${activeSchool.name})",
+                            text = suiteUiFmt(hi, "विषय ({0})", "Subjects ({0})", activeSchool.name),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -690,7 +691,7 @@ internal fun SettingsClassesSubjectsGroupContent(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         GlassButton(
-                            text = "Group",
+                            text = suiteUiStr(hi, "समूह", "Group"),
                             onClick = { showAddGroupDialog = true },
                             variant = GlassButtonVariant.Secondary,
                             leadingIcon = Icons.Default.Add,
@@ -698,7 +699,7 @@ internal fun SettingsClassesSubjectsGroupContent(
                         )
                         if (selectedGroup != null && selectedGroup.templateKey.isNotEmpty()) {
                             GlassButton(
-                                text = "Defaults",
+                                text = suiteUiStr(hi, "डिफ़ॉल्ट", "Defaults"),
                                 onClick = { viewModel?.resetGroupSubjects(selectedGroup) },
                                 variant = GlassButtonVariant.Text,
                                 leadingIcon = Icons.Default.Refresh,
@@ -810,7 +811,7 @@ internal fun SettingsClassesSubjectsGroupContent(
 
             if (selectedGroup != null && canEditSettings) {
                 GlassButton(
-                    text = "Add Subject to ${selectedGroup.shortLabel}",
+                    text = suiteUiFmt(hi, "{0} में विषय जोड़ें", "Add Subject to {0}", selectedGroup.shortLabel),
                     onClick = { showAddSubjectDialog = true },
                     variant = GlassButtonVariant.Secondary,
                     leadingIcon = Icons.Default.Add,
@@ -822,7 +823,7 @@ internal fun SettingsClassesSubjectsGroupContent(
             if (isAdmin && schoolRec?.renameAliases?.isNotEmpty() == true) {
                 HorizontalDivider()
                 Text(
-                    text = "Saved Class / Section / Subject Aliases (${schoolRec.renameAliases.size})",
+                    text = suiteUiFmt(hi, "सहेजे गए कक्षा / सेक्शन / विषय उपनाम ({0})", "Saved Class / Section / Subject Aliases ({0})", schoolRec.renameAliases.size),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -841,7 +842,7 @@ internal fun SettingsClassesSubjectsGroupContent(
                             overflow = TextOverflow.Ellipsis
                         )
                         GlassButton(
-                            text = "Sync Session",
+                            text = suiteUiStr(hi, "सत्र सिंक करें", "Sync Session"),
                             onClick = {
                                 viewModel?.clearPropagationState()
                                 activePropagationAlias = al
@@ -857,6 +858,7 @@ internal fun SettingsClassesSubjectsGroupContent(
     if (showAddGroupDialog) {
         AddClassGroupDialog(
             schoolName = activeSchool.name,
+            isHindi = hi,
             onSave = { name, shortLabel, subs, onResult ->
                 viewModel?.addClassGroup(activeSchool.id, name, shortLabel, subs, onResult)
             },
@@ -866,10 +868,11 @@ internal fun SettingsClassesSubjectsGroupContent(
 
     if (showAddSubjectDialog && selectedGroup != null) {
         SingleInputDialog(
-            title = "Add Subject",
-            label = "Subject Name",
+            title = suiteUiStr(hi, "विषय जोड़ें", "Add Subject"),
+            label = suiteUiStr(hi, "विषय का नाम", "Subject Name"),
             initialValue = "",
-            confirmLabel = "Add",
+            confirmLabel = suiteUiStr(hi, "जोड़ें", "Add"),
+            isHindi = hi,
             onConfirm = {
                 viewModel?.addSubject(activeSchool.id, selectedGroup.id, it)
                 showAddSubjectDialog = false
@@ -880,14 +883,15 @@ internal fun SettingsClassesSubjectsGroupContent(
 
     renamingSubject?.let { sub ->
         SafeRenameAliasDialog(
-            title = "Rename Subject Safely",
-            entityLabel = "Subject",
+            title = suiteUiStr(hi, "विषय का नाम सुरक्षित रूप से बदलें", "Rename Subject Safely"),
+            entityLabel = suiteUiStr(hi, "विषय", "Subject"),
             oldName = sub.name,
             targetType = RenameTargetType.SUBJECT,
             existingCurrentNames = groupSubjects.map { it.name },
             aliasSet = aliasSet,
             uppercaseResult = true,
             isAdmin = isAdmin,
+            isHindi = hi,
             onConfirmRename = { newName ->
                 viewModel?.renameSubjectWithAlias(sub, newName) { ok, _, savedAlias ->
                     if (ok) {

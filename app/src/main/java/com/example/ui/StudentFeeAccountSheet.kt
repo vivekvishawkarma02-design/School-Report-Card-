@@ -140,10 +140,10 @@ internal fun StudentFeeAccountSummaryCard(
         } else {
             val disp = TransportEngine.resolveDisplay(currentStudent, transportRoutes)
             val stopTxt = if (disp.stopName.isNotBlank()) " / ${disp.stopName}" else ""
-            val startTxt = if (disp.effectiveStartMonth.isNotBlank()) " • From ${disp.effectiveStartMonth}" else ""
+            val startTxt = if (disp.effectiveStartMonth.isNotBlank()) " • ${p10Fmt(isHindi, "{0} से", "From {0}", disp.effectiveStartMonth)}" else ""
             val endTxt = if (disp.effectiveEndMonth.isNotBlank()) "–${disp.effectiveEndMonth}" else ""
-            val ovTxt = if (currentStudent.transportFeeOverridden) " [Overridden]" else ""
-            "Transport: ${disp.routeName}$stopTxt • ${disp.tripType.labelEn}$startTxt$endTxt • ${formatIndianRupees(currentStudent.transportMonthlyAmount)}/mo$ovTxt"
+            val ovTxt = if (currentStudent.transportFeeOverridden) p10Label(isHindi, " [संशोधित]", " [Overridden]") else ""
+            "${p10Label(isHindi, "परिवहन", "Transport")}: ${disp.routeName}$stopTxt • ${p10Label(isHindi, disp.tripType.labelHi, disp.tripType.labelEn)}$startTxt$endTxt • ${formatIndianRupees(currentStudent.transportMonthlyAmount)}${p10Label(isHindi, "/माह", "/mo")}$ovTxt"
         }
     }
 
@@ -167,7 +167,7 @@ internal fun StudentFeeAccountSummaryCard(
 
     KeyNumberSummaryCard(
         title = "${currentStudent.name} • ${p10Label(isHindi, "कक्षा", "Class")} ${currentStudent.className}-${currentStudent.section}",
-        subtitle = "Adm ${currentStudent.admNo} • ${p10Label(isHindi, "पिता", "Father")}: ${currentStudent.fatherName.ifBlank { "—" }} • Mob: ${currentStudent.mobile.ifBlank { "—" }}",
+        subtitle = "${p10Fmt(isHindi, "प्रवेश {0}", "Adm {0}", currentStudent.admNo)} • ${p10Label(isHindi, "पिता", "Father")}: ${currentStudent.fatherName.ifBlank { "—" }} • ${p10Label(isHindi, "मो.", "Mob")}: ${currentStudent.mobile.ifBlank { "—" }}",
         leadingIcon = Icons.Default.AccountBalanceWallet,
         keyLabel = p10Label(isHindi, "कुल शेष बकाया", "Total Remaining Due"),
         keyValue = formatIndianRupees(account.totalRemainingDue),
@@ -261,7 +261,7 @@ internal fun StudentFeeAccountSummaryCard(
             )
             if (siblings.isNotEmpty()) {
                 Text(
-                    text = "Siblings in School: ${siblings.joinToString(", ") { "${it.name} (${it.className})" }}",
+                    text = p10Fmt(isHindi, "स्कूल में भाई-बहन: {0}", "Siblings in School: {0}", siblings.joinToString(", ") { "${it.name} (${it.className})" }),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.secondaryAccent,
                     fontWeight = FontWeight.SemiBold
@@ -272,7 +272,7 @@ internal fun StudentFeeAccountSummaryCard(
                 StatusMessageBox(
                     tone = StatusMessageTone.WARNING,
                     icon = Icons.Default.Warning,
-                    title = "Transport setup needs attention: ${account.transportWarnings.joinToString(" • ") { it.labelEn }}",
+                    title = p10Fmt(isHindi, "परिवहन सेटअप पर ध्यान दें: {0}", "Transport setup needs attention: {0}", account.transportWarnings.joinToString(" • ") { p10Label(isHindi, it.labelHi, it.labelEn) }),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("fee_transport_warning_banner")
@@ -283,7 +283,7 @@ internal fun StudentFeeAccountSummaryCard(
                                 add(
                                     AdaptiveActionItem(
                                         id = "fix_register",
-                                        label = "Fix in Register",
+                                        label = p10Label(isHindi, "रजिस्टर में सुधारें", "Fix in Register"),
                                         onClick = onOpenStudentRegister,
                                         variant = GlassButtonVariant.Secondary,
                                         testTag = "fee_fix_transport_register_btn"
@@ -294,7 +294,7 @@ internal fun StudentFeeAccountSummaryCard(
                                 add(
                                     AdaptiveActionItem(
                                         id = "fix_transport",
-                                        label = "Open Transport",
+                                        label = p10Label(isHindi, "परिवहन खोलें", "Open Transport"),
                                         onClick = onOpenTransport,
                                         variant = GlassButtonVariant.Secondary,
                                         testTag = "fee_fix_transport_module_btn"
@@ -310,7 +310,7 @@ internal fun StudentFeeAccountSummaryCard(
                 actions = listOf(
                     AdaptiveActionItem(
                         id = "open_profile",
-                        label = "View Profile",
+                        label = p10Label(isHindi, "प्रोफ़ाइल देखें", "View Profile"),
                         icon = Icons.Default.Person,
                         onClick = { onOpenStudentProfile(currentStudent) },
                         variant = GlassButtonVariant.Secondary,
@@ -318,7 +318,7 @@ internal fun StudentFeeAccountSummaryCard(
                     ),
                     AdaptiveActionItem(
                         id = "dues_pdf",
-                        label = "Dues Slip (A5 PDF)",
+                        label = p10Label(isHindi, "बकाया पर्ची (A5 PDF)", "Dues Slip (A5 PDF)"),
                         icon = Icons.Default.PictureAsPdf,
                         onClick = { onGenerateStudentDuesSlipPdf(currentStudent) },
                         variant = GlassButtonVariant.Secondary,
@@ -334,7 +334,7 @@ internal fun StudentFeeAccountSummaryCard(
                     ),
                     AdaptiveActionItem(
                         id = "dues_sms",
-                        label = "SMS Dues",
+                        label = p10Label(isHindi, "SMS बकाया", "SMS Dues"),
                         icon = Icons.Default.Sms,
                         onClick = {
                             val norm = WhatsAppPhoneNormalizer.normalizeIndianMobile(
@@ -352,7 +352,7 @@ internal fun StudentFeeAccountSummaryCard(
                     ),
                     AdaptiveActionItem(
                         id = "dues_whatsapp",
-                        label = "WhatsApp Dues",
+                        label = p10Label(isHindi, "WhatsApp बकाया", "WhatsApp Dues"),
                         icon = Icons.AutoMirrored.Filled.Send,
                         onClick = {
                             val rawPhone = currentStudent.mobile.ifBlank { currentStudent.secondMobile }
@@ -381,7 +381,7 @@ internal fun StudentFeeAccountSummaryCard(
                                             is WhatsAppLaunchResult.Launched ->
                                                 onQueueWhatsAppPrompt(Triple(norm.e164WithPlus, FeeMessageType.FEE_DUE_REMINDER, smsMessage))
                                             is WhatsAppLaunchResult.NotInstalled ->
-                                                onEmitMessage("WhatsApp is not installed on this device.")
+                                                onEmitMessage(p10Label(isHindi, "इस डिवाइस पर WhatsApp इंस्टॉल नहीं है।", "WhatsApp is not installed on this device."))
                                         }
                                     }
                                 }
@@ -419,7 +419,8 @@ internal fun MonthlyFeeGridCard(
     tickedCellKeys: List<String>,
     canEditFees: Boolean,
     onClearTicked: () -> Unit,
-    onToggleCell: (StudentFeeGridCell) -> Unit
+    onToggleCell: (StudentFeeGridCell) -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -438,19 +439,19 @@ internal fun MonthlyFeeGridCard(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         AdaptiveTitleText(
-                            text = "Monthly Fee Grid",
+                            text = p10Label(isHindi, "मासिक शुल्क ग्रिड", "Monthly Fee Grid"),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Tick any Due / Partly Paid item to collect. Paid items are locked.",
+                            text = p10Label(isHindi, "वसूली के लिए कोई भी बकाया / आंशिक मद चुनें। जमा मद लॉक रहते हैं।", "Tick any Due / Partly Paid item to collect. Paid items are locked."),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )
                     }
                     if (tickedCellKeys.isNotEmpty()) {
                         GlassButton(
-                            text = "Clear (${tickedCellKeys.size})",
+                            text = p10Fmt(isHindi, "साफ़ करें ({0})", "Clear ({0})", tickedCellKeys.size),
                             onClick = onClearTicked,
                             variant = GlassButtonVariant.Text
                         )
@@ -663,27 +664,27 @@ internal fun MonthlyFeeGridCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Month",
+                            text = p10Label(isHindi, "माह", "Month"),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.width(68.dp)
                         )
                         Text(
-                            text = "Tuition Fee",
+                            text = p10Label(isHindi, "ट्यूशन शुल्क", "Tuition Fee"),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f)
                         )
                         if (showTransportColumn) {
                             Text(
-                                text = "Transport",
+                                text = p10Label(isHindi, "परिवहन", "Transport"),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f)
                             )
                         }
                         Text(
-                            text = "Exam Fee",
+                            text = p10Label(isHindi, "परीक्षा शुल्क", "Exam Fee"),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f)
@@ -809,21 +810,21 @@ internal fun StudentReceiptsHistoryCard(
 
     GlassCard(intensity = GlassIntensity.Regular) {
         AdaptiveTitleText(
-            text = "Student Receipts History (${issuedReceipts.size} Issued, ${cancelledReceipts.size} Cancelled)",
+            text = p10Fmt(isHindi, "छात्र रसीद इतिहास ({0} जारी, {1} रद्द)", "Student Receipts History ({0} Issued, {1} Cancelled)", issuedReceipts.size, cancelledReceipts.size),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             maxLines = 2
         )
         Text(
-            text = "Receipts are never deleted or edited. If a correction is needed, cancel with a mandatory reason and issue a new receipt.",
+            text = p10Label(isHindi, "रसीदें कभी हटाई या संपादित नहीं की जातीं। सुधार हेतु कारण सहित रद्द कर नई रसीद जारी करें।", "Receipts are never deleted or edited. If a correction is needed, cancel with a mandatory reason and issue a new receipt."),
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary
         )
 
         if (allStudentReceipts.isEmpty()) {
             EmptyState(
-                title = "No Receipts Yet",
-                message = "No receipts issued for ${currentStudent.name} in session $session.",
+                title = p10Label(isHindi, "अभी कोई रसीद नहीं", "No Receipts Yet"),
+                message = p10Fmt(isHindi, "सत्र {1} में {0} के लिए कोई रसीद जारी नहीं हुई है।", "No receipts issued for {0} in session {1}.", currentStudent.name, session),
                 icon = Icons.Default.ReceiptLong
             )
         } else {
@@ -858,7 +859,7 @@ internal fun StudentReceiptsHistoryCard(
                                 label = if (isCancelled) {
                                     p10Label(isHindi, "रद्द", "CANCELLED")
                                 } else {
-                                    "${formatIndianRupees(rcp.amountPaid)} (${rcp.paymentMode.label})"
+                                    "${formatIndianRupees(rcp.amountPaid)} (${localizePaymentMode(rcp.paymentMode, isHindi)})"
                                 },
                                 tone = if (isCancelled) StatusTone.ERROR else StatusTone.SUCCESS,
                                 leadingIcon = if (isCancelled) Icons.Default.Cancel else Icons.Default.CheckCircle,
@@ -937,7 +938,7 @@ internal fun StudentReceiptsHistoryCard(
                             )
                             if (!isCancelled) {
                                 GlassButton(
-                                    text = "WhatsApp Receipt",
+                                    text = p10Label(isHindi, "WhatsApp रसीद", "WhatsApp Receipt"),
                                     onClick = {
                                         val guardian = rcp.fatherName.ifBlank { currentStudent.fatherName.ifBlank { currentStudent.motherName } }
                                         val baseMsg = FeeReportsAndQueueEngine.fillMessageTemplate(
@@ -994,7 +995,7 @@ internal fun StudentReceiptsHistoryCard(
                             }
                             if (!isCancelled && canEditFees) {
                                 GlassButton(
-                                    text = "Cancel Receipt",
+                                    text = p10Label(isHindi, "रसीद रद्द करें", "Cancel Receipt"),
                                     onClick = { onCancelReceiptClick(rcp) },
                                     variant = GlassButtonVariant.Secondary,
                                     isDestructive = true,
@@ -1108,10 +1109,10 @@ internal fun FeeGridTickableCell(
                     }
                     Text(
                         text = when (cell.state) {
-                            FeeCellState.PAID -> "Paid"
-                            FeeCellState.PARTLY_PAID -> "Partly (${formatIndianRupees(cell.paidAmount)})"
-                            FeeCellState.DUE -> if (cell.overrideRemark.isNotBlank()) "Due*" else "Due"
-                            FeeCellState.NOT_APPLICABLE -> "N/A"
+                            FeeCellState.PAID -> p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "जमा", "Paid")
+                            FeeCellState.PARTLY_PAID -> p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "आंशिक ({0})", "Partly ({0})", formatIndianRupees(cell.paidAmount))
+                            FeeCellState.DUE -> if (cell.overrideRemark.isNotBlank()) p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "बकाया*", "Due*") else p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "बकाया", "Due")
+                            FeeCellState.NOT_APPLICABLE -> p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "लागू नहीं", "N/A")
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = when (cell.state) {
