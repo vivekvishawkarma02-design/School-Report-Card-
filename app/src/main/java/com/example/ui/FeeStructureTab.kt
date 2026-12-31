@@ -695,14 +695,26 @@ fun FeeStructureTab(
                                             showCatalogueDialog = true
                                         }
                                     ) {
-                                        Icon(Icons.Default.Edit, contentDescription = "Edit ${item.name}")
+                                        Icon(
+                                            Icons.Default.Edit,
+                                            contentDescription = p10Fmt(
+                                                com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
+                                                "{0} संपादित करें",
+                                                "Edit {0}",
+                                                item.name
+                                            )
+                                        )
                                     }
                                     IconButton(
                                         onClick = { optionalCatalogue[idx] = item.copy(hidden = !item.hidden) }
                                     ) {
                                         Icon(
                                             if (item.hidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                            contentDescription = if (item.hidden) "Unhide" else "Hide"
+                                            contentDescription = if (item.hidden) {
+                                                p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "दिखाएँ", "Unhide")
+                                            } else {
+                                                p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "छुपाएँ", "Hide")
+                                            }
                                         )
                                     }
                                     IconButton(
@@ -710,7 +722,12 @@ fun FeeStructureTab(
                                     ) {
                                         Icon(
                                             Icons.Default.Delete,
-                                            contentDescription = "Delete ${item.name}",
+                                            contentDescription = p10Fmt(
+                                                com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
+                                                "{0} हटाएँ",
+                                                "Delete {0}",
+                                                item.name
+                                            ),
                                             tint = colors.negativeAmount
                                         )
                                     }

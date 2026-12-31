@@ -229,7 +229,11 @@ fun FirebaseNotConfiguredScreen(modifier: Modifier = Modifier) {
                 ) {
                     Icon(
                         imageVector = Icons.Default.Warning,
-                        contentDescription = "Firebase not configured",
+                        contentDescription = com.example.domain.i18n.suiteUiStr(
+                            com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
+                            "Firebase कॉन्फ़िगर नहीं है",
+                            "Firebase not configured"
+                        ),
                         tint = colors.negativeAmount,
                         modifier = Modifier.size(48.dp)
                     )

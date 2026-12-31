@@ -466,7 +466,7 @@ internal fun TransportExpenseCategoriesDialog(
                     enabled = cats.size > 1,
                     modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
-                    Icon(Icons.Default.Delete, contentDescription = "Remove category $c", tint = colors.negativeAmount)
+                    Icon(Icons.Default.Delete, contentDescription = p10Fmt(isHindi, "श्रेणी {0} हटाएँ", "Remove category {0}", c), tint = colors.negativeAmount)
                 }
             }
             HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.4f))

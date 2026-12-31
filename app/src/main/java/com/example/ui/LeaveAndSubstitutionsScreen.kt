@@ -922,7 +922,7 @@ internal fun SubstitutePickerDialog(
                                     color = colors.textSecondary
                                 )
                             }
-                            Icon(Icons.Filled.PersonAdd, contentDescription = "Assign ${cand.teacher.name}", tint = colors.positiveAmount)
+                            Icon(Icons.Filled.PersonAdd, contentDescription = p10Fmt(isHindi, "{0} को नियुक्त करें", "Assign {0}", cand.teacher.name), tint = colors.positiveAmount)
                         }
                     }
                 }

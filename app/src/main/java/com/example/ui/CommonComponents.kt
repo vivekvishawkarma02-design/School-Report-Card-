@@ -196,7 +196,12 @@ fun CompactDropdownSelector(
                 }
                 Icon(
                     imageVector = Icons.Default.ArrowDropDown,
-                    contentDescription = "Select $label",
+                    contentDescription = p10Fmt(
+                        com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
+                        "{0} चुनें",
+                        "Select {0}",
+                        label
+                    ),
                     tint = colors.primaryAccent,
                     modifier = Modifier.size(20.dp)
                 )
@@ -316,7 +321,12 @@ fun StudentPhotoThumbnail(
         if (bitmap != null) {
             Image(
                 bitmap = bitmap.asImageBitmap(),
-                contentDescription = "Photo of $studentName",
+                contentDescription = p10Fmt(
+                    com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
+                    "{0} का फ़ोटो",
+                    "Photo of {0}",
+                    studentName
+                ),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(size)
             )

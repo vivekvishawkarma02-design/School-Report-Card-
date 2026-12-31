@@ -136,7 +136,7 @@ internal fun BirthdayCardPreviewDialog(
     ) {
         Image(
             bitmap = previewBmp.asImageBitmap(),
-            contentDescription = "Birthday Card Preview for ${item.name}",
+            contentDescription = p10Fmt(hi, "{0} के जन्मदिन कार्ड का पूर्वावलोकन", "Birthday Card Preview for {0}", item.name),
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxWidth()

@@ -389,7 +389,7 @@ fun LibraryBookEditorDialog(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
-                                contentDescription = "Remove copy ${copy.accessionNumber}",
+                                contentDescription = p10Fmt(isHindi, "प्रति {0} हटाएँ", "Remove copy {0}", copy.accessionNumber),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }

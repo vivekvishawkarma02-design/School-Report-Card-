@@ -467,14 +467,27 @@ private fun SubjectAssignmentRowCard(
                             .minimumInteractiveComponentSize()
                             .testTag("assign_minus_${subjectName}")
                     ) {
-                        Icon(Icons.Default.Remove, contentDescription = "Decrease periods for $subjectName")
+                        Icon(
+                            Icons.Default.Remove,
+                            contentDescription = p10Fmt(
+                                com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
+                                "{0} के पीरियड घटाएँ",
+                                "Decrease periods for {0}",
+                                subjectName
+                            )
+                        )
                     }
                     GlassSurface(
                         shape = RoundedCornerShape(radii.sm),
                         intensity = GlassIntensity.Subtle
                     ) {
                         Text(
-                            text = "$periodsPerWeek/wk",
+                            text = p10Fmt(
+                                com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
+                                "{0}/सप्ताह",
+                                "{0}/wk",
+                                periodsPerWeek
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = colors.primaryAccent,
@@ -488,7 +501,15 @@ private fun SubjectAssignmentRowCard(
                             .minimumInteractiveComponentSize()
                             .testTag("assign_plus_${subjectName}")
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = "Increase periods for $subjectName")
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = p10Fmt(
+                                com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
+                                "{0} के पीरियड बढ़ाएँ",
+                                "Increase periods for {0}",
+                                subjectName
+                            )
+                        )
                     }
                 }
             }

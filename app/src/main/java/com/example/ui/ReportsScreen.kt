@@ -792,7 +792,7 @@ fun ReportsScreen(
                                     ) {
                                         Image(
                                             bitmap = pageBitmap.asImageBitmap(),
-                                            contentDescription = "A4 report preview page ${currentPageIndex + 1}",
+                                            contentDescription = p10Fmt(isHindi, "A4 रिपोर्ट पूर्वावलोकन पृष्ठ {0}", "A4 report preview page {0}", currentPageIndex + 1),
                                             contentScale = ContentScale.Fit,
                                             modifier = Modifier.fillMaxSize()
                                         )
