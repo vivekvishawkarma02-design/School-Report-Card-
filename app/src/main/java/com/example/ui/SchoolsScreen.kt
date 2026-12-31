@@ -178,12 +178,12 @@ fun SchoolsScreen(
                             ) {
                                 EmptyStatePanel(
                                     icon = Icons.Default.Apartment,
-                                    title = "No schools added yet",
+                                    title = p10Label(isHindi, "अभी कोई स्कूल नहीं जोड़ा गया", "No schools added yet"),
                                     message = if (canEditSchools)
-                                        "Tap + to add your first school with its own logo, address, classes, and subjects."
+                                        p10Label(isHindi, "अपना पहला स्कूल, लोगो, पता, कक्षाएँ और विषय जोड़ने के लिए + दबाएँ।", "Tap + to add your first school with its own logo, address, classes, and subjects.")
                                     else
-                                        "No schools assigned to your account yet.",
-                                    actionLabel = if (canEditSchools) "Add School" else null,
+                                        p10Label(isHindi, "आपके खाते को अभी कोई स्कूल नहीं सौंपा गया है।", "No schools assigned to your account yet."),
+                                    actionLabel = if (canEditSchools) p10Label(isHindi, "स्कूल जोड़ें", "Add School") else null,
                                     onAction = if (canEditSchools) {
                                         {
                                             editingSchool = null
@@ -272,6 +272,7 @@ fun SchoolsScreen(
         SchoolFormDialog(
             existing = editingSchool,
             existingSchools = uiState.schools,
+            isHindi = isHindi,
             onSaveNew = { name, address, mobile, email, logoBase64, active, templateSource, onResult ->
                 viewModel.createSchool(name, address, mobile, email, logoBase64, active, templateSource, onResult)
             },
@@ -297,27 +298,27 @@ fun SchoolsScreen(
         if (count > 0) {
             GlassDialog(
                 onDismissRequest = { deletingSchool = null },
-                title = "Cannot Delete School",
-                confirmLabel = "Deactivate Instead",
+                title = p10Label(isHindi, "स्कूल हटाया नहीं जा सकता", "Cannot Delete School"),
+                confirmLabel = p10Label(isHindi, "निष्क्रिय करें", "Deactivate Instead"),
                 onConfirm = {
                     viewModel.setSchoolActive(school, false)
                     deletingSchool = null
                 },
-                dismissLabel = "Close",
+                dismissLabel = p10Label(isHindi, "बंद करें", "Close"),
                 onDismiss = { deletingSchool = null },
                 modifier = Modifier.testTag("feedback_dialog")
             ) {
                 Text(
-                    text = "'${school.name}' still has $count student(s). Remove its students first or deactivate the school instead.",
+                    text = suiteUiFmt(isHindi, "'{0}' में अभी {1} छात्र हैं। पहले छात्रों को हटाएँ या स्कूल को निष्क्रिय करें।", "'{0}' still has {1} student(s). Remove its students first or deactivate the school instead.", school.name, count),
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.textPrimary
                 )
             }
         } else {
             ConfirmDangerDialog(
-                title = "Delete '${school.name}'?",
-                message = "This school has 0 students. Deleting it will permanently remove the school along with its class and subject setup.",
-                confirmLabel = "Delete School",
+                title = suiteUiFmt(isHindi, "'{0}' हटाएँ?", "Delete '{0}'?", school.name),
+                message = p10Label(isHindi, "इस स्कूल में 0 छात्र हैं। इसे हटाने से स्कूल, कक्षाएँ और विषय सेटअप स्थायी रूप से मिट जाएँगे।", "This school has 0 students. Deleting it will permanently remove the school along with its class and subject setup."),
+                confirmLabel = p10Label(isHindi, "स्कूल हटाएँ", "Delete School"),
                 onConfirm = {
                     viewModel.deleteSchool(school)
                     deletingSchool = null
@@ -401,7 +402,7 @@ private fun SchoolListCard(
                         )
                     }
                     val contact = listOfNotNull(
-                        school.mobile.takeIf { it.isNotBlank() }?.let { "Mob: $it" },
+                        school.mobile.takeIf { it.isNotBlank() }?.let { suiteUiFmt(isHindi, "मो.: {0}", "Mob: {0}", it) },
                         school.email.takeIf { it.isNotBlank() }
                     ).joinToString("  •  ")
                     if (contact.isNotBlank()) {
@@ -414,8 +415,8 @@ private fun SchoolListCard(
                         )
                     }
                     Text(
-                        text = "$classCount class(es)  •  $studentCount student(s)" +
-                            if (isCurrent) "  •  Currently Selected" else "",
+                        text = suiteUiFmt(isHindi, "{0} कक्षाएँ  •  {1} छात्र", "{0} class(es)  •  {1} student(s)", classCount, studentCount) +
+                            if (isCurrent) p10Label(isHindi, "  •  वर्तमान में चयनित", "  •  Currently Selected") else "",
                         style = MaterialTheme.typography.labelMedium,
                         color = if (isCurrent) colors.primaryAccent else MaterialTheme.colorScheme.secondary,
                         fontWeight = FontWeight.SemiBold
@@ -432,7 +433,7 @@ private fun SchoolListCard(
             ) {
                 if (canEdit) {
                     GlassButton(
-                        text = "Classes",
+                        text = p10Label(isHindi, "कक्षाएँ", "Classes"),
                         onClick = onManageClasses,
                         variant = GlassButtonVariant.Secondary,
                         leadingIcon = Icons.Default.Class,
@@ -441,7 +442,7 @@ private fun SchoolListCard(
                 }
                 if (school.active && !isCurrent) {
                     GlassButton(
-                        text = "Switch",
+                        text = p10Label(isHindi, "बदलें", "Switch"),
                         onClick = onSelect,
                         variant = GlassButtonVariant.Secondary,
                         leadingIcon = Icons.Default.CheckCircle,
@@ -512,7 +513,8 @@ internal fun SchoolFormDialog(
     existingSchools: List<SchoolEntity>,
     onSaveNew: (String, String, String, String, String, Boolean, SchoolTemplateSource, (Boolean, String?) -> Unit) -> Unit,
     onSaveEdit: (SchoolEntity, (Boolean, String?) -> Unit) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = false
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -541,7 +543,7 @@ internal fun SchoolFormDialog(
                     logoBase64 = encoded
                     errorMessage = null
                 } else {
-                    errorMessage = "Could not process selected logo image."
+                    errorMessage = p10Label(isHindi, "चयनित लोगो इमेज प्रोसेस नहीं हो सकी।", "Could not process selected logo image.")
                 }
             }
         }
@@ -554,11 +556,11 @@ internal fun SchoolFormDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (existing == null) "Add School" else "Edit School",
-        confirmLabel = "Save",
+        title = if (existing == null) p10Label(isHindi, "स्कूल जोड़ें", "Add School") else p10Label(isHindi, "स्कूल संपादित करें", "Edit School"),
+        confirmLabel = p10Label(isHindi, "सेव करें", "Save"),
         onConfirm = {
             if (name.isBlank()) {
-                errorMessage = "School name is required."
+                errorMessage = p10Label(isHindi, "स्कूल का नाम आवश्यक है।", "School name is required.")
                 return@GlassDialog
             }
             if (existing == null) {
@@ -591,7 +593,7 @@ internal fun SchoolFormDialog(
                 }
             }
         },
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         confirmTestTag = "save_school_button"
     ) {
@@ -607,7 +609,7 @@ internal fun SchoolFormDialog(
             )
             Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
                 GlassButton(
-                    text = if (logoBase64.isEmpty()) "Upload Logo (<200 KB)" else "Change Logo",
+                    text = if (logoBase64.isEmpty()) p10Label(isHindi, "लोगो अपलोड (<200 KB)", "Upload Logo (<200 KB)") else p10Label(isHindi, "लोगो बदलें", "Change Logo"),
                     onClick = {
                         logoPicker.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -623,13 +625,13 @@ internal fun SchoolFormDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Ready (~${logoKb} KB)",
+                            text = suiteUiFmt(isHindi, "तैयार (~{0} KB)", "Ready (~{0} KB)", logoKb),
                             style = MaterialTheme.typography.labelSmall,
                             color = PassGreen,
                             fontWeight = FontWeight.SemiBold
                         )
                         GlassButton(
-                            text = "Remove",
+                            text = p10Label(isHindi, "हटाएँ", "Remove"),
                             onClick = { logoBase64 = "" },
                             variant = GlassButtonVariant.Text,
                             isDestructive = true
@@ -642,8 +644,8 @@ internal fun SchoolFormDialog(
         GlassTextField(
             value = name,
             onValueChange = { name = it },
-            label = "School Name*",
-            placeholder = "e.g. Your School Name",
+            label = p10Label(isHindi, "स्कूल का नाम*", "School Name*"),
+            placeholder = p10Label(isHindi, "उदा. आपके स्कूल का नाम", "e.g. Your School Name"),
             singleLine = true,
             modifier = Modifier.testTag("school_name_input")
         )
@@ -651,7 +653,7 @@ internal fun SchoolFormDialog(
         GlassTextField(
             value = address,
             onValueChange = { address = it },
-            label = "School Address",
+            label = p10Label(isHindi, "स्कूल का पता", "School Address"),
             singleLine = false,
             maxLines = 2
         )
@@ -659,7 +661,7 @@ internal fun SchoolFormDialog(
         GlassTextField(
             value = mobile,
             onValueChange = { mobile = it },
-            label = "Mobile",
+            label = p10Label(isHindi, "मोबाइल", "Mobile"),
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
         )
@@ -667,7 +669,7 @@ internal fun SchoolFormDialog(
         GlassTextField(
             value = email,
             onValueChange = { email = it },
-            label = "E-mail",
+            label = p10Label(isHindi, "ई-मेल", "E-mail"),
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
         )
@@ -680,9 +682,9 @@ internal fun SchoolFormDialog(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Active School", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+                Text(p10Label(isHindi, "सक्रिय स्कूल", "Active School"), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
                 Text(
-                    text = "Shown in the top school switcher",
+                    text = p10Label(isHindi, "शीर्ष स्कूल स्विचर में दिखाया जाता है", "Shown in the top school switcher"),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )
@@ -693,7 +695,7 @@ internal fun SchoolFormDialog(
         if (existing == null) {
             HorizontalDivider(color = colors.solidBorder)
             Text(
-                text = "Initial Classes & Subjects",
+                text = p10Label(isHindi, "प्रारंभिक कक्षाएँ व विषय", "Initial Classes & Subjects"),
                 style = MaterialTheme.typography.titleSmall,
                 color = colors.primaryAccent
             )
@@ -712,13 +714,13 @@ internal fun SchoolFormDialog(
                 )
                 Column {
                     Text(
-                        "Built-in Default Template",
+                        p10Label(isHindi, "अंतर्निहित डिफ़ॉल्ट टेम्पलेट", "Built-in Default Template"),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.textPrimary
                     )
                     Text(
-                        "Nursery–UKG (7), 1st–5th (6), 6th–8th (8 subjects)",
+                        p10Label(isHindi, "नर्सरी–UKG (7), 1st–5th (6), 6th–8th (8 विषय)", "Nursery–UKG (7), 1st–5th (6), 6th–8th (8 subjects)"),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary
                     )
@@ -739,13 +741,13 @@ internal fun SchoolFormDialog(
                 )
                 Column {
                     Text(
-                        "K–12 Full Template (Nursery–12th)",
+                        p10Label(isHindi, "K–12 पूर्ण टेम्पलेट (नर्सरी–12वीं)", "K–12 Full Template (Nursery–12th)"),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.textPrimary
                     )
                     Text(
-                        "Adds 9th–10th (6) & 11th–12th (6 subjects)",
+                        p10Label(isHindi, "9th–10th (6) और 11th–12th (6 विषय) जोड़ता है", "Adds 9th–10th (6) & 11th–12th (6 subjects)"),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary
                     )
@@ -766,13 +768,13 @@ internal fun SchoolFormDialog(
                 )
                 Column {
                     Text(
-                        "Academic Institute",
+                        p10Label(isHindi, "शैक्षणिक संस्थान", "Academic Institute"),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.textPrimary
                     )
                     Text(
-                        "Seeds Junior/Senior Wings & Practical Labs",
+                        p10Label(isHindi, "जूनियर/सीनियर विंग और प्रैक्टिकल लैब बनाता है", "Seeds Junior/Senior Wings & Practical Labs"),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary
                     )
@@ -793,13 +795,13 @@ internal fun SchoolFormDialog(
                 )
                 Column {
                     Text(
-                        "Coaching & Test Series Batches",
+                        p10Label(isHindi, "कोचिंग व टेस्ट सीरीज़ बैच", "Coaching & Test Series Batches"),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.textPrimary
                     )
                     Text(
-                        "Seeds Foundation 8-10, JEE/NEET & Competitive batch tracks",
+                        p10Label(isHindi, "फ़ाउंडेशन 8-10, JEE/NEET और प्रतियोगी बैच ट्रैक बनाता है", "Seeds Foundation 8-10, JEE/NEET & Competitive batch tracks"),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary
                     )
@@ -821,13 +823,13 @@ internal fun SchoolFormDialog(
                     )
                     Column {
                         Text(
-                            "Copy from Existing School",
+                            p10Label(isHindi, "मौजूदा स्कूल से कॉपी करें", "Copy from Existing School"),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.textPrimary
                         )
                         Text(
-                            "Copies class list, class groups, and subject lists",
+                            p10Label(isHindi, "कक्षा सूची, समूह और विषय कॉपी करता है", "Copies class list, class groups, and subject lists"),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textSecondary
                         )
@@ -839,7 +841,7 @@ internal fun SchoolFormDialog(
                         .firstOrNull { it.id == copySourceSchoolId }?.name
                         ?: existingSchools.first().name
                     CompactDropdownSelector(
-                        label = "Copy Structure From",
+                        label = p10Label(isHindi, "यहाँ से संरचना कॉपी करें", "Copy Structure From"),
                         selectedValue = selectedSourceName,
                         options = existingSchools.map { it.name },
                         onSelect = { chosen ->
@@ -1056,6 +1058,7 @@ internal fun SchoolClassesManagerDialog(
             existingClassNames = classes.map { it.name },
             aliasSet = aliasSet,
             isAdmin = uiState.isAdmin,
+            isHindi = isHindi,
             onSave = { className, groupId, onResult ->
                 val target = editingClass
                 if (target == null) {
@@ -1155,6 +1158,7 @@ internal fun SchoolClassesManagerDialog(
     if (showAddGroupDialog) {
         AddClassGroupDialog(
             schoolName = school.name,
+            isHindi = isHindi,
             onSave = { name, shortLabel, subjects, onResult ->
                 viewModel.addClassGroup(school.id, name, shortLabel, subjects, onResult)
             },
@@ -1171,7 +1175,8 @@ internal fun ClassFormDialog(
     aliasSet: com.example.domain.NameAliasSet = com.example.domain.NameAliasSet.EMPTY,
     isAdmin: Boolean = true,
     onSave: (String, Long, (Boolean, String?) -> Unit) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = false
 ) {
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var selectedGroupId by remember {
@@ -1181,7 +1186,7 @@ internal fun ClassFormDialog(
 
     val selectedGroupName = groups.firstOrNull { it.id == selectedGroupId }?.name
         ?: groups.firstOrNull()?.name
-        ?: "Select Group"
+        ?: p10Label(isHindi, "समूह चुनें", "Select Group")
 
     val isRenaming = existing != null && name.trim().isNotBlank() &&
         !name.trim().equals(existing.name.trim(), ignoreCase = true)
@@ -1198,11 +1203,11 @@ internal fun ClassFormDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (existing == null) "Add Class" else "Edit Class",
-        confirmLabel = "Save",
+        title = if (existing == null) p10Label(isHindi, "कक्षा जोड़ें", "Add Class") else p10Label(isHindi, "कक्षा संपादित करें", "Edit Class"),
+        confirmLabel = p10Label(isHindi, "सेव करें", "Save"),
         onConfirm = {
             if (name.isBlank()) {
-                error = "Class name is required."
+                error = p10Label(isHindi, "कक्षा का नाम आवश्यक है।", "Class name is required.")
                 return@GlassDialog
             }
             onSave(name, selectedGroupId) { ok, err ->
@@ -1210,13 +1215,13 @@ internal fun ClassFormDialog(
             }
         },
         confirmEnabled = (!isRenaming || (isAdmin && renameValidation?.isAllowed != false)),
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         confirmTestTag = "save_class_button"
     ) {
         if (isRenaming && !isAdmin) {
             Text(
-                text = "Only the Owner can rename classes.",
+                text = p10Label(isHindi, "केवल स्वामी ही कक्षाओं का नाम बदल सकते हैं।", "Only the Owner can rename classes."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
@@ -1224,12 +1229,12 @@ internal fun ClassFormDialog(
         GlassTextField(
             value = name,
             onValueChange = { name = it },
-            label = "Class Name (e.g. 9th, 10th, Playgroup)",
+            label = p10Label(isHindi, "कक्षा का नाम (जैसे 9th, 10th, Playgroup)", "Class Name (e.g. 9th, 10th, Playgroup)"),
             singleLine = true,
             modifier = Modifier.testTag("class_name_input")
         )
         CompactDropdownSelector(
-            label = "Class Group (Subject List)",
+            label = p10Label(isHindi, "कक्षा समूह (विषय सूची)", "Class Group (Subject List)"),
             selectedValue = selectedGroupName,
             options = groups.map { it.name },
             onSelect = { chosen ->
@@ -1250,7 +1255,7 @@ internal fun ClassFormDialog(
             )
         } else if (isRenaming) {
             Text(
-                text = "Renaming saves a school alias so past marks, attendance & fee structures stay linked.",
+                text = p10Label(isHindi, "नाम बदलने से एक उपनाम सहेजा जाता है ताकि पुराने अंक, उपस्थिति व शुल्क जुड़े रहें।", "Renaming saves a school alias so past marks, attendance & fee structures stay linked."),
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.primaryAccent
             )
@@ -1265,7 +1270,8 @@ internal fun ClassFormDialog(
 fun AddClassGroupDialog(
     schoolName: String,
     onSave: (String, String, List<String>, (Boolean, String?) -> Unit) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = false
 ) {
     var name by remember { mutableStateOf("") }
     var shortLabel by remember { mutableStateOf("") }
@@ -1274,11 +1280,11 @@ fun AddClassGroupDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = "Add Class Group ($schoolName)",
-        confirmLabel = "Add Group",
+        title = suiteUiFmt(isHindi, "कक्षा समूह जोड़ें ({0})", "Add Class Group ({0})", schoolName),
+        confirmLabel = p10Label(isHindi, "समूह जोड़ें", "Add Group"),
         onConfirm = {
             if (name.isBlank()) {
-                error = "Group name is required."
+                error = p10Label(isHindi, "समूह का नाम आवश्यक है।", "Group name is required.")
                 return@GlassDialog
             }
             val subs = subjectsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }
@@ -1286,27 +1292,27 @@ fun AddClassGroupDialog(
                 if (ok) onDismiss() else error = err
             }
         },
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         confirmTestTag = "save_group_button"
     ) {
         GlassTextField(
             value = name,
             onValueChange = { name = it },
-            label = "Group Name (e.g. 9th – 10th)",
+            label = p10Label(isHindi, "समूह का नाम (जैसे 9th – 10th)", "Group Name (e.g. 9th – 10th)"),
             singleLine = true,
             modifier = Modifier.testTag("group_name_input")
         )
         GlassTextField(
             value = shortLabel,
             onValueChange = { shortLabel = it },
-            label = "Short Chip Label (e.g. 9th–10th)",
+            label = p10Label(isHindi, "संक्षिप्त चिप लेबल (जैसे 9th–10th)", "Short Chip Label (e.g. 9th–10th)"),
             singleLine = true
         )
         GlassTextField(
             value = subjectsCsv,
             onValueChange = { subjectsCsv = it },
-            label = "Initial Subjects (comma-separated)",
+            label = p10Label(isHindi, "प्रारंभिक विषय (कॉमा से अलग)", "Initial Subjects (comma-separated)"),
             singleLine = false,
             maxLines = 3
         )

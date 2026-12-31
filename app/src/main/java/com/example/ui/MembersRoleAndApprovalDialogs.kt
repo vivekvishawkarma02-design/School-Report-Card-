@@ -369,7 +369,7 @@ fun MemberAccessAndApprovalDialog(
             }
             onConfirm(result)
         },
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         confirmTestTag = "confirm_member_access_button"
     ) {
@@ -382,7 +382,7 @@ fun MemberAccessAndApprovalDialog(
             ) {
                 Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = joinRequest.email.ifBlank { "No email" } +
+                        text = joinRequest.email.ifBlank { p10Label(isHindi, "ईमेल नहीं", "No email") } +
                             if (joinRequest.phone.isNotBlank()) " • ${joinRequest.phone}" else "",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary
@@ -459,7 +459,7 @@ fun MemberAccessAndApprovalDialog(
             }
         } else if (!actorIsOwner) {
             Text(
-                text = "Note: Only the organisation Owner can assign Salary permissions.",
+                text = p10Label(isHindi, "नोट: केवल संस्थान स्वामी ही वेतन अनुमतियाँ दे सकते हैं।", "Note: Only the organisation Owner can assign Salary permissions."),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary
             )
@@ -467,7 +467,7 @@ fun MemberAccessAndApprovalDialog(
 
         if (savedRoles.isNotEmpty()) {
             Text(
-                text = "Saved Custom Roles",
+                text = p10Label(isHindi, "सहेजी गई कस्टम भूमिकाएँ", "Saved Custom Roles"),
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.primaryAccent
             )
@@ -500,8 +500,8 @@ fun MemberAccessAndApprovalDialog(
                     customRoleName = it.take(SavedRoleValidator.MAX_NAME_LEN)
                     if (selectedSavedRoleId.isNotBlank()) selectedSavedRoleId = ""
                 },
-                label = if (needsCustomName) "Custom Role Name *" else "Role Label",
-                placeholder = "e.g. Exam Coordinator, Lab Incharge",
+                label = if (needsCustomName) p10Label(isHindi, "कस्टम भूमिका का नाम *", "Custom Role Name *") else p10Label(isHindi, "भूमिका लेबल", "Role Label"),
+                placeholder = p10Label(isHindi, "जैसे: परीक्षा समन्वयक, लैब प्रभारी", "e.g. Exam Coordinator, Lab Incharge"),
                 singleLine = true,
                 modifier = Modifier.testTag("custom_role_name_input")
             )
@@ -526,7 +526,7 @@ fun MemberAccessAndApprovalDialog(
                         modifier = Modifier.testTag("save_reusable_role_checkbox")
                     )
                     Text(
-                        text = "Save as reusable role for this organisation",
+                        text = p10Label(isHindi, "इस संस्थान के लिए पुनः उपयोग योग्य भूमिका के रूप में सहेजें", "Save as reusable role for this organisation"),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textPrimary
                     )
@@ -545,7 +545,7 @@ fun MemberAccessAndApprovalDialog(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Access to All Schools",
+                    text = p10Label(isHindi, "सभी स्कूलों की पहुँच", "Access to All Schools"),
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.textPrimary,
                     modifier = Modifier.weight(1f)
@@ -558,7 +558,7 @@ fun MemberAccessAndApprovalDialog(
             }
 
             if (!allSchools) {
-                Text("Allowed Schools:", style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
+                Text(p10Label(isHindi, "अनुमत स्कूल:", "Allowed Schools:"), style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
                 availableSchools.forEach { (docId, name) ->
                     val checked = docId in selectedSchools
                     Row(
@@ -588,7 +588,7 @@ fun MemberAccessAndApprovalDialog(
             if (joinRequest != null && role == OrgRole.TEACHER && canEditTeachers) {
                 HorizontalDivider(color = colors.solidBorder)
                 Text(
-                    text = "Link to Teacher Profile",
+                    text = p10Label(isHindi, "शिक्षक प्रोफ़ाइल से जोड़ें", "Link to Teacher Profile"),
                     style = MaterialTheme.typography.labelLarge,
                     color = colors.primaryAccent
                 )
@@ -597,21 +597,21 @@ fun MemberAccessAndApprovalDialog(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     GlassChip(
-                        label = "Create & Link",
+                        label = p10Label(isHindi, "बनाएँ व जोड़ें", "Create & Link"),
                         selected = teacherLinkMode == "AUTO_CREATE",
                         onClick = { teacherLinkMode = "AUTO_CREATE" },
                         modifier = Modifier.testTag("teacher_link_auto")
                     )
                     if (unlinkedTeachers.isNotEmpty()) {
                         GlassChip(
-                            label = "Link Existing",
+                            label = p10Label(isHindi, "मौजूदा जोड़ें", "Link Existing"),
                             selected = teacherLinkMode == "LINK_EXISTING",
                             onClick = { teacherLinkMode = "LINK_EXISTING" },
                             modifier = Modifier.testTag("teacher_link_existing")
                         )
                     }
                     GlassChip(
-                        label = "Link Later",
+                        label = p10Label(isHindi, "बाद में जोड़ें", "Link Later"),
                         selected = teacherLinkMode == "NONE",
                         onClick = { teacherLinkMode = "NONE" },
                         modifier = Modifier.testTag("teacher_link_none")
@@ -649,6 +649,7 @@ fun MemberAccessAndApprovalDialog(
         ConfirmPermissionReductionDialog(
             memberName = existingMember?.name.orEmpty(),
             diff = diff,
+            isHindi = isHindi,
             onConfirm = {
                 pendingReductionConfirm = null
                 onConfirm(result)
@@ -663,18 +664,19 @@ fun ConfirmPermissionReductionDialog(
     memberName: String,
     diff: MemberAccessChangeDiff,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = false
 ) {
     val colors = AppTheme.colors
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = "Confirm Reducing Access",
-        subtitle = "Changes apply immediately on the server for $memberName.",
+        title = p10Label(isHindi, "अनुमति कम करने की पुष्टि करें", "Confirm Reducing Access"),
+        subtitle = p10Fmt(isHindi, "{0} के लिए बदलाव सर्वर पर तुरंत लागू होंगे।", "Changes apply immediately on the server for {0}.", memberName),
         icon = Icons.Default.WarningAmber,
-        confirmLabel = "Apply Reduced Access",
+        confirmLabel = p10Label(isHindi, "कम अनुमति लागू करें", "Apply Reduced Access"),
         isDestructiveConfirm = true,
         onConfirm = onConfirm,
-        dismissLabel = "Go Back",
+        dismissLabel = p10Label(isHindi, "वापस जाएँ", "Go Back"),
         onDismiss = onDismiss,
         confirmTestTag = "confirm_reduce_permissions_button"
     ) {
@@ -685,7 +687,7 @@ fun ConfirmPermissionReductionDialog(
         ) { palette ->
             if (diff.roleDemoted) {
                 Text(
-                    text = "• Role lowered: ${diff.oldRole.label} → ${diff.newRole.label}",
+                    text = p10Fmt(isHindi, "• भूमिका कम हुई: {0} → {1}", "• Role lowered: {0} → {1}", diff.oldRole.label, diff.newRole.label),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.contentColor
@@ -693,7 +695,7 @@ fun ConfirmPermissionReductionDialog(
             }
             if (diff.schoolsNarrowed) {
                 Text(
-                    text = "• School access narrowed to fewer schools",
+                    text = p10Label(isHindi, "• स्कूल पहुँच कम स्कूलों तक सीमित हुई", "• School access narrowed to fewer schools"),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.contentColor
@@ -708,7 +710,7 @@ fun ConfirmPermissionReductionDialog(
             }
         }
         Text(
-            text = "An audit log entry will record who made this change and when.",
+            text = p10Label(isHindi, "ऑडिट लॉग में यह दर्ज होगा कि बदलाव किसने और कब किया।", "An audit log entry will record who made this change and when."),
             style = MaterialTheme.typography.labelSmall,
             color = colors.textSecondary
         )
@@ -719,32 +721,37 @@ fun ConfirmPermissionReductionDialog(
 fun RejectJoinRequestDialog(
     request: CloudJoinRequest,
     onConfirmReject: (reason: String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = false
 ) {
     val colors = AppTheme.colors
     var reason by remember { mutableStateOf("") }
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = "Reject ${request.name.ifBlank { "Applicant" }}?",
-        subtitle = "You can optionally add a short note. The applicant will see it on their status screen and may send a new request later.",
-        confirmLabel = "Reject Request",
+        title = p10Fmt(isHindi, "{0} को अस्वीकार करें?", "Reject {0}?", request.name.ifBlank { p10Label(isHindi, "आवेदक", "Applicant") }),
+        subtitle = p10Label(
+            isHindi,
+            "आप वैकल्पिक रूप से एक छोटी टिप्पणी जोड़ सकते हैं। आवेदक इसे अपनी स्थिति स्क्रीन पर देखेगा और बाद में नया अनुरोध भेज सकता है।",
+            "You can optionally add a short note. The applicant will see it on their status screen and may send a new request later."
+        ),
+        confirmLabel = p10Label(isHindi, "अनुरोध अस्वीकार करें", "Reject Request"),
         isDestructiveConfirm = true,
         onConfirm = { onConfirmReject(reason.trim()) },
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         confirmTestTag = "confirm_reject_request_button"
     ) {
         GlassTextField(
             value = reason,
             onValueChange = { reason = it.take(300) },
-            label = "Reason (optional)",
-            placeholder = "e.g. Please confirm your phone number with the office",
+            label = p10Label(isHindi, "कारण (वैकल्पिक)", "Reason (optional)"),
+            placeholder = p10Label(isHindi, "जैसे: कृपया कार्यालय से अपना फ़ोन नंबर सत्यापित करें", "e.g. Please confirm your phone number with the office"),
             singleLine = false,
             maxLines = 3,
             modifier = Modifier.testTag("reject_reason_input")
         )
         Text(
-            text = "${reason.length}/300 characters",
+            text = p10Fmt(isHindi, "{0}/300 अक्षर", "{0}/300 characters", reason.length),
             style = MaterialTheme.typography.labelSmall,
             color = colors.textSecondary
         )
