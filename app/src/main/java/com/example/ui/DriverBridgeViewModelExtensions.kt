@@ -797,7 +797,7 @@ fun SchoolViewModel.generateDriverLinkCodeForBus(
         )
         res.onSuccess {
             loadBusDriverLinkState(route)
-            emitMessage("Driver link code created for ${route.routeName}")
+            emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} के लिए ड्राइवर लिंक कोड बनाया गया।", "Driver link code created for {0}", route.routeName))
         }.onFailure {
             _busLinkLoadingKeys.value = _busLinkLoadingKeys.value - route.id
         }
@@ -829,7 +829,7 @@ fun SchoolViewModel.revokeDriverLinkCodeForBus(
                     outcome = "CODE_REVOKED"
                 )
                 loadBusDriverLinkState(route)
-                emitMessage("Driver link code revoked")
+                emitMessage(p10Label(uiState.value.phase10HindiLabels, "ड्राइवर लिंक कोड रद्द किया गया।", "Driver link code revoked"))
                 onResult(true, null)
             }
             .onFailure { e ->
@@ -863,7 +863,7 @@ fun SchoolViewModel.removeLinkedDriverFromBus(
                     outcome = "DRIVER_REMOVED"
                 )
                 loadBusDriverLinkState(route)
-                emitMessage("Removed linked driver from ${route.routeName}")
+                emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} से जुड़ा ड्राइवर हटाया गया।", "Removed linked driver from {0}", route.routeName))
                 onResult(true, null)
             }
             .onFailure { e ->
@@ -879,14 +879,20 @@ fun SchoolViewModel.deleteTransportRouteRecord(
 ) {
     val state = uiState.value
     if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, route.schoolId) && !state.canEditTransport) {
-        val msg = "Transport Edit permission required to delete a route."
+        val msg = p10Label(state.phase10HindiLabels, "रूट हटाने के लिए परिवहन संपादन अनुमति आवश्यक है।", "Transport Edit permission required to delete a route.")
         emitMessage(msg)
         onResult(false, msg)
         return
     }
     val check = TransportEngine.checkRouteDeletion(route, state.sessionStudents)
     if (!check.canDeleteDirectly) {
-        val msg = "Cannot delete '${route.routeName}': ${check.assignedCount} students are assigned. Move all students or deactivate instead."
+        val msg = p10Fmt(
+            state.phase10HindiLabels,
+            "'{0}' नहीं हटाया जा सकता: {1} छात्र जुड़े हैं। पहले सभी छात्रों को बदलें या रूट निष्क्रिय करें।",
+            "Cannot delete '{0}': {1} students are assigned. Move all students or deactivate instead.",
+            route.routeName,
+            check.assignedCount
+        )
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -903,7 +909,7 @@ fun SchoolViewModel.deleteTransportRouteRecord(
                     trigger = BusSummaryTrigger.TRANSPORT_PLAN_CHANGE,
                     stateOverride = patchedState
                 )
-                emitMessage("Deleted route '${route.routeName}'")
+                emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "रूट '{0}' हटाया गया।", "Deleted route '{0}'", route.routeName))
                 onResult(true, null)
             }
             .onFailure { e ->
@@ -1050,7 +1056,15 @@ fun SchoolViewModel.saveTransportVehicleDocument(
         campusOpsRepo.saveTransportVehicleDocument(orgId, rec, actorName)
             .onSuccess { savedId ->
                 onTransportVehicleDocChangedForBusSummary(rec.copy(id = savedId.ifBlank { rec.id }), deleted = false)
-                emitMessage("Saved ${docType.labelEn} (exp $cleanExp)")
+                emitMessage(
+                    p10Fmt(
+                        uiState.value.phase10HindiLabels,
+                        "{0} सेव हो गया (समाप्ति {1})।",
+                        "Saved {0} (exp {1})",
+                        p10Label(uiState.value.phase10HindiLabels, docType.labelHi, docType.labelEn),
+                        cleanExp
+                    )
+                )
                 onResult(true, null)
             }
             .onFailure { e ->
@@ -1072,7 +1086,7 @@ fun SchoolViewModel.deleteTransportVehicleDocument(
         campusOpsRepo.deleteTransportVehicleDocument(orgId, doc.schoolId, doc.id, "${doc.docType.labelEn} (${doc.vehicleNumber})")
             .onSuccess {
                 onTransportVehicleDocChangedForBusSummary(doc, deleted = true)
-                emitMessage("Removed vehicle document")
+                emitMessage(p10Label(uiState.value.phase10HindiLabels, "वाहन दस्तावेज़ हटाया गया।", "Removed vehicle document"))
                 onResult(true, null)
             }
             .onFailure { e ->

@@ -145,7 +145,7 @@ fun SchoolViewModel.saveCurriculumPlan(
                     trigger = ChildSummaryTrigger.CURRICULUM,
                     stateOverride = uiState.value.copy(curriculumPlansBySchool = nextMap)
                 )
-                emitMessage("Curriculum saved: Class ${saved.className} • ${saved.subjectName}")
+                emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "पाठ्यक्रम सेव हो गया: कक्षा {0} • {1}", "Curriculum saved: Class {0} • {1}", saved.className, saved.subjectName))
                 onComplete(true, null)
             }
             .onFailure { err ->
@@ -183,7 +183,7 @@ fun SchoolViewModel.deleteCurriculumPlan(
                     trigger = ChildSummaryTrigger.CURRICULUM,
                     stateOverride = uiState.value.copy(curriculumPlansBySchool = nextMap)
                 )
-                emitMessage("Deleted plan: Class ${plan.className} • ${plan.subjectName}")
+                emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "योजना हटाई गई: कक्षा {0} • {1}", "Deleted plan: Class {0} • {1}", plan.className, plan.subjectName))
                 onComplete(true, null)
             }
             .onFailure { err ->
@@ -406,7 +406,7 @@ fun SchoolViewModel.applyCurriculumCsvImport(
                         stateOverride = patchedState
                     )
                 }
-                emitMessage("Imported $savedCount curriculum plan(s) (${importResult.validChapterCount} chapters)")
+                emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} पाठ्यक्रम योजनाएँ आयात की गईं ({1} अध्याय)।", "Imported {0} curriculum plan(s) ({1} chapters)", savedCount, importResult.validChapterCount))
             }
         } finally {
             _isLoadingCurriculum.value = false
@@ -446,7 +446,7 @@ fun SchoolViewModel.saveCurriculumTemplateFromPlan(
                 _curriculumTemplatesBySchool.value = _curriculumTemplatesBySchool.value + (
                     plan.schoolId to (cur.filterNot { it.id == saved.id } + saved).sortedBy { it.name.lowercase() }
                 )
-                emitMessage("Saved school template '${saved.name}'")
+                emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "स्कूल टेम्प्लेट '{0}' सेव हो गया।", "Saved school template '{0}'", saved.name))
                 onComplete(true, null)
             }
             .onFailure { err ->
@@ -478,7 +478,7 @@ fun SchoolViewModel.deleteCurriculumTemplate(
                 _curriculumTemplatesBySchool.value = _curriculumTemplatesBySchool.value + (
                     template.schoolId to cur.filterNot { it.id == template.id }
                 )
-                emitMessage("Deleted template '${template.name}'")
+                emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "टेम्प्लेट '{0}' हटाया गया।", "Deleted template '{0}'", template.name))
                 onComplete(true, null)
             }
             .onFailure { err ->
@@ -537,7 +537,7 @@ fun SchoolViewModel.saveCurriculumThresholdSettings(
         curriculumRepo.saveThresholdSettings(orgId, settings, actorName)
             .onSuccess { saved ->
                 _curriculumSettingsBySchool.value = _curriculumSettingsBySchool.value + (schoolDocId to saved)
-                emitMessage("Saved pace thresholds (${saved.slightlyBehindPct}% / ${saved.behindPct}%)")
+                emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "गति सीमा सेव हो गई ({0}% / {1}%)।", "Saved pace thresholds ({0}% / {1}%)", saved.slightlyBehindPct, saved.behindPct))
                 onComplete(true, null)
             }
             .onFailure { err ->
