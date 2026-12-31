@@ -435,7 +435,7 @@ internal fun ParentMeetingsPtmTab(
                             val chosenStudents = classStudentsForPtm.filter { uiState.resolveStudentDocKey(it) in selectedStudentIdsForNewPtm }
                             if (chosenStudents.isEmpty()) {
                                 viewModel.feedbackController.showError(
-                                    if (hi) R.string.feedback_ptm_select_at_least_one_student_hi else R.string.feedback_ptm_select_at_least_one_student_en
+                                    p10ResId(R.string.feedback_ptm_select_at_least_one_student, R.string.feedback_ptm_select_at_least_one_student_hi, R.string.feedback_ptm_select_at_least_one_student_en, hi)
                                 )
                                 return@GlassButton
                             }
@@ -667,7 +667,7 @@ internal fun ParentMeetingsPtmTab(
                                 onClick = {
                                     WhatsAppIntentLauncher.copyToClipboard(context, "PTM Invite", inviteText)
                                     viewModel.feedbackController.showSuccess(
-                                        if (hi) R.string.feedback_ptm_invitation_text_copied_hi else R.string.feedback_ptm_invitation_text_copied_en
+                                        p10ResId(R.string.feedback_ptm_invitation_text_copied, R.string.feedback_ptm_invitation_text_copied_hi, R.string.feedback_ptm_invitation_text_copied_en, hi)
                                     )
                                 }
                             )

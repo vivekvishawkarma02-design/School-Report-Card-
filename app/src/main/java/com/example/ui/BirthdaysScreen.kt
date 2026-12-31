@@ -462,7 +462,7 @@ fun BirthdaysScreen(
                                             onCopyMessage = {
                                                 WhatsAppIntentLauncher.copyToClipboard(context, "Birthday Wish", resolvedDisplayItem.formattedWishMessage)
                                                 viewModel.feedbackController.showSuccess(
-                                                    if (hi) R.string.feedback_birthday_wish_copied_hi else R.string.feedback_birthday_wish_copied_en
+                                                    p10ResId(R.string.feedback_birthday_wish_copied, R.string.feedback_birthday_wish_copied_hi, R.string.feedback_birthday_wish_copied_en, hi)
                                                 )
                                             },
                                             onOpenCardDialog = { cardDialogItem = resolvedDisplayItem },
@@ -975,7 +975,7 @@ private fun BirthdaySettingsAndExclusionsSection(
                                     onClick = {
                                         viewModel.setTeacherBirthdayDob(t.id, dobDraft)
                                         viewModel.feedbackController.showSuccess(
-                                            if (hi) R.string.feedback_teacher_dob_saved_hi else R.string.feedback_teacher_dob_saved_en,
+                                            p10ResId(R.string.feedback_teacher_dob_saved, R.string.feedback_teacher_dob_saved_hi, R.string.feedback_teacher_dob_saved_en, hi),
                                             t.name
                                         )
                                     },

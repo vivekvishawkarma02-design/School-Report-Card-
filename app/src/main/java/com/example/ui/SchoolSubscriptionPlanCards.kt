@@ -90,8 +90,11 @@ internal fun NonOwnerSubscriptionStatusCard(
             )
         }
         Text(
-            text = stringResource(
-                if (isHindi) R.string.school_plan_owner_only_msg_hi else R.string.school_plan_owner_only_msg_en
+            text = p10Res(
+                R.string.school_plan_owner_only_msg,
+                R.string.school_plan_owner_only_msg_hi,
+                R.string.school_plan_owner_only_msg_en,
+                isHindi
             ),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textSecondary,
@@ -396,14 +399,21 @@ internal fun SetCPlanTierCard(
             p10Label(isHindi, "निःशुल्क प्लान", "Starter free plan")
         }
         PlanSwitchKind.BLOCKED_OVER_LIMIT -> p10Label(isHindi, "डाउनग्रेड बंद (सीमा कम है)", "Blocked (below active count)")
-        PlanSwitchKind.UPGRADE_IMMEDIATE -> stringResource(
-            if (isHindi) R.string.school_plan_upgrade_action_hi else R.string.school_plan_upgrade_action_en
+        PlanSwitchKind.UPGRADE_IMMEDIATE -> p10Res(
+            R.string.school_plan_upgrade_action,
+            R.string.school_plan_upgrade_action_hi,
+            R.string.school_plan_upgrade_action_en,
+            isHindi
         )
-        PlanSwitchKind.DOWNGRADE_DEFERRED -> stringResource(
-            if (isHindi) R.string.school_plan_switch_action_hi else R.string.school_plan_switch_action_en
+        PlanSwitchKind.DOWNGRADE_DEFERRED -> p10Label(
+            isHindi,
+            stringResource(R.string.school_plan_switch_action_hi),
+            stringResource(R.string.school_plan_switch_action_en)
         )
-        PlanSwitchKind.NEW_PURCHASE -> stringResource(
-            if (isHindi) R.string.school_plan_subscribe_action_hi else R.string.school_plan_subscribe_action_en
+        PlanSwitchKind.NEW_PURCHASE -> p10Label(
+            isHindi,
+            stringResource(R.string.school_plan_subscribe_action_hi),
+            stringResource(R.string.school_plan_subscribe_action_en)
         )
     }
 

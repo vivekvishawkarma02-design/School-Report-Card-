@@ -690,7 +690,7 @@ fun ResultAnalysisScreen(
                             onCopyMessage = { msg ->
                                 WhatsAppIntentLauncher.copyToClipboard(context, "Guardian Progress", msg)
                                 viewModel.feedbackController.showSuccess(
-                                    if (hi) R.string.feedback_message_copied_hi else R.string.feedback_message_copied_en
+                                    p10ResId(R.string.feedback_message_copied, R.string.feedback_message_copied_hi, R.string.feedback_message_copied_en, hi)
                                 )
                             },
                             onShareMessage = { msg ->

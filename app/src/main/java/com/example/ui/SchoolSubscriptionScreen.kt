@@ -195,13 +195,17 @@ fun SchoolSubscriptionScreen(
         }
 
         ConfirmDialog(
-            title = stringResource(
-                if (isHindi) R.string.school_plan_confirm_title_hi else R.string.school_plan_confirm_title_en
+            title = p10Label(
+                isHindi,
+                stringResource(R.string.school_plan_confirm_title_hi),
+                stringResource(R.string.school_plan_confirm_title_en)
             ),
             message = "${tier.displayName(isHindi)} • ${tier.rangeLabel(isHindi)}\n$cycleText: $priceText",
             consequenceNote = switchExplanation,
-            confirmLabel = stringResource(
-                if (isHindi) R.string.school_plan_confirm_proceed_hi else R.string.school_plan_confirm_proceed_en
+            confirmLabel = p10Label(
+                isHindi,
+                stringResource(R.string.school_plan_confirm_proceed_hi),
+                stringResource(R.string.school_plan_confirm_proceed_en)
             ),
             onConfirm = {
                 pendingConfirmEvaluation = null
@@ -212,8 +216,10 @@ fun SchoolSubscriptionScreen(
                 onSelectSetCPlan(eval.targetTier, eval.targetCycle)
             },
             onDismiss = { pendingConfirmEvaluation = null },
-            dismissLabel = stringResource(
-                if (isHindi) R.string.school_plan_confirm_cancel_hi else R.string.school_plan_confirm_cancel_en
+            dismissLabel = p10Label(
+                isHindi,
+                stringResource(R.string.school_plan_confirm_cancel_hi),
+                stringResource(R.string.school_plan_confirm_cancel_en)
             ),
             isHindi = isHindi,
             confirmTestTag = "plan_confirm_proceed_button",
@@ -229,8 +235,8 @@ fun SchoolSubscriptionScreen(
                 .navigationBarsPadding()
         ) {
             AppTopBar(
-                title = stringResource(if (isHindi) R.string.school_plan_title_hi else R.string.school_plan_title_en),
-                subtitle = stringResource(if (isHindi) R.string.school_plan_subtitle_hi else R.string.school_plan_subtitle_en),
+                title = p10Res(R.string.school_plan_title, R.string.school_plan_title_hi, R.string.school_plan_title_en, isHindi),
+                subtitle = p10Res(R.string.school_plan_subtitle, R.string.school_plan_subtitle_hi, R.string.school_plan_subtitle_en, isHindi),
                 onBack = onBack,
                 isHindi = isHindi,
                 backTestTag = "subscription_back_button"
@@ -318,13 +324,11 @@ fun SchoolSubscriptionScreen(
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
-                                    text = stringResource(
-                                        if (planStatus.isOverLimit) {
-                                            if (isHindi) R.string.school_plan_over_limit_title_hi else R.string.school_plan_over_limit_title_en
-                                        } else {
-                                            if (isHindi) R.string.school_plan_approaching_title_hi else R.string.school_plan_approaching_title_en
-                                        }
-                                    ),
+                                    text = if (planStatus.isOverLimit) {
+                                        p10Res(R.string.school_plan_over_limit_title, R.string.school_plan_over_limit_title_hi, R.string.school_plan_over_limit_title_en, isHindi)
+                                    } else {
+                                        p10Res(R.string.school_plan_approaching_title, R.string.school_plan_approaching_title_hi, R.string.school_plan_approaching_title_en, isHindi)
+                                    },
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = colors.textPrimary,
@@ -332,9 +336,7 @@ fun SchoolSubscriptionScreen(
                                 )
                             }
                             Text(
-                                text = stringResource(
-                                    if (isHindi) R.string.school_plan_over_limit_note_hi else R.string.school_plan_over_limit_note_en
-                                ),
+                                text = p10Res(R.string.school_plan_over_limit_note, R.string.school_plan_over_limit_note_hi, R.string.school_plan_over_limit_note_en, isHindi),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )
@@ -453,9 +455,7 @@ fun SchoolSubscriptionScreen(
                             color = MaterialTheme.colorScheme.secondaryContainer
                         ) {
                             Text(
-                                text = stringResource(
-                                    if (isHindi) R.string.school_plan_yearly_badge_hi else R.string.school_plan_yearly_badge_en
-                                ),
+                                text = p10Res(R.string.school_plan_yearly_badge, R.string.school_plan_yearly_badge_hi, R.string.school_plan_yearly_badge_en, isHindi),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,

@@ -160,7 +160,7 @@ internal fun StaffSalaryAdvancesTab(
                                     maxLines = 2
                                 )
                                 Text(
-                                    text = "${formatIstDateLocalized(adv.advanceDateIso, isHindi)} • ${localizedPaymentModeLabel(adv.paymentMode, isHindi)}" +
+                                    text = "${formatIstDateLocalized(adv.advanceDateIso, isHindi)} • ${localizePaymentMode(adv.paymentMode, isHindi)}" +
                                         if (adv.note.isNotBlank()) " • ${adv.note}" else "",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
@@ -647,13 +647,6 @@ internal fun SalaryRecordAdjustDialog(
     }
 }
 
-private fun localizedPaymentModeLabel(mode: PaymentMode, isHindi: Boolean): String = when (mode) {
-    PaymentMode.CASH -> p10Label(isHindi, "नकद", "Cash")
-    PaymentMode.UPI -> p10Label(isHindi, "UPI", "UPI")
-    PaymentMode.CHEQUE -> p10Label(isHindi, "चेक", "Cheque")
-    PaymentMode.OTHER -> p10Label(isHindi, "अन्य", "Other")
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SalaryMarkPaidDialog(
@@ -707,7 +700,7 @@ internal fun SalaryMarkPaidDialog(
             ) {
                 PaymentMode.entries.forEach { pm ->
                     GlassChip(
-                        label = localizedPaymentModeLabel(pm, isHindi),
+                        label = localizePaymentMode(pm, isHindi),
                         selected = mode == pm,
                         onClick = { mode = pm }
                     )
@@ -742,13 +735,6 @@ internal fun SalaryMarkPaidDialog(
             }
         }
     }
-}
-
-private fun localizedPaymentModeLabel(mode: PaymentMode, isHindi: Boolean): String = when (mode) {
-    PaymentMode.CASH -> p10Label(isHindi, "नकद", "Cash")
-    PaymentMode.UPI -> p10Label(isHindi, "UPI", "UPI")
-    PaymentMode.CHEQUE -> p10Label(isHindi, "चेक", "Cheque")
-    PaymentMode.OTHER -> p10Label(isHindi, "अन्य", "Other")
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -847,7 +833,7 @@ internal fun IssueSalaryAdvanceDialog(
                 verticalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
                 PaymentMode.entries.forEach { pm ->
-                    GlassChip(label = localizedPaymentModeLabel(pm, isHindi), selected = mode == pm, onClick = { mode = pm })
+                    GlassChip(label = localizePaymentMode(pm, isHindi), selected = mode == pm, onClick = { mode = pm })
                 }
             }
             GlassTextField(
@@ -861,13 +847,6 @@ internal fun IssueSalaryAdvanceDialog(
             }
         }
     }
-}
-
-private fun localizedPaymentModeLabel(mode: PaymentMode, isHindi: Boolean): String = when (mode) {
-    PaymentMode.CASH -> p10Label(isHindi, "नकद", "Cash")
-    PaymentMode.UPI -> p10Label(isHindi, "UPI", "UPI")
-    PaymentMode.CHEQUE -> p10Label(isHindi, "चेक", "Cheque")
-    PaymentMode.OTHER -> p10Label(isHindi, "अन्य", "Other")
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -925,7 +904,7 @@ internal fun ManualAdvanceRepaymentDialog(
                 verticalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
                 PaymentMode.entries.forEach { pm ->
-                    GlassChip(label = localizedPaymentModeLabel(pm, isHindi), selected = mode == pm, onClick = { mode = pm })
+                    GlassChip(label = localizePaymentMode(pm, isHindi), selected = mode == pm, onClick = { mode = pm })
                 }
             }
             GlassTextField(
@@ -939,13 +918,6 @@ internal fun ManualAdvanceRepaymentDialog(
             }
         }
     }
-}
-
-private fun localizedPaymentModeLabel(mode: PaymentMode, isHindi: Boolean): String = when (mode) {
-    PaymentMode.CASH -> p10Label(isHindi, "नकद", "Cash")
-    PaymentMode.UPI -> p10Label(isHindi, "UPI", "UPI")
-    PaymentMode.CHEQUE -> p10Label(isHindi, "चेक", "Cheque")
-    PaymentMode.OTHER -> p10Label(isHindi, "अन्य", "Other")
 }
 
 @Composable
@@ -999,13 +971,6 @@ internal fun SalaryMonthLockDialog(
     }
 }
 
-private fun localizedPaymentModeLabel(mode: PaymentMode, isHindi: Boolean): String = when (mode) {
-    PaymentMode.CASH -> p10Label(isHindi, "नकद", "Cash")
-    PaymentMode.UPI -> p10Label(isHindi, "UPI", "UPI")
-    PaymentMode.CHEQUE -> p10Label(isHindi, "चेक", "Cheque")
-    PaymentMode.OTHER -> p10Label(isHindi, "अन्य", "Other")
-}
-
 @Composable
 internal fun PostLockReasonPromptDialog(
     yearMonth: String,
@@ -1053,11 +1018,4 @@ internal fun PostLockReasonPromptDialog(
             }
         }
     }
-}
-
-private fun localizedPaymentModeLabel(mode: PaymentMode, isHindi: Boolean): String = when (mode) {
-    PaymentMode.CASH -> p10Label(isHindi, "नकद", "Cash")
-    PaymentMode.UPI -> p10Label(isHindi, "UPI", "UPI")
-    PaymentMode.CHEQUE -> p10Label(isHindi, "चेक", "Cheque")
-    PaymentMode.OTHER -> p10Label(isHindi, "अन्य", "Other")
 }

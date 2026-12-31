@@ -288,11 +288,11 @@ fun ClassDiaryScreen(
             if (!encoded.isNullOrBlank()) {
                 photoBase64 = encoded
                 viewModel.feedbackController.showSuccess(
-                    if (hi) R.string.feedback_diary_photo_attached_hi else R.string.feedback_diary_photo_attached_en
+                    p10ResId(R.string.feedback_diary_photo_attached, R.string.feedback_diary_photo_attached_hi, R.string.feedback_diary_photo_attached_en, hi)
                 )
             } else {
                 viewModel.feedbackController.showError(
-                    if (hi) R.string.feedback_diary_photo_failed_hi else R.string.feedback_diary_photo_failed_en
+                    p10ResId(R.string.feedback_diary_photo_failed, R.string.feedback_diary_photo_failed_hi, R.string.feedback_diary_photo_failed_en, hi)
                 )
             }
         }
@@ -825,7 +825,7 @@ fun ClassDiaryScreen(
                                             onClick = {
                                                 WhatsAppIntentLauncher.copyToClipboard(context, "Class Diary", shareTextForDay)
                                                 viewModel.feedbackController.showSuccess(
-                                                    if (hi) R.string.feedback_diary_message_copied_hi else R.string.feedback_diary_message_copied_en
+                                                    p10ResId(R.string.feedback_diary_message_copied, R.string.feedback_diary_message_copied_hi, R.string.feedback_diary_message_copied_en, hi)
                                                 )
                                             }
                                         ),

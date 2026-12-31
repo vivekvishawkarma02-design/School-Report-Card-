@@ -3,6 +3,7 @@ package com.example.ui.feedback
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import com.example.domain.RegionalLanguageRegistry
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -809,6 +810,17 @@ fun AppFeedbackHost(
 }
 
 @Composable
+private fun localizedFeedbackRes(@StringRes baseRes: Int, @StringRes hiRes: Int, isHindi: Boolean): String {
+    val active = RegionalLanguageRegistry.activeLanguageCode.value
+    val resId = when {
+        active == RegionalLanguageRegistry.DEFAULT_CODE -> if (isHindi) hiRes else baseRes
+        active == "hi" -> hiRes
+        else -> baseRes
+    }
+    return stringResource(resId)
+}
+
+@Composable
 private fun FeedbackTopBannerCard(
     item: FeedbackBannerItem,
     isHindi: Boolean,
@@ -816,16 +828,8 @@ private fun FeedbackTopBannerCard(
 ) {
     val isDark = AppTheme.colors.isDark
     val message = item.text.resolveComposable()
-    val retryDefaultLabel = if (isHindi) {
-        stringResource(R.string.feedback_retry_label_hi)
-    } else {
-        stringResource(R.string.feedback_retry_label)
-    }
-    val dismissLabel = if (isHindi) {
-        stringResource(R.string.feedback_dismiss_label_hi)
-    } else {
-        stringResource(R.string.feedback_dismiss_label)
-    }
+    val retryDefaultLabel = localizedFeedbackRes(R.string.feedback_retry_label, R.string.feedback_retry_label_hi, isHindi)
+    val dismissLabel = localizedFeedbackRes(R.string.feedback_dismiss_label, R.string.feedback_dismiss_label_hi, isHindi)
 
     val tone = when (item.type) {
         FeedbackType.SUCCESS -> StatusTone.SUCCESS
@@ -971,11 +975,11 @@ private fun FeedbackModalDialogOverlay(
     val messageText = request.message.resolveComposable()
 
     val confirmText = request.confirmLabel?.resolveComposable()
-        ?: if (isHindi) stringResource(R.string.feedback_confirm_label_hi) else stringResource(R.string.feedback_confirm_label)
+        ?: localizedFeedbackRes(R.string.feedback_confirm_label, R.string.feedback_confirm_label_hi, isHindi)
     val cancelText = request.cancelLabel?.resolveComposable()
-        ?: if (isHindi) stringResource(R.string.feedback_cancel_label_hi) else stringResource(R.string.feedback_cancel_label)
-    val okText = if (isHindi) stringResource(R.string.feedback_ok_label_hi) else stringResource(R.string.feedback_ok_label)
-    val retryText = if (isHindi) stringResource(R.string.feedback_retry_label_hi) else stringResource(R.string.feedback_retry_label)
+        ?: localizedFeedbackRes(R.string.feedback_cancel_label, R.string.feedback_cancel_label_hi, isHindi)
+    val okText = localizedFeedbackRes(R.string.feedback_ok_label, R.string.feedback_ok_label_hi, isHindi)
+    val retryText = localizedFeedbackRes(R.string.feedback_retry_label, R.string.feedback_retry_label_hi, isHindi)
 
     Box(
         modifier = Modifier
@@ -1136,16 +1140,8 @@ private fun FeedbackBlockingLoadingOverlay(
     val glassStyle = LocalGlassStyle.current
     val backdropAlpha = if (glassStyle.glassEnabled) 0.52f else 0.60f
     val primaryText = state.message.resolveComposable()
-    val takingLongerText = if (isHindi) {
-        stringResource(R.string.feedback_taking_longer_hi)
-    } else {
-        stringResource(R.string.feedback_taking_longer)
-    }
-    val cancelLabel = if (isHindi) {
-        stringResource(R.string.feedback_cancel_label_hi)
-    } else {
-        stringResource(R.string.feedback_cancel_label)
-    }
+    val takingLongerText = localizedFeedbackRes(R.string.feedback_taking_longer, R.string.feedback_taking_longer_hi, isHindi)
+    val cancelLabel = localizedFeedbackRes(R.string.feedback_cancel_label, R.string.feedback_cancel_label_hi, isHindi)
 
     Box(
         modifier = Modifier

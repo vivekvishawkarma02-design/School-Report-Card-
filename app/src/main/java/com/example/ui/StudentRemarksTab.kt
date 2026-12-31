@@ -421,16 +421,17 @@ internal fun StudentRemarksMainTab(
 
                 if (canEditSelectedClassSection) {
                     GlassButton(
-                        text = p10Label(
+                        text = p10Fmt(
                             hi,
-                            "टिप्पणी सहेजें (${selectedStudent?.name ?: ""})",
-                            "Save Remark (${selectedStudent?.name ?: ""})"
+                            "टिप्पणी सहेजें ({0})",
+                            "Save Remark ({0})",
+                            selectedStudent?.name.orEmpty()
                         ),
                         onClick = {
                             val st = selectedStudent
                             if (st == null) {
                                 viewModel.feedbackController.showError(
-                                    if (hi) R.string.feedback_select_student_hi else R.string.feedback_select_student_en
+                                    p10ResId(R.string.feedback_select_student, R.string.feedback_select_student_hi, R.string.feedback_select_student_en, hi)
                                 )
                                 return@GlassButton
                             }

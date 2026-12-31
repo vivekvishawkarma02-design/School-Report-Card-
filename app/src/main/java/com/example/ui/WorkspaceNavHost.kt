@@ -277,8 +277,8 @@ internal fun WorkspaceNavHost(
                     viewModel.setFirstTimeGuideSkipped(true)
                     val isHi = uiState.phase10HindiLabels
                     viewModel.feedbackController.showInfo(
-                        resId = if (isHi) R.string.feedback_setup_guide_hidden_hi else R.string.feedback_setup_guide_hidden_en,
-                        actionLabelResId = if (isHi) R.string.feedback_undo_label_hi else R.string.feedback_undo_label_en,
+                        resId = p10ResId(R.string.feedback_setup_guide_hidden, R.string.feedback_setup_guide_hidden_hi, R.string.feedback_setup_guide_hidden_en, isHi),
+                        actionLabelResId = p10ResId(R.string.feedback_undo_label, R.string.feedback_undo_label_hi, R.string.feedback_undo_label_en, isHi),
                         onAction = {
                             viewModel.setFirstTimeGuideSkipped(false)
                         }

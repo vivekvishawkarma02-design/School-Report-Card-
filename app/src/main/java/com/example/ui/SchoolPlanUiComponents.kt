@@ -52,13 +52,13 @@ fun HomePlanLimitBanner(
     val nextPlanName = planStatus.recommendedPlan.displayName(isHindi)
 
     val title = if (isOver) {
-        stringResource(if (isHindi) R.string.school_plan_over_limit_title_hi else R.string.school_plan_over_limit_title_en)
+        p10Res(R.string.school_plan_over_limit_title, R.string.school_plan_over_limit_title_hi, R.string.school_plan_over_limit_title_en, isHindi)
     } else {
-        stringResource(if (isHindi) R.string.school_plan_approaching_title_hi else R.string.school_plan_approaching_title_en)
+        p10Res(R.string.school_plan_approaching_title, R.string.school_plan_approaching_title_hi, R.string.school_plan_approaching_title_en, isHindi)
     }
 
     val body = if (isOver) {
-        val note = stringResource(if (isHindi) R.string.school_plan_over_limit_note_hi else R.string.school_plan_over_limit_note_en)
+        val note = p10Res(R.string.school_plan_over_limit_note, R.string.school_plan_over_limit_note_hi, R.string.school_plan_over_limit_note_en, isHindi)
         suiteUiFmt(isHindi, "{0} प्लान में सक्रिय बच्चे: {1}/{2}। {3} ({4} सुझावित)", "Active children in {0}: {1}/{2}. {3} (Suggested: {4})", planName, planStatus.activeChildCount, limitText, note, nextPlanName)
     } else {
         suiteUiFmt(isHindi, "{0} प्लान सीमा के पास: {1}/{2} सक्रिय बच्चे। नए दाखिले रोकने से बचने के लिए प्लान देखें।", "Approaching {0} limit: {1}/{2} active children. Review plans before new admissions fill up.", planName, planStatus.activeChildCount, limitText)
@@ -96,7 +96,7 @@ fun HomePlanLimitBanner(
             color = colors.textSecondary
         )
         GlassButton(
-            text = stringResource(if (isHindi) R.string.school_plan_upgrade_action_hi else R.string.school_plan_upgrade_action_en),
+            text = p10Res(R.string.school_plan_upgrade_action, R.string.school_plan_upgrade_action_hi, R.string.school_plan_upgrade_action_en, isHindi),
             onClick = onUpgradeClick,
             variant = if (isOver) GlassButtonVariant.Primary else GlassButtonVariant.Secondary,
             leadingIcon = Icons.Default.ArrowUpward,
@@ -169,13 +169,13 @@ fun StudentPlanLimitBlockedBanner(
         )
         if (!isOwner) {
             Text(
-                text = stringResource(if (isHindi) R.string.school_plan_owner_only_msg_hi else R.string.school_plan_owner_only_msg_en),
+                text = p10Res(R.string.school_plan_owner_only_msg, R.string.school_plan_owner_only_msg_hi, R.string.school_plan_owner_only_msg_en, isHindi),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary
             )
         } else if (onUpgradeClick != null) {
             GlassButton(
-                text = stringResource(if (isHindi) R.string.school_plan_upgrade_action_hi else R.string.school_plan_upgrade_action_en),
+                text = p10Res(R.string.school_plan_upgrade_action, R.string.school_plan_upgrade_action_hi, R.string.school_plan_upgrade_action_en, isHindi),
                 onClick = onUpgradeClick,
                 variant = GlassButtonVariant.Primary,
                 leadingIcon = Icons.Default.ArrowUpward,
@@ -242,7 +242,7 @@ fun BulkImportPlanLimitPreviewBanner(
         )
         if (isOwner && onUpgradeClick != null) {
             GlassButton(
-                text = stringResource(if (isHindi) R.string.school_plan_upgrade_action_hi else R.string.school_plan_upgrade_action_en),
+                text = p10Res(R.string.school_plan_upgrade_action, R.string.school_plan_upgrade_action_hi, R.string.school_plan_upgrade_action_en, isHindi),
                 onClick = onUpgradeClick,
                 variant = GlassButtonVariant.Primary,
                 leadingIcon = Icons.Default.ArrowUpward,

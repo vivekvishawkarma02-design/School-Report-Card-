@@ -876,7 +876,7 @@ private fun IssueEarlyLeavePassTab(
                             val st = selectedStudent
                             if (st == null) {
                                 viewModel.feedbackController.showError(
-                                    if (hi) R.string.feedback_select_student_hi else R.string.feedback_select_student_en
+                                    p10ResId(R.string.feedback_select_student, R.string.feedback_select_student_hi, R.string.feedback_select_student_en, hi)
                                 )
                                 return@GlassButton
                             }

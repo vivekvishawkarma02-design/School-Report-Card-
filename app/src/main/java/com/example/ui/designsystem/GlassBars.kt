@@ -1,6 +1,7 @@
 package com.example.ui.designsystem
 
 import androidx.compose.animation.animateColorAsState
+import com.example.domain.RegionalLanguageRegistry
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -713,18 +714,28 @@ fun GlassBottomBar(
                         items.forEachIndexed { index, item ->
                             val selected = item.id == selectedId
                             val interactionSource = remember { MutableInteractionSource() }
-                            val positionText = if (resolvedIsHindi) {
-                                stringResource(R.string.bottom_nav_tab_position_hi, index + 1, items.size)
-                            } else {
-                                stringResource(R.string.bottom_nav_tab_position_en, index + 1, items.size)
-                            }
+                            val activeLang = RegionalLanguageRegistry.activeLanguageCode.value
+                            val positionText = stringResource(
+                                when {
+                                    activeLang == RegionalLanguageRegistry.DEFAULT_CODE ->
+                                        if (resolvedIsHindi) R.string.bottom_nav_tab_position_hi else R.string.bottom_nav_tab_position_en
+                                    activeLang == "hi" -> R.string.bottom_nav_tab_position_hi
+                                    else -> R.string.bottom_nav_tab_position
+                                },
+                                index + 1,
+                                items.size
+                            )
                             val badgeText = if (item.badgeCount > 99) "99+" else item.badgeCount.toString()
                             val badgeAnnouncement = if (item.badgeCount > 0) {
-                                val raw = if (resolvedIsHindi) {
-                                    stringResource(R.string.bottom_nav_badge_unread_hi, badgeText)
-                                } else {
-                                    stringResource(R.string.bottom_nav_badge_unread_en, badgeText)
-                                }
+                                val raw = stringResource(
+                                    when {
+                                        activeLang == RegionalLanguageRegistry.DEFAULT_CODE ->
+                                            if (resolvedIsHindi) R.string.bottom_nav_badge_unread_hi else R.string.bottom_nav_badge_unread_en
+                                        activeLang == "hi" -> R.string.bottom_nav_badge_unread_hi
+                                        else -> R.string.bottom_nav_badge_unread
+                                    },
+                                    badgeText
+                                )
                                 ", $raw"
                             } else {
                                 ""

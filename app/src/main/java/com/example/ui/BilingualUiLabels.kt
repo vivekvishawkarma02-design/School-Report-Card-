@@ -1,9 +1,50 @@
 package com.example.ui
 
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import com.example.domain.PaymentMode
 import com.example.domain.RegionalLanguageRegistry
 import com.example.domain.RegionalStringKey
 import com.example.domain.i18n.SuiteUiCatalogRegistry
+
+/**
+ * Resolves a string resource across all 13 languages:
+ * - Default (`"en"`): honors [isHindi] so unit tests work identically with explicit flags.
+ * - `"hi"`: returns [hiRes].
+ * - Other 11 Indian languages: returns [baseRes] from localized `values-<lang>/strings.xml`.
+ */
+@Composable
+internal fun p10Res(
+    @StringRes baseRes: Int,
+    @StringRes hiRes: Int,
+    @StringRes enRes: Int,
+    isHindi: Boolean,
+    vararg args: Any
+): String {
+    val active = RegionalLanguageRegistry.activeLanguageCode.value
+    val resId = when {
+        active == RegionalLanguageRegistry.DEFAULT_CODE -> if (isHindi) hiRes else enRes
+        active == "hi" -> hiRes
+        else -> baseRes
+    }
+    return if (args.isEmpty()) stringResource(resId) else stringResource(resId, *args)
+}
+
+@StringRes
+internal fun p10ResId(
+    @StringRes baseRes: Int,
+    @StringRes hiRes: Int,
+    @StringRes enRes: Int,
+    isHindi: Boolean
+): Int {
+    val active = RegionalLanguageRegistry.activeLanguageCode.value
+    return when {
+        active == RegionalLanguageRegistry.DEFAULT_CODE -> if (isHindi) hiRes else enRes
+        active == "hi" -> hiRes
+        else -> baseRes
+    }
+}
 
 /**
  * Runtime 13-language label helper.
