@@ -65,12 +65,13 @@ fun SchoolViewModel.saveStudentInfoGroup(
     onSaved: (StudentInfoRecord) -> Unit = {}
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canEditStudentRegister && !state.canEdit(AppModule.STUDENTS)) {
-        feedbackController.showError("You do not have permission to edit student information.")
+        feedbackController.showError(p10Label(hi, "छात्र जानकारी संपादित करने की अनुमति नहीं है।", "You do not have permission to edit student information."))
         return
     }
     if (studentDocId.isBlank() || schoolDocId.isBlank()) {
-        feedbackController.showError("Student record is missing a valid school reference.")
+        feedbackController.showError(p10Label(hi, "छात्र रिकॉर्ड में मान्य स्कूल संदर्भ उपलब्ध नहीं है।", "Student record is missing a valid school reference."))
         return
     }
 

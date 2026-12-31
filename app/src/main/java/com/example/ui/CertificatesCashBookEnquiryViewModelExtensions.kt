@@ -150,11 +150,13 @@ fun SchoolViewModel.issueSchoolCertificate(
     viewModelScope.launch {
         officeOpsRepo.issueCertificate(orgId, record)
             .onSuccess { saved ->
-                feedbackController.showSuccess("Issued ${certificateType.shortLabel} $certNo for ${student.name}")
+                val hi = uiState.value.phase10HindiLabels
+                feedbackController.showSuccess(p10Fmt(hi, "{2} के लिए {0} {1} जारी किया गया।", "Issued {0} {1} for {2}", certificateType.shortLabel, certNo, student.name))
                 onResult(true, null, saved)
             }
             .onFailure { err ->
-                val msg = friendlyFirestoreErrorMessage(err, "Unable to issue certificate.")
+                val hi = uiState.value.phase10HindiLabels
+                val msg = friendlyFirestoreErrorMessage(err, p10Label(hi, "प्रमाण-पत्र जारी नहीं हो सका।", "Unable to issue certificate."))
                 feedbackController.showError(msg)
                 onResult(false, msg, null)
             }
@@ -174,8 +176,9 @@ fun SchoolViewModel.cancelSchoolCertificate(
         return
     }
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!OfficeOpsAccessEvaluator.canEditCertificates(state.accessProfile, cert.schoolId) && !state.canEditCertificates) {
-        onResult(false, "You do not have permission to cancel certificates.")
+        onResult(false, p10Label(hi, "प्रमाण-पत्र रद्द करने की अनुमति नहीं है।", "You do not have permission to cancel certificates."))
         return
     }
     val err = CertificateEngine.buildCancelUpdateValidation(cert, cancelReason)
@@ -187,11 +190,11 @@ fun SchoolViewModel.cancelSchoolCertificate(
     viewModelScope.launch {
         officeOpsRepo.cancelCertificate(orgId, cert.id, actorName, cancelReason.trim())
             .onSuccess {
-                feedbackController.showSuccess("Cancelled ${cert.certificateNumber}")
+                feedbackController.showSuccess(p10Fmt(hi, "{0} रद्द किया गया।", "Cancelled {0}", cert.certificateNumber))
                 onResult(true, null)
             }
             .onFailure { e ->
-                val msg = friendlyFirestoreErrorMessage(e, "Unable to cancel certificate.")
+                val msg = friendlyFirestoreErrorMessage(e, p10Label(hi, "प्रमाण-पत्र रद्द नहीं हो सका।", "Unable to cancel certificate."))
                 feedbackController.showError(msg)
                 onResult(false, msg)
             }

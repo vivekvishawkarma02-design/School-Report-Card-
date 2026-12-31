@@ -881,7 +881,9 @@ private fun SuiteCommunityAndAiModal(
                                     actorName = actorName
                                 ).onSuccess {
                                     cloudSyncedLabel = true
-                                    feedback.showSuccess("${callMode.labelEn} room synced live to $videoTargetRole apps")
+                                    feedback.showSuccess(
+                                        suiteUiFmt(isHindi, "{1} ऐप्स पर {0} रूम लाइव सिंक हुआ।", "{0} room synced live to {1} apps", callMode.labelEn, videoTargetRole)
+                                    )
                                 }
                             }
                         },
@@ -899,7 +901,9 @@ private fun SuiteCommunityAndAiModal(
                                 runCatching {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                 }.onFailure {
-                                    feedback.showError("No browser installed to open $url")
+                                    feedback.showError(
+                                        suiteUiFmt(isHindi, "{0} खोलने के लिए कोई ब्राउज़र इंस्टॉल नहीं है।", "No browser installed to open {0}", url)
+                                    )
                                 }
                             },
                             modifier = Modifier.fillMaxWidth()
@@ -935,20 +939,20 @@ private fun SuiteCommunityAndAiModal(
                                             verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
                                             GlassChip(
-                                                label = "Join",
+                                                label = suiteUiStr(isHindi, "जुड़ें", "Join"),
                                                 selected = true,
                                                 onClick = {
                                                     val targetUri = VideoCallRoomPlanner.resolveLaunchUri(r.joinUrl, r.topic)
                                                     runCatching {
                                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(targetUri)))
                                                     }.onFailure {
-                                                        feedback.showError("No browser installed")
+                                                        feedback.showError(suiteUiStr(isHindi, "कोई ब्राउज़र इंस्टॉल नहीं है।", "No browser installed"))
                                                     }
                                                 }
                                             )
                                             if (uiState.isOwner || uiState.isAdmin) {
                                                 GlassChip(
-                                                    label = "End",
+                                                    label = suiteUiStr(isHindi, "समाप्त करें", "End"),
                                                     selected = false,
                                                     onClick = {
                                                         val next = videoRooms.map { if (it.id == r.id) it.copy(active = false) else it }

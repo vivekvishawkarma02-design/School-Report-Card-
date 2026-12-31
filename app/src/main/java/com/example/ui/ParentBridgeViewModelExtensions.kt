@@ -994,7 +994,15 @@ fun SchoolViewModel.startManualParentDataSync(
                 progress.skippedUnchanged
             )
             if (progress.failed > 0) {
-                feedbackController.showInfo("$msg (${progress.failed} queued for retry)")
+                feedbackController.showInfo(
+                    com.example.domain.i18n.suiteUiFmt(
+                        isHi,
+                        "{0} ({1} पुनः प्रयास हेतु कतार में)",
+                        "{0} ({1} queued for retry)",
+                        msg,
+                        progress.failed
+                    )
+                )
             } else {
                 feedbackController.showSuccess(msg)
             }

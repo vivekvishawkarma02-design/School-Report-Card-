@@ -252,19 +252,21 @@ fun SchoolViewModel.reissueIssuedMarksheet(
 
 fun SchoolViewModel.reprintIssuedMarksheetPdf(record: MarksheetRegisterRecord) {
     val state = uiState.value
+    val isHindi = state.phase10HindiLabels
     val accessProfile = state.accessProfile
     if (accessProfile == null || !MarksheetRegisterAccessEvaluator.canViewRegister(accessProfile)) {
-        feedbackController.showError("Only the Owner can view or reprint marksheets.")
+        feedbackController.showError(p10Label(isHindi, "मार्कशीट देखने या पुनः प्रिंट करने की अनुमति केवल संस्था स्वामी को है।", "Only the Owner can view or reprint marksheets."))
         return
     }
     viewModelScope.launch {
+        val loadingLabel = p10Label(isHindi, "स्नैपशॉट मार्कशीट PDF तैयार हो रही है…", "Preparing snapshot marksheet PDF…")
         _timetablePdfState.value = TimetablePdfPreviewState(
             isGenerating = true,
             title = "${record.serial} — ${record.studentName}",
-            statusLabel = "Preparing snapshot marksheet PDF…",
+            statusLabel = loadingLabel,
             isLandscape = false
         )
-        feedbackController.showLoading("Preparing snapshot marksheet PDF…")
+        feedbackController.showLoading(loadingLabel)
         try {
             val updatedRecord = marksheetRepo.recordReprint(orgId, accessProfile, record)
                 .getOrElse { record }
@@ -307,13 +309,13 @@ fun SchoolViewModel.reprintIssuedMarksheetPdf(record: MarksheetRegisterRecord) {
                 previewPages = result.third,
                 isLandscape = false
             )
-            feedbackController.showSuccess("Snapshot PDF ready (${updatedRecord.serial})")
+            feedbackController.showSuccess(p10Fmt(isHindi, "स्नैपशॉट PDF तैयार ({0})", "Snapshot PDF ready ({0})", updatedRecord.serial))
         } catch (e: Exception) {
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                error = e.message ?: "PDF error"
+                error = e.message ?: p10Label(isHindi, "PDF त्रुटि", "PDF error")
             )
-            feedbackController.showError(friendlyFirestoreErrorMessage(e, "Failed to render marksheet PDF."))
+            feedbackController.showError(friendlyFirestoreErrorMessage(e, p10Label(isHindi, "मार्कशीट PDF नहीं बन सकी।", "Failed to render marksheet PDF.")))
         } finally {
             feedbackController.hideLoading()
         }
@@ -327,7 +329,7 @@ fun SchoolViewModel.exportMarksheetRegisterSummaryPdf(
     val state = uiState.value
     val isHindi = state.phase10HindiLabels
     if (!MarksheetRegisterAccessEvaluator.canViewRegister(state.accessProfile)) {
-        feedbackController.showError("Only the Owner can export the Marksheet Register.")
+        feedbackController.showError(p10Label(isHindi, "मार्कशीट रजिस्टर एक्सपोर्ट केवल संस्था स्वामी कर सकते हैं।", "Only the Owner can export the Marksheet Register."))
         return
     }
     if (records.isEmpty()) {
@@ -337,13 +339,14 @@ fun SchoolViewModel.exportMarksheetRegisterSummaryPdf(
         return
     }
     viewModelScope.launch {
+        val genLabel = p10Label(isHindi, "रजिस्टर PDF बन रही है…", "Generating Register PDF…")
         _timetablePdfState.value = TimetablePdfPreviewState(
             isGenerating = true,
-            title = "Marksheet Register Summary",
-            statusLabel = "Generating Register PDF…",
+            title = p10Label(isHindi, "मार्कशीट रजिस्टर सारांश", "Marksheet Register Summary"),
+            statusLabel = genLabel,
             isLandscape = false
         )
-        feedbackController.showLoading("Generating Register PDF…")
+        feedbackController.showLoading(genLabel)
         try {
             val drifted = state.driftedMarksheetRecordIds()
             val result = withContext(Dispatchers.IO) {
@@ -368,13 +371,13 @@ fun SchoolViewModel.exportMarksheetRegisterSummaryPdf(
                 previewPages = result.third,
                 isLandscape = false
             )
-            feedbackController.showSuccess("Register PDF ready (${result.second} page(s))")
+            feedbackController.showSuccess(p10Fmt(isHindi, "रजिस्टर PDF तैयार ({0} पृष्ठ)", "Register PDF ready ({0} page(s))", result.second))
         } catch (e: Exception) {
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                error = e.message ?: "PDF error"
+                error = e.message ?: p10Label(isHindi, "PDF त्रुटि", "PDF error")
             )
-            feedbackController.showError(friendlyFirestoreErrorMessage(e, "Failed to export Register PDF."))
+            feedbackController.showError(friendlyFirestoreErrorMessage(e, p10Label(isHindi, "रजिस्टर PDF एक्सपोर्ट नहीं हो सकी।", "Failed to export Register PDF.")))
         } finally {
             feedbackController.hideLoading()
         }
@@ -388,7 +391,7 @@ fun SchoolViewModel.exportMarksheetRegisterCsvFile(
     val state = uiState.value
     val isHindi = state.phase10HindiLabels
     if (!MarksheetRegisterAccessEvaluator.canViewRegister(state.accessProfile)) {
-        feedbackController.showError("Only the Owner can export the Marksheet Register.")
+        feedbackController.showError(p10Label(isHindi, "मार्कशीट रजिस्टर एक्सपोर्ट केवल संस्था स्वामी कर सकते हैं।", "Only the Owner can export the Marksheet Register."))
         return
     }
     if (records.isEmpty()) {
@@ -398,7 +401,7 @@ fun SchoolViewModel.exportMarksheetRegisterCsvFile(
         return
     }
     viewModelScope.launch {
-        feedbackController.withLoading("Exporting CSV…") {
+        feedbackController.withLoading(p10Label(isHindi, "CSV एक्सपोर्ट हो रही है…", "Exporting CSV…")) {
             try {
                 val drifted = state.driftedMarksheetRecordIds()
                 val schoolNameMap = state.schoolRecordsByDocId.mapValues { it.value.name }
@@ -413,10 +416,10 @@ fun SchoolViewModel.exportMarksheetRegisterCsvFile(
                     out.writeText("\uFEFF$csv", Charsets.UTF_8)
                     out
                 }
-                feedbackController.showSuccess("CSV exported (${records.size} records)")
+                feedbackController.showSuccess(p10Fmt(isHindi, "CSV एक्सपोर्ट हुई ({0} रिकॉर्ड)", "CSV exported ({0} records)", records.size))
                 onReady(file)
             } catch (e: Exception) {
-                feedbackController.showError(friendlyFirestoreErrorMessage(e, "CSV export failed."))
+                feedbackController.showError(friendlyFirestoreErrorMessage(e, p10Label(isHindi, "CSV एक्सपोर्ट विफल रहा।", "CSV export failed.")))
             }
         }
     }
