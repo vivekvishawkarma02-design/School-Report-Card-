@@ -127,8 +127,9 @@ fun SchoolViewModel.addStudentRemark(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (schoolDocId.isBlank()) {
-        val msg = "Please select a school first."
+        val msg = p10Label(hi, "कृपया पहले एक स्कूल चुनें।", "Please select a school first.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -159,11 +160,11 @@ fun SchoolViewModel.addStudentRemark(
         actorName = actorName,
         teacherScope = state.effectiveOwnTeacherScope
     ).onSuccess { record ->
-        val msg = "Added ${record.category} remark for ${record.studentName}."
+        val msg = p10Fmt(hi, "{1} के लिए {0} टिप्पणी जोड़ी गई।", "Added {0} remark for {1}.", record.category, record.studentName)
         emitMessage(msg)
         onResult(true, msg)
     }.onFailure { err ->
-        val msg = err.message ?: "Could not add student remark."
+        val msg = err.message ?: p10Label(hi, "छात्र टिप्पणी जोड़ी नहीं जा सकी।", "Could not add student remark.")
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -175,6 +176,7 @@ fun SchoolViewModel.cancelStudentRemark(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val actorUid = currentUserId.ifBlank { state.currentMember?.uid.orEmpty() }.ifBlank { "local_user" }
     val actorName = state.currentMember?.name?.ifBlank {
         state.resolveOwnLinkedTeacher()?.name.orEmpty()
@@ -189,11 +191,11 @@ fun SchoolViewModel.cancelStudentRemark(
         actorName = actorName,
         teacherScope = state.effectiveOwnTeacherScope
     ).onSuccess {
-        val msg = "Cancelled remark for ${remark.studentName} (recorded in audit log)."
+        val msg = p10Fmt(hi, "{0} की टिप्पणी रद्द की गई (ऑडिट लॉग में दर्ज)।", "Cancelled remark for {0} (recorded in audit log).", remark.studentName)
         emitMessage(msg)
         onResult(true, msg)
     }.onFailure { err ->
-        val msg = err.message ?: "Could not cancel remark."
+        val msg = err.message ?: p10Label(hi, "टिप्पणी रद्द नहीं हो सकी।", "Could not cancel remark.")
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -206,6 +208,7 @@ fun SchoolViewModel.toggleRemarkFollowUpCompleted(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val actorUid = currentUserId.ifBlank { state.currentMember?.uid.orEmpty() }.ifBlank { "local_user" }
     val actorProfile = state.effectiveRemarksGateActorProfile(actorUid, remark.schoolId)
 
@@ -218,14 +221,14 @@ fun SchoolViewModel.toggleRemarkFollowUpCompleted(
         teacherScope = state.effectiveOwnTeacherScope
     ).onSuccess {
         val msg = if (completed) {
-            "Marked follow-up completed for ${remark.studentName}."
+            p10Fmt(hi, "{0} का फ़ॉलो-अप पूर्ण चिह्नित किया गया।", "Marked follow-up completed for {0}.", remark.studentName)
         } else {
-            "Reopened follow-up for ${remark.studentName}."
+            p10Fmt(hi, "{0} का फ़ॉलो-अप पुनः खोला गया।", "Reopened follow-up for {0}.", remark.studentName)
         }
         emitMessage(msg)
         onResult(true, msg)
     }.onFailure { err ->
-        val msg = err.message ?: "Could not update follow-up status."
+        val msg = err.message ?: p10Label(hi, "फ़ॉलो-अप स्थिति अपडेट नहीं हो सकी।", "Could not update follow-up status.")
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -236,8 +239,9 @@ fun SchoolViewModel.saveSchoolRemarkCategoryConfig(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (config.schoolId.isBlank()) {
-        val msg = "Please select a school first."
+        val msg = p10Label(hi, "कृपया पहले एक स्कूल चुनें।", "Please select a school first.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -252,11 +256,11 @@ fun SchoolViewModel.saveSchoolRemarkCategoryConfig(
         actor = actorProfile,
         actorName = actorName
     ).onSuccess {
-        val msg = "Saved remark categories & settings."
+        val msg = p10Label(hi, "टिप्पणी श्रेणियाँ और सेटिंग सेव हो गईं।", "Saved remark categories & settings.")
         emitMessage(msg)
         onResult(true, msg)
     }.onFailure { err ->
-        val msg = err.message ?: "Could not save remark categories."
+        val msg = err.message ?: p10Label(hi, "टिप्पणी श्रेणियाँ सेव नहीं हो सकीं।", "Could not save remark categories.")
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -271,8 +275,9 @@ fun SchoolViewModel.previewStudentRemarkSummaryPdf(
     configuredCategories: List<String> = uiState.value.remarkCategoryConfigForSchool(schoolDocId).effectiveCategories
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (state.activeOrg != null && !RemarksGateAccessEvaluator.canPrintStudentRemarkSummaryPdf(state.accessProfile, schoolDocId)) {
-        emitMessage("Only the School Owner can print the Student Remark Summary PDF.")
+        emitMessage(p10Label(hi, "छात्र टिप्पणी सारांश PDF केवल संस्था स्वामी प्रिंट कर सकते हैं।", "Only the School Owner can print the Student Remark Summary PDF."))
         return
     }
     val school = state.schoolRecordsByDocId[schoolDocId]?.toSchoolEntity() ?: state.activeSchool
@@ -302,7 +307,7 @@ fun SchoolViewModel.previewStudentRemarkSummaryPdf(
     _timetablePdfState.value = TimetablePdfPreviewState(
         isGenerating = true,
         title = titleLabel,
-        statusLabel = "Generating A4 Student Remark Summary PDF…",
+        statusLabel = p10Label(hi, "A4 छात्र टिप्पणी सारांश PDF बन रही है…", "Generating A4 Student Remark Summary PDF…"),
         isLandscape = false
     )
     viewModelScope.launch {
@@ -319,7 +324,7 @@ fun SchoolViewModel.previewStudentRemarkSummaryPdf(
         }.onSuccess { (file, totalPages, preview) ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                statusLabel = "Ready ($totalPages page(s), A4 Portrait)",
+                statusLabel = p10Fmt(hi, "तैयार ({0} पृष्ठ, A4 पोर्ट्रेट)", "Ready ({0} page(s), A4 Portrait)", totalPages),
                 generatedFile = file,
                 totalPages = totalPages,
                 previewPages = preview
@@ -327,7 +332,7 @@ fun SchoolViewModel.previewStudentRemarkSummaryPdf(
         }.onFailure { err ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                error = err.message ?: "Failed to generate Student Remark Summary PDF"
+                error = err.message ?: p10Label(hi, "छात्र टिप्पणी सारांश PDF नहीं बन सकी।", "Failed to generate Student Remark Summary PDF")
             )
         }
     }
@@ -442,8 +447,9 @@ fun SchoolViewModel.saveParentMeeting(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (meeting.schoolId.isBlank()) {
-        val msg = "Please select a school first."
+        val msg = p10Label(hi, "कृपया पहले एक स्कूल चुनें।", "Please select a school first.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -471,11 +477,11 @@ fun SchoolViewModel.saveParentMeeting(
             trigger = com.example.domain.ChildSummaryTrigger.CALENDAR_EXAM,
             stateOverride = patchedState
         )
-        val msg = "Saved PTM '${saved.title}' (${saved.entries.size} student(s) called)."
+        val msg = p10Fmt(hi, "PTM '{0}' सेव हो गई ({1} छात्र बुलाए गए)।", "Saved PTM '{0}' ({1} student(s) called).", saved.title, saved.entries.size)
         emitMessage(msg)
         onResult(true, msg)
     }.onFailure { err ->
-        val msg = err.message ?: "Could not save Parent Meeting."
+        val msg = err.message ?: p10Label(hi, "अभिभावक बैठक सेव नहीं हो सकी।", "Could not save Parent Meeting.")
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -490,6 +496,7 @@ fun SchoolViewModel.updatePtmStudentOutcome(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val actorUid = currentUserId.ifBlank { state.currentMember?.uid.orEmpty() }.ifBlank { "local_user" }
     val actorName = state.currentMember?.name?.ifBlank {
         state.resolveOwnLinkedTeacher()?.name.orEmpty()
@@ -507,11 +514,11 @@ fun SchoolViewModel.updatePtmStudentOutcome(
         actorName = actorName,
         teacherScope = state.effectiveOwnTeacherScope
     ).onSuccess {
-        val msg = "Updated PTM record for student."
+        val msg = p10Label(hi, "छात्र का PTM रिकॉर्ड अपडेट हो गया।", "Updated PTM record for student.")
         emitMessage(msg)
         onResult(true, msg)
     }.onFailure { err ->
-        val msg = err.message ?: "Could not update PTM outcome."
+        val msg = err.message ?: p10Label(hi, "PTM परिणाम अपडेट नहीं हो सका।", "Could not update PTM outcome.")
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -521,6 +528,7 @@ fun SchoolViewModel.previewPtmSummaryPdf(
     meeting: ParentMeetingRecord
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val school = state.schoolRecordsByDocId[meeting.schoolId]?.toSchoolEntity() ?: state.activeSchool
     val actorName = state.currentMember?.name?.ifBlank { "Teacher" } ?: "Teacher"
     val request = PtmSummaryPdfRequest(
@@ -532,7 +540,7 @@ fun SchoolViewModel.previewPtmSummaryPdf(
     _timetablePdfState.value = TimetablePdfPreviewState(
         isGenerating = true,
         title = title,
-        statusLabel = "Generating A4 PTM Summary PDF…",
+        statusLabel = p10Label(hi, "A4 PTM सारांश PDF बन रही है…", "Generating A4 PTM Summary PDF…"),
         isLandscape = false
     )
     viewModelScope.launch {
@@ -549,7 +557,7 @@ fun SchoolViewModel.previewPtmSummaryPdf(
         }.onSuccess { (file, totalPages, preview) ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                statusLabel = "Ready ($totalPages page(s), A4 Portrait)",
+                statusLabel = p10Fmt(hi, "तैयार ({0} पृष्ठ, A4 पोर्ट्रेट)", "Ready ({0} page(s), A4 Portrait)", totalPages),
                 generatedFile = file,
                 totalPages = totalPages,
                 previewPages = preview
@@ -557,7 +565,7 @@ fun SchoolViewModel.previewPtmSummaryPdf(
         }.onFailure { err ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                error = err.message ?: "Failed to generate PTM Summary PDF"
+                error = err.message ?: p10Label(hi, "PTM सारांश PDF नहीं बन सकी।", "Failed to generate PTM Summary PDF")
             )
         }
     }
@@ -591,8 +599,9 @@ fun SchoolViewModel.saveAuthorizedPickupPerson(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (schoolDocId.isBlank()) {
-        val msg = "Please select a school first."
+        val msg = p10Label(hi, "कृपया पहले एक स्कूल चुनें।", "Please select a school first.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -622,11 +631,11 @@ fun SchoolViewModel.saveAuthorizedPickupPerson(
         actor = actorProfile,
         actorName = actorName
     ).onSuccess { saved ->
-        val msg = "Saved authorised pickup person '${saved.personName}' (${saved.relation}) for ${saved.studentName}."
+        val msg = p10Fmt(hi, "{2} के लिए अधिकृत व्यक्ति '{0}' ({1}) सेव हो गया।", "Saved authorised pickup person '{0}' ({1}) for {2}.", saved.personName, saved.relation, saved.studentName)
         emitMessage(msg)
         onResult(true, msg)
     }.onFailure { err ->
-        val msg = err.message ?: "Could not save authorised pickup person."
+        val msg = err.message ?: p10Label(hi, "अधिकृत पिकअप व्यक्ति सेव नहीं हो सका।", "Could not save authorised pickup person.")
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -637,6 +646,7 @@ fun SchoolViewModel.deleteAuthorizedPickupPerson(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val actorUid = currentUserId.ifBlank { state.currentMember?.uid.orEmpty() }.ifBlank { "local_user" }
     val actorProfile = state.effectiveRemarksGateActorProfile(actorUid, person.schoolId)
 
@@ -645,11 +655,11 @@ fun SchoolViewModel.deleteAuthorizedPickupPerson(
         person = person,
         actor = actorProfile
     ).onSuccess {
-        val msg = "Removed '${person.personName}' from authorised pickup list."
+        val msg = p10Fmt(hi, "'{0}' को अधिकृत पिकअप सूची से हटाया गया।", "Removed '{0}' from authorised pickup list.", person.personName)
         emitMessage(msg)
         onResult(true, msg)
     }.onFailure { err ->
-        val msg = err.message ?: "Could not remove authorised pickup person."
+        val msg = err.message ?: p10Label(hi, "अधिकृत पिकअप व्यक्ति हटाया नहीं जा सका।", "Could not remove authorised pickup person.")
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -695,8 +705,9 @@ fun SchoolViewModel.issueEarlyLeaveGatePass(
     onResult: (Boolean, String, GatePassRecord?) -> Unit = { _, _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (schoolDocId.isBlank()) {
-        val msg = "Please select a school first."
+        val msg = p10Label(hi, "कृपया पहले एक स्कूल चुनें।", "Please select a school first.")
         emitMessage(msg)
         onResult(false, msg, null)
         return
@@ -709,21 +720,22 @@ fun SchoolViewModel.issueEarlyLeaveGatePass(
     val studentDocId = state.resolveStudentDocKey(student)
     val tcIndex = com.example.domain.StudentLifecycle.buildTcIssuedIndex(state.schoolCertificates)
     if (!com.example.domain.StudentLifecycle.isActive(student, studentDocId = studentDocId, tcIndex = tcIndex, schoolDocId = schoolDocId)) {
-        val msg = if (state.phase10HindiLabels) {
-            "${student.name} विद्यालय छोड़ चुके हैं (TC) — नया गेट पास जारी नहीं किया जा सकता।"
-        } else {
-            "Cannot issue a gate pass for Left / TC-issued student (${student.name})."
-        }
+        val msg = p10Fmt(
+            hi,
+            "{0} विद्यालय छोड़ चुके हैं — नया गेट पास जारी नहीं किया जा सकता।",
+            "Cannot issue a gate pass for Left / TC-issued student ({0}).",
+            student.name
+        )
         feedbackController.showError(msg)
         onResult(false, msg, null)
         return
     }
     if (pickupFromAuthorizedList && authorizedPickupPerson != null && !authorizedPickupPerson.active) {
-        val msg = if (state.phase10HindiLabels) {
-            "यह अधिकृत व्यक्ति बंद है। कृपया सक्रिय अधिकृत व्यक्ति चुनें।"
-        } else {
+        val msg = p10Label(
+            hi,
+            "यह अधिकृत व्यक्ति बंद है। कृपया सक्रिय अधिकृत व्यक्ति चुनें।",
             "Selected authorized pickup person is closed. Please choose an active pickup person."
-        }
+        )
         feedbackController.showError(msg)
         onResult(false, msg, null)
         return
@@ -799,15 +811,18 @@ fun SchoolViewModel.issueEarlyLeaveGatePass(
                 dateIso = dateIso.trim()
             )
         }
-        val halfDaySuffix = if (effectiveMarkHalfDay) " & marked Half-Day attendance" else ""
-        val msg = "Issued Gate Pass ${savedPass.passNumber} for ${savedPass.studentName}$halfDaySuffix."
+        val msg = if (effectiveMarkHalfDay) {
+            p10Fmt(hi, "{1} के लिए गेट पास {0} जारी किया गया और आधा दिन उपस्थिति चिह्नित हुई।", "Issued Gate Pass {0} for {1} & marked Half-Day attendance.", savedPass.passNumber, savedPass.studentName)
+        } else {
+            p10Fmt(hi, "{1} के लिए गेट पास {0} जारी किया गया।", "Issued Gate Pass {0} for {1}.", savedPass.passNumber, savedPass.studentName)
+        }
         emitMessage(msg)
         if (autoPreviewPdf) {
             previewGatePassA5Pdf(savedPass)
         }
         onResult(true, msg, savedPass)
     }.onFailure { err ->
-        val msg = err.message ?: "Could not issue early leave gate pass."
+        val msg = err.message ?: p10Label(hi, "जल्दी छुट्टी गेट पास जारी नहीं हो सका।", "Could not issue early leave gate pass.")
         emitMessage(msg)
         onResult(false, msg, null)
     }
@@ -900,6 +915,7 @@ fun SchoolViewModel.previewGatePassA5Pdf(
     gatePass: GatePassRecord
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val school = state.schoolRecordsByDocId[gatePass.schoolId]?.toSchoolEntity() ?: state.activeSchool
     val request = GatePassA5PdfRequest(
         school = school,
@@ -909,7 +925,7 @@ fun SchoolViewModel.previewGatePassA5Pdf(
     _timetablePdfState.value = TimetablePdfPreviewState(
         isGenerating = true,
         title = title,
-        statusLabel = "Generating A5 Early Leave Pass Slip…",
+        statusLabel = p10Label(hi, "A5 जल्दी छुट्टी पास पर्ची बन रही है…", "Generating A5 Early Leave Pass Slip…"),
         isLandscape = false
     )
     viewModelScope.launch {
@@ -926,7 +942,7 @@ fun SchoolViewModel.previewGatePassA5Pdf(
         }.onSuccess { (file, totalPages, preview) ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                statusLabel = "Ready ($totalPages page, A5 Slip)",
+                statusLabel = p10Fmt(hi, "तैयार ({0} पृष्ठ, A5 पर्ची)", "Ready ({0} page, A5 Slip)", totalPages),
                 generatedFile = file,
                 totalPages = totalPages,
                 previewPages = preview
@@ -934,7 +950,7 @@ fun SchoolViewModel.previewGatePassA5Pdf(
         }.onFailure { err ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                error = err.message ?: "Failed to generate A5 Gate Pass Slip"
+                error = err.message ?: p10Label(hi, "A5 गेट पास पर्ची नहीं बन सकी।", "Failed to generate A5 Gate Pass Slip")
             )
         }
     }
@@ -945,9 +961,10 @@ fun SchoolViewModel.exportGateRegisterCsvToUri(
     passes: List<GatePassRecord>
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (state.activeOrg != null && !RemarksGateAccessEvaluator.canExportGateRegisterCsv(state.accessProfile, schoolDocId)) {
-        emitMessage("Only the School Owner can export the Gate Register CSV.")
+        emitMessage(p10Label(hi, "गेट रजिस्टर CSV केवल संस्था स्वामी एक्सपोर्ट कर सकते हैं।", "Only the School Owner can export the Gate Register CSV."))
         return
     }
     val schoolName = state.activeSchool.name.ifBlank { "School" }
@@ -960,7 +977,8 @@ fun SchoolViewModel.exportGateRegisterCsvToUri(
             PdfExportHelper.writeTextToUri(appContext, csv, destinationUri)
         }
         emitMessage(
-            if (ok) "Gate Register CSV saved successfully." else "Could not save Gate Register CSV."
+            if (ok) p10Label(hi, "गेट रजिस्टर CSV सुरक्षित सहेजी गई।", "Gate Register CSV saved successfully.")
+            else p10Label(hi, "गेट रजिस्टर CSV सहेजी नहीं जा सकी।", "Could not save Gate Register CSV.")
         )
     }
 }
@@ -971,9 +989,10 @@ fun SchoolViewModel.shareGateRegisterCsv(
     endDateIso: String
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (state.activeOrg != null && !RemarksGateAccessEvaluator.canExportGateRegisterCsv(state.accessProfile, schoolDocId)) {
-        emitMessage("Only the School Owner can export the Gate Register CSV.")
+        emitMessage(p10Label(hi, "गेट रजिस्टर CSV केवल संस्था स्वामी एक्सपोर्ट कर सकते हैं।", "Only the School Owner can export the Gate Register CSV."))
         return
     }
     val schoolName = state.activeSchool.name.ifBlank { "School" }
@@ -989,7 +1008,7 @@ fun SchoolViewModel.shareGateRegisterCsv(
             out.writeText(csv, Charsets.UTF_8)
             out
         }
-        PdfExportHelper.shareFile(appContext, file, "text/csv", "Share Gate Register CSV")
+        PdfExportHelper.shareFile(appContext, file, "text/csv", p10Label(hi, "गेट रजिस्टर CSV साझा करें", "Share Gate Register CSV"))
     }
 }
 
@@ -1009,8 +1028,9 @@ fun SchoolViewModel.addVisitorEntry(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (schoolDocId.isBlank()) {
-        val msg = "Please select a school first."
+        val msg = p10Label(hi, "कृपया पहले एक स्कूल चुनें।", "Please select a school first.")
         emitMessage(msg)
         onResult(false, msg)
         return
@@ -1032,11 +1052,11 @@ fun SchoolViewModel.addVisitorEntry(
         actor = actorProfile,
         actorName = actorName
     ).onSuccess { saved ->
-        val msg = "Checked in visitor '${saved.visitorName}' (${saved.timeIn})."
+        val msg = p10Fmt(hi, "आगंतुक '{0}' का प्रवेश दर्ज किया गया ({1})।", "Checked in visitor '{0}' ({1}).", saved.visitorName, saved.timeIn)
         emitMessage(msg)
         onResult(true, msg)
     }.onFailure { err ->
-        val msg = err.message ?: "Could not add visitor entry."
+        val msg = err.message ?: p10Label(hi, "आगंतुक प्रविष्टि जोड़ी नहीं जा सकी।", "Could not add visitor entry.")
         emitMessage(msg)
         onResult(false, msg)
     }
@@ -1048,6 +1068,7 @@ fun SchoolViewModel.signOutVisitorEntry(
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val actorUid = currentUserId.ifBlank { state.currentMember?.uid.orEmpty() }.ifBlank { "local_user" }
     val actorName = state.currentMember?.name?.ifBlank { "Gate Staff" } ?: "Gate Staff"
     val actorProfile = state.effectiveRemarksGateActorProfile(actorUid, entry.schoolId)
@@ -1059,11 +1080,11 @@ fun SchoolViewModel.signOutVisitorEntry(
         actor = actorProfile,
         actorName = actorName
     ).onSuccess { updated ->
-        val msg = "Signed out visitor '${updated.visitorName}' at ${updated.timeOut}."
+        val msg = p10Fmt(hi, "आगंतुक '{0}' को {1} पर साइन-आउट किया गया।", "Signed out visitor '{0}' at {1}.", updated.visitorName, updated.timeOut)
         emitMessage(msg)
         onResult(true, msg)
     }.onFailure { err ->
-        val msg = err.message ?: "Could not sign out visitor."
+        val msg = err.message ?: p10Label(hi, "आगंतुक को साइन-आउट नहीं किया जा सका।", "Could not sign out visitor.")
         emitMessage(msg)
         onResult(false, msg)
     }
