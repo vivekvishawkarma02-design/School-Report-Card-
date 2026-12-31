@@ -160,7 +160,7 @@ internal fun StaffSalaryAdvancesTab(
                                     maxLines = 2
                                 )
                                 Text(
-                                    text = "${formatIstDateLocalized(adv.advanceDateIso, isHindi)} • ${adv.paymentMode.label}" +
+                                    text = "${formatIstDateLocalized(adv.advanceDateIso, isHindi)} • ${localizedPaymentModeLabel(adv.paymentMode, isHindi)}" +
                                         if (adv.note.isNotBlank()) " • ${adv.note}" else "",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
@@ -172,7 +172,7 @@ internal fun StaffSalaryAdvancesTab(
                             ) {
                                 Text(
                                     text = if (isClosed) {
-                                        if (isHindi) adv.status.hindiLabel else adv.status.englishLabel
+                                        p10Label(isHindi, adv.status.hindiLabel, adv.status.englishLabel)
                                     } else {
                                         "${p10Label(isHindi, "शेष", "Balance")} ${formatIndianRupees(adv.remainingBalanceRs)}"
                                     },
@@ -314,8 +314,17 @@ internal fun StaffSalaryProfileEditorDialog(
                 verticalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
                 roles.forEach { role ->
+                    val roleLabel = when (role) {
+                        "Teacher" -> p10Label(isHindi, "शिक्षक", "Teacher")
+                        "Clerk" -> p10Label(isHindi, "लिपिक", "Clerk")
+                        "Accountant" -> p10Label(isHindi, "लेखाकार", "Accountant")
+                        "Driver" -> p10Label(isHindi, "ड्राइवर", "Driver")
+                        "Peon" -> p10Label(isHindi, "चपरासी", "Peon")
+                        "Guard" -> p10Label(isHindi, "गार्ड", "Guard")
+                        else -> role
+                    }
                     GlassChip(
-                        label = role,
+                        label = roleLabel,
                         selected = designation.equals(role, ignoreCase = true),
                         onClick = {
                             designation = role
@@ -399,7 +408,7 @@ internal fun StaffSalaryProfileEditorDialog(
                         )
                     }
                     GlassButton(
-                        text = "+ Add",
+                        text = p10Label(isHindi, "+ जोड़ें", "+ Add"),
                         onClick = {
                             if (newAllowanceName.isNotBlank()) {
                                 allowances.add(SalaryComponentItem(name = newAllowanceName.trim(), amountRs = 0))
@@ -453,7 +462,7 @@ internal fun StaffSalaryProfileEditorDialog(
                         )
                     }
                     GlassButton(
-                        text = "+ Add",
+                        text = p10Label(isHindi, "+ जोड़ें", "+ Add"),
                         onClick = {
                             if (newDeductionName.isNotBlank()) {
                                 deductions.add(SalaryComponentItem(name = newDeductionName.trim(), amountRs = 0))
@@ -528,7 +537,7 @@ internal fun SalaryRecordAdjustDialog(
                     GlassTextField(
                         value = present,
                         onValueChange = { present = it.filter { c -> c.isDigit() } },
-                        label = "Present",
+                        label = p10Label(isHindi, "उपस्थित", "Present"),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                     )
@@ -537,7 +546,7 @@ internal fun SalaryRecordAdjustDialog(
                     GlassTextField(
                         value = absent,
                         onValueChange = { absent = it.filter { c -> c.isDigit() } },
-                        label = "Absent",
+                        label = p10Label(isHindi, "अनुपस्थित", "Absent"),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                     )
@@ -546,7 +555,7 @@ internal fun SalaryRecordAdjustDialog(
                     GlassTextField(
                         value = leave,
                         onValueChange = { leave = it.filter { c -> c.isDigit() } },
-                        label = "Leave",
+                        label = p10Label(isHindi, "अवकाश", "Leave"),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                     )
@@ -560,7 +569,7 @@ internal fun SalaryRecordAdjustDialog(
                     GlassTextField(
                         value = halfDay,
                         onValueChange = { halfDay = it.filter { c -> c.isDigit() } },
-                        label = "Half-Day",
+                        label = p10Label(isHindi, "आधा दिन", "Half-Day"),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                     )
@@ -569,7 +578,7 @@ internal fun SalaryRecordAdjustDialog(
                     GlassTextField(
                         value = late,
                         onValueChange = { late = it.filter { c -> c.isDigit() } },
-                        label = "Late",
+                        label = p10Label(isHindi, "विलंब", "Late"),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                     )
@@ -578,7 +587,7 @@ internal fun SalaryRecordAdjustDialog(
                     GlassTextField(
                         value = advanceDed,
                         onValueChange = { advanceDed = it.filter { c -> c.isDigit() } },
-                        label = "Adv. Ded ₹",
+                        label = p10Label(isHindi, "अग्रिम कटौती ₹", "Adv. Ded ₹"),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                     )
@@ -638,6 +647,13 @@ internal fun SalaryRecordAdjustDialog(
     }
 }
 
+private fun localizedPaymentModeLabel(mode: PaymentMode, isHindi: Boolean): String = when (mode) {
+    PaymentMode.CASH -> p10Label(isHindi, "नकद", "Cash")
+    PaymentMode.UPI -> p10Label(isHindi, "UPI", "UPI")
+    PaymentMode.CHEQUE -> p10Label(isHindi, "चेक", "Cheque")
+    PaymentMode.OTHER -> p10Label(isHindi, "अन्य", "Other")
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SalaryMarkPaidDialog(
@@ -691,7 +707,7 @@ internal fun SalaryMarkPaidDialog(
             ) {
                 PaymentMode.entries.forEach { pm ->
                     GlassChip(
-                        label = pm.label,
+                        label = localizedPaymentModeLabel(pm, isHindi),
                         selected = mode == pm,
                         onClick = { mode = pm }
                     )
@@ -728,6 +744,13 @@ internal fun SalaryMarkPaidDialog(
     }
 }
 
+private fun localizedPaymentModeLabel(mode: PaymentMode, isHindi: Boolean): String = when (mode) {
+    PaymentMode.CASH -> p10Label(isHindi, "नकद", "Cash")
+    PaymentMode.UPI -> p10Label(isHindi, "UPI", "UPI")
+    PaymentMode.CHEQUE -> p10Label(isHindi, "चेक", "Cheque")
+    PaymentMode.OTHER -> p10Label(isHindi, "अन्य", "Other")
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun IssueSalaryAdvanceDialog(
@@ -755,7 +778,7 @@ internal fun IssueSalaryAdvanceDialog(
         onConfirm = {
             val staff = selectedStaff
             if (staff == null) {
-                errorText = "Select a staff member"
+                errorText = p10Label(isHindi, "कृपया स्टाफ चुनें", "Select a staff member")
                 return@GlassDialog
             }
             onSave(
@@ -824,7 +847,7 @@ internal fun IssueSalaryAdvanceDialog(
                 verticalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
                 PaymentMode.entries.forEach { pm ->
-                    GlassChip(label = pm.label, selected = mode == pm, onClick = { mode = pm })
+                    GlassChip(label = localizedPaymentModeLabel(pm, isHindi), selected = mode == pm, onClick = { mode = pm })
                 }
             }
             GlassTextField(
@@ -838,6 +861,13 @@ internal fun IssueSalaryAdvanceDialog(
             }
         }
     }
+}
+
+private fun localizedPaymentModeLabel(mode: PaymentMode, isHindi: Boolean): String = when (mode) {
+    PaymentMode.CASH -> p10Label(isHindi, "नकद", "Cash")
+    PaymentMode.UPI -> p10Label(isHindi, "UPI", "UPI")
+    PaymentMode.CHEQUE -> p10Label(isHindi, "चेक", "Cheque")
+    PaymentMode.OTHER -> p10Label(isHindi, "अन्य", "Other")
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -895,7 +925,7 @@ internal fun ManualAdvanceRepaymentDialog(
                 verticalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
                 PaymentMode.entries.forEach { pm ->
-                    GlassChip(label = pm.label, selected = mode == pm, onClick = { mode = pm })
+                    GlassChip(label = localizedPaymentModeLabel(pm, isHindi), selected = mode == pm, onClick = { mode = pm })
                 }
             }
             GlassTextField(
@@ -909,6 +939,13 @@ internal fun ManualAdvanceRepaymentDialog(
             }
         }
     }
+}
+
+private fun localizedPaymentModeLabel(mode: PaymentMode, isHindi: Boolean): String = when (mode) {
+    PaymentMode.CASH -> p10Label(isHindi, "नकद", "Cash")
+    PaymentMode.UPI -> p10Label(isHindi, "UPI", "UPI")
+    PaymentMode.CHEQUE -> p10Label(isHindi, "चेक", "Cheque")
+    PaymentMode.OTHER -> p10Label(isHindi, "अन्य", "Other")
 }
 
 @Composable
@@ -929,7 +966,7 @@ internal fun SalaryMonthLockDialog(
         title = if (currentlyLocked) suiteUiFmt(isHindi, "वेतन माह अनलॉक करें ({0})", "Unlock Salary Month ({0})", yearMonth)
         else suiteUiFmt(isHindi, "वेतन माह लॉक करें ({0})", "Lock Finished Salary Month ({0})", yearMonth),
         icon = if (currentlyLocked) Icons.Filled.LockOpen else Icons.Filled.Lock,
-        confirmLabel = if (currentlyLocked) "Unlock" else "Lock Month",
+        confirmLabel = if (currentlyLocked) p10Label(isHindi, "अनलॉक करें", "Unlock") else p10Label(isHindi, "माह लॉक करें", "Lock Month"),
         onConfirm = { onConfirm(note) { errorText = it } },
         dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         isDestructiveConfirm = !currentlyLocked
@@ -962,6 +999,13 @@ internal fun SalaryMonthLockDialog(
     }
 }
 
+private fun localizedPaymentModeLabel(mode: PaymentMode, isHindi: Boolean): String = when (mode) {
+    PaymentMode.CASH -> p10Label(isHindi, "नकद", "Cash")
+    PaymentMode.UPI -> p10Label(isHindi, "UPI", "UPI")
+    PaymentMode.CHEQUE -> p10Label(isHindi, "चेक", "Cheque")
+    PaymentMode.OTHER -> p10Label(isHindi, "अन्य", "Other")
+}
+
 @Composable
 internal fun PostLockReasonPromptDialog(
     yearMonth: String,
@@ -981,7 +1025,7 @@ internal fun PostLockReasonPromptDialog(
         confirmLabel = p10Label(isHindi, "पुष्टि करें", "Confirm & Log"),
         onConfirm = {
             if (reason.trim().isEmpty()) {
-                errorText = "Reason is required for locked month changes."
+                errorText = p10Label(isHindi, "लॉक माह में बदलाव के लिए कारण अनिवार्य है।", "Reason is required for locked month changes.")
             } else {
                 onConfirm(reason.trim())
             }
@@ -1009,4 +1053,11 @@ internal fun PostLockReasonPromptDialog(
             }
         }
     }
+}
+
+private fun localizedPaymentModeLabel(mode: PaymentMode, isHindi: Boolean): String = when (mode) {
+    PaymentMode.CASH -> p10Label(isHindi, "नकद", "Cash")
+    PaymentMode.UPI -> p10Label(isHindi, "UPI", "UPI")
+    PaymentMode.CHEQUE -> p10Label(isHindi, "चेक", "Cheque")
+    PaymentMode.OTHER -> p10Label(isHindi, "अन्य", "Other")
 }

@@ -157,10 +157,12 @@ fun StudentPlanLimitBlockedBanner(
             )
         }
         Text(
-            text = p10Label(
+            text = suiteUiFmt(
                 isHindi,
-                "वर्तमान प्लान (${limitCheck.currentPlan.displayName(true)}) की सक्रिय छात्र सीमा पूरी हो गई है। पुराने छात्र, शुल्क, अंक व उपस्थिति 100% चालू हैं। आगे के लिए $nextPlanName चुनें।",
-                "Current plan (${limitCheck.currentPlan.displayName(false)}) active limit reached. Existing students, fees, marks & attendance stay 100% editable. Upgrade to $nextPlanName to add more."
+                "वर्तमान प्लान ({0}) की सक्रिय छात्र सीमा पूरी हो गई है। पुराने छात्र, शुल्क, अंक व उपस्थिति 100% चालू हैं। आगे के लिए {1} चुनें।",
+                "Current plan ({0}) active limit reached. Existing students, fees, marks & attendance stay 100% editable. Upgrade to {1} to add more.",
+                limitCheck.currentPlan.displayName(isHindi),
+                nextPlanName
             ),
             style = MaterialTheme.typography.bodySmall,
             color = colors.textPrimary

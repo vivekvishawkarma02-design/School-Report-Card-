@@ -340,7 +340,7 @@ internal fun TransportRoutesTab(
                     active = editingRoute?.active ?: true,
                     planPinned = if (isOwner) pendingPlanPinned else (editingRoute?.planPinned ?: false)
                 ) { ok, err ->
-                    if (ok) showRouteDialog = false else setError(err ?: "Unable to save route")
+                    if (ok) showRouteDialog = false else setError(err ?: p10Label(isHindi, "रूट सेव नहीं हो सका", "Unable to save route"))
                 }
             }
         )
@@ -364,7 +364,7 @@ internal fun TransportRoutesTab(
                     targetRoute = targetRoute,
                     preserveOverriddenFees = preserveOverrides
                 ) { ok, err ->
-                    if (ok) deleteDialogTarget = null else setErr(err ?: "Move failed")
+                    if (ok) deleteDialogTarget = null else setErr(err ?: p10Label(isHindi, "स्थानांतरण विफल", "Move failed"))
                 }
             },
             onConfirmDeleteEmpty = {
@@ -389,7 +389,7 @@ internal fun TransportRoutesTab(
                     effectiveFromMonth = effMonth,
                     orderedSessionMonths = structure.monthOrder
                 ) { ok, err ->
-                    if (ok) applyFeeTargetRoute = null else setErr(err ?: "Update failed")
+                    if (ok) applyFeeTargetRoute = null else setErr(err ?: p10Label(isHindi, "अपडेट विफल", "Update failed"))
                 }
             }
         )
@@ -456,7 +456,7 @@ private fun TransportRouteCard(
             )
             Column(modifier = Modifier.weight(1f)) {
                 AdaptiveTitleText(
-                    text = route.routeName + if (!route.active) " (Inactive)" else "",
+                    text = route.routeName + if (!route.active) p10Label(isHindi, " (बंद)", " (Inactive)") else "",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary,
@@ -527,14 +527,14 @@ private fun TransportRouteCard(
             text = buildString {
                 append("${p10Label(isHindi, "ड्राइवर", "Driver")}: ${route.driverName.ifBlank { "-" }}")
                 if (route.driverPhone.isNotBlank()) append(" (${route.driverPhone})")
-                if (route.conductorName.isNotBlank()) append(" • Cond: ${route.conductorName}")
+                if (route.conductorName.isNotBlank()) append(" • ${p10Label(isHindi, "कंडक्टर", "Cond")}: ${route.conductorName}")
             },
             style = MaterialTheme.typography.bodySmall,
             color = colors.textPrimary
         )
         if (route.vehicleOwnership == VehicleOwnershipType.RENTED && (route.ownerContractorName.isNotBlank() || route.monthlyRentRs > 0)) {
             Text(
-                text = "${p10Label(isHindi, "ठेकेदार", "Contractor")}: ${route.ownerContractorName.ifBlank { "-" }} • ${p10Label(isHindi, "किराया", "Rent")}: ${formatIndianRupees(route.monthlyRentRs)}/mo",
+                text = "${p10Label(isHindi, "ठेकेदार", "Contractor")}: ${route.ownerContractorName.ifBlank { "-" }} • ${p10Label(isHindi, "किराया", "Rent")}: ${formatIndianRupees(route.monthlyRentRs)}${p10Label(isHindi, "/माह", "/mo")}",
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary
             )
@@ -543,7 +543,7 @@ private fun TransportRouteCard(
         val pickupDisp = formatIndianRupees(if (route.pickupOnlyFeeRs > 0) route.pickupOnlyFeeRs else route.monthlyFeeRs)
         val dropDisp = formatIndianRupees(if (route.dropOnlyFeeRs > 0) route.dropOnlyFeeRs else route.monthlyFeeRs)
         Text(
-            text = "Both ${formatIndianRupees(route.monthlyFeeRs)} • Pick $pickupDisp • Drop $dropDisp • ${p10Label(isHindi, "अनुमानित आय", "Expected")}: ${formatIndianRupees(summary.expectedMonthlyIncomeRs)}/mo",
+            text = "${p10Label(isHindi, "दोनों", "Both")} ${formatIndianRupees(route.monthlyFeeRs)} • ${p10Label(isHindi, "पिकअप", "Pick")} $pickupDisp • ${p10Label(isHindi, "ड्रॉप", "Drop")} $dropDisp • ${p10Label(isHindi, "अनुमानित आय", "Expected")}: ${formatIndianRupees(summary.expectedMonthlyIncomeRs)}${p10Label(isHindi, "/माह", "/mo")}",
             style = MaterialTheme.typography.bodySmall,
             color = colors.positiveAmount,
             fontWeight = FontWeight.SemiBold
@@ -573,7 +573,7 @@ private fun TransportRouteCard(
                             Text(
                                 text = "${i + 1}. ${st.stopName}" +
                                     (if (st.pickupTime.isNotBlank()) " (${st.pickupTime})" else "") +
-                                    " — Both ${formatIndianRupees(both)} • Pick ${formatIndianRupees(pick)} • Drop ${formatIndianRupees(drop)}",
+                                    " — ${p10Label(isHindi, "दोनों", "Both")} ${formatIndianRupees(both)} • ${p10Label(isHindi, "पिकअप", "Pick")} ${formatIndianRupees(pick)} • ${p10Label(isHindi, "ड्रॉप", "Drop")} ${formatIndianRupees(drop)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textPrimary
                             )
@@ -754,7 +754,7 @@ internal fun BlockedOrConfirmDeleteRouteDialog(
                     onClick = {
                         val tgt = alternativeRoutes.firstOrNull { it.id == selectedTargetId }
                         if (tgt == null) {
-                            errMsg = "Please choose a destination route."
+                            errMsg = p10Label(isHindi, "कृपया गंतव्य रूट चुनें।", "Please choose a destination route.")
                         } else {
                             onMoveAllStudents(tgt, preserveOverrides) { errMsg = it }
                         }

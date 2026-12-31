@@ -410,7 +410,17 @@ fun StudentMarksHistoryDialog(
                         c.studentName
                     }
                     Text(
-                        text = "• $resolvedConflictStu — ${c.subjectName} ($compLabel): your '${c.yourValue}' → '${c.winningValue}' by ${c.winnerName}",
+                        text = p10Fmt(
+                            isHindi,
+                            "• {0} — {1} ({2}): आपका '{3}' → '{4}' ({5} द्वारा)",
+                            "• {0} — {1} ({2}): your '{3}' → '{4}' by {5}",
+                            resolvedConflictStu,
+                            c.subjectName,
+                            compLabel,
+                            c.yourValue,
+                            c.winningValue,
+                            c.winnerName
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.contentColor
                     )
@@ -435,9 +445,9 @@ fun StudentMarksHistoryDialog(
             logs.forEach { entry ->
                 val compLabel = MarkComponent.fromKey(entry.componentKey)?.shortLabel ?: entry.componentKey
                 val timestampMs = entry.createdAt?.toDate()?.time?.takeIf { it > 0L } ?: entry.clientEditedAtMs
-                val timeText = if (timestampMs > 0L) formatIstDateTime(timestampMs, isHindi = isHindi) else "Just now"
+                val timeText = if (timestampMs > 0L) formatIstDateTime(timestampMs, isHindi = isHindi) else p10Label(isHindi, "अभी", "Just now")
                 val oldDisplay = entry.oldValue.ifBlank { "—" }
-                val newDisplay = entry.newValue.ifBlank { "(cleared)" }
+                val newDisplay = entry.newValue.ifBlank { p10Label(isHindi, "(हटाया गया)", "(cleared)") }
 
                 Surface(
                     shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
@@ -472,7 +482,7 @@ fun StudentMarksHistoryDialog(
                                     color = pendingPalette.containerColor
                                 ) {
                                     Text(
-                                        text = "Pending",
+                                        text = p10Label(isHindi, "लंबित", "Pending"),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = pendingPalette.titleColor,
@@ -514,7 +524,7 @@ fun StudentMarksHistoryDialog(
                                 deletedUserUids = deletedUserUids
                             )
                             Text(
-                                text = "By $resolvedEditor",
+                                text = p10Fmt(isHindi, "{0} द्वारा", "By {0}", resolvedEditor),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.textSecondary
                             )
@@ -529,7 +539,7 @@ fun StudentMarksHistoryDialog(
             }
             if (hasMore && onLoadMore != null) {
                 GlassButton(
-                    text = if (isLoadingMore) "Loading..." else "Load more",
+                    text = if (isLoadingMore) p10Label(isHindi, "लोड हो रहा है…", "Loading...") else p10Label(isHindi, "और लोड करें", "Load more"),
                     onClick = onLoadMore,
                     enabled = !isLoadingMore,
                     variant = GlassButtonVariant.Secondary,
@@ -546,34 +556,47 @@ fun LocalDataMigrationDialog(
     summary: LocalMigrationSummary,
     progress: MigrationProgress,
     onStartUpload: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = false
 ) {
     val colors = AppTheme.colors
     GlassDialog(
         onDismissRequest = { if (!progress.isRunning) onDismiss() },
-        title = "Upload This Phone's Data",
+        title = p10Label(isHindi, "इस फ़ोन का डेटा अपलोड करें", "Upload This Phone's Data"),
         icon = Icons.Default.CloudUpload,
         confirmLabel = when {
-            progress.finished -> "Done"
-            progress.isRunning -> "Uploading…"
-            progress.error != null -> "Retry Upload"
-            else -> "Upload to Cloud"
+            progress.finished -> p10Label(isHindi, "पूर्ण", "Done")
+            progress.isRunning -> p10Label(isHindi, "अपलोड हो रहा है…", "Uploading…")
+            progress.error != null -> p10Label(isHindi, "पुनः अपलोड करें", "Retry Upload")
+            else -> p10Label(isHindi, "क्लाउड पर अपलोड करें", "Upload to Cloud")
         },
         onConfirm = {
             if (progress.finished) onDismiss() else onStartUpload()
         },
         confirmEnabled = progress.finished || !progress.isRunning,
         confirmTestTag = if (progress.finished) "finish_local_migration_button" else "start_local_migration_button",
-        dismissLabel = if (!progress.isRunning && !progress.finished) "Later" else null,
+        dismissLabel = if (!progress.isRunning && !progress.finished) p10Label(isHindi, "बाद में", "Later") else null,
         onDismiss = if (!progress.isRunning && !progress.finished) onDismiss else null
     ) {
         Text(
-            text = "Existing offline data found on this phone: ${summary.schoolCount} school(s), ${summary.studentCount} student(s), and ${summary.markCount} mark(s).",
+            text = p10Fmt(
+                isHindi,
+                "इस फ़ोन पर ऑफ़लाइन डेटा मिला: {0} स्कूल, {1} छात्र और {2} अंक।",
+                "Existing offline data found on this phone: {0} school(s), {1} student(s), and {2} mark(s).",
+                summary.schoolCount,
+                summary.studentCount,
+                summary.markCount
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textPrimary
         )
         Text(
-            text = "Upload everything into '$orgName' in batches. Your local phone data stays untouched as a safety copy, and running this upload again never creates duplicates.",
+            text = p10Fmt(
+                isHindi,
+                "सारा डेटा '{0}' में बैचों में अपलोड करें। आपके फ़ोन का स्थानीय डेटा सुरक्षा कॉपी के रूप में सुरक्षित रहेगा और दोबारा अपलोड करने से डुप्लिकेट नहीं बनेंगे।",
+                "Upload everything into '{0}' in batches. Your local phone data stays untouched as a safety copy, and running this upload again never creates duplicates.",
+                orgName
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary
         )
@@ -726,7 +749,7 @@ fun DeleteOrganisationDialog(
                         ) {
                             Icon(
                                 imageVector = if (backupExported) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                contentDescription = if (backupExported) "Backup saved" else "Backup required",
+                                contentDescription = if (backupExported) p10Label(isHindi, "बैकअप सेव हो गया", "Backup saved") else p10Label(isHindi, "बैकअप आवश्यक है", "Backup required"),
                                 tint = backupPalette.iconTint,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -768,7 +791,7 @@ fun DeleteOrganisationDialog(
                         ) {
                             Icon(
                                 imageVector = if (codeMatches) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                contentDescription = if (codeMatches) "Code matches" else "Code pending",
+                                contentDescription = if (codeMatches) p10Label(isHindi, "कोड मेल खाता है", "Code matches") else p10Label(isHindi, "कोड शेष है", "Code pending"),
                                 tint = codePalette.iconTint,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -924,13 +947,10 @@ fun DeleteAccountDialog(
                 modifier = Modifier.testTag("delete_account_will_not_delete_box")
             )
         } else {
+            val ownedOrgList = ownedOrgs.joinToString(", ") { "${it.orgName} (@${com.example.domain.OrgCodeGenerator.displayCode(it.orgCode)})" }
             StatusMessageBox(
                 tone = StatusMessageTone.WARNING,
-                title = if (isHindi) {
-                    "आप इनके स्वामी हैं: ${ownedOrgs.joinToString(", ") { "${it.orgName} (@${com.example.domain.OrgCodeGenerator.displayCode(it.orgCode)})" }}"
-                } else {
-                    "You are the Owner of: ${ownedOrgs.joinToString(", ") { "${it.orgName} (@${com.example.domain.OrgCodeGenerator.displayCode(it.orgCode)})" }}"
-                },
+                title = p10Fmt(isHindi, "आप इनके स्वामी हैं: {0}", "You are the Owner of: {0}", ownedOrgList),
                 modifier = Modifier.testTag("delete_account_owner_warning_box")
             ) { warningPalette ->
                 Text(
@@ -1044,7 +1064,7 @@ fun DeleteAccountDialog(
                         ) {
                             Icon(
                                 imageVector = if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = if (showPassword) "Hide password" else "Show password"
+                                contentDescription = if (showPassword) p10Label(isHindi, "पासवर्ड छुपाएँ", "Hide password") else p10Label(isHindi, "पासवर्ड दिखाएँ", "Show password")
                             )
                         }
                     },

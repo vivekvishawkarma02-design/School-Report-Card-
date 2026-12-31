@@ -26,7 +26,8 @@ internal fun WorkspaceDialogsHost(
             onDismiss = {
                 navState.showMigrationDialog = false
                 onDismissAutoMigrationPrompt()
-            }
+            },
+            isHindi = uiState.phase10HindiLabels
         )
     }
 
