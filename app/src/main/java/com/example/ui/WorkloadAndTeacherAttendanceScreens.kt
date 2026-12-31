@@ -187,8 +187,8 @@ fun WorkloadReportScreen(
                                 Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                                     if (schoolOptions.size > 2) {
                                         CompactDropdownSelector(
-                                            label = "School Scope",
-                                            selectedValue = schoolOptions.firstOrNull { it.first == selectedSchoolDocId }?.second ?: "All Schools",
+                                            label = p10Label(isHindi, "स्कूल दायरा", "School Scope"),
+                                            selectedValue = schoolOptions.firstOrNull { it.first == selectedSchoolDocId }?.second ?: p10Label(isHindi, "सभी स्कूल", "All Schools"),
                                             options = schoolOptions.map { it.second },
                                             onSelect = { picked ->
                                                 selectedSchoolDocId = schoolOptions.firstOrNull { it.second == picked }?.first.orEmpty()
@@ -198,8 +198,8 @@ fun WorkloadReportScreen(
                                         )
                                     }
                                     CompactDropdownSelector(
-                                        label = "Teacher",
-                                        selectedValue = teacherOptions.firstOrNull { it.first == selectedTeacherId }?.second ?: "All Teachers",
+                                        label = p10Label(isHindi, "शिक्षक", "Teacher"),
+                                        selectedValue = teacherOptions.firstOrNull { it.first == selectedTeacherId }?.second ?: p10Label(isHindi, "सभी शिक्षक", "All Teachers"),
                                         options = teacherOptions.map { it.second },
                                         onSelect = { picked ->
                                             selectedTeacherId = teacherOptions.firstOrNull { it.second == picked }?.first.orEmpty()
@@ -216,8 +216,8 @@ fun WorkloadReportScreen(
                                     if (schoolOptions.size > 2) {
                                         Box(modifier = Modifier.weight(1f)) {
                                             CompactDropdownSelector(
-                                                label = "School Scope",
-                                                selectedValue = schoolOptions.firstOrNull { it.first == selectedSchoolDocId }?.second ?: "All Schools",
+                                                label = p10Label(isHindi, "स्कूल दायरा", "School Scope"),
+                                                selectedValue = schoolOptions.firstOrNull { it.first == selectedSchoolDocId }?.second ?: p10Label(isHindi, "सभी स्कूल", "All Schools"),
                                                 options = schoolOptions.map { it.second },
                                                 onSelect = { picked ->
                                                     selectedSchoolDocId = schoolOptions.firstOrNull { it.second == picked }?.first.orEmpty()
@@ -228,8 +228,8 @@ fun WorkloadReportScreen(
                                     }
                                     Box(modifier = Modifier.weight(1f)) {
                                         CompactDropdownSelector(
-                                            label = "Teacher",
-                                            selectedValue = teacherOptions.firstOrNull { it.first == selectedTeacherId }?.second ?: "All Teachers",
+                                            label = p10Label(isHindi, "शिक्षक", "Teacher"),
+                                            selectedValue = teacherOptions.firstOrNull { it.first == selectedTeacherId }?.second ?: p10Label(isHindi, "सभी शिक्षक", "All Teachers"),
                                             options = teacherOptions.map { it.second },
                                             onSelect = { picked ->
                                                 selectedTeacherId = teacherOptions.firstOrNull { it.second == picked }?.first.orEmpty()

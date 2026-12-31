@@ -423,7 +423,7 @@ internal fun ToppersTabContent(
                     ) {
                         listOf("3", "5", "10", "20").forEach { n ->
                             GlassChip(
-                                label = "Top $n",
+                                label = suiteUiFmt(hi, "शीर्ष {0}", "Top {0}", n),
                                 selected = topNInput == n,
                                 onClick = { onTopNInputChange(n) }
                             )
@@ -432,7 +432,7 @@ internal fun ToppersTabContent(
                             GlassTextField(
                                 value = topNInput,
                                 onValueChange = { raw -> onTopNInputChange(raw.filter { it.isDigit() }.take(3)) },
-                                label = "Top N",
+                                label = suiteUiStr(hi, "शीर्ष N", "Top N"),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
                                 modifier = Modifier.testTag("phase17_top_n_input")

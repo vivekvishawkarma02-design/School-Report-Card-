@@ -245,11 +245,12 @@ fun AdaptiveTitleText(
     )
 
     if (showFullTextDialog) {
+        val isHi = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
         GlassDialog(
             onDismissRequest = { showFullTextDialog = false },
-            title = "Full Text",
+            title = com.example.domain.i18n.suiteUiStr(isHi, "पूरा टेक्स्ट", "Full Text"),
             subtitle = dialogSubtitle,
-            confirmLabel = "Close",
+            confirmLabel = com.example.domain.i18n.suiteUiStr(isHi, "बंद करें", "Close"),
             onConfirm = { showFullTextDialog = false },
             dismissLabel = null,
             onDismiss = null
@@ -431,10 +432,11 @@ fun AdaptiveLabel(
     }
 
     if (showFullLabelDialog) {
+        val isHi = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
         GlassDialog(
             onDismissRequest = { showFullLabelDialog = false },
             title = fullText,
-            confirmLabel = "Close",
+            confirmLabel = com.example.domain.i18n.suiteUiStr(isHi, "बंद करें", "Close"),
             onConfirm = { showFullLabelDialog = false },
             dismissLabel = null,
             onDismiss = null

@@ -246,7 +246,7 @@ internal fun LateFinePolicyEditorDialog(
                         value = dueDayText,
                         onValueChange = { dueDayText = it.filter(Char::isDigit).take(2); errorMsg = null },
                         label = suiteUiStr(isHindi, "मासिक नियत दिन (1–28)", "Monthly due day (1–28)"),
-                        placeholder = "e.g. 10",
+                        placeholder = suiteUiStr(isHindi, "उदा. 10", "e.g. 10"),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth().testTag("late_fine_due_day_input")
                     )
@@ -269,7 +269,7 @@ internal fun LateFinePolicyEditorDialog(
                             value = dueDayText,
                             onValueChange = { dueDayText = it.filter(Char::isDigit).take(2); errorMsg = null },
                             label = suiteUiStr(isHindi, "मासिक नियत दिन (1–28)", "Monthly due day (1–28)"),
-                            placeholder = "e.g. 10",
+                            placeholder = suiteUiStr(isHindi, "उदा. 10", "e.g. 10"),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.testTag("late_fine_due_day_input")
                         )

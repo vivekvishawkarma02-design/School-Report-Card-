@@ -346,6 +346,7 @@ fun PendingMarksScreen(
                             showSchoolName = uiState.activeSchools.size > 1,
                             showRemindButton = !isTeacherRestricted,
                             canEnterMarks = canEditMarks,
+                            isHindi = isHindi,
                             onRemind = {
                                 val reminderText = PendingMarksEngine.buildReminderWhatsAppText(item)
                                 val teacherMobile = uiState.teachers
@@ -384,7 +385,8 @@ internal fun PendingMarksItemCard(
     showRemindButton: Boolean,
     canEnterMarks: Boolean,
     onRemind: () -> Unit,
-    onEnterMarks: () -> Unit
+    onEnterMarks: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val colors = AppTheme.colors
     val radii = AppTheme.radii
@@ -392,13 +394,13 @@ internal fun PendingMarksItemCard(
         (item.enteredStudents.toFloat() / item.totalStudents.toFloat()).coerceIn(0f, 1f)
     } else 0f
 
-    val actions = remember(showRemindButton, canEnterMarks, item) {
+    val actions = remember(showRemindButton, canEnterMarks, item, isHindi) {
         buildList {
             if (showRemindButton) {
                 add(
                     AdaptiveActionItem(
                         id = "remind",
-                        label = "Remind",
+                        label = p10Label(isHindi, "याद दिलाएँ", "Remind"),
                         icon = Icons.Default.Share,
                         variant = GlassButtonVariant.Secondary,
                         onClick = onRemind,
@@ -410,7 +412,7 @@ internal fun PendingMarksItemCard(
                 add(
                     AdaptiveActionItem(
                         id = "enter",
-                        label = "Enter Marks",
+                        label = p10Label(isHindi, "अंक दर्ज करें", "Enter Marks"),
                         icon = Icons.Default.EditNote,
                         variant = GlassButtonVariant.Primary,
                         onClick = onEnterMarks,

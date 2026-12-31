@@ -75,7 +75,7 @@ internal fun SessionPromotionGraceDialog(
             value = remarkText,
             onValueChange = { remarkText = it },
             label = p10Label(hi, "अनिवार्य टिप्पणी / कारण", "Mandatory Remark / Reason"),
-            placeholder = "e.g. Approved by Principal on medical grounds",
+            placeholder = p10Label(hi, "उदा. चिकित्सा आधार पर प्रधानाचार्य द्वारा स्वीकृत", "e.g. Approved by Principal on medical grounds"),
             singleLine = false
         )
         Text(

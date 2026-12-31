@@ -370,7 +370,7 @@ internal fun TransportRouteEditorDialog(
                         value = driverLicenceExpiry,
                         onValueChange = { driverLicenceExpiry = it },
                         label = p10Label(isHindi, "लाइसेंस समाप्ति", "Lic. Expiry"),
-                        placeholder = "e.g. 2028-05-15",
+                        placeholder = p10Label(isHindi, "उदा. 2028-05-15", "e.g. 2028-05-15"),
                         singleLine = true
                     )
                 }

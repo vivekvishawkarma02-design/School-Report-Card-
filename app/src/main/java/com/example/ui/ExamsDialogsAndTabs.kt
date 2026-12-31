@@ -702,7 +702,7 @@ internal fun AddExamPaperDialog(
                             GlassTextField(
                                 value = endTime,
                                 onValueChange = { endTime = it; errorText = null },
-                                label = "End (HH:mm)",
+                                label = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "समाप्ति (HH:mm)", "End (HH:mm)"),
                                 singleLine = true
                             )
                         }
@@ -712,7 +712,7 @@ internal fun AddExamPaperDialog(
             GlassTextField(
                 value = maxMarks,
                 onValueChange = { maxMarks = it.filter { ch -> ch.isDigit() } },
-                label = "Max Marks",
+                label = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "अधिकतम अंक", "Max Marks"),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()

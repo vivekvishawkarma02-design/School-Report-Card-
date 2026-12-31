@@ -143,8 +143,8 @@ fun IndianErp2026StudioSheet(
                     }
                     GlassTextField(value = studentName, onValueChange = { studentName = it }, label = suiteUiStr(isHindi, "छात्र नाम", "Student Name"))
                     GlassTextField(value = className, onValueChange = { className = it }, label = suiteUiStr(isHindi, "कक्षा", "Class"))
-                    GlassTextField(value = apaarInput, onValueChange = { apaarInput = it.filter(Char::isDigit).take(12) }, label = "APAAR ID (12 Digits)")
-                    GlassTextField(value = penInput, onValueChange = { penInput = it.filter(Char::isDigit).take(11) }, label = "PEN (11 Digits)")
+                    GlassTextField(value = apaarInput, onValueChange = { apaarInput = it.filter(Char::isDigit).take(12) }, label = suiteUiStr(isHindi, "APAAR आईडी (12 अंक)", "APAAR ID (12 Digits)"))
+                    GlassTextField(value = penInput, onValueChange = { penInput = it.filter(Char::isDigit).take(11) }, label = suiteUiStr(isHindi, "PEN (11 अंक)", "PEN (11 Digits)"))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = consentChecked, onCheckedChange = { consentChecked = it })
                         Text(
@@ -200,12 +200,12 @@ fun IndianErp2026StudioSheet(
                     )
                     val (avg, band) = IndianErp2026ModulesEngine.computeHolisticBand(hpc)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        GlassTextField(value = cognitive, onValueChange = { cognitive = it.filter(Char::isDigit).take(3) }, label = "Cognitive", modifier = Modifier.weight(1f))
-                        GlassTextField(value = socio, onValueChange = { socio = it.filter(Char::isDigit).take(3) }, label = "SEL", modifier = Modifier.weight(1f))
-                        GlassTextField(value = cocurr, onValueChange = { cocurr = it.filter(Char::isDigit).take(3) }, label = "Co-Curr", modifier = Modifier.weight(1f))
+                        GlassTextField(value = cognitive, onValueChange = { cognitive = it.filter(Char::isDigit).take(3) }, label = suiteUiStr(isHindi, "संज्ञानात्मक", "Cognitive"), modifier = Modifier.weight(1f))
+                        GlassTextField(value = socio, onValueChange = { socio = it.filter(Char::isDigit).take(3) }, label = suiteUiStr(isHindi, "सामाजिक-भावनात्मक", "SEL"), modifier = Modifier.weight(1f))
+                        GlassTextField(value = cocurr, onValueChange = { cocurr = it.filter(Char::isDigit).take(3) }, label = suiteUiStr(isHindi, "सह-पाठ्यचर्या", "Co-Curr"), modifier = Modifier.weight(1f))
                     }
                     GlassTextField(value = reflection, onValueChange = { reflection = it.take(300) }, label = suiteUiStr(isHindi, "छात्र स्व-मूल्यांकन", "Student Self-Reflection"), singleLine = false)
-                    Text("PARAKH 360° Index: $avg / 100 · $band", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text(suiteUiFmt(isHindi, "PARAKH 360° सूचकांक: {0} / 100 · {1}", "PARAKH 360° Index: {0} / 100 · {1}", avg, band), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     GlassButton(
                         text = suiteUiStr(isHindi, "A4 होलिस्टिक कार्ड प्रिंट करें", "Print A4 Holistic Card"),
                         leadingIcon = Icons.Default.Print,
@@ -282,7 +282,7 @@ fun IndianErp2026StudioSheet(
                     if (gateOtp.isNotBlank()) {
                         GlassCard(modifier = Modifier.fillMaxWidth()) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("Gate Exit OTP · $gateStudent", style = MaterialTheme.typography.labelLarge)
+                                Text(suiteUiFmt(isHindi, "गेट निकास OTP · {0}", "Gate Exit OTP · {0}", gateStudent), style = MaterialTheme.typography.labelLarge)
                                 Text(gateOtp, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                 Text(
                                     text = suiteUiStr(isHindi, "केवल अधिकृत अभिभावक सत्यापन पर ही निकास दें।", "Release student only after guardian shows matching OTP."),
@@ -344,12 +344,18 @@ fun IndianErp2026StudioSheet(
                     }
                     StatusMessageBox(
                         tone = if (alert.severity == "HIGH") StatusMessageTone.DANGER else StatusMessageTone.INFO,
-                        message = "Early Warning: ${alert.severity} — ${reasons.ifEmpty { listOf("Healthy") }.joinToString(" · ")}",
+                        message = suiteUiFmt(
+                            isHindi,
+                            "प्रारंभिक चेतावनी: {0} — {1}",
+                            "Early Warning: {0} — {1}",
+                            alert.severity,
+                            reasons.ifEmpty { listOf(suiteUiStr(isHindi, "स्वस्थ", "Healthy")) }.joinToString(" · ")
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
                     HorizontalDivider()
-                    GlassTextField(value = upiId, onValueChange = { upiId = it }, label = "School Bharat UPI ID (name@bank)")
-                    GlassTextField(value = upiAmt, onValueChange = { upiAmt = it.filter(Char::isDigit).take(6) }, label = "Amount (₹)")
+                    GlassTextField(value = upiId, onValueChange = { upiId = it }, label = suiteUiStr(isHindi, "स्कूल भारत UPI आईडी (name@bank)", "School Bharat UPI ID (name@bank)"))
+                    GlassTextField(value = upiAmt, onValueChange = { upiAmt = it.filter(Char::isDigit).take(6) }, label = suiteUiStr(isHindi, "राशि (₹)", "Amount (₹)"))
                     GlassButton(
                         text = suiteUiStr(isHindi, "UPI भुगतान लिंक तैयार करें", "Build Bharat UPI Payment URI"),
                         leadingIcon = Icons.Default.QrCode2,
@@ -361,7 +367,7 @@ fun IndianErp2026StudioSheet(
                                     onTriggerEffect(FeedbackEffectsCatalog.find("FEES", "GENERATED"))
                                 }
                                 .onFailure { err ->
-                                    upiOutput = err.message ?: "Invalid UPI"
+                                    upiOutput = err.message ?: suiteUiStr(isHindi, "अमान्य UPI", "Invalid UPI")
                                 }
                         },
                         modifier = Modifier.fillMaxWidth()

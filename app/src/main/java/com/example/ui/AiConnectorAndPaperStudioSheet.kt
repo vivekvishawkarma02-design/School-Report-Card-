@@ -210,7 +210,7 @@ fun AiConnectorAndPaperStudioSheet(
                             GlassTextField(
                                 value = modelDraft,
                                 onValueChange = { modelDraft = it },
-                                label = "Model ID",
+                                label = suiteUiStr(isHindi, "मॉडल आईडी", "Model ID"),
                                 singleLine = true
                             )
                             GlassTextField(

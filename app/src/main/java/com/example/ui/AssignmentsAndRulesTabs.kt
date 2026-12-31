@@ -88,6 +88,7 @@ fun ClassAssignmentsTab(
     val colors = AppTheme.colors
     val radii = AppTheme.radii
     val activeSchoolDocId = uiState.activeSchoolDocId
+    val isHindi = uiState.phase10HindiLabels
     val classes = uiState.activeSchoolClassNames
     var selectedClass by remember(activeSchoolDocId, classes) {
         mutableStateOf(uiState.effectiveClassName.ifBlank { classes.firstOrNull().orEmpty() })
@@ -203,18 +204,24 @@ fun ClassAssignmentsTab(
             item {
                 GlassCard(intensity = GlassIntensity.Prominent) {
                     AdaptiveTitleText(
-                        text = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool)} — Class Assignments",
+                        text = p10Fmt(
+                            isHindi,
+                            "{0} — कक्षा असाइनमेंट",
+                            "{0} — Class Assignments",
+                            com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool)
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.primaryAccent,
                         maxLines = 2
                     )
 
+                    val noClassesLabel = p10Label(isHindi, "कोई कक्षा नहीं", "No classes")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(modifier = Modifier.weight(1.4f)) {
                             CompactDropdownSelector(
-                                label = "Class",
-                                selectedValue = selectedClass.ifBlank { "No classes" },
-                                options = classes.ifEmpty { listOf("No classes") },
+                                label = p10Label(isHindi, "कक्षा", "Class"),
+                                selectedValue = selectedClass.ifBlank { noClassesLabel },
+                                options = classes.ifEmpty { listOf(noClassesLabel) },
                                 onSelect = { chosen ->
                                     if (chosen in classes) selectedClass = chosen
                                 },
@@ -223,7 +230,7 @@ fun ClassAssignmentsTab(
                         }
                         Box(modifier = Modifier.weight(1f)) {
                             CompactDropdownSelector(
-                                label = "Section",
+                                label = p10Label(isHindi, "सेक्शन", "Section"),
                                 selectedValue = selectedSection,
                                 options = sections,
                                 onSelect = { selectedSection = it },
@@ -232,23 +239,26 @@ fun ClassAssignmentsTab(
                         }
                     }
 
-                    val ctOptions = listOf("Not assigned") + orderedTeachers.map { t ->
+                    val notAssignedLabel = p10Label(isHindi, "असाइन नहीं", "Not assigned")
+                    val otherSchoolLabel = p10Label(isHindi, "अन्य स्कूल", "other school")
+                    val inactiveLabel = p10Label(isHindi, "निष्क्रिय", "inactive")
+                    val ctOptions = listOf(notAssignedLabel) + orderedTeachers.map { t ->
                         val suffix = buildList {
-                            if (activeSchoolDocId !in t.schoolIds) add("other school")
-                            if (!t.active) add("inactive")
+                            if (activeSchoolDocId !in t.schoolIds) add(otherSchoolLabel)
+                            if (!t.active) add(inactiveLabel)
                         }.joinToString(", ")
                         if (suffix.isNotEmpty()) "${t.name} ($suffix)" else t.name
                     }
                     val selectedCtLabel = if (classTeacherId.isBlank()) {
-                        "Not assigned"
+                        notAssignedLabel
                     } else {
                         val idx = orderedTeachers.indexOfFirst { it.id == classTeacherId }
-                        if (idx >= 0) ctOptions[idx + 1] else "Not assigned"
+                        if (idx >= 0) ctOptions[idx + 1] else notAssignedLabel
                     }
 
                     if (canEdit) {
                         CompactDropdownSelector(
-                            label = "Class Teacher (${selectedClass.ifBlank { "-" }}-$selectedSection)",
+                            label = p10Fmt(isHindi, "कक्षा शिक्षक ({0}-{1})", "Class Teacher ({0}-{1})", selectedClass.ifBlank { "-" }, selectedSection),
                             selectedValue = selectedCtLabel,
                             options = ctOptions,
                             onSelect = { chosen ->
@@ -260,7 +270,7 @@ fun ClassAssignmentsTab(
                         )
                     } else {
                         Text(
-                            text = "Class Teacher: $selectedCtLabel",
+                            text = p10Fmt(isHindi, "कक्षा शिक्षक: {0}", "Class Teacher: {0}", selectedCtLabel),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.textPrimary
@@ -292,7 +302,13 @@ fun ClassAssignmentsTab(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Assigned: $totalAssigned / $availablePeriodsPerWeek school period slots/week",
+                                text = p10Fmt(
+                                    isHindi,
+                                    "असाइन किए गए: {0} / {1} स्कूल पीरियड स्लॉट/सप्ताह",
+                                    "Assigned: {0} / {1} school period slots/week",
+                                    totalAssigned,
+                                    availablePeriodsPerWeek
+                                ),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = if (matched) colors.positiveAmount else colors.warningMoneyDue,
                                 fontWeight = FontWeight.Bold
@@ -321,7 +337,12 @@ fun ClassAssignmentsTab(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Warnings (${liveWarningsForClass.size}) — Non-blocking",
+                                text = p10Fmt(
+                                    isHindi,
+                                    "चेतावनियाँ ({0}) — गैर-अवरोधक",
+                                    "Warnings ({0}) — Non-blocking",
+                                    liveWarningsForClass.size
+                                ),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = colors.warningMoneyDue,
                                 fontWeight = FontWeight.Bold
@@ -362,6 +383,7 @@ fun ClassAssignmentsTab(
                         workloadsByTeacherId = workloadsByTeacherId,
                         subjectMismatch = subjectMismatch,
                         canEdit = canEdit,
+                        isHindi = isHindi,
                         onTeacherSelected = { newTid ->
                             val nextPeriods = if (newTid.isNotBlank() && periodsPerWeek == 0) 5 else periodsPerWeek
                             draftBySubject[subjectName] = newTid to nextPeriods
@@ -378,15 +400,15 @@ fun ClassAssignmentsTab(
 
         if (canEdit && selectedClass.isNotBlank()) {
             StickyGlassActionBar(
-                summaryText = "$selectedClass-$selectedSection Periods",
-                summaryValue = "$totalAssigned / $availablePeriodsPerWeek wk",
+                summaryText = p10Fmt(isHindi, "{0}-{1} पीरियड", "{0}-{1} Periods", selectedClass, selectedSection),
+                summaryValue = p10Fmt(isHindi, "{0} / {1} सप्ताह", "{0} / {1} wk", totalAssigned, availablePeriodsPerWeek),
                 applyNavigationBarInsets = false
             ) {
                 GlassButton(
                     text = if (hasUnsavedEdits || savedAssignment == null) {
-                        "Save Assignments ($selectedClass-$selectedSection)"
+                        p10Fmt(isHindi, "असाइनमेंट सहेजें ({0}-{1})", "Save Assignments ({0}-{1})", selectedClass, selectedSection)
                     } else {
-                        "Assignments Saved ($selectedClass-$selectedSection)"
+                        p10Fmt(isHindi, "असाइनमेंट सहेजे गए ({0}-{1})", "Assignments Saved ({0}-{1})", selectedClass, selectedSection)
                     },
                     onClick = {
                         viewModel.saveClassAssignment(liveDraftAssignment) { ok, _ ->
@@ -414,6 +436,7 @@ private fun SubjectAssignmentRowCard(
     workloadsByTeacherId: Map<String, TeacherWorkloadSummary>,
     subjectMismatch: Boolean,
     canEdit: Boolean,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
     onTeacherSelected: (String) -> Unit,
     onPeriodsChanged: (Int) -> Unit
 ) {
@@ -430,8 +453,9 @@ private fun SubjectAssignmentRowCard(
         )
     }
 
-    val options = remember(sortedForSubject, workloadsByTeacherId, subjectName) {
-        listOf("Unassigned") + sortedForSubject.map { t ->
+    val unassignedLabel = p10Label(isHindi, "असाइन नहीं", "Unassigned")
+    val options = remember(sortedForSubject, workloadsByTeacherId, subjectName, unassignedLabel) {
+        listOf(unassignedLabel) + sortedForSubject.map { t ->
             val load = workloadsByTeacherId[t.id]
             val loadStr = if (load != null) "${load.totalPeriodsPerWeek}/${load.weeklyPeriodLimit}" else "0/${t.maxPeriodsPerDay * 6}"
             val teaches = t.subjects.any { it.equals(subjectName, ignoreCase = true) }
@@ -440,7 +464,7 @@ private fun SubjectAssignmentRowCard(
         }
     }
     val selectedLabel = if (assignedTeacher == null) {
-        "Unassigned"
+        unassignedLabel
     } else {
         val idx = sortedForSubject.indexOfFirst { it.id == assignedTeacher.id }
         if (idx >= 0) options[idx + 1] else assignedTeacher.name
@@ -470,7 +494,7 @@ private fun SubjectAssignmentRowCard(
                         Icon(
                             Icons.Default.Remove,
                             contentDescription = p10Fmt(
-                                com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
+                                isHindi,
                                 "{0} के पीरियड घटाएँ",
                                 "Decrease periods for {0}",
                                 subjectName
@@ -483,7 +507,7 @@ private fun SubjectAssignmentRowCard(
                     ) {
                         Text(
                             text = p10Fmt(
-                                com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
+                                isHindi,
                                 "{0}/सप्ताह",
                                 "{0}/wk",
                                 periodsPerWeek
@@ -504,7 +528,7 @@ private fun SubjectAssignmentRowCard(
                         Icon(
                             Icons.Default.Add,
                             contentDescription = p10Fmt(
-                                com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
+                                isHindi,
                                 "{0} के पीरियड बढ़ाएँ",
                                 "Increase periods for {0}",
                                 subjectName
@@ -551,7 +575,7 @@ private fun SubjectAssignmentRowCard(
 
         if (canEdit) {
             CompactDropdownSelector(
-                label = "Teacher (✓ = in subject list)",
+                label = p10Label(isHindi, "शिक्षक (✓ = विषय सूची में)", "Teacher (✓ = in subject list)"),
                 selectedValue = selectedLabel,
                 options = options,
                 onSelect = { chosen ->
@@ -562,7 +586,7 @@ private fun SubjectAssignmentRowCard(
             )
         } else {
             Text(
-                text = "Teacher: ${assignedTeacher?.name ?: "Unassigned"}",
+                text = p10Fmt(isHindi, "शिक्षक: {0}", "Teacher: {0}", assignedTeacher?.name ?: unassignedLabel),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
@@ -570,7 +594,13 @@ private fun SubjectAssignmentRowCard(
 
         if (subjectMismatch) {
             Text(
-                text = "Note: '$subjectName' is not listed in ${assignedTeacher?.name}'s teachable subjects.",
+                text = p10Fmt(
+                    isHindi,
+                    "नोट: '{0}', {1} के पढ़ाने योग्य विषयों में सूचीबद्ध नहीं है।",
+                    "Note: '{0}' is not listed in {1}'s teachable subjects.",
+                    subjectName,
+                    assignedTeacher?.name.orEmpty()
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.warningMoneyDue
             )
@@ -588,6 +618,7 @@ fun TeacherWorkloadTab(
     modifier: Modifier = Modifier
 ) {
     val colors = AppTheme.colors
+    val isHindi = uiState.phase10HindiLabels
     var searchQuery by remember { mutableStateOf("") }
     var filterWarningsOnly by remember { mutableStateOf(false) }
 
@@ -622,20 +653,27 @@ fun TeacherWorkloadTab(
         item {
             GlassCard(intensity = GlassIntensity.Prominent) {
                 AdaptiveTitleText(
-                    text = "Teacher Weekly Workload (All Schools)",
+                    text = p10Label(isHindi, "शिक्षक साप्ताहिक कार्यभार (सभी स्कूल)", "Teacher Weekly Workload (All Schools)"),
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.primaryAccent,
                     maxLines = 2
                 )
                 Text(
-                    text = "${workloads.size} teacher(s) • $overLimitCount over limit • $totalWarnings warning(s)",
+                    text = p10Fmt(
+                        isHindi,
+                        "{0} शिक्षक • {1} सीमा से अधिक • {2} चेतावनी",
+                        "{0} teacher(s) • {1} over limit • {2} warning(s)",
+                        workloads.size,
+                        overLimitCount,
+                        totalWarnings
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )
                 GlassTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    label = "Search teacher, school, class, or subject",
+                    label = p10Label(isHindi, "शिक्षक, स्कूल, कक्षा या विषय खोजें", "Search teacher, school, class, or subject"),
                     leadingIcon = Icons.Default.Search,
                     trailingIcon = if (searchQuery.isNotEmpty()) {
                         {
@@ -643,7 +681,7 @@ fun TeacherWorkloadTab(
                                 onClick = { searchQuery = "" },
                                 modifier = Modifier.minimumInteractiveComponentSize()
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = p10Label(uiState.phase10HindiLabels, "खोज साफ़ करें", "Clear search"))
+                                Icon(Icons.Default.Close, contentDescription = p10Label(isHindi, "खोज साफ़ करें", "Clear search"))
                             }
                         }
                     } else null,
@@ -651,7 +689,7 @@ fun TeacherWorkloadTab(
                     modifier = Modifier.testTag("workload_search_input")
                 )
                 GlassChip(
-                    label = "Warnings only",
+                    label = p10Label(isHindi, "केवल चेतावनियाँ", "Warnings only"),
                     selected = filterWarningsOnly,
                     isWarning = true,
                     onClick = { filterWarningsOnly = !filterWarningsOnly },
@@ -664,11 +702,15 @@ fun TeacherWorkloadTab(
             item {
                 EmptyState(
                     icon = AppIcons.Teacher,
-                    title = if (workloads.isEmpty()) "No workload data yet" else "No matching teachers",
-                    message = if (workloads.isEmpty()) {
-                        "Add teachers and assign subjects to see weekly workloads here."
+                    title = if (workloads.isEmpty()) {
+                        p10Label(isHindi, "अभी कोई कार्यभार डेटा नहीं", "No workload data yet")
                     } else {
-                        "Try clearing your search or turning off the warnings filter."
+                        p10Label(isHindi, "कोई मिलान करने वाला शिक्षक नहीं", "No matching teachers")
+                    },
+                    message = if (workloads.isEmpty()) {
+                        p10Label(isHindi, "साप्ताहिक कार्यभार देखने के लिए शिक्षक जोड़ें और विषय असाइन करें।", "Add teachers and assign subjects to see weekly workloads here.")
+                    } else {
+                        p10Label(isHindi, "खोज साफ़ करें या चेतावनी फ़िल्टर बंद करें।", "Try clearing your search or turning off the warnings filter.")
                     }
                 )
             }
@@ -718,8 +760,9 @@ private fun TeacherWorkloadCard(
                     maxLines = 2
                 )
                 val schoolNames = summary.teacher.schoolIds.map { uiState.schoolNameByDocId(it) }.joinToString(", ")
+                val isHindi = uiState.phase10HindiLabels
                 Text(
-                    text = schoolNames.ifBlank { "No school selected" },
+                    text = schoolNames.ifBlank { p10Label(isHindi, "कोई स्कूल चुना नहीं गया", "No school selected") },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                     maxLines = 1,
@@ -731,7 +774,7 @@ private fun TeacherWorkloadCard(
                 color = if (summary.isOverLimit) colors.negativeAmountContainer else colors.positiveAmountContainer
             ) {
                 Text(
-                    text = "${summary.totalPeriodsPerWeek} / ${summary.weeklyPeriodLimit} pds/wk",
+                    text = p10Fmt(uiState.phase10HindiLabels, "{0} / {1} पीरियड/सप्ताह", "{0} / {1} pds/wk", summary.totalPeriodsPerWeek, summary.weeklyPeriodLimit),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = if (summary.isOverLimit) colors.negativeAmount else colors.positiveAmount,
@@ -751,7 +794,14 @@ private fun TeacherWorkloadCard(
         )
 
         Text(
-            text = "Limit: ${summary.teacher.maxPeriodsPerDay}/day × ${summary.effectiveWorkingDaysCount} working day(s) • Max ${summary.teacher.maxConsecutivePeriods} consecutive",
+            text = p10Fmt(
+                uiState.phase10HindiLabels,
+                "सीमा: {0}/दिन × {1} कार्य दिवस • अधिकतम {2} लगातार",
+                "Limit: {0}/day × {1} working day(s) • Max {2} consecutive",
+                summary.teacher.maxPeriodsPerDay,
+                summary.effectiveWorkingDaysCount,
+                summary.teacher.maxConsecutivePeriods
+            ),
             style = MaterialTheme.typography.labelSmall,
             color = colors.textSecondary
         )
@@ -763,7 +813,7 @@ private fun TeacherWorkloadCard(
             ) {
                 val ctText = summary.classTeacherOf.joinToString(", ") { "${it.second} (${it.first})" }
                 Text(
-                    text = "Class Teacher: $ctText",
+                    text = p10Fmt(uiState.phase10HindiLabels, "कक्षा शिक्षक: {0}", "Class Teacher: {0}", ctText),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.primaryAccent,
                     fontWeight = FontWeight.SemiBold,
@@ -796,7 +846,7 @@ private fun TeacherWorkloadCard(
 
         if (summary.assignments.isEmpty()) {
             Text(
-                text = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "अभी कोई कक्षा-विषय पीरियड असाइन नहीं है।", "No class-subject periods assigned yet."),
+                text = p10Label(uiState.phase10HindiLabels, "अभी कोई कक्षा-विषय पीरियड असाइन नहीं है।", "No class-subject periods assigned yet."),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
@@ -822,7 +872,7 @@ private fun TeacherWorkloadCard(
                         )
                     }
                     Text(
-                        text = "${item.periodsPerWeek} / wk",
+                        text = p10Fmt(uiState.phase10HindiLabels, "{0} / सप्ताह", "{0} / wk", item.periodsPerWeek),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = colors.primaryAccent
@@ -873,14 +923,23 @@ fun SubjectRulesTab(
                     Icon(Icons.Default.Info, contentDescription = null, tint = colors.primaryAccent)
                     Column(modifier = Modifier.weight(1f)) {
                         AdaptiveTitleText(
-                            text = "Optional Subject Rules — ${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool)}",
+                            text = p10Fmt(
+                                uiState.phase10HindiLabels,
+                                "वैकल्पिक विषय नियम — {0}",
+                                "Optional Subject Rules — {0}",
+                                com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool)
+                            ),
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.primaryAccent,
                             fontWeight = FontWeight.Bold,
                             maxLines = 2
                         )
                         Text(
-                            text = "These preferences guide timetable scheduling and auto-generation.",
+                            text = p10Label(
+                                uiState.phase10HindiLabels,
+                                "ये प्राथमिकताएँ टाइमटेबल शेड्यूलिंग और ऑटो-जनरेशन का मार्गदर्शन करती हैं।",
+                                "These preferences guide timetable scheduling and auto-generation."
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )
@@ -912,6 +971,7 @@ fun SubjectRulesTab(
                 SubjectRuleCard(
                     rule = rule,
                     canEdit = canEdit,
+                    isHindi = uiState.phase10HindiLabels,
                     onUpdateRule = { updated -> viewModel.saveSubjectRule(updated) }
                 )
             }
@@ -924,6 +984,7 @@ fun SubjectRulesTab(
 private fun SubjectRuleCard(
     rule: SubjectRule,
     canEdit: Boolean,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
     onUpdateRule: (SubjectRule) -> Unit
 ) {
     val colors = AppTheme.colors
@@ -940,7 +1001,7 @@ private fun SubjectRuleCard(
         )
 
         Text(
-            text = "Preferred Time of Day",
+            text = p10Label(isHindi, "दिन का पसंदीदा समय", "Preferred Time of Day"),
             style = MaterialTheme.typography.labelMedium,
             color = colors.textSecondary
         )
@@ -968,7 +1029,7 @@ private fun SubjectRuleCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                "Can be a double period",
+                p10Label(isHindi, "डबल पीरियड हो सकता है", "Can be a double period"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textPrimary,
                 modifier = Modifier.weight(1f)
@@ -987,7 +1048,7 @@ private fun SubjectRuleCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                "Maximum once per day",
+                p10Label(isHindi, "दिन में अधिकतम एक बार", "Maximum once per day"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textPrimary,
                 modifier = Modifier.weight(1f)

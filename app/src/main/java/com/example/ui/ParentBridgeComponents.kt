@@ -164,7 +164,7 @@ fun StudentProfileParentAppCard(
             { showSelfTestDialog = true }
         } else null,
         onCopyCode = { token ->
-            copyTextToClipboard(context, label = "Parent link code", text = token)
+            copyTextToClipboard(context, label = suiteUiStr(isHindi, "अभिभावक लिंक कोड", "Parent link code"), text = token)
             feedback.showSuccess(
                 suiteUiStr(isHindi, "पूरा लिंक कोड कॉपी हो गया।", "Full link code copied.")
             )
@@ -197,7 +197,7 @@ fun StudentProfileParentAppCard(
                     )
                 )
             } else {
-                copyTextToClipboard(context, label = "Parent link message", text = shareText)
+                copyTextToClipboard(context, label = suiteUiStr(isHindi, "अभिभावक लिंक संदेश", "Parent link message"), text = shareText)
                 feedback.showSuccess(
                     suiteUiStr(isHindi, "संदेश कॉपी हो गया।", "Invite message copied.")
                 )

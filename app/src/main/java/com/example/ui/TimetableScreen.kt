@@ -62,12 +62,12 @@ import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.theme.AppTheme
 import com.example.domain.i18n.suiteUiStr
 
-private enum class TimetableTab(val label: String, val tag: String) {
-    CLASS("Class", "tt_tab_class"),
-    TEACHER("Teacher", "tt_tab_teacher"),
-    MASTER("Master", "tt_tab_master"),
-    FREE("Free", "tt_tab_free"),
-    LEAVE_SUBS("Leave & Subs", "tt_tab_leave_subs")
+private enum class TimetableTab(val label: String, val labelHi: String, val tag: String) {
+    CLASS("Class", "कक्षा", "tt_tab_class"),
+    TEACHER("Teacher", "शिक्षक", "tt_tab_teacher"),
+    MASTER("Master", "मास्टर", "tt_tab_master"),
+    FREE("Free", "खाली", "tt_tab_free"),
+    LEAVE_SUBS("Leave & Subs", "अवकाश व प्रति.", "tt_tab_leave_subs")
 }
 
 internal data class CellEditTarget(
@@ -230,9 +230,16 @@ fun TimetableScreen(
             val isTightHeader = AdaptiveLayoutRules.isTightLayout(maxWidth, fontScale)
 
             Column(modifier = Modifier.fillMaxSize()) {
+                val isHindi = uiState.phase10HindiLabels
                 GlassTopBar(
-                    title = "Timetable",
-                    subtitle = "Session ${uiState.filter.session} • ${if (canEdit) "Edit mode" else "View only"}",
+                    title = suiteUiStr(isHindi, "समय-सारिणी", "Timetable"),
+                    subtitle = com.example.domain.i18n.suiteUiFmt(
+                        isHindi,
+                        "सत्र {0} • {1}",
+                        "Session {0} • {1}",
+                        uiState.filter.session,
+                        if (canEdit) suiteUiStr(isHindi, "संपादन मोड", "Edit mode") else suiteUiStr(isHindi, "केवल देखें", "View only")
+                    ),
                     onNavigationClick = onBack,
                     backTestTag = "tt_back_button",
                     applyStatusBarInsets = false,
@@ -349,10 +356,11 @@ fun TimetableScreen(
                 GlassScrollableTabStrip(
                     selectedTabIndex = activeTab.ordinal,
                     tabs = TimetableTab.entries.map { tab ->
+                        val baseLabel = suiteUiStr(isHindi, tab.labelHi, tab.label)
                         val tabLabel = if (tab == TimetableTab.LEAVE_SUBS && canEdit && uiState.pendingLeaveRequestCount > 0) {
-                            "${tab.label} (${uiState.pendingLeaveRequestCount})"
+                            "$baseLabel (${uiState.pendingLeaveRequestCount})"
                         } else {
-                            tab.label
+                            baseLabel
                         }
                         tabLabel to tab.tag
                     },
@@ -370,7 +378,7 @@ fun TimetableScreen(
                             add(
                                 AdaptiveActionItem(
                                     id = "autogen",
-                                    label = "Auto-generate",
+                                    label = suiteUiStr(isHindi, "स्वतः बनाएँ", "Auto-generate"),
                                     icon = Icons.Default.AutoAwesome,
                                     variant = GlassButtonVariant.Primary,
                                     testTag = "tt_autogen_button",
@@ -381,7 +389,7 @@ fun TimetableScreen(
                                 add(
                                     AdaptiveActionItem(
                                         id = "undo_autogen",
-                                        label = "Undo",
+                                        label = suiteUiStr(isHindi, "पूर्ववत", "Undo"),
                                         icon = Icons.AutoMirrored.Filled.Undo,
                                         variant = GlassButtonVariant.Secondary,
                                         testTag = "tt_undo_autogen_button",

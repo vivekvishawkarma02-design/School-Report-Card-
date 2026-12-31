@@ -187,9 +187,18 @@ fun CreateOrganisationScreen(
                 if (encoded != null) {
                     schoolLogoBase64 = encoded
                     val kb = (ImageUtils.estimateDecodedBytes(encoded) / 1024).coerceAtLeast(1)
-                    logoInfoText = "Logo ready (~$kb KB, under 150 KB limit)"
+                    logoInfoText = com.example.domain.i18n.suiteUiFmt(
+                        resolvedIsHindi,
+                        "लोगो तैयार (~{0} KB, 150 KB सीमा के भीतर)",
+                        "Logo ready (~{0} KB, under 150 KB limit)",
+                        kb
+                    )
                 } else {
-                    logoInfoText = "Could not load selected image"
+                    logoInfoText = com.example.domain.i18n.suiteUiStr(
+                        resolvedIsHindi,
+                        "चयनित छवि लोड नहीं हो सकी",
+                        "Could not load selected image"
+                    )
                 }
             }
         }
@@ -601,7 +610,7 @@ fun CreateOrganisationScreen(
                         ) {
                             SchoolLogoAvatar(
                                 logoBase64 = schoolLogoBase64,
-                                schoolName = schoolName.ifBlank { "School" },
+                                schoolName = schoolName.ifBlank { com.example.domain.i18n.suiteUiStr(resolvedIsHindi, "स्कूल", "School") },
                                 size = 56.dp
                             )
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

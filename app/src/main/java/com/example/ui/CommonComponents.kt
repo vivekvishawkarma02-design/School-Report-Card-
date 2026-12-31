@@ -392,14 +392,15 @@ fun ConfirmDangerDialog(
     message: String,
     confirmLabel: String,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     GlassDialog(
         onDismissRequest = onDismiss,
         title = title,
         confirmLabel = confirmLabel,
         onConfirm = onConfirm,
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss,
         isDestructiveConfirm = true,
         confirmTestTag = "confirm_danger_button",

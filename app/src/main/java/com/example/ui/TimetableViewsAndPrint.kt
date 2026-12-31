@@ -113,6 +113,7 @@ internal fun TeacherTimetableTab(
 ) {
     val colors = AppTheme.colors
     val fontScale = LocalDensity.current.fontScale
+    val isHindi = uiState.phase10HindiLabels
     val teachers = remember(uiState.teachers, uiState.timetableCells) {
         uiState.availableTimetableTeachers()
     }
@@ -121,8 +122,8 @@ internal fun TeacherTimetableTab(
     if (selectedTeacher == null) {
         EmptyState(
             icon = AppIcons.Teacher,
-            title = "No teachers available",
-            message = "Add teachers in Teachers & Setup or schedule timetable periods."
+            title = p10Label(isHindi, "कोई शिक्षक उपलब्ध नहीं", "No teachers available"),
+            message = p10Label(isHindi, "शिक्षक व सेटअप में शिक्षक जोड़ें या समय-सारिणी पीरियड शेड्यूल करें।", "Add teachers in Teachers & Setup or schedule timetable periods.")
         )
         return
     }
@@ -201,7 +202,7 @@ internal fun TeacherTimetableTab(
                     if (isTight) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             CompactDropdownSelector(
-                                label = "Teacher (all schools)",
+                                label = p10Label(isHindi, "शिक्षक (सभी स्कूल)", "Teacher (all schools)"),
                                 selectedValue = selectedTeacher.name,
                                 options = teachers.map { it.name },
                                 onSelect = { name ->
@@ -210,7 +211,7 @@ internal fun TeacherTimetableTab(
                                 testTag = "tt_teacher_picker"
                             )
                             GlassButton(
-                                text = "Teacher PDF",
+                                text = p10Label(isHindi, "शिक्षक PDF", "Teacher PDF"),
                                 onClick = onPrintTeacher,
                                 variant = GlassButtonVariant.Secondary,
                                 leadingIcon = Icons.Default.Print,
@@ -227,7 +228,7 @@ internal fun TeacherTimetableTab(
                         ) {
                             Box(modifier = Modifier.weight(1f)) {
                                 CompactDropdownSelector(
-                                    label = "Teacher (all schools)",
+                                    label = p10Label(isHindi, "शिक्षक (सभी स्कूल)", "Teacher (all schools)"),
                                     selectedValue = selectedTeacher.name,
                                     options = teachers.map { it.name },
                                     onSelect = { name ->
@@ -259,7 +260,7 @@ internal fun TeacherTimetableTab(
                             color = if (loadOver) colors.negativeAmountContainer else colors.positiveAmountContainer
                         ) {
                             Text(
-                                text = "Load: ${summary.totalPeriodsPerWeek}/${summary.weeklyLimit}/wk",
+                                text = p10Fmt(isHindi, "लोड: {0}/{1}/सप्ताह", "Load: {0}/{1}/wk", summary.totalPeriodsPerWeek, summary.weeklyLimit),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = if (loadOver) colors.negativeAmount else colors.positiveAmount,
@@ -271,7 +272,7 @@ internal fun TeacherTimetableTab(
                             color = colors.solidSubtleSurface
                         ) {
                             Text(
-                                text = "Free: ${summary.freePeriodsPerWeek}/wk",
+                                text = p10Fmt(isHindi, "खाली: {0}/सप्ताह", "Free: {0}/wk", summary.freePeriodsPerWeek),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.textSecondary,
@@ -286,7 +287,7 @@ internal fun TeacherTimetableTab(
                     ) {
                         if (useCardsByDefault) {
                             GlassChip(
-                                label = if (forceMatrixView) "Cards" else "Grid",
+                                label = if (forceMatrixView) p10Label(isHindi, "कार्ड", "Cards") else p10Label(isHindi, "ग्रिड", "Grid"),
                                 selected = forceMatrixView,
                                 leadingIcon = if (forceMatrixView) Icons.Default.ViewAgenda else Icons.Default.GridView,
                                 onClick = { forceMatrixView = !forceMatrixView }
@@ -339,8 +340,16 @@ internal fun TeacherTimetableTab(
                             item {
                                 EmptyState(
                                     icon = AppIcons.Timetable,
-                                    title = if (isOff) "${selectedDayCard.fullLabel} is an Off Day" else "No classes on ${selectedDayCard.fullLabel}",
-                                    message = if (isOff) "Weekly off day configured in teacher profile." else "All teaching slots are free for this teacher."
+                                    title = if (isOff) {
+                                        p10Fmt(isHindi, "{0} अवकाश का दिन है", "{0} is an Off Day", selectedDayCard.fullLabel)
+                                    } else {
+                                        p10Fmt(isHindi, "{0} को कोई कक्षा नहीं", "No classes on {0}", selectedDayCard.fullLabel)
+                                    },
+                                    message = if (isOff) {
+                                        p10Label(isHindi, "शिक्षक प्रोफ़ाइल में साप्ताहिक अवकाश सेट है।", "Weekly off day configured in teacher profile.")
+                                    } else {
+                                        p10Label(isHindi, "इस शिक्षक के लिए सभी शिक्षण स्लॉट खाली हैं।", "All teaching slots are free for this teacher.")
+                                    }
                                 )
                             }
                         } else {
@@ -413,7 +422,7 @@ internal fun TeacherTimetableTab(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                "Period",
+                                p10Label(isHindi, "पीरियड", "Period"),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimary
@@ -573,7 +582,7 @@ internal fun TeacherTimetableTab(
                                                     }
                                                 } else {
                                                     Text(
-                                                        text = if (isOff) "Off" else if (daySlot == null) "—" else "Free",
+                                                        text = if (isOff) p10Label(isHindi, "छुट्टी", "Off") else if (daySlot == null) "—" else p10Label(isHindi, "खाली", "Free"),
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = colors.textSecondary
                                                     )
@@ -596,7 +605,7 @@ internal fun TeacherTimetableTab(
                 ) {
                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "Additional School Shift Periods (${extraShiftItems.size})",
+                            text = p10Fmt(isHindi, "अतिरिक्त स्कूल शिफ्ट पीरियड ({0})", "Additional School Shift Periods ({0})", extraShiftItems.size),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = colors.primaryAccent
@@ -633,6 +642,7 @@ internal fun MasterTimetableTab(
 ) {
     val colors = AppTheme.colors
     val fontScale = LocalDensity.current.fontScale
+    val isHindi = uiState.phase10HindiLabels
     val schoolLongId = uiState.schoolDocIdByLongId.entries.firstOrNull { it.value == selectedSchoolDocId }?.key
         ?: uiState.activeSchool.id
     val entityLookup = rememberEntityLookup(uiState, schoolDocId = selectedSchoolDocId)
@@ -739,7 +749,7 @@ internal fun MasterTimetableTab(
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (uiState.activeSchools.size > 1) {
                                 CompactDropdownSelector(
-                                    label = "School",
+                                    label = p10Label(isHindi, "स्कूल", "School"),
                                     selectedValue = uiState.schoolNameByDocId(selectedSchoolDocId),
                                     options = uiState.activeSchools.map { it.name },
                                     onSelect = { picked ->
@@ -758,7 +768,7 @@ internal fun MasterTimetableTab(
                                 )
                             }
                             GlassButton(
-                                text = "Master PDF",
+                                text = p10Label(isHindi, "मास्टर PDF", "Master PDF"),
                                 onClick = onPrintMaster,
                                 variant = GlassButtonVariant.Secondary,
                                 leadingIcon = Icons.Default.Print,
@@ -776,7 +786,7 @@ internal fun MasterTimetableTab(
                             if (uiState.activeSchools.size > 1) {
                                 Box(modifier = Modifier.weight(1f)) {
                                     CompactDropdownSelector(
-                                        label = "School",
+                                        label = p10Label(isHindi, "स्कूल", "School"),
                                         selectedValue = uiState.schoolNameByDocId(selectedSchoolDocId),
                                         options = uiState.activeSchools.map { it.name },
                                         onSelect = { picked ->
@@ -797,7 +807,7 @@ internal fun MasterTimetableTab(
                                 )
                             }
                             GlassButton(
-                                text = "Master PDF",
+                                text = p10Label(isHindi, "मास्टर PDF", "Master PDF"),
                                 onClick = onPrintMaster,
                                 variant = GlassButtonVariant.Secondary,
                                 leadingIcon = Icons.Default.Print,
@@ -813,7 +823,7 @@ internal fun MasterTimetableTab(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "${classSectionRows.size} class-sections • ${flatCols.size} periods/week",
+                        text = p10Fmt(isHindi, "{0} कक्षा-सेक्शन • {1} पीरियड/सप्ताह", "{0} class-sections • {1} periods/week", classSectionRows.size, flatCols.size),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.textSecondary
                     )
@@ -823,7 +833,7 @@ internal fun MasterTimetableTab(
                     ) {
                         if (depthFlags.masterTimetableClashEnabled) {
                             GlassChip(
-                                label = "Rooms (${roomAssignments.size})",
+                                label = p10Fmt(isHindi, "कमरे ({0})", "Rooms ({0})", roomAssignments.size),
                                 selected = showRoomDialog,
                                 onClick = { showRoomDialog = true },
                                 modifier = Modifier.testTag("tt_master_rooms_btn")
@@ -831,7 +841,7 @@ internal fun MasterTimetableTab(
                         }
                         if (useCardsByDefault) {
                             GlassChip(
-                                label = if (forceMatrixView) "Cards" else "Matrix",
+                                label = if (forceMatrixView) p10Label(isHindi, "कार्ड", "Cards") else p10Label(isHindi, "मैट्रिक्स", "Matrix"),
                                 selected = forceMatrixView,
                                 leadingIcon = if (forceMatrixView) Icons.Default.ViewAgenda else Icons.Default.GridView,
                                 onClick = { forceMatrixView = !forceMatrixView }
@@ -901,8 +911,8 @@ internal fun MasterTimetableTab(
             if (classSectionRows.isEmpty() || flatCols.isEmpty()) {
                 EmptyState(
                     icon = AppIcons.Timetable,
-                    title = "No master timetable data",
-                    message = "No classes or teaching periods configured for this school.",
+                    title = p10Label(isHindi, "कोई मास्टर समय-सारिणी डेटा नहीं", "No master timetable data"),
+                    message = p10Label(isHindi, "इस स्कूल के लिए कोई कक्षा या शिक्षण पीरियड सेट नहीं है।", "No classes or teaching periods configured for this school."),
                     modifier = Modifier.weight(1f)
                 )
                 return@Column
@@ -953,14 +963,14 @@ internal fun MasterTimetableTab(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     AdaptiveTitleText(
-                                        text = "Class $cls-$sec",
+                                        text = p10Fmt(isHindi, "कक्षा {0}-{1}", "Class {0}-{1}", cls, sec),
                                         style = MaterialTheme.typography.titleSmall,
                                         color = colors.primaryAccent,
                                         maxLines = 1
                                     )
                                     val filledCount = slotsForSelectedDay.count { cellMap[selectedDayCard to it.id] != null }
                                     Text(
-                                        text = "$filledCount / ${slotsForSelectedDay.size} filled",
+                                        text = p10Fmt(isHindi, "{0} / {1} भरे", "{0} / {1} filled", filledCount, slotsForSelectedDay.size),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.textSecondary
                                     )
@@ -999,7 +1009,7 @@ internal fun MasterTimetableTab(
                                             )
                                         } else {
                                             Text(
-                                                text = "Free",
+                                                text = p10Label(isHindi, "खाली", "Free"),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = colors.textSecondary,
                                                 modifier = Modifier.weight(1f)
@@ -1038,7 +1048,7 @@ internal fun MasterTimetableTab(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                "Class",
+                                p10Label(isHindi, "कक्षा", "Class"),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimary

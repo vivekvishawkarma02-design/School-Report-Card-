@@ -588,7 +588,7 @@ fun SignaturesScreen(
                     value = customSlotDraftLabel,
                     onValueChange = { customSlotDraftLabel = it.take(60) },
                     label = suiteUiStr(hi, "कस्टम पद नाम", "Custom Role Label"),
-                    placeholder = "Accountant",
+                    placeholder = suiteUiStr(hi, "लेखाकार", "Accountant"),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()

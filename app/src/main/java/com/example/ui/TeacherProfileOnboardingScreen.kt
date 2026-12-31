@@ -85,7 +85,8 @@ fun TeacherProfileOnboardingScreen(
         requestedClasses: List<String>
     ) -> Unit,
     onSwitchOrg: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHindi: Boolean = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -150,7 +151,7 @@ fun TeacherProfileOnboardingScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         AdaptiveTitleText(
-                            text = "Complete Your Teacher Profile",
+                            text = p10Label(isHindi, "अपनी शिक्षक प्रोफ़ाइल पूरी करें", "Complete Your Teacher Profile"),
                             style = MaterialTheme.typography.titleLarge,
                             color = colors.primaryAccent
                         )
@@ -163,7 +164,7 @@ fun TeacherProfileOnboardingScreen(
                         )
                     }
                     GlassButton(
-                        text = "Switch Org",
+                        text = p10Label(isHindi, "संगठन बदलें", "Switch Org"),
                         onClick = onSwitchOrg,
                         variant = GlassButtonVariant.Text
                     )
@@ -196,7 +197,11 @@ fun TeacherProfileOnboardingScreen(
                             )
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 GlassButton(
-                                    text = if (photoBase64.isBlank()) "Add Photo (Optional)" else "Change Photo",
+                                    text = if (photoBase64.isBlank()) {
+                                        p10Label(isHindi, "फ़ोटो जोड़ें (वैकल्पिक)", "Add Photo (Optional)")
+                                    } else {
+                                        p10Label(isHindi, "फ़ोटो बदलें", "Change Photo")
+                                    },
                                     onClick = {
                                         photoLauncher.launch(
                                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -207,7 +212,7 @@ fun TeacherProfileOnboardingScreen(
                                     modifier = Modifier.testTag("teacher_profile_photo_button")
                                 )
                                 Text(
-                                    text = "Resized automatically under 150 KB",
+                                    text = p10Label(isHindi, "150 KB से कम में स्वतः आकारित", "Resized automatically under 150 KB"),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary
                                 )
@@ -217,7 +222,7 @@ fun TeacherProfileOnboardingScreen(
                         GlassTextField(
                             value = name,
                             onValueChange = { name = it.take(120) },
-                            label = "Full Name *",
+                            label = p10Label(isHindi, "पूरा नाम *", "Full Name *"),
                             leadingIcon = Icons.Default.Person,
                             singleLine = true,
                             modifier = Modifier.testTag("teacher_profile_name_input")
@@ -226,7 +231,7 @@ fun TeacherProfileOnboardingScreen(
                         GlassTextField(
                             value = mobile,
                             onValueChange = { mobile = it.take(40) },
-                            label = "Mobile Number",
+                            label = p10Label(isHindi, "मोबाइल नंबर", "Mobile Number"),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                             singleLine = true,
                             modifier = Modifier.testTag("teacher_profile_mobile_input")
@@ -238,7 +243,7 @@ fun TeacherProfileOnboardingScreen(
                 GlassCard(modifier = Modifier.fillMaxWidth().calmEnterOnce(index = 1)) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         AdaptiveTitleText(
-                            text = "Subjects You Teach (Requested)",
+                            text = p10Label(isHindi, "आपके विषय (अनुरोधित)", "Subjects You Teach (Requested)"),
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.primaryAccent
                         )
@@ -262,12 +267,12 @@ fun TeacherProfileOnboardingScreen(
                                 GlassTextField(
                                     value = customSubject,
                                     onValueChange = { customSubject = it.take(40) },
-                                    label = "Add another subject",
+                                    label = p10Label(isHindi, "अन्य विषय जोड़ें", "Add another subject"),
                                     singleLine = true
                                 )
                             }
                             GlassButton(
-                                text = "Add",
+                                text = p10Label(isHindi, "जोड़ें", "Add"),
                                 onClick = {
                                     val c = customSubject.trim().uppercase()
                                     if (c.isNotEmpty() && c !in selectedSubjects) selectedSubjects.add(c)
@@ -283,7 +288,7 @@ fun TeacherProfileOnboardingScreen(
                 GlassCard(modifier = Modifier.fillMaxWidth().calmEnterOnce(index = 2)) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         AdaptiveTitleText(
-                            text = "Classes You Teach (Requested)",
+                            text = p10Label(isHindi, "आपकी कक्षाएँ (अनुरोधित)", "Classes You Teach (Requested)"),
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.primaryAccent
                         )
@@ -307,12 +312,12 @@ fun TeacherProfileOnboardingScreen(
                                 GlassTextField(
                                     value = customClass,
                                     onValueChange = { customClass = it.take(24) },
-                                    label = "Add another class (e.g. 9th)",
+                                    label = p10Label(isHindi, "अन्य कक्षा जोड़ें (उदा. 9th)", "Add another class (e.g. 9th)"),
                                     singleLine = true
                                 )
                             }
                             GlassButton(
-                                text = "Add",
+                                text = p10Label(isHindi, "जोड़ें", "Add"),
                                 onClick = {
                                     val c = customClass.trim()
                                     if (c.isNotEmpty() && c !in selectedClasses) selectedClasses.add(c)
@@ -325,7 +330,11 @@ fun TeacherProfileOnboardingScreen(
                 }
 
                 GlassButton(
-                    text = if (isSaving) "Saving Profile…" else "Save Profile & Enter School",
+                    text = if (isSaving) {
+                        p10Label(isHindi, "प्रोफ़ाइल सहेजी जा रही है…", "Saving Profile…")
+                    } else {
+                        p10Label(isHindi, "प्रोफ़ाइल सहेजें व स्कूल में प्रवेश करें", "Save Profile & Enter School")
+                    },
                     onClick = {
                         isSaving = true
                         onSaveProfile(name, mobile, photoBase64, selectedSubjects.toList(), selectedClasses.toList())

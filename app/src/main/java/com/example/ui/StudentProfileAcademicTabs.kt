@@ -552,14 +552,14 @@ internal fun StudentProfileAttendanceTab(
             )
             Spacer(modifier = Modifier.height(8.dp))
             ProfileKeyValueRow(
-                label = "Term-I",
-                value = "${term1Eff.daysPresent} / ${term1Eff.workingDays} days" +
-                    if (term1Eff.isManual) " (Manual)" else ""
+                label = suiteUiStr(isHindi, "टर्म-I", "Term-I"),
+                value = suiteUiFmt(isHindi, "{0} / {1} दिन", "{0} / {1} days", term1Eff.daysPresent, term1Eff.workingDays) +
+                    if (term1Eff.isManual) suiteUiStr(isHindi, " (मैनुअल)", " (Manual)") else ""
             )
             ProfileKeyValueRow(
-                label = "Term-II",
-                value = "${term2Eff.daysPresent} / ${term2Eff.workingDays} days" +
-                    if (term2Eff.isManual) " (Manual)" else ""
+                label = suiteUiStr(isHindi, "टर्म-II", "Term-II"),
+                value = suiteUiFmt(isHindi, "{0} / {1} दिन", "{0} / {1} days", term2Eff.daysPresent, term2Eff.workingDays) +
+                    if (term2Eff.isManual) suiteUiStr(isHindi, " (मैनुअल)", " (Manual)") else ""
             )
         }
 

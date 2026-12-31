@@ -559,7 +559,7 @@ internal fun DailySubstitutionsView(
                     verticalArrangement = Arrangement.spacedBy(spacing.xs)
                 ) {
                     GlassChip(
-                        label = "All schools",
+                        label = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "सभी स्कूल", "All schools"),
                         selected = filterAllSchools,
                         onClick = { onToggleAllSchools(true) }
                     )

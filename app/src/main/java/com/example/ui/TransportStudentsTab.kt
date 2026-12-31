@@ -302,13 +302,13 @@ internal fun TransportStudentsTab(
                                 horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                             ) {
                                 GlassChip(
-                                    label = "All Sec",
+                                    label = p10Label(isHindi, "सभी सेक्शन", "All Sec"),
                                     selected = sectionFilter == null,
                                     onClick = { sectionFilter = null }
                                 )
                                 sectionsForSelectedClass.forEach { sec ->
                                     GlassChip(
-                                        label = "Sec $sec",
+                                        label = suiteUiFmt(isHindi, "सेक्शन {0}", "Sec {0}", sec),
                                         selected = sectionFilter.equals(sec, ignoreCase = true),
                                         onClick = { sectionFilter = if (sectionFilter.equals(sec, ignoreCase = true)) null else sec }
                                     )
@@ -1034,7 +1034,7 @@ internal fun BulkMonthsDialog(
         }
         Text(p10Label(isHindi, "अंतिम महीना (वैकल्पिक):", "Optional End Month:"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-            GlassChip(label = "Full Session", selected = endM.isBlank(), onClick = { endM = "" })
+            GlassChip(label = p10Label(isHindi, "पूरा सत्र", "Full Session"), selected = endM.isBlank(), onClick = { endM = "" })
             months.forEach { m ->
                 GlassChip(label = m, selected = endM == m, onClick = { endM = m })
             }

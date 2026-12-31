@@ -862,7 +862,7 @@ private fun BirthdaySettingsAndExclusionsSection(
             GlassTextField(
                 value = templateEn,
                 onValueChange = { templateEn = it },
-                label = "English Wish Template",
+                label = p10Label(hi, "अंग्रेज़ी शुभकामना टेम्पलेट", "English Wish Template"),
                 singleLine = false,
                 maxLines = 4,
                 modifier = Modifier

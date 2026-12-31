@@ -552,7 +552,7 @@ internal fun SettingsDataBackupAccountGroupContent(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     GlassChip(
-                        label = "All Schools (${uiState.schools.size})",
+                        label = suiteUiFmt(isHindi, "सभी स्कूल ({0})", "All Schools ({0})", uiState.schools.size),
                         selected = backupAllSchools,
                         onClick = { backupAllSchools = true },
                         modifier = Modifier.testTag("backup_scope_all_schools")
@@ -571,7 +571,7 @@ internal fun SettingsDataBackupAccountGroupContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     GlassButton(
-                        text = "Save JSON",
+                        text = suiteUiStr(isHindi, "JSON सहेजें", "Save JSON"),
                         onClick = {
                             AppLockController.notifyGlobalOverlaySheetLaunched("export_json_document_picker")
                             val name = viewModel?.suggestedBackupFileName(backupAllSchools) ?: "school_backup.json"
@@ -583,14 +583,14 @@ internal fun SettingsDataBackupAccountGroupContent(
                     )
 
                     GlassButton(
-                        text = "Share JSON",
+                        text = suiteUiStr(isHindi, "JSON साझा करें", "Share JSON"),
                         onClick = {
                             viewModel?.createShareableBackupFile(allSchools = backupAllSchools) { file ->
                                 PdfExportHelper.shareFile(
                                     context = context,
                                     file = file,
                                     mimeType = "application/json",
-                                    chooserTitle = "Share School Report Card Backup"
+                                    chooserTitle = suiteUiStr(isHindi, "स्कूल रिपोर्ट कार्ड बैकअप साझा करें", "Share School Report Card Backup")
                                 )
                             }
                         },
@@ -601,7 +601,7 @@ internal fun SettingsDataBackupAccountGroupContent(
                 }
 
                 GlassButton(
-                    text = "Import Backup JSON (v3 or Older Backup)",
+                    text = suiteUiStr(isHindi, "बैकअप JSON आयात करें (v3 या पुराना)", "Import Backup JSON (v3 or Older Backup)"),
                     onClick = {
                         AppLockController.notifyGlobalOverlaySheetLaunched("import_json_document_picker")
                         importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
@@ -637,7 +637,7 @@ internal fun SettingsDataBackupAccountGroupContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 GlassButton(
-                    text = "Import Marks from CSV / Download Template",
+                    text = suiteUiStr(isHindi, "CSV से अंक आयात करें / टेम्पलेट डाउनलोड करें", "Import Marks from CSV / Download Template"),
                     onClick = { showMarksCsvDialog = true },
                     variant = GlassButtonVariant.Secondary,
                     leadingIcon = Icons.Default.UploadFile,
@@ -728,7 +728,7 @@ internal fun SettingsDataBackupAccountGroupContent(
 
             if (member != null) {
                 Text(
-                    text = "Signed in as ${member.name.ifBlank { member.email }} (${member.email})",
+                    text = suiteUiFmt(isHindi, "{0} ({1}) के रूप में साइन इन", "Signed in as {0} ({1})", member.name.ifBlank { member.email }, member.email),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -736,7 +736,7 @@ internal fun SettingsDataBackupAccountGroupContent(
 
             if (localMigrationSummary.hasDataToUpload && uiState.isAdmin) {
                 GlassButton(
-                    text = "Upload This Phone's Data (${localMigrationSummary.studentCount} students)",
+                    text = suiteUiFmt(isHindi, "इस फ़ोन का डेटा अपलोड करें ({0} छात्र)", "Upload This Phone's Data ({0} students)", localMigrationSummary.studentCount),
                     onClick = onOpenLocalMigration,
                     variant = GlassButtonVariant.Primary,
                     leadingIcon = Icons.Default.CloudUpload,
@@ -752,14 +752,14 @@ internal fun SettingsDataBackupAccountGroupContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 GlassButton(
-                    text = "Switch Org",
+                    text = suiteUiStr(isHindi, "संगठन बदलें", "Switch Org"),
                     onClick = onSwitchOrganisation,
                     variant = GlassButtonVariant.Secondary,
                     leadingIcon = Icons.Default.SwapHoriz,
                     modifier = Modifier.testTag("settings_switch_org_button")
                 )
                 GlassButton(
-                    text = "Sign Out",
+                    text = suiteUiStr(isHindi, "साइन आउट", "Sign Out"),
                     onClick = {
                         if (localMigrationSummary.hasDataToUpload) {
                             confirmLocalWipeOnSignOut = true
@@ -802,14 +802,14 @@ internal fun SettingsDataBackupAccountGroupContent(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 GlassButton(
-                    text = "Privacy Policy",
+                    text = suiteUiStr(isHindi, "गोपनीयता नीति", "Privacy Policy"),
                     onClick = { onOpenLegalDoc(LegalDocType.PRIVACY_POLICY) },
                     variant = GlassButtonVariant.Text,
                     leadingIcon = Icons.Default.PrivacyTip,
                     modifier = Modifier.testTag("settings_privacy_policy_button")
                 )
                 GlassButton(
-                    text = "Terms",
+                    text = suiteUiStr(isHindi, "नियम व शर्तें", "Terms"),
                     onClick = { onOpenLegalDoc(LegalDocType.TERMS_OF_SERVICE) },
                     variant = GlassButtonVariant.Text,
                     leadingIcon = Icons.Default.Gavel,
@@ -821,7 +821,7 @@ internal fun SettingsDataBackupAccountGroupContent(
 
             if (activeOrg != null && !uiState.isOwner) {
                 GlassButton(
-                    text = "Leave Organisation",
+                    text = suiteUiStr(isHindi, "संगठन छोड़ें", "Leave Organisation"),
                     onClick = { confirmLeaveOrg = true },
                     variant = GlassButtonVariant.Secondary,
                     isDestructive = true,
@@ -834,7 +834,7 @@ internal fun SettingsDataBackupAccountGroupContent(
 
             if (activeOrg != null && uiState.isOwner) {
                 GlassButton(
-                    text = "Delete Organisation (Requires Backup)",
+                    text = suiteUiStr(isHindi, "संगठन हटाएँ (बैकअप आवश्यक)", "Delete Organisation (Requires Backup)"),
                     onClick = onDeleteOrganisationClick,
                     variant = GlassButtonVariant.Secondary,
                     isDestructive = true,
@@ -846,7 +846,7 @@ internal fun SettingsDataBackupAccountGroupContent(
             }
 
             GlassButton(
-                text = "Delete My Account",
+                text = suiteUiStr(isHindi, "मेरा खाता हटाएँ", "Delete My Account"),
                 onClick = onDeleteAccountClick,
                 variant = GlassButtonVariant.Text,
                 isDestructive = true,
@@ -856,7 +856,11 @@ internal fun SettingsDataBackupAccountGroupContent(
             )
 
             Text(
-                text = "Cloud sync & cache: Your organisation's records are stored securely in Google Cloud Firestore and cached on-device for offline use. Signing out clears the local cloud cache on this phone.",
+                text = suiteUiStr(
+                    isHindi,
+                    "क्लाउड सिंक व कैश: आपके संगठन के रिकॉर्ड Google Cloud Firestore में सुरक्षित रूप से सहेजे जाते हैं और ऑफ़लाइन उपयोग के लिए इस फ़ोन पर कैश रहते हैं। साइन आउट करने पर स्थानीय क्लाउड कैश साफ़ हो जाता है।",
+                    "Cloud sync & cache: Your organisation's records are stored securely in Google Cloud Firestore and cached on-device for offline use. Signing out clears the local cloud cache on this phone."
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -964,8 +968,8 @@ internal fun SettingsDataBackupAccountGroupContent(
     // 8. Debug-only developer tools (Strictly excluded from production release builds)
     if (BuildConfig.DEBUG) {
         SectionHeader(
-            title = "Developer Debug Tools (Debug Build Only)",
-            subtitle = "Automatically stripped from production release builds."
+            title = suiteUiStr(isHindi, "डेवलपर डीबग टूल्स (केवल डीबग बिल्ड)", "Developer Debug Tools (Debug Build Only)"),
+            subtitle = suiteUiStr(isHindi, "प्रोडक्शन रिलीज़ बिल्ड से स्वतः हट जाते हैं।", "Automatically stripped from production release builds.")
         )
 
         DebugAdsSimulationSection(
@@ -1096,9 +1100,9 @@ internal fun SettingsDataBackupAccountGroupContent(
 
     if (confirmLeaveOrg) {
         ConfirmDangerDialog(
-            title = "Leave '${com.example.ui.designsystem.SchoolIdentityLabels.organisationDisplayName(uiState.activeOrg, isHindi)}'?",
-            message = "You will lose access to this organisation's schools and records unless the Owner invites or approves you again.",
-            confirmLabel = "Leave Organisation",
+            title = suiteUiFmt(isHindi, "'{0}' छोड़ें?", "Leave '{0}'?", com.example.ui.designsystem.SchoolIdentityLabels.organisationDisplayName(uiState.activeOrg, isHindi)),
+            message = suiteUiStr(isHindi, "जब तक मालिक आपको फिर से आमंत्रित या स्वीकृत न करे, आप इस संगठन के स्कूलों व रिकॉर्ड तक पहुँच खो देंगे।", "You will lose access to this organisation's schools and records unless the Owner invites or approves you again."),
+            confirmLabel = suiteUiStr(isHindi, "संगठन छोड़ें", "Leave Organisation"),
             onConfirm = {
                 confirmLeaveOrg = false
                 onLeaveOrganisation()
@@ -1118,9 +1122,9 @@ internal fun SettingsDataBackupAccountGroupContent(
 
     if (confirmClearSample) {
         ConfirmDangerDialog(
-            title = "Clear Sample Data?",
-            message = "Remove all ${uiState.sampleStudentCount} sample preview student(s) and their sample marks? Your real student records will not be touched.",
-            confirmLabel = "Clear Sample Data",
+            title = suiteUiStr(isHindi, "सैंपल डेटा साफ़ करें?", "Clear Sample Data?"),
+            message = suiteUiFmt(isHindi, "सभी {0} सैंपल पूर्वावलोकन छात्र और उनके सैंपल अंक हटाएँ? आपके वास्तविक छात्र रिकॉर्ड सुरक्षित रहेंगे।", "Remove all {0} sample preview student(s) and their sample marks? Your real student records will not be touched.", uiState.sampleStudentCount),
+            confirmLabel = suiteUiStr(isHindi, "सैंपल डेटा साफ़ करें", "Clear Sample Data"),
             onConfirm = {
                 viewModel?.clearSampleData()
                 confirmClearSample = false
