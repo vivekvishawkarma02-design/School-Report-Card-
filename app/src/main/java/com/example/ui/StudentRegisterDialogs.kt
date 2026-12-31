@@ -370,7 +370,7 @@ internal fun StudentRegisterTransportSection(
             GlassTextField(
                 value = routeDisplayFallback,
                 onValueChange = onRouteDisplayFallbackChange,
-                label = "Route / Stop Label",
+                label = p10Label(isHindi, "रूट / स्टॉप लेबल", "Route / Stop Label"),
                 singleLine = true,
                 modifier = Modifier.testTag("register_dialog_route_input")
             )
@@ -383,7 +383,7 @@ internal fun StudentRegisterTransportSection(
                         onToggleOverride(true)
                     }
                 },
-                label = "Monthly Rs. *",
+                label = p10Label(isHindi, "मासिक ₹ *", "Monthly Rs. *"),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.testTag("register_dialog_transport_amount_input")
@@ -392,8 +392,8 @@ internal fun StudentRegisterTransportSection(
                 GlassTextField(
                     value = overrideRemark,
                     onValueChange = onOverrideRemarkChange,
-                    label = "Override Remark *",
-                    placeholder = "e.g., Sibling discount / half-route concession",
+                    label = p10Label(isHindi, "ओवरराइड टिप्पणी *", "Override Remark *"),
+                    placeholder = p10Label(isHindi, "उदा. भाई-बहन या आधे रूट की छूट", "e.g., Sibling discount / half-route concession"),
                     singleLine = true,
                     modifier = Modifier.testTag("register_transport_override_remark_input")
                 )
@@ -408,7 +408,8 @@ internal fun StudentClassSectionChangeDialog(
     viewModel: SchoolViewModel,
     student: StudentEntity,
     availableClasses: List<String>,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = viewModel.uiState.value.phase10HindiLabels
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -433,9 +434,9 @@ internal fun StudentClassSectionChangeDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = "Change Class & Section",
-        subtitle = "${student.name} • Current: Class ${student.className}-${student.section} (Roll ${student.rollNo})",
-        confirmLabel = "Update Class / Section",
+        title = p10Label(isHindi, "कक्षा व सेक्शन बदलें", "Change Class & Section"),
+        subtitle = p10Fmt(isHindi, "{0} • वर्तमान: कक्षा {1}-{2} (रोल {3})", "{0} • Current: Class {1}-{2} (Roll {3})", student.name, student.className, student.section, student.rollNo),
+        confirmLabel = p10Label(isHindi, "कक्षा / सेक्शन अपडेट करें", "Update Class / Section"),
         onConfirm = {
             viewModel.changeStudentClassAndSection(
                 student = student,
@@ -446,13 +447,13 @@ internal fun StudentClassSectionChangeDialog(
                 if (ok) onDismiss() else errorMsg = err
             }
         },
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss
     ) {
         errorMsg?.takeIf { it.isNotBlank() }?.let { err ->
             Text(err, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
         }
-        Text("New Class:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
+        Text(p10Label(isHindi, "नई कक्षा:", "New Class:"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(spacing.xs),
@@ -471,7 +472,7 @@ internal fun StudentClassSectionChangeDialog(
                 GlassTextField(
                     value = selectedSection,
                     onValueChange = { selectedSection = it.uppercase() },
-                    label = "New Section",
+                    label = p10Label(isHindi, "नया सेक्शन", "New Section"),
                     singleLine = true
                 )
             }
@@ -479,7 +480,7 @@ internal fun StudentClassSectionChangeDialog(
                 GlassTextField(
                     value = rollNoText,
                     onValueChange = { rollNoText = it.filter { ch -> ch.isDigit() } },
-                    label = "New Roll No.",
+                    label = p10Label(isHindi, "नया रोल नं.", "New Roll No."),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true
                 )
@@ -584,7 +585,8 @@ internal fun SiblingLinkDialog(
     viewModel: SchoolViewModel,
     primaryStudent: StudentEntity,
     allSchoolStudents: List<StudentEntity>,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = viewModel.uiState.value.phase10HindiLabels
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -617,15 +619,15 @@ internal fun SiblingLinkDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = "Link Siblings",
+        title = p10Label(isHindi, "भाई-बहन जोड़ें", "Link Siblings"),
         subtitle = primaryStudent.name,
-        confirmLabel = "Link Selected (${selectedSiblingIds.size})",
+        confirmLabel = p10Fmt(isHindi, "चयनित जोड़ें ({0})", "Link Selected ({0})", selectedSiblingIds.size),
         onConfirm = {
             viewModel.linkStudentsAsSiblings(primaryStudent, selectedSiblingIds.toList()) { ok, err ->
                 if (ok) onDismiss() else errorMsg = err
             }
         },
-        dismissLabel = "Cancel",
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss
     ) {
         errorMsg?.takeIf { it.isNotBlank() }?.let { err ->
@@ -634,7 +636,7 @@ internal fun SiblingLinkDialog(
         GlassTextField(
             value = search,
             onValueChange = { search = it },
-            label = "Search by father name, mobile, student name",
+            label = p10Label(isHindi, "पिता का नाम, मोबाइल या छात्र नाम खोजें", "Search by father name, mobile, student name"),
             leadingIcon = Icons.Default.Search,
             singleLine = true
         )
@@ -668,7 +670,7 @@ internal fun SiblingLinkDialog(
                             color = colors.textPrimary
                         )
                         Text(
-                            "Father: ${cand.fatherName.ifBlank { "—" }} • Mob: ${cand.mobile.ifBlank { "—" }}",
+                            p10Fmt(isHindi, "पिता: {0} • मो.: {1}", "Father: {0} • Mob: {1}", cand.fatherName.ifBlank { "—" }, cand.mobile.ifBlank { "—" }),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textSecondary
                         )
@@ -678,7 +680,7 @@ internal fun SiblingLinkDialog(
         }
         if (primaryStudent.siblingGroupId.isNotBlank()) {
             GlassButton(
-                text = "Unlink ${primaryStudent.name} from family group",
+                text = p10Fmt(isHindi, "{0} को परिवार समूह से अलग करें", "Unlink {0} from family group", primaryStudent.name),
                 variant = GlassButtonVariant.Text,
                 isDestructive = true,
                 onClick = {

@@ -116,10 +116,10 @@ internal fun OptionalItemsAndCustomChargesSection(
     }
     val optCount = selectedOptionalItems.size + customCharges.size
     CollapsibleGlassSection(
-        title = "Optional Items & Custom Charges",
-        subtitle = "Catalogue add-ons and one-off charges",
+        title = p10Label(isHindi, "वैकल्पिक आइटम व अतिरिक्त शुल्क", "Optional Items & Custom Charges"),
+        subtitle = p10Label(isHindi, "कैटलॉग ऐड-ऑन और एकमुश्त शुल्क", "Catalogue add-ons and one-off charges"),
         leadingIcon = Icons.Default.ShoppingBag,
-        badgeText = if (optCount > 0) "$optCount Added" else null,
+        badgeText = if (optCount > 0) p10Fmt(isHindi, "{0} जोड़े गए", "{0} Added", optCount) else null,
         initiallyExpanded = optCount > 0 || visibleCatalogue.isNotEmpty()
     ) {
         if (visibleCatalogue.isNotEmpty()) {
@@ -200,7 +200,7 @@ internal fun OptionalItemsAndCustomChargesSection(
                                     val q = txt.filter { it.isDigit() }.toIntOrNull()?.coerceAtLeast(1) ?: 1
                                     selectedOptionalItems[idx] = sel.copy(quantity = q)
                                 },
-                                label = "Qty",
+                                label = p10Label(isHindi, "मात्रा", "Qty"),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                             )
                             FormField(
@@ -209,7 +209,7 @@ internal fun OptionalItemsAndCustomChargesSection(
                                     val p = txt.filter { it.isDigit() }.toIntOrNull() ?: 0
                                     selectedOptionalItems[idx] = sel.copy(unitPrice = p)
                                 },
-                                label = "Price (₹)",
+                                label = p10Label(isHindi, "मूल्य (₹)", "Price (₹)"),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                             )
                         } else {
@@ -221,7 +221,7 @@ internal fun OptionalItemsAndCustomChargesSection(
                                             val q = txt.filter { it.isDigit() }.toIntOrNull()?.coerceAtLeast(1) ?: 1
                                             selectedOptionalItems[idx] = sel.copy(quantity = q)
                                         },
-                                        label = "Qty",
+                                        label = p10Label(isHindi, "मात्रा", "Qty"),
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                                     )
                                 }
@@ -232,7 +232,7 @@ internal fun OptionalItemsAndCustomChargesSection(
                                             val p = txt.filter { it.isDigit() }.toIntOrNull() ?: 0
                                             selectedOptionalItems[idx] = sel.copy(unitPrice = p)
                                         },
-                                        label = "Price (₹)",
+                                        label = p10Label(isHindi, "मूल्य (₹)", "Price (₹)"),
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                                     )
                                 }
@@ -246,7 +246,7 @@ internal fun OptionalItemsAndCustomChargesSection(
         HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.5f))
 
         Text(
-            text = "Other Charges (custom item not in catalogue)",
+            text = p10Label(isHindi, "अन्य शुल्क (कैटलॉग में नहीं)", "Other Charges (custom item not in catalogue)"),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             color = colors.textPrimary
@@ -259,8 +259,8 @@ internal fun OptionalItemsAndCustomChargesSection(
                     FormField(
                         value = customChargeName,
                         onValueChange = onCustomChargeNameChange,
-                        label = "Charge Name",
-                        placeholder = "e.g., Sports Kit, ID Badge",
+                        label = p10Label(isHindi, "शुल्क का नाम", "Charge Name"),
+                        placeholder = p10Label(isHindi, "उदा. स्पोर्ट्स किट, आईडी बैज", "e.g., Sports Kit, ID Badge"),
                         fieldTestTag = "fee_custom_charge_name_input"
                     )
                     Row(
@@ -271,7 +271,7 @@ internal fun OptionalItemsAndCustomChargesSection(
                             FormField(
                                 value = customChargeAmountText,
                                 onValueChange = { onCustomChargeAmountTextChange(it.filter { ch -> ch.isDigit() }) },
-                                label = "Amount (₹)",
+                                label = p10Label(isHindi, "राशि (₹)", "Amount (₹)"),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 fieldTestTag = "fee_custom_charge_amount_input"
                             )
@@ -296,8 +296,8 @@ internal fun OptionalItemsAndCustomChargesSection(
                         FormField(
                             value = customChargeName,
                             onValueChange = onCustomChargeNameChange,
-                            label = "Charge Name",
-                            placeholder = "e.g., Sports Kit, ID Badge",
+                            label = p10Label(isHindi, "शुल्क का नाम", "Charge Name"),
+                            placeholder = p10Label(isHindi, "उदा. स्पोर्ट्स किट, आईडी बैज", "e.g., Sports Kit, ID Badge"),
                             fieldTestTag = "fee_custom_charge_name_input"
                         )
                     }
@@ -305,7 +305,7 @@ internal fun OptionalItemsAndCustomChargesSection(
                         FormField(
                             value = customChargeAmountText,
                             onValueChange = { onCustomChargeAmountTextChange(it.filter { ch -> ch.isDigit() }) },
-                            label = "Amount (₹)",
+                            label = p10Label(isHindi, "राशि (₹)", "Amount (₹)"),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             fieldTestTag = "fee_custom_charge_amount_input"
                         )
@@ -334,12 +334,12 @@ internal fun OptionalItemsAndCustomChargesSection(
                     modifier = Modifier.testTag("fee_custom_charge_add_to_catalogue_checkbox")
                 )
                 Text(
-                    "Add this to the catalogue",
+                    p10Label(isHindi, "इसे कैटलॉग में जोड़ें", "Add this to the catalogue"),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
             GlassButton(
-                text = "Add Line",
+                text = p10Label(isHindi, "लाइन जोड़ें", "Add Line"),
                 leadingIcon = Icons.Default.Add,
                 onClick = {
                     val cleanName = customChargeName.trim()
@@ -374,7 +374,7 @@ internal fun OptionalItemsAndCustomChargesSection(
             ) {
                 Text(
                     text = "${cc.name} (${cc.monthCode}) • ${formatIndianRupees(cc.amount)}" +
-                        if (cc.addToCatalogue) " [+Catalogue]" else "",
+                        if (cc.addToCatalogue) p10Label(isHindi, " [+कैटलॉग]", " [+Catalogue]") else "",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f)
@@ -443,7 +443,7 @@ internal fun ConcessionAndCheckoutCard(
                 modifier = Modifier.size(18.dp)
             )
             AdaptiveTitleText(
-                text = "Concession & Payment Checkout",
+                text = p10Label(isHindi, "छूट व भुगतान चेकआउट", "Concession & Payment Checkout"),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold
             )
@@ -454,7 +454,7 @@ internal fun ConcessionAndCheckoutCard(
             verticalArrangement = Arrangement.spacedBy(spacing.xs)
         ) {
             GlassChip(
-                label = "No Concession",
+                label = p10Label(isHindi, "कोई छूट नहीं", "No Concession"),
                 selected = concessionMode == ConcessionMode.NONE,
                 onClick = {
                     onConcessionModeChange(ConcessionMode.NONE)
@@ -462,13 +462,13 @@ internal fun ConcessionAndCheckoutCard(
                 }
             )
             GlassChip(
-                label = "In Rupees (Rs.)",
+                label = p10Label(isHindi, "रुपये में (₹)", "In Rupees (Rs.)"),
                 selected = concessionMode == ConcessionMode.RUPEES,
                 onClick = { onConcessionModeChange(ConcessionMode.RUPEES) },
                 modifier = Modifier.testTag("fee_concession_mode_rs")
             )
             GlassChip(
-                label = "Percentage (%)",
+                label = p10Label(isHindi, "प्रतिशत (%)", "Percentage (%)"),
                 selected = concessionMode == ConcessionMode.PERCENTAGE,
                 onClick = { onConcessionModeChange(ConcessionMode.PERCENTAGE) },
                 modifier = Modifier.testTag("fee_concession_mode_pct")
@@ -483,7 +483,7 @@ internal fun ConcessionAndCheckoutCard(
                         FormField(
                             value = concessionInputText,
                             onValueChange = { onConcessionInputTextChange(it.filter { ch -> ch.isDigit() || ch == '.' }) },
-                            label = if (concessionMode == ConcessionMode.PERCENTAGE) "Concession %" else "Concession ₹",
+                            label = if (concessionMode == ConcessionMode.PERCENTAGE) p10Label(isHindi, "छूट %", "Concession %") else p10Label(isHindi, "छूट ₹", "Concession ₹"),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             fieldTestTag = "fee_concession_value_input",
                             isHindi = isHindi
@@ -491,8 +491,8 @@ internal fun ConcessionAndCheckoutCard(
                         FormField(
                             value = concessionRemark,
                             onValueChange = onConcessionRemarkChange,
-                            label = "Mandatory Remark *",
-                            placeholder = "sibling / teacher's child",
+                            label = p10Label(isHindi, "अनिवार्य टिप्पणी *", "Mandatory Remark *"),
+                            placeholder = p10Label(isHindi, "भाई-बहन / शिक्षक संतान", "sibling / teacher's child"),
                             fieldTestTag = "fee_concession_remark_input",
                             isHindi = isHindi
                         )
@@ -503,7 +503,7 @@ internal fun ConcessionAndCheckoutCard(
                             FormField(
                                 value = concessionInputText,
                                 onValueChange = { onConcessionInputTextChange(it.filter { ch -> ch.isDigit() || ch == '.' }) },
-                                label = if (concessionMode == ConcessionMode.PERCENTAGE) "Concession %" else "Concession ₹",
+                                label = if (concessionMode == ConcessionMode.PERCENTAGE) p10Label(isHindi, "छूट %", "Concession %") else p10Label(isHindi, "छूट ₹", "Concession ₹"),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 fieldTestTag = "fee_concession_value_input",
                                 isHindi = isHindi
@@ -513,8 +513,8 @@ internal fun ConcessionAndCheckoutCard(
                             FormField(
                                 value = concessionRemark,
                                 onValueChange = onConcessionRemarkChange,
-                                label = "Mandatory Remark *",
-                                placeholder = "sibling / teacher's child",
+                                label = p10Label(isHindi, "अनिवार्य टिप्पणी *", "Mandatory Remark *"),
+                                placeholder = p10Label(isHindi, "भाई-बहन / शिक्षक संतान", "sibling / teacher's child"),
                                 fieldTestTag = "fee_concession_remark_input",
                                 isHindi = isHindi
                             )
@@ -525,7 +525,7 @@ internal fun ConcessionAndCheckoutCard(
 
             val currentLines = draftResult?.draftLines.orEmpty()
             if (currentLines.size > 1) {
-                Text("Apply Concession On:", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+                Text(p10Label(isHindi, "छूट इस पर लागू करें:", "Apply Concession On:"), style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -533,7 +533,7 @@ internal fun ConcessionAndCheckoutCard(
                     horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                 ) {
                     GlassChip(
-                        label = "Whole Receipt",
+                        label = p10Label(isHindi, "पूरी रसीद", "Whole Receipt"),
                         selected = concessionTargetLineId.isBlank(),
                         onClick = { onConcessionTargetLineIdChange("") }
                     )
@@ -560,7 +560,13 @@ internal fun ConcessionAndCheckoutCard(
                         verticalArrangement = Arrangement.spacedBy(spacing.xs)
                     ) {
                         Text(
-                            text = "Owner Approval Required: Concession (${String.format("%.1f", draftResult.effectiveConcessionPercent)}%) exceeds the ${structure.maxConcessionPercentWithoutAdminApproval}% limit.",
+                            text = p10Fmt(
+                                isHindi,
+                                "स्वामी की अनुमति आवश्यक: छूट ({0}%) {1}% सीमा से अधिक है।",
+                                "Owner Approval Required: Concession ({0}%) exceeds the {1}% limit.",
+                                String.format("%.1f", draftResult.effectiveConcessionPercent),
+                                structure.maxConcessionPercentWithoutAdminApproval
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
                             color = colors.warningMoneyDue
@@ -572,14 +578,14 @@ internal fun ConcessionAndCheckoutCard(
                                     onCheckedChange = onAdminApprovalConfirmedChange
                                 )
                                 Text(
-                                    "Approve as Owner (${currentMemberName ?: "Owner"})",
+                                    p10Fmt(isHindi, "स्वामी के रूप में स्वीकृत करें ({0})", "Approve as Owner ({0})", currentMemberName ?: p10Label(isHindi, "स्वामी", "Owner")),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
                         } else {
                             Text(
-                                text = "Only the Owner can approve concessions above ${structure.maxConcessionPercentWithoutAdminApproval}%.",
+                                text = p10Fmt(isHindi, "केवल स्वामी ही {0}% से अधिक की छूट स्वीकृत कर सकते हैं।", "Only the Owner can approve concessions above {0}%.", structure.maxConcessionPercentWithoutAdminApproval),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.negativeAmount
                             )
@@ -710,7 +716,7 @@ internal fun ConcessionAndCheckoutCard(
                 modifier = Modifier.testTag("fee_partial_payment_checkbox")
             )
             Text(
-                text = "Partial Payment (enter less than payable; balance stays due on cells)",
+                text = p10Label(isHindi, "आंशिक भुगतान (देय से कम राशि दर्ज करें; शेष बकाया रहेगा)", "Partial Payment (enter less than payable; balance stays due on cells)"),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.weight(1f)
             )
@@ -719,14 +725,14 @@ internal fun ConcessionAndCheckoutCard(
             FormField(
                 value = customAmountPaidText,
                 onValueChange = { onCustomAmountPaidTextChange(it.filter { ch -> ch.isDigit() }) },
-                label = "Actual Amount Paid Now (₹) *",
+                label = p10Label(isHindi, "अभी प्राप्त वास्तविक राशि (₹) *", "Actual Amount Paid Now (₹) *"),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 fieldTestTag = "fee_partial_payment_amount_input",
                 isHindi = isHindi
             )
         }
 
-        Text("Payment Mode:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        Text(p10Label(isHindi, "भुगतान माध्यम:", "Payment Mode:"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -741,7 +747,7 @@ internal fun ConcessionAndCheckoutCard(
                     PaymentMode.OTHER -> Icons.Default.AccountBalance
                 }
                 GlassChip(
-                    label = mode.label,
+                    label = localizePaymentMode(mode, isHindi),
                     selected = paymentMode == mode,
                     leadingIcon = modeIcon,
                     onClick = { onPaymentModeChange(mode) },
@@ -848,7 +854,7 @@ internal fun ConcessionAndCheckoutCard(
                     }
                     belowZeroWarnings.forEach { w ->
                         Text(
-                            text = "• ${w.itemName}: Available ${w.availableStock}, Selling ${w.requestedQty} (Projected: ${w.projectedStock})",
+                            text = p10Fmt(isHindi, "• {0}: उपलब्ध {1}, बिक्री {2} (शेष: {3})", "• {0}: Available {1}, Selling {2} (Projected: {3})", w.itemName, w.availableStock, w.requestedQty, w.projectedStock),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textPrimary
                         )
@@ -864,14 +870,14 @@ internal fun ConcessionAndCheckoutCard(
                                 modifier = Modifier.testTag("fee_stock_override_checkbox")
                             )
                             Text(
-                                text = "Owner Override: Allow selling below zero stock",
+                                text = p10Label(isHindi, "स्वामी ओवरराइड: शून्य से कम स्टॉक बिक्री की अनुमति दें", "Owner Override: Allow selling below zero stock"),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
                     } else {
                         Text(
-                            text = "Reduce quantity, add Stock In, or ask the Owner to override.",
+                            text = p10Label(isHindi, "मात्रा घटाएँ, स्टॉक आवक जोड़ें, या स्वामी से ओवरराइड कराएँ।", "Reduce quantity, add Stock In, or ask the Owner to override."),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.negativeAmount
                         )
@@ -928,7 +934,7 @@ internal fun FeeReceiptPreviewBottomSheet(
             label = if (receipt.isCancelled) {
                 p10Label(isHindi, "रद्द की गई रसीद", "Cancelled Receipt")
             } else {
-                "${formatIndianRupees(receipt.amountPaid)} • ${receipt.paymentMode.label}"
+                "${formatIndianRupees(receipt.amountPaid)} • ${localizePaymentMode(receipt.paymentMode, isHindi)}"
             },
             tone = if (receipt.isCancelled) StatusTone.ERROR else StatusTone.SUCCESS,
             leadingIcon = if (receipt.isCancelled) Icons.Default.Cancel else Icons.Default.CheckCircle,
@@ -943,8 +949,8 @@ internal fun FeeReceiptPreviewBottomSheet(
             if (receipt.studentAdmNo.isNotBlank() || receipt.fatherName.isNotBlank()) {
                 Text(
                     text = listOfNotNull(
-                        receipt.studentAdmNo.takeIf { it.isNotBlank() }?.let { "Adm: $it" },
-                        receipt.fatherName.takeIf { it.isNotBlank() }?.let { "Father: $it" }
+                        receipt.studentAdmNo.takeIf { it.isNotBlank() }?.let { p10Fmt(isHindi, "प्रवेश: {0}", "Adm: {0}", it) },
+                        receipt.fatherName.takeIf { it.isNotBlank() }?.let { p10Fmt(isHindi, "पिता: {0}", "Father: {0}", it) }
                     ).joinToString(" • "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

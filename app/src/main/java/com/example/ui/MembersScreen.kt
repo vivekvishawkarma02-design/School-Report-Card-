@@ -698,6 +698,7 @@ fun MembersScreen(
     rejectingRequest?.let { req ->
         RejectJoinRequestDialog(
             request = req,
+            isHindi = isHindi,
             onConfirmReject = { reason ->
                 viewModel.rejectJoinRequest(req, reason)
                 rejectingRequest = null
