@@ -295,7 +295,7 @@ internal fun SalaryRulesAndAuditTab(
                     ) {
                         SalaryPerDayBasis.entries.forEach { basis ->
                             GlassChip(
-                                label = if (isHindi) basis.hindiLabel else basis.englishLabel,
+                                label = p10Label(isHindi, basis.hindiLabel, basis.englishLabel),
                                 selected = perDayBasis == basis,
                                 onClick = { if (canEdit) perDayBasis = basis }
                             )

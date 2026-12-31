@@ -83,7 +83,7 @@ fun SchoolViewModel.saveStudentInfoGroup(
     if (issues.isNotEmpty()) {
         val first = issues.first()
         feedbackController.showError(
-            if (state.phase10HindiLabels) first.messageHi else first.messageEn
+            p10Label(state.phase10HindiLabels, first.messageHi, first.messageEn)
         )
         return
     }

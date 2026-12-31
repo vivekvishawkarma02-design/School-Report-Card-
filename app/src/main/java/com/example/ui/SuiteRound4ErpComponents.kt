@@ -607,7 +607,7 @@ internal fun SuiteErpCommandStudioTab(
                         )
                         scoreBands.forEach { band ->
                             SuiteErpHealthMeterRow(
-                                label = "${if (isHindi) band.labelHi else band.labelEn} · ${band.count}",
+                                label = "${p10Label(isHindi, band.labelHi, band.labelEn)} · ${band.count}",
                                 percent = band.sharePercent,
                             )
                         }

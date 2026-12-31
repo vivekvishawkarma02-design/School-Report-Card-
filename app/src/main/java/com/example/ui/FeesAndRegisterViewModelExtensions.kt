@@ -576,7 +576,7 @@ fun SchoolViewModel.saveFeePolicy(
     val issues = FeePolicyEngine.validatePolicy(updatedPolicy)
     val firstBlocking = issues.firstOrNull { it.isBlocking }
     if (firstBlocking != null) {
-        val msg = if (state.phase10HindiLabels) firstBlocking.messageHi else firstBlocking.messageEn
+        val msg = p10Label(state.phase10HindiLabels, firstBlocking.messageHi, firstBlocking.messageEn)
         feedbackController.showError(msg)
         onResult(false, msg)
         return

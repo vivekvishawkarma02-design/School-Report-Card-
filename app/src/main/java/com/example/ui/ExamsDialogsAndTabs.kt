@@ -820,7 +820,7 @@ internal fun AllocateSeatingDialog(
             )
             SeatingAllocationMode.entries.forEach { m ->
                 GlassChip(
-                    label = if (isHindi) m.hindiLabel else m.englishLabel,
+                    label = p10Label(isHindi, m.hindiLabel, m.englishLabel),
                     selected = mode == m,
                     onClick = { mode = m },
                     modifier = Modifier.fillMaxWidth()

@@ -383,7 +383,7 @@ fun EnquiryScreen(
                         )
                         EnquiryStatus.entries.forEach { st ->
                             GlassChip(
-                                label = if (isHindi) st.hindiLabel else st.englishLabel,
+                                label = p10Label(isHindi, st.hindiLabel, st.englishLabel),
                                 selected = statusFilter == st,
                                 onClick = { statusFilter = if (statusFilter == st) null else st }
                             )
@@ -612,17 +612,17 @@ private fun EnquiryCard(
         enquiry.status == EnquiryStatus.ADMITTED -> Triple(
             colors.positiveAmountContainer,
             colors.positiveAmount,
-            if (isHindi) enquiry.status.hindiLabel else enquiry.status.englishLabel
+            p10Label(isHindi, enquiry.status.hindiLabel, enquiry.status.englishLabel)
         )
         enquiry.status == EnquiryStatus.LOST -> Triple(
             colors.negativeAmountContainer,
             colors.negativeAmount,
-            if (isHindi) enquiry.status.hindiLabel else enquiry.status.englishLabel
+            p10Label(isHindi, enquiry.status.hindiLabel, enquiry.status.englishLabel)
         )
         else -> Triple(
             colors.secondaryContainer,
             colors.onSecondaryContainer,
-            if (isHindi) enquiry.status.hindiLabel else enquiry.status.englishLabel
+            p10Label(isHindi, enquiry.status.hindiLabel, enquiry.status.englishLabel)
         )
     }
 
@@ -931,7 +931,7 @@ internal fun EnquiryAddEditDialog(
             ) {
                 listOf(EnquiryStatus.NEW, EnquiryStatus.CONTACTED, EnquiryStatus.VISIT_PLANNED, EnquiryStatus.LOST).forEach { st ->
                     GlassChip(
-                        label = if (isHindi) st.hindiLabel else st.englishLabel,
+                        label = p10Label(isHindi, st.hindiLabel, st.englishLabel),
                         selected = status == st,
                         onClick = { status = st }
                     )

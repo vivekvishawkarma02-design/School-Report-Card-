@@ -239,7 +239,7 @@ fun RemarksAndPtmScreen(
                     val badgeSuffix = if (tab == RemarksAndPtmTab.FOLLOW_UPS && dueFollowUps.isNotEmpty()) {
                         " (${dueFollowUps.size})"
                     } else ""
-                    ((if (hi) tab.hi else tab.en) + badgeSuffix) to "remarks_tab_${tab.name.lowercase()}"
+                    (p10Label(hi, tab.hi, tab.en) + badgeSuffix) to "remarks_tab_${tab.name.lowercase()}"
                 },
                 onSelectTab = { selectedTab = it }
             )

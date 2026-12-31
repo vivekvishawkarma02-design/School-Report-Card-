@@ -721,7 +721,7 @@ fun StudentDocumentTypesManagerDialog(
                             color = colors.textPrimary
                         )
                         Text(
-                            text = "${if (dt.required) p10Label(isHindi, "अनिवार्य", "Required") else p10Label(isHindi, "वैकल्पिक", "Optional")} • ${if (isHindi) dt.applicableTo.labelHi else dt.applicableTo.labelEn}",
+                            text = "${if (dt.required) p10Label(isHindi, "अनिवार्य", "Required") else p10Label(isHindi, "वैकल्पिक", "Optional")} • ${p10Label(isHindi, dt.applicableTo.labelHi, dt.applicableTo.labelEn)}",
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textSecondary
                         )

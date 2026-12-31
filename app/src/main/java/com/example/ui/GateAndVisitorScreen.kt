@@ -210,10 +210,10 @@ fun GateAndVisitorScreen(
                 tabs = GateAndVisitorTab.entries.map { tab ->
                     val badge = when (tab) {
                         GateAndVisitorTab.GATE_REGISTER -> if (todaySummary.todayEarlyLeavesCount > 0) " (${todaySummary.todayEarlyLeavesCount})" else ""
-                        GateAndVisitorTab.VISITOR_REGISTER -> if (todaySummary.todayVisitorsInside > 0) " (${todaySummary.todayVisitorsInside} Inside)" else ""
+                        GateAndVisitorTab.VISITOR_REGISTER -> if (todaySummary.todayVisitorsInside > 0) " (${p10Fmt(hi, "{0} अंदर", "{0} Inside", todaySummary.todayVisitorsInside)})" else ""
                         else -> ""
                     }
-                    ((if (hi) tab.hi else tab.en) + badge) to "gate_tab_${tab.name.lowercase()}"
+                    (p10Label(hi, tab.hi, tab.en) + badge) to "gate_tab_${tab.name.lowercase()}"
                 },
                 onSelectTab = { selectedTab = it }
             )
