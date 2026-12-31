@@ -84,8 +84,9 @@ fun SchoolViewModel.updateSchoolReportCardLinks(
     checkReportCardsReadyBeforeBatch: Boolean,
     openExamsForTeachers: List<String>
 ) {
+    val hi = uiState.value.phase10HindiLabels
     if (!uiState.value.canEdit(AppModule.SETTINGS)) {
-        emitMessage("You do not have permission to change school report settings.")
+        emitMessage(p10Label(hi, "स्कूल रिपोर्ट सेटिंग बदलने की अनुमति नहीं है।", "You do not have permission to change school report settings."))
         return
     }
     val rec = activeSchoolRecord(schoolId) ?: return
@@ -97,9 +98,9 @@ fun SchoolViewModel.updateSchoolReportCardLinks(
         checkReportCardsReadyBeforeBatch = checkReportCardsReadyBeforeBatch,
         openExamsForTeachers = openExamsForTeachers
     ).onSuccess {
-        emitMessage("Saved report card links & open exams for ${rec.name}")
+        emitMessage(p10Fmt(hi, "{0} के रिपोर्ट कार्ड लिंक व खुली परीक्षाएँ सेव हो गईं।", "Saved report card links & open exams for {0}", rec.name))
     }.onFailure { err ->
-        emitMessage(friendlyFirestoreErrorMessage(err, "Could not save school report settings."))
+        emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "स्कूल रिपोर्ट सेटिंग सेव नहीं हो सकी।", "Could not save school report settings.")))
     }
 }
 
@@ -111,8 +112,9 @@ fun SchoolViewModel.saveTeacherAttendance(
     note: String = "",
     linkedLeaveId: String = ""
 ) {
+    val hi = uiState.value.phase10HindiLabels
     if (!uiState.value.canEdit(AppModule.TIMETABLE)) {
-        emitMessage("Timetable edit access is required to mark teacher attendance.")
+        emitMessage(p10Label(hi, "शिक्षक उपस्थिति दर्ज करने के लिए समय-सारणी संपादन अधिकार आवश्यक है।", "Timetable edit access is required to mark teacher attendance."))
         return
     }
     if (status == TeacherAttendanceStatus.UNMARKED) return
@@ -131,10 +133,10 @@ fun SchoolViewModel.saveTeacherAttendance(
     teacherAttendanceRepo.saveTeacherAttendance(orgId, record, exists)
         .onSuccess {
             upsertHistoricalTeacherAttendanceRecord(record)
-            emitMessage("${teacher.name}: ${status.label} ($dateIso)")
+            emitMessage(p10Fmt(hi, "{0}: {1} ({2})", "{0}: {1} ({2})", teacher.name, status.label, dateIso))
         }
         .onFailure { err ->
-            emitMessage(friendlyFirestoreErrorMessage(err, "Could not save attendance."))
+            emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "उपस्थिति सेव नहीं हो सकी।", "Could not save attendance.")))
         }
 }
 
@@ -145,8 +147,9 @@ fun SchoolViewModel.markTeacherAbsentAndCreateLeave(
     onReadyForSubstitutions: (String) -> Unit
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canEdit(AppModule.TIMETABLE)) {
-        emitMessage("Timetable edit access is required to create leave and manage substitutions.")
+        emitMessage(p10Label(hi, "अवकाश बनाने और प्रतिस्थापन प्रबंधन के लिए समय-सारणी संपादन अधिकार आवश्यक है।", "Timetable edit access is required to create leave and manage substitutions."))
         return
     }
     val actorName = state.currentMember?.name?.ifBlank { orgRepo.currentEditorName() }
@@ -173,11 +176,11 @@ fun SchoolViewModel.markTeacherAbsentAndCreateLeave(
                 note = "Approved leave created from daily attendance",
                 linkedLeaveId = leaveId
             )
-            emitMessage("Created approved leave for ${teacher.name} on $dateIso")
+            emitMessage(p10Fmt(hi, "{1} को {0} के लिए स्वीकृत अवकाश बनाया गया।", "Created approved leave for {0} on {1}", teacher.name, dateIso))
             onReadyForSubstitutions(dateIso)
         }
         .onFailure { err ->
-            emitMessage(friendlyFirestoreErrorMessage(err, "Could not create leave for ${teacher.name}."))
+            emitMessage(friendlyFirestoreErrorMessage(err, p10Fmt(hi, "{0} के लिए अवकाश बनाया नहीं जा सका।", "Could not create leave for {0}.", teacher.name)))
         }
 }
 
@@ -213,10 +216,11 @@ fun SchoolViewModel.generateWorkloadReportPdf(
         periodMode = periodMode,
         rows = rows
     )
+    val hi = state.phase10HindiLabels
     _timetablePdfState.value = TimetablePdfPreviewState(
         isGenerating = true,
         title = "Workload Report • $scopeTitle",
-        statusLabel = "Generating A4 Landscape Workload Report PDF…",
+        statusLabel = p10Label(hi, "A4 लैंडस्केप कार्यभार रिपोर्ट PDF बन रही है…", "Generating A4 Landscape Workload Report PDF…"),
         isLandscape = true
     )
     viewModelScope.launch {
@@ -230,7 +234,7 @@ fun SchoolViewModel.generateWorkloadReportPdf(
         }.onSuccess { (file, totalPages, preview) ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                statusLabel = "Ready ($totalPages page(s), A4 Landscape)",
+                statusLabel = p10Fmt(hi, "तैयार ({0} पृष्ठ, A4 लैंडस्केप)", "Ready ({0} page(s), A4 Landscape)", totalPages),
                 generatedFile = file,
                 totalPages = totalPages,
                 previewPages = preview
@@ -238,7 +242,7 @@ fun SchoolViewModel.generateWorkloadReportPdf(
         }.onFailure { err ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                error = err.message ?: "Failed to generate Workload Report PDF"
+                error = err.message ?: p10Label(hi, "कार्यभार रिपोर्ट PDF नहीं बन सकी।", "Failed to generate Workload Report PDF")
             )
         }
     }
@@ -252,13 +256,17 @@ fun SchoolViewModel.exportWorkloadCsvToUri(
     teacherIdFilter: String?
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val rows = state.computeWorkloadReport(referenceDateIso, schoolIdFilter, teacherIdFilter)
     viewModelScope.launch {
         val ok = withContext(Dispatchers.IO) {
             val csv = WorkloadReportEngine.buildWorkloadCsv(rows, periodMode, referenceDateIso)
             PdfExportHelper.writeTextToUri(appContext, csv, destinationUri)
         }
-        emitMessage(if (ok) "Exported Workload Report CSV (${rows.size} teacher(s))" else "Could not export Workload CSV")
+        emitMessage(
+            if (ok) p10Fmt(hi, "कार्यभार रिपोर्ट CSV एक्सपोर्ट हुई ({0} शिक्षक)।", "Exported Workload Report CSV ({0} teacher(s))", rows.size)
+            else p10Label(hi, "कार्यभार CSV एक्सपोर्ट नहीं हो सकी।", "Could not export Workload CSV")
+        )
     }
 }
 
@@ -269,6 +277,7 @@ fun SchoolViewModel.generateMonthlyTeacherAttendancePdf(
     monthLabel: String
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val school = state.schoolRecordsByDocId[schoolDocId]?.toSchoolEntity() ?: state.activeSchool
     val rows = state.buildMonthlyTeacherAttendance(schoolDocId, year, month1Based)
     val bundle = TeacherAttendanceMonthlyPrintBundle(
@@ -282,7 +291,7 @@ fun SchoolViewModel.generateMonthlyTeacherAttendancePdf(
     _timetablePdfState.value = TimetablePdfPreviewState(
         isGenerating = true,
         title = "Teacher Attendance • $monthLabel",
-        statusLabel = "Generating A4 Portrait Attendance Summary PDF…",
+        statusLabel = p10Label(hi, "A4 पोर्ट्रेट उपस्थिति सारांश PDF बन रही है…", "Generating A4 Portrait Attendance Summary PDF…"),
         isLandscape = false
     )
     viewModelScope.launch {
@@ -296,7 +305,7 @@ fun SchoolViewModel.generateMonthlyTeacherAttendancePdf(
         }.onSuccess { (file, totalPages, preview) ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                statusLabel = "Ready ($totalPages page(s), A4 Portrait)",
+                statusLabel = p10Fmt(hi, "तैयार ({0} पृष्ठ, A4 पोर्ट्रेट)", "Ready ({0} page(s), A4 Portrait)", totalPages),
                 generatedFile = file,
                 totalPages = totalPages,
                 previewPages = preview
@@ -304,7 +313,7 @@ fun SchoolViewModel.generateMonthlyTeacherAttendancePdf(
         }.onFailure { err ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                error = err.message ?: "Failed to generate Attendance Summary PDF"
+                error = err.message ?: p10Label(hi, "उपस्थिति सारांश PDF नहीं बन सकी।", "Failed to generate Attendance Summary PDF")
             )
         }
     }
@@ -315,8 +324,9 @@ fun SchoolViewModel.generateMonthlyTeacherAttendancePdf(
 // =========================================================================
 fun SchoolViewModel.saveSchoolCalendar(calendar: SchoolCalendarConfig, onSaved: () -> Unit = {}) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canEditSchoolCalendar(calendar.schoolId)) {
-        emitMessage("Only the Owner or Settings/Attendance editors can update the school calendar.")
+        emitMessage(p10Label(hi, "स्कूल कैलेंडर केवल संस्था स्वामी या सेटिंग/उपस्थिति संपादक अपडेट कर सकते हैं।", "Only the Owner or Settings/Attendance editors can update the school calendar."))
         return
     }
     val validationError = SchoolCalendarEngine.validateTermDates(
@@ -331,7 +341,7 @@ fun SchoolViewModel.saveSchoolCalendar(calendar: SchoolCalendarConfig, onSaved: 
         return
     }
     if (calendar.workingDays.isEmpty()) {
-        emitMessage("Select at least one working weekday.")
+        emitMessage(p10Label(hi, "कम से कम एक कार्यदिवस चुनें।", "Select at least one working weekday."))
         return
     }
     val existsInCloud = state.hasSavedCalendarForSchool(calendar.schoolId, calendar.session)
@@ -347,11 +357,11 @@ fun SchoolViewModel.saveSchoolCalendar(calendar: SchoolCalendarConfig, onSaved: 
                 trigger = com.example.domain.ChildSummaryTrigger.CALENDAR_EXAM,
                 stateOverride = patchedState
             )
-            emitMessage("Saved school calendar for ${calendar.session}")
+            emitMessage(p10Fmt(hi, "{0} के लिए स्कूल कैलेंडर सेव हो गया।", "Saved school calendar for {0}", calendar.session))
             onSaved()
         }
         .onFailure { err ->
-            emitMessage(friendlyFirestoreErrorMessage(err, "Unable to save school calendar."))
+            emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "स्कूल कैलेंडर सेव नहीं हो सका।", "Unable to save school calendar.")))
         }
 }
 
@@ -362,7 +372,7 @@ fun SchoolViewModel.addWorkingDayException(
 ) {
     val state = uiState.value
     if (!state.canEditSchoolCalendar(schoolDocId)) {
-        emitMessage("Only the Owner or Settings editors can add a working day exception.")
+        emitMessage(p10Label(state.phase10HindiLabels, "कार्यदिवस अपवाद केवल संस्था स्वामी या सेटिंग संपादक जोड़ सकते हैं।", "Only the Owner or Settings editors can add a working day exception."))
         return
     }
     val cal = state.calendarForSchool(schoolDocId, state.filter.session)
@@ -407,7 +417,7 @@ fun SchoolViewModel.saveDailyStudentAttendance(
     val cal = state.calendarForSchool(schoolDocId, state.filter.session)
     val dayStatus = SchoolCalendarEngine.dayStatus(cal, dateIso)
     if (dayStatus is DayCalendarStatus.NonWorking) {
-        emitMessage("Blocked: ${dayStatus.reasonTitle}. Use Owner exception if school was open.")
+        emitMessage(p10Fmt(state.phase10HindiLabels, "अवरुद्ध: {0}। यदि स्कूल खुला था तो स्वामी अपवाद जोड़ें।", "Blocked: {0}. Use Owner exception if school was open.", dayStatus.reasonTitle))
         return
     }
 
@@ -435,11 +445,12 @@ fun SchoolViewModel.saveDailyStudentAttendance(
     }
     if (leftEditedNames.isNotEmpty()) {
         val isHi = state.phase10HindiLabels
-        val msg = if (isHi) {
-            "विद्यालय छोड़ चुके छात्र की उपस्थिति दर्ज नहीं की जा सकती: ${leftEditedNames.take(2).joinToString(", ")}"
-        } else {
-            "Cannot mark attendance for Left / TC-issued student(s): ${leftEditedNames.take(2).joinToString(", ")}"
-        }
+        val msg = p10Fmt(
+            isHi,
+            "विद्यालय छोड़ चुके छात्र की उपस्थिति दर्ज नहीं की जा सकती: {0}",
+            "Cannot mark attendance for Left / TC-issued student(s): {0}",
+            leftEditedNames.take(2).joinToString(", ")
+        )
         feedbackController.showError(msg)
         return
     }
@@ -483,10 +494,10 @@ fun SchoolViewModel.saveDailyStudentAttendance(
             stateOverride = patchedState
         )
         val pTotal = sheet.presentCount + sheet.lateCount
-        emitMessage("Saved Class $className-$normSec ($dateIso): $pTotal Present, ${sheet.absentCount} Absent")
+        emitMessage(p10Fmt(state.phase10HindiLabels, "कक्षा {0}-{1} ({2}) सेव हुई: {3} उपस्थित, {4} अनुपस्थित", "Saved Class {0}-{1} ({2}): {3} Present, {4} Absent", className, normSec, dateIso, pTotal, sheet.absentCount))
         onSaved()
     }.onFailure { err ->
-        emitMessage(friendlyFirestoreErrorMessage(err, "Unable to save daily student attendance."))
+        emitMessage(friendlyFirestoreErrorMessage(err, p10Label(state.phase10HindiLabels, "दैनिक छात्र उपस्थिति सेव नहीं हो सकी।", "Unable to save daily student attendance.")))
     }
 }
 
@@ -496,8 +507,9 @@ fun SchoolViewModel.updateSchoolAttendanceSettings(
     classTeacherDaysBack: Int
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!state.canEdit(AppModule.SETTINGS) && !state.isAdmin) {
-        emitMessage("Settings edit access is required to change attendance preferences.")
+        emitMessage(p10Label(hi, "उपस्थिति प्राथमिकताएँ बदलने के लिए सेटिंग संपादन अधिकार आवश्यक है।", "Settings edit access is required to change attendance preferences."))
         return
     }
     val schName = state.schoolRecordsByDocId[schoolDocId]?.name ?: state.activeSchool.name
@@ -508,9 +520,9 @@ fun SchoolViewModel.updateSchoolAttendanceSettings(
         autoFillReportAttendance = autoFillReportAttendance,
         classTeacherAttendanceEditDaysBack = classTeacherDaysBack
     ).onSuccess {
-        emitMessage("Saved student attendance settings for $schName")
+        emitMessage(p10Fmt(hi, "{0} की छात्र उपस्थिति सेटिंग सेव हो गई।", "Saved student attendance settings for {0}", schName))
     }.onFailure { err ->
-        emitMessage(friendlyFirestoreErrorMessage(err, "Could not save student attendance settings."))
+        emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "छात्र उपस्थिति सेटिंग सेव नहीं हो सकी।", "Could not save student attendance settings.")))
     }
 }
 
@@ -518,10 +530,11 @@ fun SchoolViewModel.recalculateStudentTermAttendance(studentId: Long, termNo: In
     val (stuDocId, student) = studentDocIdByLongId[studentId] ?: return
     val rec = activeSchoolRecord(student.schoolId) ?: return
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val canRecalc = state.canEditSectionAttendance(rec.docId, student.className, student.section) ||
         state.canEditCoScholasticFor(student)
     if (!canRecalc) {
-        emitMessage("You do not have permission to recalculate attendance for ${student.className}-${student.section}.")
+        emitMessage(p10Fmt(hi, "{0}-{1} की उपस्थिति पुनः गणना करने की अनुमति नहीं है।", "You do not have permission to recalculate attendance for {0}-{1}.", student.className, student.section))
         return
     }
     val comp = state.computeStudentTermAttendance(studentId, termNo)
@@ -539,10 +552,10 @@ fun SchoolViewModel.recalculateStudentTermAttendance(studentId: Long, termNo: In
     )
     academicRepo.recalculateTermAttendanceBatch(orgId, rec.docId, listOf(item))
         .onSuccess {
-            emitMessage("Recalculated Term-$termNo for ${student.name}: ${comp.roundedDaysPresent}/${comp.totalWorkingDays}")
+            emitMessage(p10Fmt(hi, "{1} के लिए टर्म-{0} पुनः गणना हुई: {2}/{3}", "Recalculated Term-{0} for {1}: {2}/{3}", termNo, student.name, comp.roundedDaysPresent, comp.totalWorkingDays))
         }
         .onFailure { err ->
-            emitMessage(friendlyFirestoreErrorMessage(err, "Unable to recalculate attendance."))
+            emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "उपस्थिति पुनः गणना नहीं हो सकी।", "Unable to recalculate attendance.")))
         }
 }
 
@@ -553,10 +566,11 @@ fun SchoolViewModel.recalculateSectionTermAttendance(
     termNo: Int
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val canRecalc = state.canEditSectionAttendance(schoolDocId, className, section) ||
         state.canEditCoScholasticForSection(className, section)
     if (!canRecalc) {
-        emitMessage("You do not have permission to recalculate attendance for Class $className-$section.")
+        emitMessage(p10Fmt(hi, "कक्षा {0}-{1} की उपस्थिति पुनः गणना करने की अनुमति नहीं है।", "You do not have permission to recalculate attendance for Class {0}-{1}.", className, section))
         return
     }
     val schLongId = state.schoolRecordsByDocId[schoolDocId]?.stableId ?: state.activeSchool.id
@@ -586,15 +600,15 @@ fun SchoolViewModel.recalculateSectionTermAttendance(
         )
     }
     if (updates.isEmpty()) {
-        emitMessage("No students found in Class $className-$section.")
+        emitMessage(p10Fmt(hi, "कक्षा {0}-{1} में कोई छात्र नहीं मिला।", "No students found in Class {0}-{1}.", className, section))
         return
     }
     academicRepo.recalculateTermAttendanceBatch(orgId, schoolDocId, updates)
         .onSuccess { count ->
-            emitMessage("Recalculated Term-$termNo attendance from daily records for $count student(s)")
+            emitMessage(p10Fmt(hi, "{1} छात्रों के लिए दैनिक रिकॉर्ड से टर्म-{0} उपस्थिति पुनः गणना हुई।", "Recalculated Term-{0} attendance from daily records for {1} student(s)", termNo, count))
         }
         .onFailure { err ->
-            emitMessage(friendlyFirestoreErrorMessage(err, "Unable to recalculate section attendance."))
+            emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "सेक्शन उपस्थिति पुनः गणना नहीं हो सकी।", "Unable to recalculate section attendance.")))
         }
 }
 
@@ -795,7 +809,10 @@ fun SchoolViewModel.exportLowAttendanceCsvToUri(
             val csv = StudentAttendanceEngine.buildLowAttendanceCsv(rows, thresholdPercent, startDate, endDate)
             PdfExportHelper.writeTextToUri(appContext, csv, destinationUri)
         }
-        emitMessage(if (ok) "Exported Low Attendance CSV (${rows.size} student(s))" else "Could not export Low Attendance CSV")
+        emitMessage(
+            if (ok) p10Fmt(state.phase10HindiLabels, "कम उपस्थिति CSV एक्सपोर्ट हुई ({0} छात्र)।", "Exported Low Attendance CSV ({0} student(s))", rows.size)
+            else p10Label(state.phase10HindiLabels, "कम उपस्थिति CSV एक्सपोर्ट नहीं हो सकी।", "Could not export Low Attendance CSV")
+        )
     }
 }
 
@@ -804,11 +821,12 @@ private fun SchoolViewModel.launchAttendancePdfJob(
     isLandscape: Boolean,
     generator: () -> File
 ) {
+    val hi = uiState.value.phase10HindiLabels
     val orientLabel = if (isLandscape) "A4 Landscape" else "A4 Portrait"
     _timetablePdfState.value = TimetablePdfPreviewState(
         isGenerating = true,
         title = title,
-        statusLabel = "Generating $orientLabel PDF…",
+        statusLabel = p10Fmt(hi, "{0} PDF बन रही है…", "Generating {0} PDF…", orientLabel),
         isLandscape = isLandscape
     )
     viewModelScope.launch {
@@ -822,7 +840,7 @@ private fun SchoolViewModel.launchAttendancePdfJob(
         }.onSuccess { (file, totalPages, preview) ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                statusLabel = "Ready ($totalPages page(s), $orientLabel)",
+                statusLabel = p10Fmt(hi, "तैयार ({0} पृष्ठ, {1})", "Ready ({0} page(s), {1})", totalPages, orientLabel),
                 generatedFile = file,
                 totalPages = totalPages,
                 previewPages = preview
@@ -830,7 +848,7 @@ private fun SchoolViewModel.launchAttendancePdfJob(
         }.onFailure { err ->
             _timetablePdfState.value = _timetablePdfState.value.copy(
                 isGenerating = false,
-                error = err.message ?: "Failed to generate Attendance PDF"
+                error = err.message ?: p10Label(hi, "उपस्थिति PDF नहीं बन सकी।", "Failed to generate Attendance PDF")
             )
         }
     }

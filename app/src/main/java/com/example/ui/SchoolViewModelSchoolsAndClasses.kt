@@ -90,8 +90,9 @@ fun SchoolViewModel.createSchool(
     templateSource: SchoolTemplateSource,
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
+    val hi = uiState.value.phase10HindiLabels
     if (!uiState.value.canEdit(AppModule.SETTINGS)) {
-        onResult(false, "You do not have permission to create schools.")
+        onResult(false, p10Label(hi, "स्कूल बनाने की अनुमति नहीं है।", "You do not have permission to create schools."))
         return
     }
     viewModelScope.launch {
@@ -114,10 +115,10 @@ fun SchoolViewModel.createSchool(
                 )
                 clearPdfPreview()
             }
-            emitMessage("Created school '${name.trim()}'")
+            emitMessage(p10Fmt(hi, "स्कूल '{0}' बनाया गया।", "Created school '{0}'", name.trim()))
             onResult(true, null)
         }.onFailure { err ->
-            onResult(false, friendlyFirestoreErrorMessage(err, "Unable to create school."))
+            onResult(false, friendlyFirestoreErrorMessage(err, p10Label(hi, "स्कूल नहीं बन सका।", "Unable to create school.")))
         }
     }
 }
@@ -126,8 +127,9 @@ fun SchoolViewModel.updateSchool(
     school: SchoolEntity,
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
+    val hi = uiState.value.phase10HindiLabels
     val rec = activeSchoolRecord(school.id) ?: run {
-        onResult(false, "School not found.")
+        onResult(false, p10Label(hi, "स्कूल नहीं मिला।", "School not found."))
         return
     }
     viewModelScope.launch {
@@ -141,39 +143,44 @@ fun SchoolViewModel.updateSchool(
         )
         val res = academicRepo.updateSchoolRecord(orgId, updated)
         res.onSuccess {
-            emitMessage("Updated '${school.name.trim()}'")
+            emitMessage(p10Fmt(hi, "'{0}' अपडेट हुआ।", "Updated '{0}'", school.name.trim()))
             onResult(true, null)
         }.onFailure { err ->
-            onResult(false, friendlyFirestoreErrorMessage(err, "Unable to update school."))
+            onResult(false, friendlyFirestoreErrorMessage(err, p10Label(hi, "स्कूल अपडेट नहीं हो सका।", "Unable to update school.")))
         }
     }
 }
 
 fun SchoolViewModel.setSchoolActive(school: SchoolEntity, active: Boolean) {
+    val hi = uiState.value.phase10HindiLabels
     val rec = activeSchoolRecord(school.id) ?: return
     viewModelScope.launch {
         val res = academicRepo.updateSchoolRecord(orgId, rec.copy(active = active))
         res.onSuccess {
-            emitMessage(if (active) "Activated '${school.name}'" else "Deactivated '${school.name}'")
+            emitMessage(
+                if (active) p10Fmt(hi, "'{0}' सक्रिय किया गया।", "Activated '{0}'", school.name)
+                else p10Fmt(hi, "'{0}' निष्क्रिय किया गया।", "Deactivated '{0}'", school.name)
+            )
             if (!active && _filter.value.schoolId == school.id) {
                 val fallback = uiState.value.schools.firstOrNull { it.id != school.id && it.active }
                 if (fallback != null) selectSchool(fallback.id)
             }
         }.onFailure { err ->
-            emitMessage(friendlyFirestoreErrorMessage(err, "Unable to update school status."))
+            emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "स्कूल स्थिति अपडेट नहीं हो सकी।", "Unable to update school status.")))
         }
     }
 }
 
 fun SchoolViewModel.deleteSchool(school: SchoolEntity) {
+    val hi = uiState.value.phase10HindiLabels
     val rec = activeSchoolRecord(school.id) ?: return
     val count = uiState.value.studentCountForSchool(school.id)
     viewModelScope.launch {
         val res = academicRepo.deleteSchool(orgId, rec, count)
         res.onSuccess {
-            emitMessage("Deleted school '${school.name}'")
+            emitMessage(p10Fmt(hi, "स्कूल '{0}' हटाया गया।", "Deleted school '{0}'", school.name))
         }.onFailure { err ->
-            emitMessage(friendlyFirestoreErrorMessage(err, "Unable to delete school."))
+            emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "स्कूल हटाया नहीं जा सका।", "Unable to delete school.")))
         }
     }
 }
@@ -188,13 +195,14 @@ fun SchoolViewModel.addClassGroup(
     initialSubjects: List<String>,
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
+    val hi = uiState.value.phase10HindiLabels
     val rec = activeSchoolRecord(schoolId) ?: run {
-        onResult(false, "School not found.")
+        onResult(false, p10Label(hi, "स्कूल नहीं मिला।", "School not found."))
         return
     }
     val cleanName = name.trim()
     if (cleanName.isEmpty()) {
-        onResult(false, "Class group name is required.")
+        onResult(false, p10Label(hi, "कक्षा समूह का नाम आवश्यक है।", "Class group name is required."))
         return
     }
     val nextOrder = (rec.classGroups.maxOfOrNull { it.sortOrder } ?: -1) + 1
@@ -209,15 +217,16 @@ fun SchoolViewModel.addClassGroup(
     viewModelScope.launch {
         val res = academicRepo.updateSchoolRecord(orgId, rec.copy(classGroups = rec.classGroups + newItem))
         res.onSuccess {
-            emitMessage("Added class group '$cleanName'")
+            emitMessage(p10Fmt(hi, "कक्षा समूह '{0}' जोड़ा गया।", "Added class group '{0}'", cleanName))
             onResult(true, null)
         }.onFailure { err ->
-            onResult(false, friendlyFirestoreErrorMessage(err, "Unable to add class group."))
+            onResult(false, friendlyFirestoreErrorMessage(err, p10Label(hi, "कक्षा समूह जोड़ा नहीं जा सका।", "Unable to add class group.")))
         }
     }
 }
 
 fun SchoolViewModel.renameClassGroup(group: ClassGroupEntity, newName: String, newShortLabel: String) {
+    val hi = uiState.value.phase10HindiLabels
     val rec = activeSchoolRecord(group.schoolId) ?: return
     val cleanName = newName.trim()
     if (cleanName.isEmpty()) return
@@ -228,22 +237,23 @@ fun SchoolViewModel.renameClassGroup(group: ClassGroupEntity, newName: String, n
     }
     viewModelScope.launch {
         academicRepo.updateSchoolRecord(orgId, rec.copy(classGroups = updatedGroups))
-            .onSuccess { emitMessage("Updated class group '$cleanName'") }
-            .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, "Unable to rename class group.")) }
+            .onSuccess { emitMessage(p10Fmt(hi, "कक्षा समूह '{0}' अपडेट हुआ।", "Updated class group '{0}'", cleanName)) }
+            .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, p10Label(hi, "कक्षा समूह का नाम बदला नहीं जा सका।", "Unable to rename class group."))) }
     }
 }
 
 fun SchoolViewModel.deleteClassGroup(group: ClassGroupEntity) {
+    val hi = uiState.value.phase10HindiLabels
     val rec = activeSchoolRecord(group.schoolId) ?: return
     val target = rec.classGroups.firstOrNull { StableDocId.toLong("${rec.docId}_grp_${it.id}") == group.id } ?: return
     if (rec.classes.any { it.classGroupId == target.id }) {
-        emitMessage("Reassign or remove classes in '${group.name}' first.")
+        emitMessage(p10Fmt(hi, "पहले '{0}' की कक्षाओं को बदलें या हटाएँ।", "Reassign or remove classes in '{0}' first.", group.name))
         return
     }
     viewModelScope.launch {
         academicRepo.updateSchoolRecord(orgId, rec.copy(classGroups = rec.classGroups.filterNot { it.id == target.id }))
-            .onSuccess { emitMessage("Deleted class group '${group.name}'") }
-            .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, "Unable to delete class group.")) }
+            .onSuccess { emitMessage(p10Fmt(hi, "कक्षा समूह '{0}' हटाया गया।", "Deleted class group '{0}'", group.name)) }
+            .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, p10Label(hi, "कक्षा समूह हटाया नहीं जा सका।", "Unable to delete class group."))) }
     }
 }
 
@@ -253,17 +263,18 @@ fun SchoolViewModel.addSchoolClass(
     name: String,
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
+    val hi = uiState.value.phase10HindiLabels
     val rec = activeSchoolRecord(schoolId) ?: run {
-        onResult(false, "School not found.")
+        onResult(false, p10Label(hi, "स्कूल नहीं मिला।", "School not found."))
         return
     }
     val cleanName = name.trim()
     if (cleanName.isEmpty()) {
-        onResult(false, "Class name is required.")
+        onResult(false, p10Label(hi, "कक्षा का नाम आवश्यक है।", "Class name is required."))
         return
     }
     if (rec.classes.any { it.name.equals(cleanName, ignoreCase = true) }) {
-        onResult(false, "Class '$cleanName' already exists in ${rec.name}.")
+        onResult(false, p10Fmt(hi, "{1} में कक्षा '{0}' पहले से मौजूद है।", "Class '{0}' already exists in {1}.", cleanName, rec.name))
         return
     }
     val groupDocId = rec.classGroups.firstOrNull {
@@ -279,11 +290,11 @@ fun SchoolViewModel.addSchoolClass(
     viewModelScope.launch {
         academicRepo.updateSchoolRecord(orgId, rec.copy(classes = rec.classes + newClass))
             .onSuccess {
-                emitMessage("Added class '$cleanName'")
+                emitMessage(p10Fmt(hi, "कक्षा '{0}' जोड़ी गई।", "Added class '{0}'", cleanName))
                 onResult(true, null)
             }
             .onFailure { err ->
-                onResult(false, friendlyFirestoreErrorMessage(err, "Unable to add class."))
+                onResult(false, friendlyFirestoreErrorMessage(err, p10Label(hi, "कक्षा जोड़ी नहीं जा सकी।", "Unable to add class.")))
             }
     }
 }
@@ -294,10 +305,11 @@ fun SchoolViewModel.updateSchoolClass(
     newClassGroupId: Long,
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
+    val hi = uiState.value.phase10HindiLabels
     val rec = activeSchoolRecord(schoolClass.schoolId) ?: return
     val cleanName = newName.trim()
     if (cleanName.isEmpty()) {
-        onResult(false, "Class name is required.")
+        onResult(false, p10Label(hi, "कक्षा का नाम आवश्यक है।", "Class name is required."))
         return
     }
     if (cleanName != schoolClass.name.trim()) {
@@ -320,11 +332,11 @@ fun SchoolViewModel.updateSchoolClass(
     viewModelScope.launch {
         academicRepo.updateSchoolRecord(orgId, rec.copy(classes = updatedClasses))
             .onSuccess {
-                emitMessage("Updated class '$cleanName'")
+                emitMessage(p10Fmt(hi, "कक्षा '{0}' अपडेट हुई।", "Updated class '{0}'", cleanName))
                 onResult(true, null)
             }
             .onFailure { err ->
-                onResult(false, friendlyFirestoreErrorMessage(err, "Unable to update class."))
+                onResult(false, friendlyFirestoreErrorMessage(err, p10Label(hi, "कक्षा अपडेट नहीं हो सकी।", "Unable to update class.")))
             }
     }
 }
@@ -365,8 +377,9 @@ fun SchoolViewModel.addSubject(schoolId: Long, classGroupId: Long, name: String)
         existingCurrentNames = groupSubjects,
         aliasSet = aliases
     )
+    val hi = uiState.value.phase10HindiLabels
     if (!validation.isAllowed) {
-        emitMessage(validation.blockingReason ?: "Subject '$clean' cannot be used.")
+        emitMessage(validation.blockingReason ?: p10Fmt(hi, "विषय '{0}' उपयोग नहीं किया जा सकता।", "Subject '{0}' cannot be used.", clean))
         return
     }
     val updatedGroups = rec.classGroups.map { grp ->
@@ -377,8 +390,8 @@ fun SchoolViewModel.addSubject(schoolId: Long, classGroupId: Long, name: String)
     }
     viewModelScope.launch {
         academicRepo.updateSchoolRecord(orgId, rec.copy(classGroups = updatedGroups))
-            .onSuccess { emitMessage("Added subject $clean") }
-            .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, "Unable to add subject.")) }
+            .onSuccess { emitMessage(p10Fmt(hi, "विषय {0} जोड़ा गया।", "Added subject {0}", clean)) }
+            .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, p10Label(hi, "विषय जोड़ा नहीं जा सका।", "Unable to add subject."))) }
     }
 }
 
@@ -413,9 +426,10 @@ fun SchoolViewModel.deleteSubject(subject: SubjectEntity) {
 }
 
 fun SchoolViewModel.resetGroupSubjects(group: ClassGroupEntity) {
+    val hi = uiState.value.phase10HindiLabels
     val rec = activeSchoolRecord(group.schoolId) ?: return
     if (group.templateKey.isBlank()) {
-        emitMessage("No default template for this custom group.")
+        emitMessage(p10Label(hi, "इस कस्टम समूह के लिए कोई डिफ़ॉल्ट टेम्प्लेट नहीं है।", "No default template for this custom group."))
         return
     }
     val defaults = DefaultSubjects.forTemplateKey(group.templateKey)
@@ -426,11 +440,11 @@ fun SchoolViewModel.resetGroupSubjects(group: ClassGroupEntity) {
     }
     viewModelScope.launch {
         academicRepo.updateSchoolRecord(orgId, rec.copy(classGroups = updatedGroups))
-            .onSuccess { emitMessage("Reset ${group.name} subjects to default") }
-            .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, "Unable to reset subjects.")) }
+            .onSuccess { emitMessage(p10Fmt(hi, "{0} के विषय डिफ़ॉल्ट पर रीसेट किए गए।", "Reset {0} subjects to default", group.name)) }
+            .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, p10Label(hi, "विषय रीसेट नहीं हो सके।", "Unable to reset subjects."))) }
     }
 }
 
 fun SchoolViewModel.deleteLegacyMarksData() {
-    emitMessage("Cloud records enforce the unified 10 / 30 / 60 structure automatically.")
+    emitMessage(p10Label(uiState.value.phase10HindiLabels, "क्लाउड रिकॉर्ड स्वतः एकीकृत 10 / 30 / 60 संरचना लागू करते हैं।", "Cloud records enforce the unified 10 / 30 / 60 structure automatically."))
 }

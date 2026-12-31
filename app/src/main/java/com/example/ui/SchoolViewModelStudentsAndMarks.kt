@@ -40,19 +40,20 @@ suspend fun SchoolViewModel.suggestRollNo(schoolId: Long, session: String, class
 }
 
 fun SchoolViewModel.saveStudent(student: StudentEntity, onResult: (Boolean, String?) -> Unit = { _, _ -> }) {
+    val hi = uiState.value.phase10HindiLabels
     if (!uiState.value.canEdit(AppModule.STUDENTS) && !uiState.value.canEditStudentRegister) {
-        onResult(false, "You only have view access to students.")
+        onResult(false, p10Label(hi, "छात्रों के लिए आपको केवल देखने का अधिकार है।", "You only have view access to students."))
         return
     }
     val rec = activeSchoolRecord(student.schoolId) ?: activeSchoolRecord() ?: run {
-        onResult(false, "Active school not found.")
+        onResult(false, p10Label(hi, "सक्रिय स्कूल नहीं मिला।", "Active school not found."))
         return
     }
     val existingDocId = if (student.id != 0L) studentDocIdByLongId[student.id]?.first else null
     if (existingDocId.isNullOrBlank()) {
         val limitCheck = checkCanAddNewStudentsForPlan(1)
         if (!limitCheck.allowed) {
-            val blockedMsg = formatStudentLimitBlockedMessage(limitCheck, uiState.value.phase10HindiLabels)
+            val blockedMsg = formatStudentLimitBlockedMessage(limitCheck, hi)
             feedbackController.showError(blockedMsg)
             onResult(false, blockedMsg)
             return
@@ -65,7 +66,7 @@ fun SchoolViewModel.saveStudent(student: StudentEntity, onResult: (Boolean, Stri
             it.id != student.id
     }
     if (dup) {
-        onResult(false, "Admission No. '${student.admNo.trim()}' already exists in this session.")
+        onResult(false, p10Fmt(hi, "इस सत्र में प्रवेश संख्या '{0}' पहले से मौजूद है।", "Admission No. '{0}' already exists in this session.", student.admNo.trim()))
         return
     }
     val clsDocId = rec.classes.firstOrNull {
@@ -94,10 +95,13 @@ fun SchoolViewModel.saveStudent(student: StudentEntity, onResult: (Boolean, Stri
                 schoolDocId = rec.docId,
                 trigger = com.example.domain.ChildSummaryTrigger.STUDENT_PROFILE
             )
-            emitMessage(if (existingDocId == null) "Added ${student.name}" else "Updated ${student.name}")
+            emitMessage(
+                if (existingDocId == null) p10Fmt(hi, "{0} को जोड़ा गया।", "Added {0}", student.name)
+                else p10Fmt(hi, "{0} अपडेट किया गया।", "Updated {0}", student.name)
+            )
             onResult(true, null)
         }.onFailure { err ->
-            onResult(false, friendlyFirestoreErrorMessage(err, "Unable to save student."))
+            onResult(false, friendlyFirestoreErrorMessage(err, p10Label(hi, "छात्र सेव नहीं हो सका।", "Unable to save student.")))
         }
     }
 }
@@ -107,16 +111,17 @@ fun SchoolViewModel.deleteStudent(student: StudentEntity) {
 }
 
 fun SchoolViewModel.importStudentsFromCsvUri(uri: Uri) {
-    if (!uiState.value.canEdit(AppModule.STUDENTS) && !uiState.value.canEditStudentRegister) {
-        emitMessage("You do not have permission to import students.")
+    val state = uiState.value
+    val hi = state.phase10HindiLabels
+    if (!state.canEdit(AppModule.STUDENTS) && !state.canEditStudentRegister) {
+        emitMessage(p10Label(hi, "छात्र आयात करने की अनुमति नहीं है।", "You do not have permission to import students."))
         return
     }
-    val state = uiState.value
     val rec = activeSchoolRecord(state.activeSchool.id) ?: return
     viewModelScope.launch {
         val summary = withContext(Dispatchers.IO) {
             val csvText = PdfExportHelper.readTextFromUri(appContext, uri)
-                ?: return@withContext "Could not read CSV file."
+                ?: return@withContext p10Label(hi, "CSV फ़ाइल पढ़ी नहीं जा सकी।", "Could not read CSV file.")
             val startRoll = suggestRollNo(
                 rec.stableId,
                 state.filter.session,
@@ -141,13 +146,16 @@ fun SchoolViewModel.importStudentsFromCsvUri(uri: Uri) {
             val pendingAdds = parsed.parsedStudents.count { it.admNo.trim().lowercase() !in existingAdms }
             val importEval = evaluateBulkImportForPlan(addRowsCount = pendingAdds, updateRowsCount = 0)
             if (!importEval.allowed) {
-                val isHi = state.phase10HindiLabels
-                val nextName = importEval.recommendedPlan.displayName(isHi)
-                val limitMsg = if (isHi) {
-                    "${importEval.rowsOverLimit} पंक्तियाँ वर्तमान प्लान सीमा (${importEval.activeCount}/${importEval.currentLimit}) से अधिक हैं। आगे बढ़ाने के लिए $nextName प्लान चुनें।"
-                } else {
-                    "${importEval.rowsOverLimit} row(s) exceed your current plan limit (${importEval.activeCount}/${importEval.currentLimit}). Upgrade to $nextName to import them."
-                }
+                val nextName = importEval.recommendedPlan.displayName(hi)
+                val limitMsg = p10Fmt(
+                    hi,
+                    "{0} पंक्तियाँ वर्तमान प्लान सीमा ({1}/{2}) से अधिक हैं। आगे बढ़ाने के लिए {3} प्लान चुनें।",
+                    "{0} row(s) exceed your current plan limit ({1}/{2}). Upgrade to {3} to import them.",
+                    importEval.rowsOverLimit,
+                    importEval.activeCount,
+                    importEval.currentLimit,
+                    nextName
+                )
                 feedbackController.showError(limitMsg)
                 return@withContext limitMsg
             }
@@ -177,11 +185,10 @@ fun SchoolViewModel.importStudentsFromCsvUri(uri: Uri) {
                     )
                 }
             }
-            buildString {
-                append("CSV Import (${rec.name}): $imported added")
-                if (duplicates > 0) append(", $duplicates skipped")
-                if (parsed.skippedRows > 0) append(", ${parsed.skippedRows} invalid skipped")
-            }
+            val baseSummary = p10Fmt(hi, "CSV आयात ({0}): {1} जोड़े", "CSV Import ({0}): {1} added", rec.name, imported)
+            val dupSuffix = if (duplicates > 0) p10Fmt(hi, ", {0} छोड़े गए", ", {0} skipped", duplicates) else ""
+            val invalidSuffix = if (parsed.skippedRows > 0) p10Fmt(hi, ", {0} अमान्य छोड़े गए", ", {0} invalid skipped", parsed.skippedRows) else ""
+            baseSummary + dupSuffix + invalidSuffix
         }
         emitMessage(summary)
     }
@@ -196,8 +203,9 @@ fun SchoolViewModel.saveMark(
     component: MarkComponent,
     rawInput: String
 ): MarkValidationResult {
+    val hi = uiState.value.phase10HindiLabels
     if (!uiState.value.canEditMarkFor(student, subjectName, component.key)) {
-        emitMessage("You do not have permission to edit ${component.shortLabel} marks for ${student.className}-${student.section} • $subjectName.")
+        emitMessage(p10Fmt(hi, "{1}-{2} • {3} के {0} अंक संपादित करने की अनुमति नहीं है।", "You do not have permission to edit {0} marks for {1}-{2} • {3}.", component.shortLabel, student.className, student.section, subjectName))
         return MarkValidationResult.Invalid("Access restricted")
     }
     if (AcademicDepthFlags.isExamPublishLockEnabled()) {
@@ -209,7 +217,7 @@ fun SchoolViewModel.saveMark(
             emptyList()
         }
         if (ExamPublishLockEngine.isComponentLocked(locks, component.key, student.className, student.section)) {
-            emitMessage("Exam marks are published & locked for ${student.className}-${student.section}. Ask Owner/Admin to unlock with a reason.")
+            emitMessage(p10Fmt(hi, "{0}-{1} के परीक्षा अंक प्रकाशित और लॉक हैं। कारण सहित अनलॉक करने के लिए स्वामी/व्यवस्थापक से कहें।", "Exam marks are published & locked for {0}-{1}. Ask Owner/Admin to unlock with a reason.", student.className, student.section))
             return MarkValidationResult.Invalid("Exam locked")
         }
     }
@@ -286,7 +294,7 @@ fun SchoolViewModel.saveMark(
                 stateOverride = patchedState
             )
         }.onFailure { err ->
-            emitMessage(friendlyFirestoreErrorMessage(err, "Unable to save mark."))
+            emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "अंक सेव नहीं हो सका।", "Unable to save mark.")))
         }
     }
     return validation
@@ -352,9 +360,9 @@ fun SchoolViewModel.undoLastMarkEdit() {
             trigger = com.example.domain.ChildSummaryTrigger.RESULTS,
             stateOverride = patchedState
         )
-        emitMessage("Undid mark edit for ${snapshot.studentName} (${snapshot.subjectName})")
+        emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} ({1}) का अंक संपादन पूर्ववत हुआ।", "Undid mark edit for {0} ({1})", snapshot.studentName, snapshot.subjectName))
     }.onFailure { err ->
-        emitMessage(friendlyFirestoreErrorMessage(err, "Unable to undo mark edit."))
+        emitMessage(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "अंक संपादन पूर्ववत नहीं हो सका।", "Unable to undo mark edit.")))
     }
 }
 
@@ -363,6 +371,7 @@ fun SchoolViewModel.undoLastMarkEdit() {
 // -------------------------------------------------------------------------
 fun SchoolViewModel.exportMarksCsvTemplateToUri(destinationUri: Uri) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     viewModelScope.launch {
         val ok = withContext(Dispatchers.IO) {
             val students = state.filteredStudents
@@ -381,14 +390,15 @@ fun SchoolViewModel.exportMarksCsvTemplateToUri(destinationUri: Uri) {
             PdfExportHelper.writeTextToUri(appContext, csv, destinationUri)
         }
         emitMessage(
-            if (ok) "Saved marks CSV template for ${state.activeSchool.name} Class ${state.effectiveClassName}-${state.filter.section}"
-            else "Could not save marks CSV template"
+            if (ok) p10Fmt(hi, "{0} कक्षा {1}-{2} के लिए अंक CSV टेम्प्लेट सहेजा गया।", "Saved marks CSV template for {0} Class {1}-{2}", state.activeSchool.name, state.effectiveClassName, state.filter.section)
+            else p10Label(hi, "अंक CSV टेम्प्लेट सहेजा नहीं जा सका।", "Could not save marks CSV template")
         )
     }
 }
 
 fun SchoolViewModel.prepareMarksCsvImportFromUri(uri: Uri) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     viewModelScope.launch {
         val preview = withContext(Dispatchers.IO) {
             val csvText = PdfExportHelper.readTextFromUri(appContext, uri)
@@ -414,7 +424,7 @@ fun SchoolViewModel.prepareMarksCsvImportFromUri(uri: Uri) {
                 issues = parsed.issues
             )
         }
-        if (preview == null) emitMessage("Could not read marks CSV file.")
+        if (preview == null) emitMessage(p10Label(hi, "अंक CSV फ़ाइल पढ़ी नहीं जा सकी।", "Could not read marks CSV file."))
         else _pendingMarksCsvImport.value = preview
     }
 }
@@ -426,11 +436,12 @@ fun SchoolViewModel.cancelPendingMarksCsvImport() {
 fun SchoolViewModel.confirmMarksCsvImport() {
     val preview = _pendingMarksCsvImport.value ?: return
     _pendingMarksCsvImport.value = null
+    val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (preview.validMarks.isEmpty()) {
-        emitMessage("No valid marks to import.")
+        emitMessage(p10Label(hi, "आयात करने के लिए कोई मान्य अंक नहीं।", "No valid marks to import."))
         return
     }
-    val state = uiState.value
     val rec = activeSchoolRecord() ?: return
     val lockActive = AcademicDepthFlags.isExamPublishLockEnabled()
     val publishedLocks = if (lockActive) {
@@ -451,7 +462,7 @@ fun SchoolViewModel.confirmMarksCsvImport() {
     }
     val skippedForAccess = preview.validMarks.size - allowedEntries.size
     if (allowedEntries.isEmpty()) {
-        emitMessage("No imported marks are within your assigned class-section-subjects and open exams.")
+        emitMessage(p10Label(hi, "आयात किए गए कोई अंक आपकी निर्धारित कक्षा-सेक्शन-विषय और खुली परीक्षाओं में नहीं हैं।", "No imported marks are within your assigned class-section-subjects and open exams."))
         return
     }
     val infoMap = studentDocIdByLongId.mapValues {
@@ -502,11 +513,12 @@ fun SchoolViewModel.confirmMarksCsvImport() {
                     stateOverride = patchedState
                 )
             }
-            val issueSuffix = if (preview.issues.isNotEmpty()) " (${preview.issues.size} warning(s) skipped)" else ""
-            val accessSuffix = if (skippedForAccess > 0) " ($skippedForAccess outside your assigned scope skipped)" else ""
-            emitMessage("Imported $count mark(s)$issueSuffix$accessSuffix")
+            val baseMsg = p10Fmt(hi, "{0} अंक आयात हुए", "Imported {0} mark(s)", count)
+            val issueSuffix = if (preview.issues.isNotEmpty()) p10Fmt(hi, " ({0} चेतावनियाँ छोड़ी गईं)", " ({0} warning(s) skipped)", preview.issues.size) else ""
+            val accessSuffix = if (skippedForAccess > 0) p10Fmt(hi, " ({0} आपके दायरे से बाहर छोड़े गए)", " ({0} outside your assigned scope skipped)", skippedForAccess) else ""
+            emitMessage(baseMsg + issueSuffix + accessSuffix)
         }.onFailure { err ->
-            emitMessage(friendlyFirestoreErrorMessage(err, "Marks CSV import failed."))
+            emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "अंक CSV आयात विफल रहा।", "Marks CSV import failed.")))
         }
     }
 }
@@ -516,8 +528,9 @@ fun SchoolViewModel.confirmMarksCsvImport() {
 // -------------------------------------------------------------------------
 fun SchoolViewModel.saveCoScholasticGrade(studentId: Long, termNo: Int, areaCode: String, grade: String) {
     val (stuDocId, student) = studentDocIdByLongId[studentId] ?: return
+    val hi = uiState.value.phase10HindiLabels
     if (!uiState.value.canEditCoScholasticFor(student)) {
-        emitMessage("Only the Class Teacher of ${student.className}-${student.section} (or the Owner) can edit co-scholastic grades.")
+        emitMessage(p10Fmt(hi, "सह-शैक्षिक ग्रेड केवल कक्षा {0}-{1} के कक्षाध्यापक (या स्वामी) संपादित कर सकते हैं।", "Only the Class Teacher of {0}-{1} (or the Owner) can edit co-scholastic grades.", student.className, student.section))
         return
     }
     val rec = activeSchoolRecord(student.schoolId) ?: return
@@ -532,15 +545,16 @@ fun SchoolViewModel.saveCoScholasticGrade(studentId: Long, termNo: Int, areaCode
             grade = grade,
             exists = docId in existingCoDocIds
         ).onFailure { err ->
-            emitMessage(friendlyFirestoreErrorMessage(err, "Unable to save co-scholastic grade."))
+            emitMessage(friendlyFirestoreErrorMessage(err, p10Label(hi, "सह-शैक्षिक ग्रेड सेव नहीं हो सका।", "Unable to save co-scholastic grade.")))
         }
     }
 }
 
 fun SchoolViewModel.saveTermInfo(info: TermInfoEntity, onSaved: () -> Unit = {}) {
     val (stuDocId, student) = studentDocIdByLongId[info.studentId] ?: return
+    val hi = uiState.value.phase10HindiLabels
     if (!uiState.value.canEditCoScholasticFor(student)) {
-        emitMessage("Only the Class Teacher of ${student.className}-${student.section} (or the Owner) can edit attendance, remarks, and promotion.")
+        emitMessage(p10Fmt(hi, "उपस्थिति, टिप्पणी और पदोन्नति केवल कक्षा {0}-{1} के कक्षाध्यापक (या स्वामी) संपादित कर सकते हैं।", "Only the Class Teacher of {0}-{1} (or the Owner) can edit attendance, remarks, and promotion.", student.className, student.section))
         return
     }
     val err = ReportCalculations.validateAttendance(info.daysPresent, info.workingDays)
@@ -569,10 +583,10 @@ fun SchoolViewModel.saveTermInfo(info: TermInfoEntity, onSaved: () -> Unit = {})
             exists = docId in existingTermInfoDocIds,
             attendanceManualOverride = manualFlagToWrite
         ).onSuccess {
-            emitMessage("Saved Term-${info.termNo} attendance & remarks")
+            emitMessage(p10Fmt(hi, "टर्म-{0} उपस्थिति और टिप्पणियाँ सेव हो गईं।", "Saved Term-{0} attendance & remarks", info.termNo))
             onSaved()
         }.onFailure { ex ->
-            emitMessage(friendlyFirestoreErrorMessage(ex, "Unable to save attendance & remarks."))
+            emitMessage(friendlyFirestoreErrorMessage(ex, p10Label(hi, "उपस्थिति और टिप्पणियाँ सेव नहीं हो सकीं।", "Unable to save attendance & remarks.")))
         }
     }
 }
@@ -580,15 +594,17 @@ fun SchoolViewModel.saveTermInfo(info: TermInfoEntity, onSaved: () -> Unit = {})
 // -------------------------------------------------------------------------
 // GLOBAL ORGANISATION SETTINGS & SAMPLE DATA
 // -------------------------------------------------------------------------
-fun SchoolViewModel.updateSettings(updated: SchoolSettingsEntity, message: String = "Settings saved") {
+fun SchoolViewModel.updateSettings(updated: SchoolSettingsEntity, message: String? = null) {
+    val hi = uiState.value.phase10HindiLabels
     if (!uiState.value.canEdit(AppModule.SETTINGS)) {
-        emitMessage("You do not have permission to edit settings.")
+        emitMessage(p10Label(hi, "सेटिंग संपादित करने की अनुमति नहीं है।", "You do not have permission to edit settings."))
         return
     }
+    val successMsg = message ?: p10Label(hi, "सेटिंग सेव हो गई।", "Settings saved")
     viewModelScope.launch {
         academicRepo.updateOrgSettings(orgId, updated)
-            .onSuccess { emitMessage(message) }
-            .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, "Unable to save settings.")) }
+            .onSuccess { emitMessage(successMsg) }
+            .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, p10Label(hi, "सेटिंग सेव नहीं हो सकी।", "Unable to save settings."))) }
     }
 }
 
@@ -599,14 +615,15 @@ fun SchoolViewModel.addSession(sessionName: String) {
     val list = (cur.sessionsList() + trimmed).distinct()
     val updated = cur.copy(currentSession = trimmed, sessionsCsv = list.joinToString(","))
     _filter.value = _filter.value.copy(session = trimmed, selectedStudentId = null)
-    updateSettings(updated, "Switched to session $trimmed")
+    updateSettings(updated, p10Fmt(uiState.value.phase10HindiLabels, "सत्र {0} पर स्विच किया गया।", "Switched to session {0}", trimmed))
 }
 
 fun SchoolViewModel.clearSampleData() {
+    val hi = uiState.value.phase10HindiLabels
     val rec = activeSchoolRecord() ?: return
     val sampleStudents = uiState.value.allStudents.filter { it.schoolId == rec.stableId && it.isSample }
     if (sampleStudents.isEmpty()) {
-        emitMessage("No sample data remaining")
+        emitMessage(p10Label(hi, "कोई नमूना डेटा शेष नहीं है।", "No sample data remaining"))
         return
     }
     viewModelScope.launch {
@@ -615,23 +632,24 @@ fun SchoolViewModel.clearSampleData() {
             val docId = studentDocIdByLongId[st.id]?.first ?: return@forEach
             if (academicRepo.deleteStudent(orgId, rec.docId, docId, st.name).isSuccess) removed++
         }
-        emitMessage("Cleared $removed sample student(s)")
+        emitMessage(p10Fmt(hi, "{0} नमूना छात्र हटाए गए।", "Cleared {0} sample student(s)", removed))
     }
 }
 
 fun SchoolViewModel.restoreSampleData() {
+    val hi = uiState.value.phase10HindiLabels
     if (!com.example.BuildConfig.DEBUG) {
-        emitMessage("Sample data loader is disabled in release builds.")
+        emitMessage(p10Label(hi, "रिलीज़ बिल्ड में नमूना डेटा लोडर बंद है।", "Sample data loader is disabled in release builds."))
         return
     }
     val state = uiState.value
     if (state.allStudents.any { !it.isSample }) {
-        emitMessage("Cannot load sample data when real students exist in this school.")
+        emitMessage(p10Label(hi, "जब इस स्कूल में असली छात्र हों तो नमूना डेटा लोड नहीं किया जा सकता।", "Cannot load sample data when real students exist in this school."))
         return
     }
     val rec = activeSchoolRecord(state.activeSchool.id) ?: return
     if (!state.canEdit(AppModule.STUDENTS)) {
-        emitMessage("You do not have permission to add students.")
+        emitMessage(p10Label(hi, "छात्र जोड़ने की अनुमति नहीं है।", "You do not have permission to add students."))
         return
     }
     val sampleList = listOf(
@@ -669,6 +687,6 @@ fun SchoolViewModel.restoreSampleData() {
             )
             if (academicRepo.saveStudent(orgId, rec.docId, null, student, matchedCls.id).isSuccess) added++
         }
-        emitMessage("Loaded $added sample student(s) into ${rec.name}")
+        emitMessage(p10Fmt(hi, "{1} में {0} नमूना छात्र लोड किए गए।", "Loaded {0} sample student(s) into {1}", added, rec.name))
     }
 }
