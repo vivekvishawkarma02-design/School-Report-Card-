@@ -78,17 +78,18 @@ fun SchoolViewModel.saveTransportRouteRecord(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (schoolDocId.isBlank()) {
-        onResult(false, "Active school not found. Please select a school first.")
+        onResult(false, p10Label(hi, "सक्रिय स्कूल नहीं मिला। कृपया पहले एक स्कूल चुनें।", "Active school not found. Please select a school first."))
         return
     }
     if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, schoolDocId) && !state.canEditTransport) {
-        onResult(false, "View-only access: Ask the Owner for Transport Edit permission to save routes.")
+        onResult(false, p10Label(hi, "केवल देखने की अनुमति: रूट सेव करने के लिए स्वामी से परिवहन संपादन अनुमति लें।", "View-only access: Ask the Owner for Transport Edit permission to save routes."))
         return
     }
     if (routeName.trim().isEmpty()) {
-        onResult(false, "Please enter a route name.")
+        onResult(false, p10Label(hi, "कृपया रूट का नाम दर्ज करें।", "Please enter a route name."))
         return
     }
     val actorName = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Staff"
@@ -156,11 +157,11 @@ fun SchoolViewModel.saveTransportRouteRecord(
                 } else {
                     scheduleBusSummarySyncForBus(savedRoute, schoolDocId, com.example.domain.BusSummaryTrigger.ROUTE_OR_STOP_EDIT, patchedState)
                 }
-                emitMessage("Saved route '${rec.routeName}'")
+                emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "रूट '{0}' सेव हो गया।", "Saved route '{0}'", rec.routeName))
                 onResult(true, null)
             }
             .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to save transport route. Check internet and try again."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "परिवहन रूट सेव नहीं हो सका। इंटरनेट जाँचकर पुनः प्रयास करें।", "Unable to save transport route. Check internet and try again.")))
             }
     }
 }
@@ -171,8 +172,9 @@ fun SchoolViewModel.toggleTransportRouteActive(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, route.schoolId) && !state.canEditTransport) {
-        onResult(false, "Transport Edit permission required to change route status.")
+        onResult(false, p10Label(hi, "रूट स्थिति बदलने के लिए परिवहन संपादन अनुमति आवश्यक है।", "Transport Edit permission required to change route status."))
         return
     }
     val actorName = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Staff"
@@ -202,11 +204,14 @@ fun SchoolViewModel.toggleTransportRouteActive(
                     trigger = com.example.domain.BusSummaryTrigger.TRANSPORT_PLAN_CHANGE,
                     stateOverride = patchedState
                 )
-                emitMessage(if (active) "Activated '${route.routeName}'" else "Deactivated '${route.routeName}'")
+                emitMessage(
+                    if (active) p10Fmt(uiState.value.phase10HindiLabels, "'{0}' सक्रिय किया गया।", "Activated '{0}'", route.routeName)
+                    else p10Fmt(uiState.value.phase10HindiLabels, "'{0}' निष्क्रिय किया गया।", "Deactivated '{0}'", route.routeName)
+                )
                 onResult(true, null)
             }
             .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to update route status."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "रूट स्थिति अपडेट नहीं हो सकी।", "Unable to update route status.")))
             }
     }
 }
@@ -222,18 +227,19 @@ fun SchoolViewModel.moveAllStudentsFromRoute(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = sourceRoute.schoolId.ifBlank { state.activeSchoolDocId }
     if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, schoolDocId) && !state.canEditTransport) {
-        onResult(false, "Transport Edit permission required.")
+        onResult(false, p10Label(hi, "परिवहन संपादन अनुमति आवश्यक है।", "Transport Edit permission required."))
         return
     }
     if (sourceRoute.id == targetRoute.id) {
-        onResult(false, "Choose a different destination route.")
+        onResult(false, p10Label(hi, "कृपया कोई दूसरा गंतव्य रूट चुनें।", "Choose a different destination route."))
         return
     }
     val assigned = TransportEngine.checkRouteDeletion(sourceRoute, state.sessionStudents).assignedStudents
     if (assigned.isEmpty()) {
-        onResult(false, "No active students on '${sourceRoute.routeName}'.")
+        onResult(false, p10Fmt(hi, "'{0}' पर कोई सक्रिय छात्र नहीं है।", "No active students on '{0}'.", sourceRoute.routeName))
         return
     }
     val updatedPairs = assigned.mapNotNull { st ->
@@ -267,10 +273,10 @@ fun SchoolViewModel.moveAllStudentsFromRoute(
                 trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
                 stateOverride = patchedState
             )
-            emitMessage("Moved $count students to '${targetRoute.routeName}'")
+            emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} छात्रों को '{1}' में स्थानांतरित किया गया।", "Moved {0} students to '{1}'", count, targetRoute.routeName))
             onResult(true, null)
         }.onFailure { e ->
-            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to move students."))
+            onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "छात्र स्थानांतरित नहीं हो सके।", "Unable to move students.")))
         }
     }
 }
@@ -289,14 +295,15 @@ fun SchoolViewModel.assignStudentToTransportRoute(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.schoolDocIdByLongId[student.schoolId] ?: state.activeSchoolDocId
     if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, schoolDocId) && !state.canEditTransport && !state.canEditStudentRegister) {
-        onResult(false, "Transport or Student Register Edit permission required.")
+        onResult(false, p10Label(hi, "परिवहन या छात्र रजिस्टर संपादन अनुमति आवश्यक है।", "Transport or Student Register Edit permission required."))
         return
     }
     val studentDocId = state.studentDocIdFor(student.id)
     if (studentDocId.isBlank()) {
-        onResult(false, "Student cloud record not synced yet. Try again in a moment.")
+        onResult(false, p10Label(hi, "छात्र क्लाउड रिकॉर्ड अभी सिंक नहीं हुआ। थोड़ी देर बाद पुनः प्रयास करें।", "Student cloud record not synced yet. Try again in a moment."))
         return
     }
     val updated = TransportEngine.assignStudentToRoute(
@@ -341,10 +348,10 @@ fun SchoolViewModel.assignStudentToTransportRoute(
                 trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
                 stateOverride = patchedState
             )
-            emitMessage("Assigned ${student.name} to ${route.routeName} (${formatIndianRupees(updated.transportMonthlyAmount)}/mo)")
+            emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} को {1} से जोड़ा गया ({2}/माह)।", "Assigned {0} to {1} ({2}/mo)", student.name, route.routeName, formatIndianRupees(updated.transportMonthlyAmount)))
             onResult(true, null)
         }.onFailure { e ->
-            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to assign student to route."))
+            onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "छात्र को रूट से नहीं जोड़ा जा सका।", "Unable to assign student to route.")))
         }
     }
 }
@@ -360,13 +367,14 @@ fun SchoolViewModel.bulkAssignOrMoveTransportStudents(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = route.schoolId.ifBlank { state.activeSchoolDocId }
     if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, schoolDocId) && !state.canEditTransport && !state.canEditStudentRegister) {
-        onResult(false, "Transport or Student Register Edit permission required.")
+        onResult(false, p10Label(hi, "परिवहन या छात्र रजिस्टर संपादन अनुमति आवश्यक है।", "Transport or Student Register Edit permission required."))
         return
     }
     if (students.isEmpty()) {
-        onResult(false, "Select at least one student first.")
+        onResult(false, p10Label(hi, "पहले कम से कम एक छात्र चुनें।", "Select at least one student first."))
         return
     }
     val capacityExceeded = route.seatCapacity > 0 && TransportEngine.willExceedCapacity(
@@ -409,15 +417,16 @@ fun SchoolViewModel.bulkAssignOrMoveTransportStudents(
                 trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
                 stateOverride = patchedState
             )
-            val capWarning = if (capacityExceeded) {
-                " (Warning: exceeds seat capacity of ${route.seatCapacity})"
+            val freshHi = uiState.value.phase10HindiLabels
+            val msg = if (capacityExceeded) {
+                p10Fmt(freshHi, "'{1}' पर {0} छात्र अपडेट हुए (चेतावनी: सीट क्षमता {2} से अधिक)।", "Updated {0} students on '{1}' (Warning: exceeds seat capacity of {2})", count, route.routeName, route.seatCapacity)
             } else {
-                ""
+                p10Fmt(freshHi, "'{1}' पर {0} छात्र अपडेट हुए।", "Updated {0} students on '{1}'", count, route.routeName)
             }
-            emitMessage("Updated $count students on '${route.routeName}'$capWarning")
+            emitMessage(msg)
             onResult(true, null)
         }.onFailure { e ->
-            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to update selected students."))
+            onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "चुने गए छात्र अपडेट नहीं हो सके।", "Unable to update selected students.")))
         }
     }
 }
@@ -459,10 +468,11 @@ fun SchoolViewModel.bulkChangeStudentTripType(
                 trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
                 stateOverride = patchedState
             )
-            emitMessage("Updated trip type (${tripType.labelEn}) for $count students")
+            val freshHi = uiState.value.phase10HindiLabels
+            emitMessage(p10Fmt(freshHi, "{1} छात्रों का यात्रा प्रकार ({0}) अपडेट किया गया।", "Updated trip type ({0}) for {1} students", p10Label(freshHi, tripType.labelHi, tripType.labelEn), count))
             onResult(true, null)
         }.onFailure { e ->
-            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to update trip types."))
+            onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "यात्रा प्रकार अपडेट नहीं हो सके।", "Unable to update trip types.")))
         }
     }
 }
@@ -474,14 +484,15 @@ fun SchoolViewModel.bulkSetStudentTransportMonths(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
+    val hi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, schoolDocId) && !state.canEditTransport && !state.canEditStudentRegister) {
-        onResult(false, "Transport Edit permission required.")
+        onResult(false, p10Label(hi, "परिवहन संपादन अनुमति आवश्यक है।", "Transport Edit permission required."))
         return
     }
     val cleanStart = startMonth.trim().uppercase()
     if (cleanStart.isEmpty()) {
-        onResult(false, "Please choose a start month.")
+        onResult(false, p10Label(hi, "कृपया प्रारंभ माह चुनें।", "Please choose a start month."))
         return
     }
     val cleanEnd = endMonth.trim().uppercase()
@@ -511,10 +522,10 @@ fun SchoolViewModel.bulkSetStudentTransportMonths(
                 trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
                 stateOverride = patchedState
             )
-            emitMessage("Updated transport months for $count students")
+            emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} छात्रों के परिवहन माह अपडेट हुए।", "Updated transport months for {0} students", count))
             onResult(true, null)
         }.onFailure { e ->
-            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to update transport months."))
+            onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "परिवहन माह अपडेट नहीं हो सके।", "Unable to update transport months.")))
         }
     }
 }
@@ -555,10 +566,10 @@ fun SchoolViewModel.bulkRemoveStudentsFromTransport(
                 trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
                 stateOverride = patchedState
             )
-            emitMessage("Removed $count students from transport")
+            emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} छात्रों को परिवहन से हटाया गया।", "Removed {0} students from transport", count))
             onResult(true, null)
         }.onFailure { e ->
-            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to remove students from transport."))
+            onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "छात्रों को परिवहन से हटाया नहीं जा सका।", "Unable to remove students from transport.")))
         }
     }
 }
@@ -569,20 +580,21 @@ fun SchoolViewModel.overrideStudentTransportFee(
     remark: String,
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
+    val state = uiState.value
+    val hi = state.phase10HindiLabels
     val cleanRemark = remark.trim()
     if (cleanRemark.isEmpty()) {
-        onResult(false, "Remark is mandatory when overriding a student's transport fee.")
+        onResult(false, p10Label(hi, "छात्र का परिवहन शुल्क बदलने के लिए टिप्पणी अनिवार्य है।", "Remark is mandatory when overriding a student's transport fee."))
         return
     }
-    val state = uiState.value
     val schoolDocId = state.schoolDocIdByLongId[student.schoolId] ?: state.activeSchoolDocId
     if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, schoolDocId) && !state.canEditTransport && !state.canEditStudentRegister) {
-        onResult(false, "Transport or Student Register Edit permission required.")
+        onResult(false, p10Label(hi, "परिवहन या छात्र रजिस्टर संपादन अनुमति आवश्यक है।", "Transport or Student Register Edit permission required."))
         return
     }
     val studentDocId = state.studentDocIdFor(student.id)
     if (studentDocId.isBlank()) {
-        onResult(false, "Student cloud record not found.")
+        onResult(false, p10Label(hi, "छात्र क्लाउड रिकॉर्ड नहीं मिला।", "Student cloud record not found."))
         return
     }
     val updated = TransportEngine.overrideStudentFee(student, newMonthlyAmountRs, cleanRemark)
@@ -616,10 +628,10 @@ fun SchoolViewModel.overrideStudentTransportFee(
                 trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
                 stateOverride = patchedState
             )
-            emitMessage("Overrode transport fee for ${student.name} (${formatIndianRupees(updated.transportMonthlyAmount)}/mo)")
+            emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} का परिवहन शुल्क बदला गया ({1}/माह)।", "Overrode transport fee for {0} ({1}/mo)", student.name, formatIndianRupees(updated.transportMonthlyAmount)))
             onResult(true, null)
         }.onFailure { e ->
-            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to save transport fee override."))
+            onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "परिवहन शुल्क बदलाव सेव नहीं हो सका।", "Unable to save transport fee override.")))
         }
     }
 }
@@ -670,10 +682,10 @@ fun SchoolViewModel.resetStudentTransportFeeToRoute(
                 trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
                 stateOverride = patchedState
             )
-            emitMessage("Reset ${student.name} to route fee ${formatIndianRupees(updated.transportMonthlyAmount)}/mo")
+            emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} को रूट शुल्क {1}/माह पर रीसेट किया गया।", "Reset {0} to route fee {1}/mo", student.name, formatIndianRupees(updated.transportMonthlyAmount)))
             onResult(true, null)
         }.onFailure { e ->
-            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to reset fee to route amount."))
+            onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "शुल्क रूट दर पर रीसेट नहीं हो सका।", "Unable to reset fee to route amount.")))
         }
     }
 }
@@ -716,10 +728,10 @@ fun SchoolViewModel.applyLegacyTransportMigration(
                 trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
                 stateOverride = patchedState
             )
-            emitMessage("Migrated $count students (start month set to ${items.first().assignedStartMonth})")
+            emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} छात्रों को माइग्रेट किया गया (प्रारंभ माह {1})।", "Migrated {0} students (start month set to {1})", count, items.first().assignedStartMonth))
             onResult(true, null)
         }.onFailure { e ->
-            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to migrate students."))
+            onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "छात्र माइग्रेट नहीं हो सके।", "Unable to migrate students.")))
         }
     }
 }
@@ -770,10 +782,10 @@ fun SchoolViewModel.applyRouteFeeUpdateToStudents(
                 trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
                 stateOverride = patchedState
             )
-            emitMessage("Applied updated fee to $count students from $effectiveFromMonth")
+            emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{1} से {0} छात्रों पर अपडेटेड शुल्क लागू हुआ।", "Applied updated fee to {0} students from {1}", count, effectiveFromMonth))
             onResult(true, null)
         }.onFailure { e ->
-            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to apply route fee update."))
+            onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "रूट शुल्क अपडेट लागू नहीं हो सका।", "Unable to apply route fee update.")))
         }
     }
 }
@@ -816,10 +828,10 @@ fun SchoolViewModel.removeStudentFromTransportRoute(
                 trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
                 stateOverride = patchedState
             )
-            emitMessage("Removed ${student.name} from transport")
+            emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} को परिवहन से हटाया गया।", "Removed {0} from transport", student.name))
             onResult(true, null)
         }.onFailure { e ->
-            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to update student transport."))
+            onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "छात्र परिवहन अपडेट नहीं हो सका।", "Unable to update student transport.")))
         }
     }
 }
@@ -847,11 +859,11 @@ fun SchoolViewModel.saveTransportExpenseCategories(
     viewModelScope.launch {
         campusOpsRepo.saveTransportSettings(orgId, cfg, actorName)
             .onSuccess {
-                emitMessage("Saved ${cleanCats.size} transport expense categories")
+                emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} परिवहन खर्च श्रेणियाँ सेव हो गईं।", "Saved {0} transport expense categories", cleanCats.size))
                 onResult(true, null)
             }
             .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to save transport categories."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "परिवहन श्रेणियाँ सेव नहीं हो सकीं।", "Unable to save transport categories.")))
             }
     }
 }
@@ -936,11 +948,11 @@ fun SchoolViewModel.addTransportExpenseToCashBook(
     viewModelScope.launch {
         officeOpsRepo.addCashBookEntry(orgId, entry)
             .onSuccess {
-                emitMessage("Logged ${formatIndianRupees(amount)} ($cleanCategory) into Cash Book")
+                emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "{0} ({1}) रोकड़ बही में दर्ज किया गया।", "Logged {0} ({1}) into Cash Book", formatIndianRupees(amount), cleanCategory))
                 onResult(true, null)
             }
             .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to log transport expense."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "परिवहन खर्च दर्ज नहीं हो सका।", "Unable to log transport expense.")))
             }
     }
 }
@@ -1005,10 +1017,10 @@ fun SchoolViewModel.editTransportExpenseInCashBook(
             newVehicleNumber = cleanVeh,
             newTransportCategory = cleanCat
         ).onSuccess {
-            emitMessage("Updated transport expense ${formatIndianRupees(newAmount)} ($cleanCat)")
+            emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "परिवहन खर्च {0} ({1}) अपडेट हो गया।", "Updated transport expense {0} ({1})", formatIndianRupees(newAmount), cleanCat))
             onResult(true, null)
         }.onFailure { e ->
-            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to update transport expense."))
+            onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "परिवहन खर्च अपडेट नहीं हो सका।", "Unable to update transport expense.")))
         }
     }
 }
@@ -1033,11 +1045,11 @@ fun SchoolViewModel.cancelTransportExpenseInCashBook(
     viewModelScope.launch {
         officeOpsRepo.cancelCashBookEntry(orgId, original, cancelReason, actorName)
             .onSuccess {
-                emitMessage("Cancelled transport expense ${formatIndianRupees(original.amount)}")
+                emitMessage(p10Fmt(uiState.value.phase10HindiLabels, "परिवहन खर्च {0} रद्द किया गया।", "Cancelled transport expense {0}", formatIndianRupees(original.amount)))
                 onResult(true, null)
             }
             .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to cancel transport expense."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "परिवहन खर्च रद्द नहीं हो सका।", "Unable to cancel transport expense.")))
             }
     }
 }
