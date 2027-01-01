@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import com.example.domain.AppModule
+import com.example.domain.i18n.suiteUiFmt
 import com.example.domain.i18n.suiteUiStr
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
@@ -217,7 +218,7 @@ fun HomeModuleLauncherCard(
         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
     ) {
         SectionHeader(
-            title = suiteUiStr(isHindi, "सभी मॉड्यूल ($totalModules)", "All Modules ($totalModules)"),
+            title = suiteUiFmt(isHindi, "सभी मॉड्यूल ({0})", "All Modules ({0})", totalModules),
             actionLabel = if (expanded) {
                 suiteUiStr(isHindi, "छुपाएँ", "Hide")
             } else {
