@@ -389,7 +389,7 @@ internal fun LazyListScope.classDiaryWeeklySection(
                             }
                             if (e.note.isNotBlank()) {
                                 Text(
-                                    text = "Note: ${e.note}",
+                                    text = p10Fmt(hi, "नोट: {0}", "Note: {0}", e.note),
                                     style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                                     color = colors.secondaryAccent
                                 )

@@ -531,7 +531,7 @@ internal fun AttendanceStudentChooserSheet(
 
     AppBottomSheet(
         onDismissRequest = onDismiss,
-        title = "Roll ${student.rollNo} • ${student.name}",
+        title = p10Fmt(isHindi, "रोल {0} • {1}", "Roll {0} • {1}", student.rollNo, student.name),
         isHindi = isHindi,
         primaryLabel = p10Label(isHindi, "लागू करें", "Apply"),
         onPrimaryClick = { onApply(pickedStatus, reasonText.trim()) },

@@ -383,7 +383,7 @@ internal fun StudentProgressTabContent(
                                 color = colors.textPrimary
                             )
                             Text(
-                                text = "Class ${st.className}-${st.section} • Roll ${st.rollNo} • Adm ${st.admNo.ifBlank { "—" }}",
+                                text = suiteUiFmt(hi, "कक्षा {0}-{1} • रोल {2} • प्रवेश {3}", "Class {0}-{1} • Roll {2} • Adm {3}", st.className, st.section, st.rollNo, st.admNo.ifBlank { "—" }),
                                 style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                                 color = colors.textSecondary
                             )

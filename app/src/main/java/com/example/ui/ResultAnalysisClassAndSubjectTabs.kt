@@ -544,7 +544,7 @@ internal fun ToppersTabContent(
                                 color = colors.textSecondary
                             )
                             Text(
-                                text = "${ReportCalculations.formatNumber(entry.obtained)} / ${entry.maxMarks} • Grade ${entry.grade} • ${entry.resultStatus.label}",
+                                text = suiteUiFmt(hi, "{0} / {1} • ग्रेड {2} • {3}", "{0} / {1} • Grade {2} • {3}", ReportCalculations.formatNumber(entry.obtained), entry.maxMarks, entry.grade, entry.resultStatus.label),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = if (entry.resultStatus == ResultStatus.PASS) {
                                     semanticColorsFor(StatusTone.SUCCESS).content

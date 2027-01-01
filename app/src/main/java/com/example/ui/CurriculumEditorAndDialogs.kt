@@ -80,7 +80,7 @@ fun CurriculumChapterProgressDialog(
     GlassDialog(
         onDismissRequest = onDismiss,
         title = "${chapter.order}. ${chapter.title}",
-        subtitle = "Class ${plan.className} • ${plan.subjectName}",
+        subtitle = p10Fmt(isHindi, "कक्षा {0} • {1}", "Class {0} • {1}", plan.className, plan.subjectName),
         confirmLabel = p10Label(isHindi, "सहेजें", "Save"),
         dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
         confirmEnabled = dateValid,
@@ -597,7 +597,7 @@ fun CurriculumCsvImportDialog(
                     }
                     if (res.errors.size > 6) {
                         Text(
-                            text = "+ ${res.errors.size - 6} more error(s)…",
+                            text = p10Fmt(isHindi, "+ {0} और त्रुटियाँ…", "+ {0} more error(s)…", res.errors.size - 6),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textSecondary
                         )

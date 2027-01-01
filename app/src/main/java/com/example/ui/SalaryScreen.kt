@@ -610,7 +610,7 @@ fun TeacherOwnSalarySlipsCard(
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = "${slip.yearMonth}  •  Net ${formatIndianRupees(slip.netPayableRs)}",
+                            text = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "{0}  •  शुद्ध {1}", "{0}  •  Net {1}", slip.yearMonth, formatIndianRupees(slip.netPayableRs)),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
                             color = colors.textPrimary,

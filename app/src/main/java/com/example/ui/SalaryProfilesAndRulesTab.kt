@@ -457,7 +457,7 @@ internal fun SalaryRulesAndAuditTab(
                         )
                         if (log.reason.isNotBlank()) {
                             Text(
-                                text = "Reason: ${log.reason}",
+                                text = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "कारण: {0}", "Reason: {0}", log.reason),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )

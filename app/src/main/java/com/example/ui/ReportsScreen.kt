@@ -747,7 +747,7 @@ fun ReportsScreen(
                                             color = colors.primaryAccent
                                         )
                                         Text(
-                                            text = "${pdfState.reportType.label} • ${pdfState.totalPages} A4 page(s)",
+                                            text = p10Fmt(isHindi, "{0} • {1} A4 पृष्ठ", "{0} • {1} A4 page(s)", pdfState.reportType.label, pdfState.totalPages),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = colors.textSecondary
                                         )

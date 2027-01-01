@@ -416,7 +416,7 @@ private fun CertificateRegisterCard(
         }
 
         AdaptiveTitleText(
-            text = "${cert.studentName} • Adm ${cert.studentAdmNo} • Class ${cert.className}-${cert.section}",
+            text = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "{0} • प्रवेश {1} • कक्षा {2}-{3}", "{0} • Adm {1} • Class {2}-{3}", cert.studentName, cert.studentAdmNo, cert.className, cert.section),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold
         )

@@ -218,7 +218,7 @@ fun TermAttendanceSummaryTab(
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = "Roll ${st.rollNo} • ${st.name}",
+                                text = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "रोल {0} • {1}", "Roll {0} • {1}", st.rollNo, st.name),
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 2,

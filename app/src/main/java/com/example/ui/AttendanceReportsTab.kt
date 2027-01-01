@@ -576,7 +576,7 @@ fun AttendanceReportsTab(
                                         .padding(end = 8.dp)
                                 ) {
                                     Text(
-                                        text = "${row.student.className}-${row.student.section} • Roll ${row.student.rollNo} • ${row.student.name}",
+                                        text = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "{0}-{1} • रोल {2} • {3}", "{0}-{1} • Roll {2} • {3}", row.student.className, row.student.section, row.student.rollNo, row.student.name),
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 2,

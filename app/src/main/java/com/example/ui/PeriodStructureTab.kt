@@ -486,7 +486,7 @@ private fun PeriodSlotCard(
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = "${slot.startTimeFormatted} – ${slot.endTimeFormatted}  (${slot.durationMinutes} min)",
+                            text = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "{0} – {1}  ({2} मि.)", "{0} – {1}  ({2} min)", slot.startTimeFormatted, slot.endTimeFormatted, slot.durationMinutes),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )
