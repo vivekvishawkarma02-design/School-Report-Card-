@@ -387,7 +387,7 @@ fun SchoolViewModel.markBirthdayPersonWished(
 ) {
     val state = uiState.value
     if (schoolDocId.isBlank()) {
-        onResult(false, "No school selected")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "कोई स्कूल चयनित नहीं है", "No school selected"))
         return
     }
     val actorUid = currentUserId.ifBlank { state.currentMember?.uid.orEmpty() }.ifBlank { "local_user" }

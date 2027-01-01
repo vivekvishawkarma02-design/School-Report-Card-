@@ -64,17 +64,17 @@ fun SchoolViewModel.changeStudentClassAndSection(
 ) {
     val state = uiState.value
     val rec = activeSchoolRecord(student.schoolId) ?: run {
-        onResult(false, "School not found.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "स्कूल नहीं मिला।", "School not found."))
         return
     }
     if (!FeeAccessEvaluator.canEditStudentRegister(state.accessProfile, rec.docId) && !state.canEditStudentRegister) {
-        onResult(false, "You do not have permission to edit the Student Register for ${rec.name}.")
+        onResult(false, p10Fmt(uiState.value.phase10HindiLabels, "आपको {0} का छात्र रजिस्टर संपादित करने की अनुमति नहीं है।", "You do not have permission to edit the Student Register for {0}.", rec.name))
         return
     }
     val cleanCls = newClassName.trim()
     val cleanSec = newSection.trim().uppercase().ifBlank { "A" }
     if (cleanCls.isBlank()) {
-        onResult(false, "Please select a valid class.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "कृपया मान्य कक्षा चुनें।", "Please select a valid class."))
         return
     }
     val clsEntity = state.classesForSchool(student.schoolId).firstOrNull {
@@ -139,11 +139,11 @@ fun SchoolViewModel.linkStudentsAsSiblings(
 ) {
     val state = uiState.value
     val rec = activeSchoolRecord(primaryStudent.schoolId) ?: run {
-        onResult(false, "School not found.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "स्कूल नहीं मिला।", "School not found."))
         return
     }
     if (!FeeAccessEvaluator.canEditStudentRegister(state.accessProfile, rec.docId) && !state.canEditStudentRegister) {
-        onResult(false, "You do not have permission to link siblings.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "आपको भाई-बहन लिंक करने की अनुमति नहीं है।", "You do not have permission to link siblings."))
         return
     }
     val targetIds = (siblingStudentIds + primaryStudent.id).distinct()
@@ -152,7 +152,7 @@ fun SchoolViewModel.linkStudentsAsSiblings(
         targetStudentIds = targetIds
     )
     if (allTargets.size < 2 || groupId.isBlank()) {
-        onResult(false, "Select at least one sibling to link with ${primaryStudent.name}.")
+        onResult(false, p10Fmt(uiState.value.phase10HindiLabels, "{0} के साथ लिंक करने के लिए कम से कम एक भाई-बहन चुनें।", "Select at least one sibling to link with {0}.", primaryStudent.name))
         return
     }
 
@@ -210,11 +210,11 @@ fun SchoolViewModel.unlinkStudentFromSiblings(
 ) {
     val state = uiState.value
     val rec = activeSchoolRecord(student.schoolId) ?: run {
-        onResult(false, "School not found.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "स्कूल नहीं मिला।", "School not found."))
         return
     }
     if (!FeeAccessEvaluator.canEditStudentRegister(state.accessProfile, rec.docId) && !state.canEditStudentRegister) {
-        onResult(false, "You do not have permission to update sibling links.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "आपको भाई-बहन लिंक अपडेट करने की अनुमति नहीं है।", "You do not have permission to update sibling links."))
         return
     }
     val updates = FeeSiblingGroupEngine.computeUnlinkUpdates(
@@ -392,11 +392,11 @@ fun SchoolViewModel.saveFeeStructure(
     val state = uiState.value
     val schoolDocId = updatedStructure.schoolId.ifBlank { state.activeSchoolDocId }
     if (schoolDocId.isBlank()) {
-        onResult(false, "No active school selected.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "कोई सक्रिय स्कूल चयनित नहीं है।", "No active school selected."))
         return
     }
     if (!FeeAccessEvaluator.canEditFees(state.accessProfile, schoolDocId) && !state.canEditFees) {
-        onResult(false, "You do not have permission to edit the fee structure.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "आपको शुल्क संरचना संपादित करने की अनुमति नहीं है।", "You do not have permission to edit the fee structure."))
         return
     }
     val oldStructure = state.feeStructureForSchool(schoolDocId, updatedStructure.session)
@@ -463,19 +463,19 @@ fun SchoolViewModel.saveStudentFeeOverride(
     val schoolDocId = state.schoolDocIdByLongId[student.schoolId] ?: state.activeSchoolDocId
     val studentDocId = state.studentDocIdFor(student.id)
     if (schoolDocId.isBlank() || studentDocId.isBlank()) {
-        onResult(false, "Student record is not synced yet.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "छात्र रिकॉर्ड अभी सिंक नहीं हुआ है।", "Student record is not synced yet."))
         return
     }
     if (!FeeAccessEvaluator.canEditFees(state.accessProfile, schoolDocId) && !state.canEditFees) {
-        onResult(false, "You do not have permission to override student fees.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "आपको छात्र शुल्क ओवरराइड करने की अनुमति नहीं है।", "You do not have permission to override student fees."))
         return
     }
     if (overrideAmountRs < 0) {
-        onResult(false, "Override amount cannot be negative.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "ओवरराइड राशि ऋणात्मक नहीं हो सकती।", "Override amount cannot be negative."))
         return
     }
     if (remark.trim().isBlank()) {
-        onResult(false, "A remark is required for a student fee override.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "छात्र शुल्क ओवरराइड के लिए टिप्पणी आवश्यक है।", "A remark is required for a student fee override."))
         return
     }
     val existing = state.feeOverrideForStudent(studentDocId, schoolDocId, student.session)
@@ -521,7 +521,7 @@ fun SchoolViewModel.deleteStudentFeeOverride(
 ) {
     val state = uiState.value
     if (!FeeAccessEvaluator.canEditFees(state.accessProfile, overrideRecord.schoolId) && !state.canEditFees) {
-        onResult(false, "You do not have permission to remove fee overrides.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "आपको शुल्क ओवरराइड हटाने की अनुमति नहीं है।", "You do not have permission to remove fee overrides."))
         return
     }
     viewModelScope.launch {
@@ -557,7 +557,7 @@ fun SchoolViewModel.saveFeePolicy(
     val state = uiState.value
     val schoolDocId = updatedPolicy.schoolId.ifBlank { state.activeSchoolDocId }
     if (schoolDocId.isBlank()) {
-        onResult(false, "No active school selected.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "कोई सक्रिय स्कूल चयनित नहीं है।", "No active school selected."))
         return
     }
     if (!state.canEditFeePolicyForSchool(schoolDocId)) {

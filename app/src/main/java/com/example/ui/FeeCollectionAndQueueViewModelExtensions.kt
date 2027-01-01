@@ -74,11 +74,11 @@ fun SchoolViewModel.issueFeeReceipt(
     val schoolDocId = state.schoolDocIdByLongId[student.schoolId] ?: state.activeSchoolDocId
     val studentDocId = state.studentDocIdFor(student.id)
     if (schoolDocId.isBlank() || studentDocId.isBlank()) {
-        onResult(false, "Student record is not ready.", null)
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "छात्र रिकॉर्ड तैयार नहीं है।", "Student record is not ready."), null)
         return
     }
     if (!FeeAccessEvaluator.canEditFees(state.accessProfile, schoolDocId) && !state.canEditFees) {
-        onResult(false, "View-only access: only members with Edit access to Fees can collect fees.", null)
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "केवल देखने की अनुमति: शुल्क केवल संपादन अनुमति वाले सदस्य ले सकते हैं।", "View-only access: only members with Edit access to Fees can collect fees."), null)
         return
     }
     val tcIndex = com.example.domain.StudentLifecycle.buildTcIssuedIndex(state.schoolCertificates)
@@ -190,7 +190,7 @@ fun SchoolViewModel.issueFeeReceipt(
     val feeActionKey = "fee_collect_$studentDocId"
     val useFeeGuard = SuiteHardeningFlags.isEnabled()
     if (useFeeGuard && !SuiteHardeningRuntime.actionGuard.tryAcquire(feeActionKey)) {
-        onResult(false, "Submission already in progress. Please wait.", null)
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "प्रविष्टि पहले से चल रही है। कृपया प्रतीक्षा करें।", "Submission already in progress. Please wait."), null)
         return
     }
 
@@ -229,15 +229,15 @@ fun SchoolViewModel.cancelFeeReceipt(
 ) {
     val state = uiState.value
     if (!FeeAccessEvaluator.canEditFees(state.accessProfile, receipt.schoolId) && !state.canEditFees) {
-        onResult(false, "View-only access: you do not have permission to cancel fee receipts.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "केवल देखने की अनुमति: आपको शुल्क रसीद रद्द करने की अनुमति नहीं है।", "View-only access: you do not have permission to cancel fee receipts."))
         return
     }
     if (receipt.isCancelled) {
-        onResult(false, "Receipt ${receipt.receiptNumber} is already cancelled.")
+        onResult(false, p10Fmt(uiState.value.phase10HindiLabels, "रसीद {0} पहले से रद्द है।", "Receipt {0} is already cancelled.", receipt.receiptNumber))
         return
     }
     if (cancelReason.trim().isBlank()) {
-        onResult(false, "A cancellation reason is mandatory.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "रद्द करने का कारण अनिवार्य है।", "A cancellation reason is mandatory."))
         return
     }
 
@@ -651,7 +651,7 @@ fun SchoolViewModel.markFeeQueueMessageSent(
 ) {
     val state = uiState.value
     if (!FeeAccessEvaluator.canEditFees(state.accessProfile, schoolDocId) && !state.canEditFees) {
-        onResult(false, "You do not have permission to mark messages as sent.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "आपको संदेश को भेजा गया चिह्नित करने की अनुमति नहीं है।", "You do not have permission to mark messages as sent."))
         return
     }
     val uid = state.currentMember?.uid ?: currentUserId
@@ -771,7 +771,7 @@ fun SchoolViewModel.saveSchoolNotice(
         !FeeAccessEvaluator.canEditStudentRegister(state.accessProfile, schoolDocId) &&
         !state.canEditFees
     ) {
-        onResult(false, "You do not have permission to save notices.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "आपको सूचनाएँ सहेजने की अनुमति नहीं है।", "You do not have permission to save notices."))
         return
     }
     viewModelScope.launch {

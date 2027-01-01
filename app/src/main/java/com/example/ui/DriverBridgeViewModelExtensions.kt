@@ -391,13 +391,13 @@ fun SchoolViewModel.syncBusSummaryNow(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     if (orgId.isBlank() || route.id.isBlank()) {
-        onResult(false, "Bus route not found.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "बस रूट नहीं मिला।", "Bus route not found."))
         return
     }
     val state = uiState.value
     val schoolDocId = route.schoolId.ifBlank { state.activeSchoolDocId }
     if (!DriverBridgeAccessPolicy.canWriteBusSummary(state.accessProfile, schoolDocId)) {
-        onResult(false, "Transport or Settings edit permission required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "परिवहन या सेटिंग्स संपादन अनुमति आवश्यक है।", "Transport or Settings edit permission required."))
         return
     }
     _busLinkLoadingKeys.value = _busLinkLoadingKeys.value + route.id
@@ -701,13 +701,13 @@ fun SchoolViewModel.checkLiveBusOnDemand(
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     if (orgId.isBlank() || route.id.isBlank()) {
-        onResult(false, "Bus route not found.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "बस रूट नहीं मिला।", "Bus route not found."))
         return
     }
     val state = uiState.value
     val schoolDocId = route.schoolId.ifBlank { state.activeSchoolDocId }
     if (!DriverBridgeAccessPolicy.canViewBusSummary(state.accessProfile, schoolDocId)) {
-        onResult(false, "Transport or Settings permission required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "परिवहन या सेटिंग्स अनुमति आवश्यक है।", "Transport or Settings permission required."))
         return
     }
     _busLiveLoadingKeys.value = _busLiveLoadingKeys.value + route.id
@@ -735,7 +735,7 @@ fun SchoolViewModel.endStuckTripForBus(
     val state = uiState.value
     val schoolDocId = route.schoolId.ifBlank { state.activeSchoolDocId }
     if (!DriverBridgeAccessPolicy.canManageDriverLinks(state.accessProfile, schoolDocId)) {
-        onResult(false, "Transport or Settings edit permission required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "परिवहन या सेटिंग्स संपादन अनुमति आवश्यक है।", "Transport or Settings edit permission required."))
         return
     }
     val isHi = state.phase10HindiLabels
@@ -816,7 +816,7 @@ fun SchoolViewModel.revokeDriverLinkCodeForBus(
     val state = uiState.value
     val schoolDocId = route.schoolId.ifBlank { state.activeSchoolDocId }
     if (!DriverBridgeAccessPolicy.canManageDriverLinks(state.accessProfile, schoolDocId)) {
-        onResult(false, "Transport or Settings edit permission required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "परिवहन या सेटिंग्स संपादन अनुमति आवश्यक है।", "Transport or Settings edit permission required."))
         return
     }
     _busLinkLoadingKeys.value = _busLinkLoadingKeys.value + route.id
@@ -850,7 +850,7 @@ fun SchoolViewModel.removeLinkedDriverFromBus(
     val state = uiState.value
     val schoolDocId = route.schoolId.ifBlank { state.activeSchoolDocId }
     if (!DriverBridgeAccessPolicy.canRemoveDriver(state.accessProfile, schoolDocId)) {
-        onResult(false, "Transport or Settings edit permission required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "परिवहन या सेटिंग्स संपादन अनुमति आवश्यक है।", "Transport or Settings edit permission required."))
         return
     }
     _busLinkLoadingKeys.value = _busLinkLoadingKeys.value + route.id
@@ -950,11 +950,11 @@ fun SchoolViewModel.submitTransportPlanRequest(
 ) {
     val state = uiState.value
     if (!state.isOwner) {
-        onResult(false, "Only the school Owner can request a Transport plan.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "केवल स्कूल मालिक परिवहन प्लान का अनुरोध कर सकते हैं।", "Only the school Owner can request a Transport plan."))
         return
     }
     if (orgId.isBlank()) {
-        onResult(false, "Organisation not found.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "संगठन नहीं मिला।", "Organisation not found."))
         return
     }
     val cleanPhone = com.example.domain.TransportPlanRequestDocument.sanitizePhone(rawPhone)
@@ -997,7 +997,7 @@ fun SchoolViewModel.cancelTransportPlanRequest(
 ) {
     val state = uiState.value
     if (!state.isOwner) {
-        onResult(false, "Only the school Owner can cancel a Transport plan request.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "केवल स्कूल मालिक परिवहन प्लान अनुरोध रद्द कर सकते हैं।", "Only the school Owner can cancel a Transport plan request."))
         return
     }
     _isSubmittingTransportPlanRequest.value = true
@@ -1028,16 +1028,16 @@ fun SchoolViewModel.saveTransportVehicleDocument(
     val state = uiState.value
     val schoolDocId = route?.schoolId ?: state.activeSchoolDocId
     if (schoolDocId.isBlank()) {
-        onResult(false, "Active school not found.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "सक्रिय स्कूल नहीं मिला।", "Active school not found."))
         return
     }
     if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, schoolDocId) && !state.canEditTransport) {
-        onResult(false, "Transport Edit permission required to manage vehicle documents.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "वाहन दस्तावेज़ प्रबंधित करने के लिए परिवहन संपादन अनुमति आवश्यक है।", "Transport Edit permission required to manage vehicle documents."))
         return
     }
     val cleanExp = expiryDateIso.trim()
     if (!LeaveSubDateUtils.isValidIsoDate(cleanExp)) {
-        onResult(false, "Please enter a valid expiry date (e.g. 2026-08-15).")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "कृपया मान्य समाप्ति तिथि दर्ज करें (उदा. 2026-08-15)।", "Please enter a valid expiry date (e.g. 2026-08-15)."))
         return
     }
     val actorName = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Staff"
@@ -1079,7 +1079,7 @@ fun SchoolViewModel.deleteTransportVehicleDocument(
 ) {
     val state = uiState.value
     if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, doc.schoolId) && !state.canEditTransport) {
-        onResult(false, "Transport Edit permission required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "परिवहन संपादन अनुमति आवश्यक है।", "Transport Edit permission required."))
         return
     }
     viewModelScope.launch {

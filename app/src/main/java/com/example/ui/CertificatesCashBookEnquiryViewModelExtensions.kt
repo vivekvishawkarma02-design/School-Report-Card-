@@ -93,11 +93,11 @@ fun SchoolViewModel.issueSchoolCertificate(
     // Bonafide & Character certificates NEVER remove or mark a student as Left.
     val state = uiState.value
     val rec = activeSchoolRecord(student.schoolId) ?: activeSchoolRecord() ?: run {
-        onResult(false, "School not found.", null)
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "स्कूल नहीं मिला।", "School not found."), null)
         return
     }
     if (!OfficeOpsAccessEvaluator.canEditCertificates(state.accessProfile, rec.docId) && !state.canEditCertificates) {
-        onResult(false, "View-only access: only members with Certificates Edit access can issue certificates.", null)
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "केवल देखने की अनुमति: प्रमाण-पत्र केवल संपादन अनुमति वाले सदस्य जारी कर सकते हैं।", "View-only access: only members with Certificates Edit access can issue certificates."), null)
         return
     }
     val session = student.session.ifBlank { state.filter.session }
@@ -282,11 +282,11 @@ fun SchoolViewModel.saveCashBookSettings(
     val state = uiState.value
     val schoolDocId = state.activeSchoolDocId
     if (schoolDocId.isBlank()) {
-        onResult(false, "Active school not found.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "सक्रिय स्कूल नहीं मिला।", "Active school not found."))
         return
     }
     if (!OfficeOpsAccessEvaluator.canEditCashBook(state.accessProfile, schoolDocId) && !state.canEditCashBook) {
-        onResult(false, "You do not have permission to edit Cash Book settings.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "आपको रोकड़ बही सेटिंग्स बदलने की अनुमति नहीं है।", "You do not have permission to edit Cash Book settings."))
         return
     }
     val existing = state.cashBookSettingsList.firstOrNull { it.schoolId == schoolDocId }
@@ -333,11 +333,11 @@ fun SchoolViewModel.addCashBookEntry(
     val state = uiState.value
     val schoolDocId = state.activeSchoolDocId
     if (schoolDocId.isBlank()) {
-        onResult(false, "Active school not found.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "सक्रिय स्कूल नहीं मिला।", "Active school not found."))
         return
     }
     if (!OfficeOpsAccessEvaluator.canEditCashBook(state.accessProfile, schoolDocId) && !state.canEditCashBook) {
-        onResult(false, "View-only access: only Cash Book editors can add entries.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "केवल देखने की अनुमति: केवल रोकड़ बही संपादक प्रविष्टि जोड़ सकते हैं।", "View-only access: only Cash Book editors can add entries."))
         return
     }
     val settings = state.cashBookSettingsForSchool(schoolDocId)
@@ -401,11 +401,11 @@ fun SchoolViewModel.editCashBookEntry(
 ) {
     val state = uiState.value
     if (!OfficeOpsAccessEvaluator.canEditCashBook(state.accessProfile, original.schoolId) && !state.canEditCashBook) {
-        onResult(false, "You do not have permission to edit Cash Book entries.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "आपको रोकड़ बही प्रविष्टियाँ संपादित करने की अनुमति नहीं है।", "You do not have permission to edit Cash Book entries."))
         return
     }
     if (original.isCancelled) {
-        onResult(false, "Cancelled entries cannot be edited.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "रद्द की गई प्रविष्टियाँ संपादित नहीं की जा सकतीं।", "Cancelled entries cannot be edited."))
         return
     }
     val settings = state.cashBookSettingsForSchool(original.schoolId)
@@ -452,15 +452,15 @@ fun SchoolViewModel.cancelCashBookEntry(
 ) {
     val state = uiState.value
     if (!OfficeOpsAccessEvaluator.canEditCashBook(state.accessProfile, original.schoolId) && !state.canEditCashBook) {
-        onResult(false, "You do not have permission to cancel Cash Book entries.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "आपको रोकड़ बही प्रविष्टियाँ रद्द करने की अनुमति नहीं है।", "You do not have permission to cancel Cash Book entries."))
         return
     }
     if (original.isCancelled) {
-        onResult(false, "Entry is already cancelled.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "प्रविष्टि पहले से रद्द है।", "Entry is already cancelled."))
         return
     }
     if (cancelReason.trim().isEmpty()) {
-        onResult(false, "Please enter a reason to cancel this entry.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "कृपया इस प्रविष्टि को रद्द करने का कारण लिखें।", "Please enter a reason to cancel this entry."))
         return
     }
     val actorName = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Staff"
@@ -485,11 +485,11 @@ fun SchoolViewModel.saveCashBookDayClosing(
     val state = uiState.value
     val schoolDocId = state.activeSchoolDocId
     if (schoolDocId.isBlank()) {
-        onResult(false, "Active school not found.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "सक्रिय स्कूल नहीं मिला।", "Active school not found."))
         return
     }
     if (!OfficeOpsAccessEvaluator.canEditCashBook(state.accessProfile, schoolDocId) && !state.canEditCashBook) {
-        onResult(false, "You do not have permission to save Day Closing.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "आपको डे क्लोज़िंग सहेजने की अनुमति नहीं है।", "You do not have permission to save Day Closing."))
         return
     }
     val settings = state.cashBookSettingsForSchool(schoolDocId)
@@ -578,11 +578,11 @@ fun SchoolViewModel.saveEnquirySettings(
     val state = uiState.value
     val schoolDocId = state.activeSchoolDocId
     if (schoolDocId.isBlank()) {
-        onResult(false, "Active school not found.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "सक्रिय स्कूल नहीं मिला।", "Active school not found."))
         return
     }
     if (!OfficeOpsAccessEvaluator.canEditEnquiry(state.accessProfile, schoolDocId) && !state.canEditEnquiry) {
-        onResult(false, "You do not have permission to edit Enquiry settings.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "आपको पूछताछ सेटिंग्स बदलने की अनुमति नहीं है।", "You do not have permission to edit Enquiry settings."))
         return
     }
     val existing = state.enquirySettingsList.firstOrNull { it.schoolId == schoolDocId }
@@ -621,23 +621,23 @@ fun SchoolViewModel.saveAdmissionEnquiry(
     val state = uiState.value
     val schoolDocId = existing?.schoolId?.ifBlank { state.activeSchoolDocId } ?: state.activeSchoolDocId
     if (schoolDocId.isBlank()) {
-        onResult(false, "Active school not found.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "सक्रिय स्कूल नहीं मिला।", "Active school not found."))
         return
     }
     if (!OfficeOpsAccessEvaluator.canEditEnquiry(state.accessProfile, schoolDocId) && !state.canEditEnquiry) {
-        onResult(false, "View-only access: only Enquiry editors can save enquiries.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "केवल देखने की अनुमति: केवल पूछताछ संपादक पूछताछ सहेज सकते हैं।", "View-only access: only Enquiry editors can save enquiries."))
         return
     }
     if (childName.trim().isEmpty()) {
-        onResult(false, "Child name is required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "बच्चे का नाम आवश्यक है।", "Child name is required."))
         return
     }
     if (guardianName.trim().isEmpty()) {
-        onResult(false, "Guardian name is required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "अभिभावक का नाम आवश्यक है।", "Guardian name is required."))
         return
     }
     if (status == EnquiryStatus.LOST && lostReason.trim().isEmpty()) {
-        onResult(false, "Please enter a reason when marking enquiry as Lost.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "पूछताछ को 'असफल/खोई हुई' चिह्नित करने के लिए कारण लिखें।", "Please enter a reason when marking enquiry as Lost."))
         return
     }
     val actorName = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Staff"
@@ -690,11 +690,11 @@ fun SchoolViewModel.convertEnquiryToStudent(
 ) {
     val state = uiState.value
     val rec = activeSchoolRecord(state.activeSchool.id) ?: run {
-        onResult(false, "Active school not found.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "सक्रिय स्कूल नहीं मिला।", "Active school not found."))
         return
     }
     if (!OfficeOpsAccessEvaluator.canEditEnquiry(state.accessProfile, rec.docId) && !state.canEditEnquiry) {
-        onResult(false, "You do not have permission to convert enquiries.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "आपको पूछताछ को प्रवेश में बदलने की अनुमति नहीं है।", "You do not have permission to convert enquiries."))
         return
     }
     val limitCheck = checkCanAddNewStudentsForPlan(1)
@@ -706,7 +706,7 @@ fun SchoolViewModel.convertEnquiryToStudent(
     }
     val cleanAdmNo = admNo.trim()
     if (cleanAdmNo.isEmpty()) {
-        onResult(false, "Admission No. is required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "प्रवेश संख्या आवश्यक है।", "Admission No. is required."))
         return
     }
     val session = enquiry.session.ifBlank { state.filter.session }
@@ -716,7 +716,7 @@ fun SchoolViewModel.convertEnquiryToStudent(
             it.admNo.equals(cleanAdmNo, ignoreCase = true)
     }
     if (dup) {
-        onResult(false, "Admission No. '$cleanAdmNo' already exists in this session.")
+        onResult(false, p10Fmt(uiState.value.phase10HindiLabels, "प्रवेश संख्या '{0}' इस सत्र में पहले से मौजूद है।", "Admission No. '{0}' already exists in this session.", cleanAdmNo))
         return
     }
     val clsEntity = state.classesForSchool(rec.stableId).firstOrNull {

@@ -439,7 +439,7 @@ fun SchoolViewModel.bulkChangeStudentTripType(
     val state = uiState.value
     val schoolDocId = state.activeSchoolDocId
     if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, schoolDocId) && !state.canEditTransport && !state.canEditStudentRegister) {
-        onResult(false, "Transport Edit permission required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "परिवहन संपादन अनुमति आवश्यक है।", "Transport Edit permission required."))
         return
     }
     val updatedPairs = students.mapNotNull { st ->
@@ -537,7 +537,7 @@ fun SchoolViewModel.bulkRemoveStudentsFromTransport(
     val state = uiState.value
     val schoolDocId = state.activeSchoolDocId
     if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, schoolDocId) && !state.canEditTransport && !state.canEditStudentRegister) {
-        onResult(false, "Transport Edit permission required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "परिवहन संपादन अनुमति आवश्यक है।", "Transport Edit permission required."))
         return
     }
     val updatedPairs = students.mapNotNull { st ->
@@ -643,12 +643,12 @@ fun SchoolViewModel.resetStudentTransportFeeToRoute(
     val state = uiState.value
     val schoolDocId = state.schoolDocIdByLongId[student.schoolId] ?: state.activeSchoolDocId
     if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, schoolDocId) && !state.canEditTransport && !state.canEditStudentRegister) {
-        onResult(false, "Transport or Student Register Edit permission required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "परिवहन या छात्र रजिस्टर संपादन अनुमति आवश्यक है।", "Transport or Student Register Edit permission required."))
         return
     }
     val studentDocId = state.studentDocIdFor(student.id)
     if (studentDocId.isBlank()) {
-        onResult(false, "Student cloud record not found.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "छात्र क्लाउड रिकॉर्ड नहीं मिला।", "Student cloud record not found."))
         return
     }
     val updated = TransportEngine.resetStudentFeeToRoute(student, state.transportRoutes)
@@ -697,7 +697,7 @@ fun SchoolViewModel.applyLegacyTransportMigration(
     val state = uiState.value
     val schoolDocId = state.activeSchoolDocId
     if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, schoolDocId) && !state.canEditTransport) {
-        onResult(false, "Transport Edit permission required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "परिवहन संपादन अनुमति आवश्यक है।", "Transport Edit permission required."))
         return
     }
     if (items.isEmpty()) {
@@ -746,7 +746,7 @@ fun SchoolViewModel.applyRouteFeeUpdateToStudents(
     val state = uiState.value
     val schoolDocId = updatedRoute.schoolId.ifBlank { state.activeSchoolDocId }
     if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, schoolDocId) && !state.canEditTransport) {
-        onResult(false, "Transport Edit permission required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "परिवहन संपादन अनुमति आवश्यक है।", "Transport Edit permission required."))
         return
     }
     val updatedStudents = TransportEngine.buildUpdatedStudentsForFeeChange(
@@ -797,12 +797,12 @@ fun SchoolViewModel.removeStudentFromTransportRoute(
     val state = uiState.value
     val schoolDocId = state.schoolDocIdByLongId[student.schoolId] ?: state.activeSchoolDocId
     if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, schoolDocId) && !state.canEditTransport && !state.canEditStudentRegister) {
-        onResult(false, "Transport Edit permission required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "परिवहन संपादन अनुमति आवश्यक है।", "Transport Edit permission required."))
         return
     }
     val studentDocId = state.studentDocIdFor(student.id)
     if (studentDocId.isBlank()) {
-        onResult(false, "Student cloud record not found.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "छात्र क्लाउड रिकॉर्ड नहीं मिला।", "Student cloud record not found."))
         return
     }
     val removedStudent = TransportEngine.removeStudentFromRoute(student)
@@ -845,11 +845,11 @@ fun SchoolViewModel.saveTransportExpenseCategories(
     val state = uiState.value
     val schoolDocId = state.activeSchoolDocId
     if (schoolDocId.isBlank()) {
-        onResult(false, "Active school not found.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "सक्रिय स्कूल नहीं मिला।", "Active school not found."))
         return
     }
     if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, schoolDocId) && !state.canEditTransport) {
-        onResult(false, "Transport Edit permission required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "परिवहन संपादन अनुमति आवश्यक है।", "Transport Edit permission required."))
         return
     }
     val actorName = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Staff"
@@ -885,18 +885,18 @@ fun SchoolViewModel.addTransportExpenseToCashBook(
     val state = uiState.value
     val schoolDocId = route?.schoolId ?: state.activeSchoolDocId
     if (schoolDocId.isBlank()) {
-        onResult(false, "Active school not found.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "सक्रिय स्कूल नहीं मिला।", "Active school not found."))
         return
     }
     val canTransportEdit = CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, schoolDocId) || state.canEditTransport
     val canCashEdit = OfficeOpsAccessEvaluator.canEditCashBook(state.accessProfile, schoolDocId) || state.canEditCashBook
     if (!canTransportEdit && !canCashEdit) {
-        onResult(false, "Transport Edit or Cash Book Edit permission required to log vehicle expenses.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "वाहन खर्च दर्ज करने के लिए परिवहन या रोकड़ बही संपादन अनुमति आवश्यक है।", "Transport Edit or Cash Book Edit permission required to log vehicle expenses."))
         return
     }
     val cleanCategory = transportCategory.trim()
     if (cleanCategory.isEmpty()) {
-        onResult(false, "Please choose an expense category (e.g. Diesel, Repair).")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "कृपया खर्च श्रेणी चुनें (जैसे डीज़ल, मरम्मत)।", "Please choose an expense category (e.g. Diesel, Repair)."))
         return
     }
     val settings = state.cashBookSettingsForSchool(schoolDocId)
@@ -976,7 +976,7 @@ fun SchoolViewModel.editTransportExpenseInCashBook(
     val canTransportEdit = CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, original.schoolId) || state.canEditTransport
     val canCashEdit = OfficeOpsAccessEvaluator.canEditCashBook(state.accessProfile, original.schoolId) || state.canEditCashBook
     if (!canTransportEdit && !canCashEdit) {
-        onResult(false, "Transport Edit or Cash Book Edit permission required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "परिवहन या रोकड़ बही संपादन अनुमति आवश्यक है।", "Transport Edit or Cash Book Edit permission required."))
         return
     }
     val cleanCat = transportCategory.trim()
@@ -994,7 +994,7 @@ fun SchoolViewModel.editTransportExpenseInCashBook(
         return
     }
     if (editReason.trim().isEmpty()) {
-        onResult(false, "Please enter an edit reason.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "कृपया संपादन का कारण लिखें।", "Please enter an edit reason."))
         return
     }
     val actorName = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Staff"
@@ -1034,11 +1034,11 @@ fun SchoolViewModel.cancelTransportExpenseInCashBook(
     val canTransportEdit = CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, original.schoolId) || state.canEditTransport
     val canCashEdit = OfficeOpsAccessEvaluator.canEditCashBook(state.accessProfile, original.schoolId) || state.canEditCashBook
     if (!canTransportEdit && !canCashEdit) {
-        onResult(false, "Transport Edit or Cash Book Edit permission required.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "परिवहन या रोकड़ बही संपादन अनुमति आवश्यक है।", "Transport Edit or Cash Book Edit permission required."))
         return
     }
     if (cancelReason.trim().isEmpty()) {
-        onResult(false, "Please enter a cancellation reason.")
+        onResult(false, p10Label(uiState.value.phase10HindiLabels, "कृपया रद्द करने का कारण लिखें।", "Please enter a cancellation reason."))
         return
     }
     val actorName = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Staff"
