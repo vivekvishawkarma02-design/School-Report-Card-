@@ -1135,7 +1135,7 @@ object AppNavigationRegistry {
             icon = Icons.Default.ContactPhone,
             testTag = "route_inbox_desk",
             canEditResolver = { it.isOwner || it.isAdmin },
-            canAccess = { true }
+            canAccess = { it.isOwner || it.isAdmin || it.canView(AppModule.STUDENTS) || it.canViewStudentRegister }
         ),
         RouteInfo(
             route = AppRoutes.ROUTE_AI_PAPER_STUDIO,
@@ -1151,7 +1151,7 @@ object AppNavigationRegistry {
             icon = Icons.Default.Description,
             testTag = "route_ai_paper_studio",
             canEditResolver = { true },
-            canAccess = { true }
+            canAccess = { it.isOwner || it.isAdmin || it.canView(AppModule.EXAMS) || it.canView(AppModule.MARKS) }
         ),
         RouteInfo(
             route = AppRoutes.ROUTE_STUDY_ROUTE_TOOLS,
@@ -1167,7 +1167,7 @@ object AppNavigationRegistry {
             icon = Icons.Default.Build,
             testTag = "route_study_route_tools",
             canEditResolver = { it.isOwner || it.isAdmin },
-            canAccess = { true }
+            canAccess = { it.isOwner || it.isAdmin || it.canView(AppModule.TIMETABLE) || it.canView(AppModule.CLASS_DIARY) || it.canView(AppModule.TRANSPORT) }
         ),
         RouteInfo(
             route = AppRoutes.ROUTE_UPI_QR_DESK,

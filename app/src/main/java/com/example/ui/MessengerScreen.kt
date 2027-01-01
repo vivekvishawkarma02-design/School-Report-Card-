@@ -103,9 +103,6 @@ import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.feedback.LocalFeedbackController
 import com.example.ui.theme.AppTheme
 import com.example.util.ImageUtils
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -1031,7 +1028,7 @@ private fun MessengerConversationThreadView(
                 Surface(
                     color = colors.primaryAccent.copy(alpha = 0.14f),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(AppTheme.radii.sm)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -1315,6 +1312,6 @@ private fun CreateConversationDialog(
 private fun formatShortTime(tsMs: Long): String {
     if (tsMs <= 0L) return ""
     return runCatching {
-        SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(tsMs))
+        android.text.format.DateFormat.format("HH:mm", tsMs).toString()
     }.getOrDefault("")
 }

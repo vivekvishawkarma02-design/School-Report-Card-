@@ -236,7 +236,7 @@ class ShellNavigationN1RobolectricTest {
         }
 
         val allSubScreens = AppNavigationRegistry.allRoutes.filter { !it.isTopLevelDestination }
-        assertEquals(48, allSubScreens.size)
+        assertEquals(58, allSubScreens.size)
         allSubScreens.forEach { info ->
             assertTrue("Sub-screen '${info.route}' must hide bottom bar", AppNavigationRegistry.isSubScreenRoute(info.route))
         }

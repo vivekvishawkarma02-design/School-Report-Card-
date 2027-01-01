@@ -248,7 +248,7 @@ fun AiHelperScreen(
                         ) {
                             Surface(
                                 color = if (msg.isUser) colors.primaryAccent.copy(alpha = 0.22f) else colors.solidSurface,
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(AppTheme.radii.lg),
                                 modifier = Modifier.widthIn(max = 310.dp)
                             ) {
                                 Column(
