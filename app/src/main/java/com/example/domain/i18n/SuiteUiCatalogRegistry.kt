@@ -44,6 +44,8 @@ object SuiteUiCatalogRegistry {
         SuiteSchoolsAndFeesTranslations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
         SuitePrivacyTranslations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
         SuiteMembersAndSettingsTranslations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
+        SuiteConsentAndFeesDialogTranslations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
+        SuiteCloudTimetableRenameTranslations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
         ensureLoaded(code)
         val pairKey = "$english|||$hindi"
         enHiToOther[code]?.get(pairKey)?.let { if (it.isNotBlank()) return it }
