@@ -362,7 +362,7 @@ fun SchoolViewModel.loadBusDriverLinkState(route: TransportRouteRecord) {
                 val prev = _busLinkStates.value[route.id]
                 _busLinkStates.value = _busLinkStates.value + (
                     route.id to (prev ?: com.example.domain.BusDriverLinkState(busKey = route.id, schoolId = schoolDocId))
-                        .copy(lastError = friendlyFirestoreErrorMessage(e, "Unable to load driver link status."))
+                        .copy(lastError = friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "ड्राइवर लिंक स्थिति लोड नहीं हो सकी।", "Unable to load driver link status.")))
                     )
             }
         runCatching { driverLinkRepo.fetchBusViewersState(orgId, route.id) }
@@ -434,7 +434,7 @@ fun SchoolViewModel.syncBusSummaryNow(
             onResult(true, null)
         }.onFailure { e ->
             _busLinkLoadingKeys.value = _busLinkLoadingKeys.value - route.id
-            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to sync bus summary. Check internet connection."))
+            onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "बस सारांश सिंक नहीं हो सका। इंटरनेट जांचें।", "Unable to sync bus summary. Check internet connection.")))
         }
     }
 }
@@ -719,7 +719,7 @@ fun SchoolViewModel.checkLiveBusOnDemand(
                 onResult(true, null)
             }
             .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to check live bus status."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "लाइव बस स्थिति की जाँच नहीं हो सकी।", "Unable to check live bus status.")))
             }
         _busLiveLoadingKeys.value = _busLiveLoadingKeys.value - route.id
     }
@@ -762,7 +762,7 @@ fun SchoolViewModel.endStuckTripForBus(
             )
             onResult(true, null)
         }.onFailure { e ->
-            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to end stuck trip."))
+            onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "अटकी हुई यात्रा समाप्त नहीं हो सकी।", "Unable to end stuck trip.")))
         }
         _busLiveLoadingKeys.value = _busLiveLoadingKeys.value - route.id
     }
@@ -834,7 +834,7 @@ fun SchoolViewModel.revokeDriverLinkCodeForBus(
             }
             .onFailure { e ->
                 _busLinkLoadingKeys.value = _busLinkLoadingKeys.value - route.id
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to revoke code."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "कोड रद्द नहीं हो सका।", "Unable to revoke code.")))
             }
     }
 }
@@ -868,7 +868,7 @@ fun SchoolViewModel.removeLinkedDriverFromBus(
             }
             .onFailure { e ->
                 _busLinkLoadingKeys.value = _busLinkLoadingKeys.value - route.id
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to remove driver."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "ड्राइवर हटाया नहीं जा सका।", "Unable to remove driver.")))
             }
     }
 }
@@ -913,7 +913,7 @@ fun SchoolViewModel.deleteTransportRouteRecord(
                 onResult(true, null)
             }
             .onFailure { e ->
-                val msg = friendlyFirestoreErrorMessage(e, "Unable to delete route.")
+                val msg = friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "रूट हटाया नहीं जा सका।", "Unable to delete route."))
                 emitMessage(msg)
                 onResult(false, msg)
             }
@@ -986,7 +986,7 @@ fun SchoolViewModel.submitTransportPlanRequest(
                 onResult(true, null)
             }
             .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to send request. Please check internet and try again."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "अनुरोध भेजा नहीं जा सका। इंटरनेट जांचकर पुनः प्रयास करें।", "Unable to send request. Please check internet and try again.")))
             }
         _isSubmittingTransportPlanRequest.value = false
     }
@@ -1008,7 +1008,7 @@ fun SchoolViewModel.cancelTransportPlanRequest(
                 onResult(true, null)
             }
             .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to cancel request."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "अनुरोध रद्द नहीं हो सका।", "Unable to cancel request.")))
             }
         _isSubmittingTransportPlanRequest.value = false
     }
@@ -1068,7 +1068,7 @@ fun SchoolViewModel.saveTransportVehicleDocument(
                 onResult(true, null)
             }
             .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to save vehicle document."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "वाहन दस्तावेज़ सहेजा नहीं जा सका।", "Unable to save vehicle document.")))
             }
     }
 }
@@ -1090,7 +1090,7 @@ fun SchoolViewModel.deleteTransportVehicleDocument(
                 onResult(true, null)
             }
             .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to delete document."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "दस्तावेज़ हटाया नहीं जा सका।", "Unable to delete document.")))
             }
     }
 }

@@ -115,7 +115,7 @@ fun SchoolViewModel.issueMarksheetForStudent(
                 )
                 onSuccess(issued)
             }.onFailure { err ->
-                feedbackController.showError(friendlyFirestoreErrorMessage(err, "Failed to issue marksheet."))
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "मार्कशीट जारी नहीं हो सकी।", "Failed to issue marksheet.")))
             }
         }
     }
@@ -158,7 +158,7 @@ fun SchoolViewModel.cancelIssuedMarksheet(
                 )
                 onSuccess(cancelled)
             }.onFailure { err ->
-                feedbackController.showError(friendlyFirestoreErrorMessage(err, "Failed to cancel marksheet."))
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "मार्कशीट रद्द नहीं हो सकी।", "Failed to cancel marksheet.")))
             }
         }
     }
@@ -244,7 +244,7 @@ fun SchoolViewModel.reissueIssuedMarksheet(
                 )
                 onSuccess(issued)
             }.onFailure { err ->
-                feedbackController.showError(friendlyFirestoreErrorMessage(err, "Failed to re-issue marksheet."))
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "मार्कशीट पुनः जारी नहीं हो सकी।", "Failed to re-issue marksheet.")))
             }
         }
     }

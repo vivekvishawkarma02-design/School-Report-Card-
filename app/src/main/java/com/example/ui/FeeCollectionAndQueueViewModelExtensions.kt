@@ -217,7 +217,7 @@ fun SchoolViewModel.issueFeeReceipt(
             onResult(true, null, finalized)
         }.onFailure { err ->
             if (useFeeGuard) SuiteHardeningRuntime.actionGuard.releaseImmediately(feeActionKey)
-            onResult(false, friendlyFirestoreErrorMessage(err, "Unable to issue fee receipt."), null)
+            onResult(false, friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "शुल्क रसीद जारी नहीं हो सकी।", "Unable to issue fee receipt.")), null)
         }
     }
 }
@@ -268,7 +268,7 @@ fun SchoolViewModel.cancelFeeReceipt(
             )
             onResult(true, null)
         }.onFailure { err ->
-            onResult(false, friendlyFirestoreErrorMessage(err, "Unable to cancel receipt."))
+            onResult(false, friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "रसीद रद्द नहीं हो सकी।", "Unable to cancel receipt.")))
         }
     }
 }
@@ -800,7 +800,7 @@ fun SchoolViewModel.saveSchoolNotice(
             )
             onResult(true, null)
         }.onFailure { err ->
-            onResult(false, friendlyFirestoreErrorMessage(err, "Unable to save notice."))
+            onResult(false, friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "सूचना सहेजी नहीं जा सकी।", "Unable to save notice.")))
         }
     }
 }
@@ -829,7 +829,7 @@ fun SchoolViewModel.deleteSchoolNotice(
                 onResult(true, null)
             }
             .onFailure { err ->
-                onResult(false, friendlyFirestoreErrorMessage(err, "Unable to delete notice."))
+                onResult(false, friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "सूचना हटाई नहीं जा सकी।", "Unable to delete notice.")))
             }
     }
 }

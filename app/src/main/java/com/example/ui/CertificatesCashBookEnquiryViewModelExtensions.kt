@@ -312,7 +312,7 @@ fun SchoolViewModel.saveCashBookSettings(
                 onResult(true, null)
             }
             .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to save Cash Book settings."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "रोकड़ बही सेटिंग्स सहेजी नहीं जा सकीं।", "Unable to save Cash Book settings.")))
             }
     }
 }
@@ -381,7 +381,7 @@ fun SchoolViewModel.addCashBookEntry(
                 onResult(true, null)
             }
             .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to save entry."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "प्रविष्टि सहेजी नहीं जा सकी।", "Unable to save entry.")))
             }
     }
 }
@@ -440,7 +440,7 @@ fun SchoolViewModel.editCashBookEntry(
         ).onSuccess {
             onResult(true, null)
         }.onFailure { e ->
-            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to edit entry."))
+            onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "प्रविष्टि संपादित नहीं हो सकी।", "Unable to edit entry.")))
         }
     }
 }
@@ -470,7 +470,7 @@ fun SchoolViewModel.cancelCashBookEntry(
                 onResult(true, null)
             }
             .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to cancel entry."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "प्रविष्टि रद्द नहीं हो सकी।", "Unable to cancel entry.")))
             }
     }
 }
@@ -528,7 +528,7 @@ fun SchoolViewModel.saveCashBookDayClosing(
                 onResult(true, null)
             }
             .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to save Day Closing."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "डे क्लोज़िंग सहेजी नहीं जा सकी।", "Unable to save Day Closing.")))
             }
     }
 }
@@ -600,7 +600,7 @@ fun SchoolViewModel.saveEnquirySettings(
                 onResult(true, null)
             }
             .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to save Enquiry settings."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "पूछताछ सेटिंग्स सहेजी नहीं जा सकीं।", "Unable to save Enquiry settings.")))
             }
     }
 }
@@ -674,7 +674,7 @@ fun SchoolViewModel.saveAdmissionEnquiry(
                 onResult(true, null)
             }
             .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to save enquiry."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "पूछताछ सहेजी नहीं जा सकी।", "Unable to save enquiry.")))
             }
     }
 }
@@ -761,10 +761,10 @@ fun SchoolViewModel.convertEnquiryToStudent(
                 )
                 onResult(true, null)
             }.onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Student created, but failed to update enquiry link."))
+                onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "छात्र बन गया, पर पूछताछ लिंक अपडेट नहीं हुआ।", "Student created, but failed to update enquiry link.")))
             }
         }.onFailure { e ->
-            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to create student from enquiry."))
+            onResult(false, friendlyFirestoreErrorMessage(e, p10Label(uiState.value.phase10HindiLabels, "पूछताछ से छात्र नहीं बनाया जा सका।", "Unable to create student from enquiry.")))
         }
     }
 }

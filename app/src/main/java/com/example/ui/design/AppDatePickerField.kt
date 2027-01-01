@@ -224,7 +224,7 @@ fun AppDatePickerField(
                 if (allowClear && enabled && isoDateValue.isNotBlank()) {
                     IconButton(
                         onClick = { onIsoDateSelected("") },
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,

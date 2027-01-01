@@ -174,7 +174,7 @@ fun SchoolViewModel.linkStudentsAsSiblings(
             )
             if (res.isFailure) {
                 allOk = false
-                firstErr = friendlyFirestoreErrorMessage(res.exceptionOrNull() ?: Exception(), "Failed to link sibling.")
+                firstErr = friendlyFirestoreErrorMessage(res.exceptionOrNull() ?: Exception(), p10Label(uiState.value.phase10HindiLabels, "भाई-बहन लिंक नहीं हो सके।", "Failed to link sibling."))
             }
         }
         if (allOk) {
@@ -243,7 +243,7 @@ fun SchoolViewModel.unlinkStudentFromSiblings(
             )
             if (res.isFailure) {
                 allOk = false
-                firstErr = friendlyFirestoreErrorMessage(res.exceptionOrNull() ?: Exception(), "Failed to unlink sibling.")
+                firstErr = friendlyFirestoreErrorMessage(res.exceptionOrNull() ?: Exception(), p10Label(uiState.value.phase10HindiLabels, "भाई-बहन लिंक हटाया नहीं जा सका।", "Failed to unlink sibling."))
             }
         }
         if (allOk) {
@@ -446,7 +446,7 @@ fun SchoolViewModel.saveFeeStructure(
             )
             onResult(true, null)
         }.onFailure { err ->
-            onResult(false, friendlyFirestoreErrorMessage(err, "Unable to save fee structure."))
+            onResult(false, friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "शुल्क संरचना सहेजी नहीं जा सकी।", "Unable to save fee structure.")))
         }
     }
 }

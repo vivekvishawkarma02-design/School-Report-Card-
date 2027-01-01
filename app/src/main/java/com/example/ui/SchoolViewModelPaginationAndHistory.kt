@@ -231,7 +231,16 @@ fun SchoolViewModel.loadMoreMarksheetRegisters() {
             }
             .onFailure { err ->
                 _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreMarksheetRegisters = false)
-                emitMessage(friendlyFirestoreErrorMessage(err, "Unable to load older marksheet records."))
+                feedbackController.showError(
+                    friendlyFirestoreErrorMessage(
+                        err,
+                        p10Label(
+                            uiState.value.phase10HindiLabels,
+                            "पुरानी मार्कशीट प्रविष्टियाँ लोड नहीं हो सकीं।",
+                            "Unable to load older marksheet records."
+                        )
+                    )
+                )
             }
     }
 }
