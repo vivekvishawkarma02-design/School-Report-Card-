@@ -362,25 +362,31 @@ fun StudyAndRouteToolsScreen(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     GlassChip(label = suiteUiStr(isHindi, "PTM व सूचना", "PTM Notice"), selected = false, onClick = {
                         toolKind = SuiteStudyResourceKind.STUDY_CARD; toolAudience = SuiteTargetAudience.PARENT
-                        toolTitle = "Important Campus Circular"; toolSubjectOrRoute = "All Classes"
-                        toolBody = "Parent-Teacher Meeting & assessment timetable published. Please check your child calendar and fee dues."; toolOptionsRaw = ""
+                        toolTitle = suiteUiStr(isHindi, "महत्वपूर्ण परिसर सूचना", "Important Campus Circular")
+                        toolSubjectOrRoute = suiteUiStr(isHindi, "सभी कक्षाएँ", "All Classes")
+                        toolBody = suiteUiStr(isHindi, "अभिभावक-शिक्षक बैठक व मूल्यांकन समय-सारणी जारी। कृपया कैलेंडर व शुल्क स्थिति देखें।", "Parent-Teacher Meeting & assessment timetable published. Please check your child calendar and fee dues.")
+                        toolOptionsRaw = ""
                     })
                     GlassChip(label = suiteUiStr(isHindi, "बस चेकलिस्ट", "Bus Checklist"), selected = false, onClick = {
                         toolKind = SuiteStudyResourceKind.ROUTE_CHECKLIST; toolAudience = SuiteTargetAudience.TRANSPORT
-                        toolTitle = "Daily Pre-Trip Bus Verification"; toolSubjectOrRoute = "All Bus Routes"
-                        toolBody = "Verify brakes and tyres, Check first-aid box, Confirm emergency gate clear, Keep GPS tracking active"; toolOptionsRaw = ""
+                        toolTitle = suiteUiStr(isHindi, "दैनिक प्री-ट्रिप बस जाँच", "Daily Pre-Trip Bus Verification")
+                        toolSubjectOrRoute = suiteUiStr(isHindi, "सभी बस रूट", "All Bus Routes")
+                        toolBody = suiteUiStr(isHindi, "ब्रेक व टायर जाँचें, फर्स्ट-एड बॉक्स देखें, आपातकालीन द्वार खाली रखें, GPS ट्रैकिंग चालू रखें", "Verify brakes and tyres, Check first-aid box, Confirm emergency gate clear, Keep GPS tracking active")
+                        toolOptionsRaw = ""
                     })
                     GlassChip(label = suiteUiStr(isHindi, "क्विज़", "Quick Quiz"), selected = false, onClick = {
                         toolKind = SuiteStudyResourceKind.QUIZ_PACK; toolAudience = SuiteTargetAudience.PARENT
-                        toolTitle = "Daily Concept Check"; toolSubjectOrRoute = "General"
-                        toolBody = "Which study habit strengthens exam recall most effectively?"
-                        toolOptionsRaw = "Active recall + spaced revision, Skipping sleep, Only reading headlines"
+                        toolTitle = suiteUiStr(isHindi, "दैनिक अभ्यास प्रश्न", "Daily Concept Check")
+                        toolSubjectOrRoute = suiteUiStr(isHindi, "सामान्य", "General")
+                        toolBody = suiteUiStr(isHindi, "परीक्षा में बेहतर याद रखने के लिए कौन सी अध्ययन आदत सबसे प्रभावी है?", "Which study habit strengthens exam recall most effectively?")
+                        toolOptionsRaw = suiteUiStr(isHindi, "सक्रिय दोहराव व नियमित रिवीज़न, नींद छोड़ना, केवल शीर्षक पढ़ना", "Active recall + spaced revision, Skipping sleep, Only reading headlines")
                     })
                     GlassChip(label = suiteUiStr(isHindi, "अभिभावक पोल", "Parent Poll"), selected = false, onClick = {
                         toolKind = SuiteStudyResourceKind.POLL; toolAudience = SuiteTargetAudience.PARENT
-                        toolTitle = "Preferred PTM Time Slot"; toolSubjectOrRoute = "All Classes"
-                        toolBody = "Select the most convenient Saturday slot for this month's PTM:"
-                        toolOptionsRaw = "Morning 9-11 AM, Midday 11-1 PM, Afternoon 2-4 PM"
+                        toolTitle = suiteUiStr(isHindi, "सुविधाजनक PTM समय स्लॉट", "Preferred PTM Time Slot")
+                        toolSubjectOrRoute = suiteUiStr(isHindi, "सभी कक्षाएँ", "All Classes")
+                        toolBody = suiteUiStr(isHindi, "इस माह की PTM के लिए शनिवार का सबसे उपयुक्त समय चुनें:", "Select the most convenient Saturday slot for this month's PTM:")
+                        toolOptionsRaw = suiteUiStr(isHindi, "सुबह 9-11 बजे, दोपहर 11-1 बजे, दोपहर 2-4 बजे", "Morning 9-11 AM, Midday 11-1 PM, Afternoon 2-4 PM")
                     })
                     GlassChip(label = suiteUiStr(isHindi, "परीक्षा सूचना", "Exam Draft"), selected = false, onClick = {
                         val titles = uiState.examSchedules.filter { it.schoolId.toString() == uiState.activeSchool.id.toString() }.map { it.title }
