@@ -171,6 +171,7 @@ class EntityLookupN4RobolectricTest {
                 section = "B",
                 selectedStudentId = 101L
             ),
+            phase10HindiLabels = false,
             isInitialized = true
         )
     }

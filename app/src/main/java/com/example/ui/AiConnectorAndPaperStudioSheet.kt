@@ -78,6 +78,29 @@ fun AiConnectorAndPaperStudioSheet(
     onTriggerEffect: (FeedbackEffectSpec) -> Unit = {},
     onDismiss: () -> Unit
 ) {
+    GlassSheet(
+        onDismissRequest = onDismiss,
+        title = suiteUiStr(isHindi, "AI ERP कनेक्टर व A4 पेपर स्टूडियो", "AI ERP Connector & A4 Paper Studio")
+    ) {
+        AiConnectorAndPaperStudioContent(
+            schoolName = schoolName,
+            schoolAddress = schoolAddress,
+            sessionLabel = sessionLabel,
+            isHindi = isHindi,
+            onTriggerEffect = onTriggerEffect
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AiConnectorAndPaperStudioContent(
+    schoolName: String,
+    schoolAddress: String = "",
+    sessionLabel: String = "2026-27",
+    isHindi: Boolean,
+    onTriggerEffect: (FeedbackEffectSpec) -> Unit = {}
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember(context) { AiConnectorPrefsStore(context) }
@@ -138,11 +161,7 @@ fun AiConnectorAndPaperStudioSheet(
         layout = printLayout,
         action = paperAction
     )
-
-    GlassSheet(
-        onDismissRequest = onDismiss,
-        title = suiteUiStr(isHindi, "AI ERP कनेक्टर व A4 पेपर स्टूडियो", "AI ERP Connector & A4 Paper Studio")
-    ) {
+    run {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)

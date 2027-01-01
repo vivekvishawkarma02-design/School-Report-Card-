@@ -812,6 +812,47 @@ class VisualPolishN6CRobolectricTest {
                 viewModel = viewModel,
                 onBack = {}
             )
+            AppRoutes.ROUTE_MESSENGER -> MessengerScreen(
+                uiState = uiState,
+                onBack = {},
+                onOpenUserProfile = {}
+            )
+            AppRoutes.ROUTE_AI_HELPER -> AiHelperScreen(
+                uiState = uiState,
+                onBack = {}
+            )
+            AppRoutes.ROUTE_USER_PROFILE -> UserProfileScreen(
+                uiState = uiState,
+                onBack = {}
+            )
+            AppRoutes.ROUTE_INBOX_DESK -> OfficeInboxDeskScreen(
+                uiState = uiState,
+                onBack = {}
+            )
+            AppRoutes.ROUTE_AI_PAPER_STUDIO -> AiPaperStudioFullScreen(
+                uiState = uiState,
+                onBack = {}
+            )
+            AppRoutes.ROUTE_STUDY_ROUTE_TOOLS -> StudyAndRouteToolsScreen(
+                uiState = uiState,
+                onBack = {}
+            )
+            AppRoutes.ROUTE_UPI_QR_DESK -> OnlinePayUpiQrScreen(
+                uiState = uiState,
+                onBack = {}
+            )
+            AppRoutes.ROUTE_OWNER_SUITE_CONTROLS -> OwnerSuiteControlsScreen(
+                uiState = uiState,
+                onBack = {}
+            )
+            AppRoutes.ROUTE_LOCAL_ARCHIVE_3YR -> LocalArchive3YrFullScreen(
+                uiState = uiState,
+                onBack = {}
+            )
+            AppRoutes.ROUTE_ERP_TOOLS -> ErpToolsFullScreen(
+                uiState = uiState,
+                onBack = {}
+            )
             else -> error("Unhandled route in RenderRouteScreen: $route")
         }
     }

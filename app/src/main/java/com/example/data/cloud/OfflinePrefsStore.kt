@@ -1257,6 +1257,144 @@ class OfflinePrefsStore(context: Context) {
         prefs.edit().putString(keyVideoRooms(orgId), arr.toString()).apply()
     }
 
+    fun loadCustomConversations(orgId: String): List<com.example.domain.MessengerConversation> {
+        val raw = prefs.getString(keyCustomConversations(orgId), null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val id = obj.optString("id").trim()
+                    val title = obj.optString("title").trim()
+                    val tag = obj.optString("groupTag").trim()
+                    if (id.isBlank() || title.isBlank() || tag.isBlank()) continue
+                    add(
+                        com.example.domain.MessengerConversation(
+                            id = id,
+                            kind = com.example.domain.MessengerConversationKind.fromWire(obj.optString("kind")),
+                            title = title,
+                            description = obj.optString("description", ""),
+                            channel = SuiteCommunityChannel.fromWire(obj.optString("channel")),
+                            groupTag = tag,
+                            adminOnlyPost = obj.optBoolean("adminOnlyPost", false),
+                            isCustom = true,
+                            createdByName = obj.optString("createdByName", ""),
+                            createdAtMs = obj.optLong("createdAtMs", 0L)
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveCustomConversations(orgId: String, items: List<com.example.domain.MessengerConversation>) {
+        val arr = JSONArray()
+        items.filter { it.isCustom }.take(40).forEach { c ->
+            arr.put(
+                JSONObject().apply {
+                    put("id", c.id)
+                    put("kind", c.kind.wireValue)
+                    put("title", c.title)
+                    put("description", c.description)
+                    put("channel", c.channel.wireValue)
+                    put("groupTag", c.groupTag)
+                    put("adminOnlyPost", c.adminOnlyPost)
+                    put("createdByName", c.createdByName)
+                    put("createdAtMs", c.createdAtMs)
+                }
+            )
+        }
+        prefs.edit().putString(keyCustomConversations(orgId), arr.toString()).apply()
+    }
+
+    fun loadPinnedPostIds(orgId: String): Set<String> {
+        val raw = prefs.getString(keyPinnedPostIds(orgId), null) ?: return emptySet()
+        return raw.split(",").map { it.trim() }.filter { it.isNotBlank() }.toSet()
+    }
+
+    fun savePinnedPostIds(orgId: String, ids: Set<String>) {
+        prefs.edit().putString(keyPinnedPostIds(orgId), ids.take(50).joinToString(",")).apply()
+    }
+
+    fun loadUserProfile(uid: String, orgId: String): com.example.domain.SuiteUserProfile {
+        val raw = prefs.getString(keyUserProfile(uid, orgId), null)
+            ?: return com.example.domain.SuiteUserProfile(uid = uid)
+        return try {
+            val obj = JSONObject(raw)
+            com.example.domain.SuiteUserProfile(
+                uid = uid,
+                displayName = obj.optString("displayName", ""),
+                phone = obj.optString("phone", ""),
+                address = obj.optString("address", ""),
+                bio = obj.optString("bio", ""),
+                photoBase64 = obj.optString("photoBase64", ""),
+                updatedAtMs = obj.optLong("updatedAtMs", 0L)
+            )
+        } catch (_: Exception) {
+            com.example.domain.SuiteUserProfile(uid = uid)
+        }
+    }
+
+    fun saveUserProfile(uid: String, orgId: String, profile: com.example.domain.SuiteUserProfile) {
+        val obj = JSONObject().apply {
+            put("displayName", profile.displayName.trim().take(80))
+            put("phone", profile.phone.trim().take(24))
+            put("address", profile.address.trim().take(240))
+            put("bio", profile.bio.trim().take(160))
+            put("photoBase64", profile.photoBase64)
+            put("updatedAtMs", if (profile.updatedAtMs > 0L) profile.updatedAtMs else System.currentTimeMillis())
+        }
+        prefs.edit().putString(keyUserProfile(uid, orgId), obj.toString()).apply()
+    }
+
+    fun loadAiChatHistory(uid: String, orgId: String): List<com.example.domain.AiChatMessage> {
+        val raw = prefs.getString(keyAiChatHistory(uid, orgId), null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val text = obj.optString("text").trim()
+                    if (text.isBlank()) continue
+                    add(
+                        com.example.domain.AiChatMessage(
+                            id = obj.optString("id"),
+                            isUser = obj.optBoolean("isUser", false),
+                            text = text,
+                            timestampMs = obj.optLong("timestampMs", 0L)
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveAiChatHistory(uid: String, orgId: String, messages: List<com.example.domain.AiChatMessage>) {
+        val arr = JSONArray()
+        messages.takeLast(50).forEach { msg ->
+            arr.put(
+                JSONObject().apply {
+                    put("id", msg.id)
+                    put("isUser", msg.isUser)
+                    put("text", msg.text.take(2000))
+                    put("timestampMs", msg.timestampMs)
+                }
+            )
+        }
+        prefs.edit().putString(keyAiChatHistory(uid, orgId), arr.toString()).apply()
+    }
+
+    fun loadMessengerLastSeenMs(uid: String, orgId: String): Long =
+        prefs.getLong(keyMessengerLastSeen(uid, orgId), 0L)
+
+    fun saveMessengerLastSeenMs(uid: String, orgId: String, ms: Long) {
+        prefs.edit().putLong(keyMessengerLastSeen(uid, orgId), ms).apply()
+    }
+
     private fun defaultStudyResources(): List<SuiteStudyResource> = listOf(
         SuiteStudyResource(
             id = "seed_card_1",
@@ -1669,6 +1807,16 @@ class OfflinePrefsStore(context: Context) {
         "suite_org_modules_${orgId.ifBlank { "default" }}"
     private fun keyOrgEnvironmentPref(orgId: String) =
         "suite_org_env_${orgId.ifBlank { "default" }}"
+    private fun keyCustomConversations(orgId: String) =
+        "suite_custom_convs_${orgId.ifBlank { "default" }}"
+    private fun keyPinnedPostIds(orgId: String) =
+        "suite_pinned_posts_${orgId.ifBlank { "default" }}"
+    private fun keyUserProfile(uid: String, orgId: String) =
+        "suite_user_profile_${uid.ifBlank { "local" }}_${orgId.ifBlank { "default" }}"
+    private fun keyAiChatHistory(uid: String, orgId: String) =
+        "suite_ai_chat_${uid.ifBlank { "local" }}_${orgId.ifBlank { "default" }}"
+    private fun keyMessengerLastSeen(uid: String, orgId: String) =
+        "suite_messenger_seen_${uid.ifBlank { "local" }}_${orgId.ifBlank { "default" }}"
 
     companion object {
         private const val PREFS_NAME = "school_report_offline_sync_prefs"

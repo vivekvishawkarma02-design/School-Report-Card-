@@ -197,6 +197,18 @@ internal fun WorkspaceNavHost(
                 onLoadCurriculumForHome = {
                     viewModel.loadCurriculumForActiveSchool()
                 },
+                onOpenMessenger = {
+                    navState.navigateSectionChild(AppRoutes.ROUTE_MESSENGER, uiState)
+                },
+                onOpenAiHelper = {
+                    navState.navigateSectionChild(AppRoutes.ROUTE_AI_HELPER, uiState)
+                },
+                onOpenInboxDesk = {
+                    navState.navigateSectionChild(AppRoutes.ROUTE_INBOX_DESK, uiState)
+                },
+                onOpenAiPaperStudio = {
+                    navState.navigateSectionChild(AppRoutes.ROUTE_AI_PAPER_STUDIO, uiState)
+                },
                 onNavigateToBirthdays = {
                     navState.navigateSectionChild(AppRoutes.ROUTE_BIRTHDAYS, uiState)
                 },

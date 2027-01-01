@@ -625,4 +625,118 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
             )
         )
     }
+
+    composable(AppRoutes.ROUTE_MESSENGER) {
+        val uiState = uiStateState.value
+        MessengerScreen(
+            uiState = uiState,
+            onBack = { navController.popBackStack() },
+            onOpenUserProfile = {
+                navState.navigateSectionChild(AppRoutes.ROUTE_USER_PROFILE, uiState)
+            },
+            onOpenInboxDesk = {
+                navState.navigateSectionChild(AppRoutes.ROUTE_INBOX_DESK, uiState)
+            }
+        )
+    }
+
+    composable(AppRoutes.ROUTE_AI_HELPER) {
+        val uiState = uiStateState.value
+        AiHelperScreen(
+            uiState = uiState,
+            onBack = { navController.popBackStack() },
+            onOpenPaperStudio = { navState.navigateSectionChild(AppRoutes.ROUTE_AI_PAPER_STUDIO, uiState) },
+            onOpenMessenger = { navState.navigateSectionChild(AppRoutes.ROUTE_MESSENGER, uiState) },
+            onOpenUpiQr = { navState.navigateSectionChild(AppRoutes.ROUTE_UPI_QR_DESK, uiState) },
+            onOpenFees = { navState.navigateSectionChild(AppRoutes.ROUTE_FEE_MANAGEMENT, uiState) }
+        )
+    }
+
+    composable(AppRoutes.ROUTE_USER_PROFILE) {
+        val uiState = uiStateState.value
+        UserProfileScreen(
+            uiState = uiState,
+            onBack = { navController.popBackStack() },
+            onSyncMemberProfile = { name, mobile, photo, subjects, classes ->
+                viewModel.completeTeacherProfile(name, mobile, photo, subjects, classes)
+            }
+        )
+    }
+
+    composable(AppRoutes.ROUTE_INBOX_DESK) {
+        OfficeInboxDeskScreen(
+            uiState = uiStateState.value,
+            onBack = { navController.popBackStack() }
+        )
+    }
+
+    composable(AppRoutes.ROUTE_AI_PAPER_STUDIO) {
+        AiPaperStudioFullScreen(
+            uiState = uiStateState.value,
+            onBack = { navController.popBackStack() }
+        )
+    }
+
+    composable(AppRoutes.ROUTE_STUDY_ROUTE_TOOLS) {
+        StudyAndRouteToolsScreen(
+            uiState = uiStateState.value,
+            onBack = { navController.popBackStack() }
+        )
+    }
+
+    composable(AppRoutes.ROUTE_UPI_QR_DESK) {
+        val uiState = uiStateState.value
+        if (uiState.canViewFees) {
+            OnlinePayUpiQrScreen(
+                uiState = uiState,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) { navController.popBackStack() }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_OWNER_SUITE_CONTROLS) {
+        val uiState = uiStateState.value
+        if (uiState.isOwner) {
+            OwnerSuiteControlsScreen(
+                uiState = uiState,
+                onBack = { navController.popBackStack() },
+                onOpenAppearance = {
+                    navState.navigateSectionChild(AppRoutes.ROUTE_SETTINGS_APPEARANCE, uiState)
+                }
+            )
+        } else {
+            LaunchedEffect(Unit) { navController.popBackStack() }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_LOCAL_ARCHIVE_3YR) {
+        val uiState = uiStateState.value
+        if (uiState.isOwner || uiState.isAdmin) {
+            LocalArchive3YrFullScreen(
+                uiState = uiState,
+                incomingFileUri = com.example.LocalIncomingArchiveUri.current,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) { navController.popBackStack() }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_ERP_TOOLS) {
+        val uiState = uiStateState.value
+        if (uiState.isOwner || uiState.isAdmin) {
+            ErpToolsFullScreen(
+                uiState = uiState,
+                onBack = { navController.popBackStack() },
+                onOpenUdiseExport = { navState.navigateSectionChild(AppRoutes.ROUTE_UDISE_EXPORT, uiState) },
+                onOpenResultAnalysis = { navState.navigateSectionChild(AppRoutes.ROUTE_RESULT_ANALYSIS, uiState) },
+                onOpenTimetable = { navState.navigateSectionChild(AppRoutes.ROUTE_TIMETABLE, uiState) },
+                onOpenGatePass = { navState.navigateSectionChild(AppRoutes.ROUTE_GATE_PASS, uiState) }
+            )
+        } else {
+            LaunchedEffect(Unit) { navController.popBackStack() }
+        }
+    }
 }

@@ -539,6 +539,13 @@ internal fun OrganisationWorkspace(
         }
     }
 
+    val incomingArchiveUri = com.example.LocalIncomingArchiveUri.current
+    LaunchedEffect(incomingArchiveUri) {
+        if (incomingArchiveUri != null && (uiState.isOwner || uiState.isAdmin)) {
+            navState.navigateSectionChild(AppRoutes.ROUTE_LOCAL_ARCHIVE_3YR, uiState)
+        }
+    }
+
     BackHandler(enabled = !isSubScreen && activeSection != NavSection.HOME) {
         navState.navigateTopLevel(AppRoutes.ROUTE_DASHBOARD, uiState)
     }
@@ -668,6 +675,12 @@ internal fun OrganisationWorkspace(
                                             onDismissConflicts = viewModel::dismissConflictBanner,
                                             onOpenSubscriptionScreen = {
                                                 navState.navigateSectionChild(AppRoutes.ROUTE_SCHOOL_SUBSCRIPTION, uiState)
+                                            },
+                                            onOpenMessenger = {
+                                                navState.navigateSectionChild(AppRoutes.ROUTE_MESSENGER, uiState)
+                                            },
+                                            onOpenAiHelper = {
+                                                navState.navigateSectionChild(AppRoutes.ROUTE_AI_HELPER, uiState)
                                             },
                                             applyStatusBarInsets = true
                                         )

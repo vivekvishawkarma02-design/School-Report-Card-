@@ -147,6 +147,11 @@ fun DashboardScreen(
     onOpenFeeRegister: (() -> Unit)? = null,
     onNavigateToCurriculum: () -> Unit = {},
     onLoadCurriculumForHome: () -> Unit = {},
+    onOpenMessenger: () -> Unit = {},
+    onOpenAiHelper: () -> Unit = {},
+    onOpenInboxDesk: () -> Unit = {},
+    onOpenAiPaperStudio: () -> Unit = {},
+    messengerUnreadCount: Int = 0,
     isLoadingOverride: Boolean? = null,
     modifier: Modifier = Modifier
 ) {
@@ -470,6 +475,9 @@ fun DashboardScreen(
                             planStatus = if (uiState.isInitialized) uiState.orgPlanStatus else null,
                             isOwner = uiState.isOwner,
                             onOpenSubscriptionScreen = onOpenSubscriptionScreen,
+                            onOpenMessenger = onOpenMessenger,
+                            onOpenAiHelper = onOpenAiHelper,
+                            messengerUnreadCount = messengerUnreadCount,
                             modifier = Modifier.staggerEnterOnce(0)
                         )
                     }
@@ -840,7 +848,11 @@ fun DashboardScreen(
                         item(key = "home_suite_community_ai_hub") {
                             SuiteCommunityAndUtilitiesCard(
                                 uiState = uiState,
-                                isHindi = isHindi
+                                isHindi = isHindi,
+                                onOpenMessenger = onOpenMessenger,
+                                onOpenAiHelper = onOpenAiHelper,
+                                onOpenInboxDesk = onOpenInboxDesk,
+                                onOpenPaperStudio = onOpenAiPaperStudio
                             )
                         }
 

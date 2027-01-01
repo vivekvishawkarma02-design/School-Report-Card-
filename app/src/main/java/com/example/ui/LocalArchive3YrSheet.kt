@@ -73,6 +73,33 @@ fun LocalArchive3YrSheet(
     onPruneConfirmed: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
+    GlassSheet(
+        onDismissRequest = onDismiss,
+        title = suiteUiStr(isHindi, "3-वर्षीय लोकल बैकअप व एडिटर", "3-Year Local Archive & In-App Editor")
+    ) {
+        LocalArchive3YrContent(
+            orgId = orgId,
+            schoolName = schoolName,
+            seedRecords = seedRecords,
+            incomingFileUri = incomingFileUri,
+            isHindi = isHindi,
+            onTriggerEffect = onTriggerEffect,
+            onPruneConfirmed = onPruneConfirmed
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun LocalArchive3YrContent(
+    orgId: String,
+    schoolName: String,
+    seedRecords: List<LocalArchiveRecord>,
+    incomingFileUri: Uri? = null,
+    isHindi: Boolean,
+    onTriggerEffect: (FeedbackEffectSpec) -> Unit = {},
+    onPruneConfirmed: () -> Unit = {}
+) {
     val context = LocalContext.current
     var loadedBundle by remember { mutableStateOf<LocalArchiveBundle?>(null) }
     var records by remember(seedRecords) { mutableStateOf(seedRecords) }
@@ -144,11 +171,7 @@ fun LocalArchive3YrSheet(
     val retention = remember(records) {
         LocalArchive3YrEngine.evaluateRetention(records, System.currentTimeMillis())
     }
-
-    GlassSheet(
-        onDismissRequest = onDismiss,
-        title = suiteUiStr(isHindi, "3-वर्षीय लोकल बैकअप व एडिटर", "3-Year Local Archive & In-App Editor")
-    ) {
+    run {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)

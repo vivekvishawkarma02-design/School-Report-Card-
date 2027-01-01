@@ -140,14 +140,14 @@ class ShellNavigationN1RobolectricTest {
         }
         assertFalse("Removed Design Preview route must not exist in AppRoutes", "debug_design_preview" in declaredRouteStrings)
         assertEquals(
-            "Expected 53 total routes (32 original + 4 section homes + my_exam_duties + 8 settings group routes + student_profile + fee_register + marksheet_register + udise_export + fee_policy_rules + privacy_data_hub + curriculum_tracker + library_module)",
-            53,
+            "Expected 63 total routes (53 previous + 10 separated suite full-screen modules: messenger, ai_helper, user_profile, inbox_desk, ai_paper_studio, study_route_tools, upi_qr_desk, owner_suite_controls, local_archive_3yr, erp_tools)",
+            63,
             declaredRouteStrings.size
         )
 
         val registeredRoutes = AppNavigationRegistry.allRoutes.map { it.route }.toSet()
         assertEquals("Every AppRoutes constant must have a RouteInfo entry", declaredRouteStrings, registeredRoutes)
-        assertEquals("No duplicate RouteInfo entries allowed", 53, AppNavigationRegistry.allRoutes.size)
+        assertEquals("No duplicate RouteInfo entries allowed", 63, AppNavigationRegistry.allRoutes.size)
         assertFalse(
             "Developer Tools group must be removed once empty",
             com.example.ui.SectionCardGroup.entries.any { it.titleEn.contains("Developer Tools", ignoreCase = true) }

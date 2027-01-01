@@ -7,11 +7,14 @@ import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Apartment
+import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.AssignmentInd
 import androidx.compose.material.icons.filled.AssignmentLate
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ContactPhone
@@ -20,6 +23,7 @@ import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.FactCheck
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.HowToReg
@@ -29,6 +33,7 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TableView
@@ -1069,6 +1074,164 @@ object AppNavigationRegistry {
             testTag = "route_student_profile",
             canEditResolver = { it.canEditStudentRegister || it.canEdit(AppModule.STUDENTS) },
             canAccess = { it.canViewStudentProfile() }
+        ),
+
+        // ==================== SEPARATED SUITE MODULES (MESSENGER, AI, TOOLS) ====================
+        RouteInfo(
+            route = AppRoutes.ROUTE_MESSENGER,
+            parentSection = NavSection.HOME,
+            isTopLevelDestination = false,
+            titleEn = "Campus Messenger",
+            titleHi = "कैंपस मैसेंजर",
+            controllingModule = null,
+            needsSchool = false,
+            showOnSectionHome = false,
+            icon = Icons.Default.Forum,
+            testTag = "route_messenger",
+            canEditResolver = { true },
+            canAccess = { true }
+        ),
+        RouteInfo(
+            route = AppRoutes.ROUTE_AI_HELPER,
+            parentSection = NavSection.HOME,
+            isTopLevelDestination = false,
+            titleEn = "AI Helper",
+            titleHi = "AI सहायक",
+            controllingModule = null,
+            needsSchool = false,
+            showOnSectionHome = false,
+            icon = Icons.Default.AutoAwesome,
+            testTag = "route_ai_helper",
+            canEditResolver = { true },
+            canAccess = { true }
+        ),
+        RouteInfo(
+            route = AppRoutes.ROUTE_USER_PROFILE,
+            parentSection = NavSection.MANAGE,
+            isTopLevelDestination = false,
+            titleEn = "My Profile",
+            titleHi = "मेरी प्रोफ़ाइल",
+            controllingModule = null,
+            needsSchool = false,
+            group = SectionCardGroup.MANAGE_ORG,
+            showOnSectionHome = true,
+            sortOrder = 5,
+            icon = Icons.Default.Person,
+            testTag = "route_user_profile",
+            canEditResolver = { true },
+            canAccess = { true }
+        ),
+        RouteInfo(
+            route = AppRoutes.ROUTE_INBOX_DESK,
+            parentSection = NavSection.STUDENTS,
+            isTopLevelDestination = false,
+            titleEn = "Office Inbox Desk",
+            titleHi = "ऑफ़िस इनबॉक्स डेस्क",
+            controllingModule = null,
+            needsSchool = true,
+            group = SectionCardGroup.STUDENTS_RECORDS,
+            showOnSectionHome = true,
+            sortOrder = 90,
+            icon = Icons.Default.ContactPhone,
+            testTag = "route_inbox_desk",
+            canEditResolver = { it.isOwner || it.isAdmin },
+            canAccess = { true }
+        ),
+        RouteInfo(
+            route = AppRoutes.ROUTE_AI_PAPER_STUDIO,
+            parentSection = NavSection.ACADEMICS,
+            isTopLevelDestination = false,
+            titleEn = "AI Paper Studio (A4)",
+            titleHi = "AI पेपर स्टूडियो (A4)",
+            controllingModule = null,
+            needsSchool = false,
+            group = SectionCardGroup.ACADEMICS_EXAMS,
+            showOnSectionHome = true,
+            sortOrder = 90,
+            icon = Icons.Default.Description,
+            testTag = "route_ai_paper_studio",
+            canEditResolver = { true },
+            canAccess = { true }
+        ),
+        RouteInfo(
+            route = AppRoutes.ROUTE_STUDY_ROUTE_TOOLS,
+            parentSection = NavSection.ACADEMICS,
+            isTopLevelDestination = false,
+            titleEn = "Study & Route Tools",
+            titleHi = "स्टडी व रूट टूल्स",
+            controllingModule = null,
+            needsSchool = true,
+            group = SectionCardGroup.ACADEMICS_DAILY,
+            showOnSectionHome = true,
+            sortOrder = 90,
+            icon = Icons.Default.Build,
+            testTag = "route_study_route_tools",
+            canEditResolver = { it.isOwner || it.isAdmin },
+            canAccess = { true }
+        ),
+        RouteInfo(
+            route = AppRoutes.ROUTE_UPI_QR_DESK,
+            parentSection = NavSection.FINANCE_OPS,
+            isTopLevelDestination = false,
+            titleEn = "Online Pay & UPI QR",
+            titleHi = "ऑनलाइन भुगतान व UPI QR",
+            controllingModule = AppModule.FEES,
+            needsSchool = true,
+            group = SectionCardGroup.FINANCE_ACCOUNTS,
+            showOnSectionHome = true,
+            sortOrder = 90,
+            icon = Icons.Default.QrCode2,
+            testTag = "route_upi_qr_desk",
+            canEditResolver = { it.isOwner || it.isAdmin },
+            canAccess = { it.canViewFees }
+        ),
+        RouteInfo(
+            route = AppRoutes.ROUTE_OWNER_SUITE_CONTROLS,
+            parentSection = NavSection.MANAGE,
+            isTopLevelDestination = false,
+            titleEn = "Owner Suite Controls",
+            titleHi = "स्वामी सूट नियंत्रण",
+            controllingModule = null,
+            needsSchool = false,
+            group = SectionCardGroup.MANAGE_ORG,
+            showOnSectionHome = true,
+            sortOrder = 85,
+            icon = Icons.Default.AdminPanelSettings,
+            testTag = "route_owner_suite_controls",
+            canEditResolver = { it.isOwner },
+            canAccess = { it.isOwner }
+        ),
+        RouteInfo(
+            route = AppRoutes.ROUTE_LOCAL_ARCHIVE_3YR,
+            parentSection = NavSection.MANAGE,
+            isTopLevelDestination = false,
+            titleEn = "3-Yr Local Archive",
+            titleHi = "3-वर्षीय लोकल बैकअप",
+            controllingModule = null,
+            needsSchool = false,
+            group = SectionCardGroup.MANAGE_DATA,
+            showOnSectionHome = true,
+            sortOrder = 90,
+            icon = Icons.Default.Archive,
+            testTag = "route_local_archive_3yr",
+            canEditResolver = { it.isOwner || it.isAdmin },
+            canAccess = { it.isOwner || it.isAdmin }
+        ),
+        RouteInfo(
+            route = AppRoutes.ROUTE_ERP_TOOLS,
+            parentSection = NavSection.MANAGE,
+            isTopLevelDestination = false,
+            titleEn = "ERP Tools & Insights",
+            titleHi = "ERP टूल्स व विश्लेषण",
+            controllingModule = null,
+            needsSchool = true,
+            group = SectionCardGroup.MANAGE_ORG,
+            showOnSectionHome = true,
+            sortOrder = 88,
+            icon = Icons.Default.Analytics,
+            testTag = "route_erp_tools",
+            canEditResolver = { it.isOwner || it.isAdmin },
+            canAccess = { it.isOwner || it.isAdmin }
         )
     )
 

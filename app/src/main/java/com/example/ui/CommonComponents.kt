@@ -30,7 +30,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apartment
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.DropdownMenu
@@ -58,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.domain.i18n.suiteUiStr
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.graphics.RectangleShape
@@ -89,6 +92,9 @@ fun SchoolSwitcherBar(
     onDismissConflicts: () -> Unit = {},
     onToggleHindiLabels: (() -> Unit)? = null,
     onOpenSubscriptionScreen: (() -> Unit)? = null,
+    onOpenMessenger: (() -> Unit)? = null,
+    onOpenAiHelper: (() -> Unit)? = null,
+    messengerUnreadCount: Int = 0,
     applyStatusBarInsets: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -133,7 +139,51 @@ fun SchoolSwitcherBar(
             headerTestTag = "universal_hub_school_header",
             switcherTestTag = "top_school_switcher",
             staticTitleTestTag = "top_school_switcher",
-            subtitleTestTag = "hub_session_subtitle"
+            subtitleTestTag = "hub_session_subtitle",
+            trailingActions = if (onOpenAiHelper != null || onOpenMessenger != null) {
+                {
+                    if (onOpenAiHelper != null) {
+                        androidx.compose.material3.IconButton(
+                            onClick = onOpenAiHelper,
+                            modifier = Modifier.testTag("header_ai_helper_button")
+                        ) {
+                            Icon(
+                                imageVector = androidx.compose.material.icons.Icons.Default.AutoAwesome,
+                                contentDescription = suiteUiStr(isHindi, "AI सहायक", "AI Helper"),
+                                tint = AppTheme.colors.primaryAccent
+                            )
+                        }
+                    }
+                    if (onOpenMessenger != null) {
+                        androidx.compose.material3.IconButton(
+                            onClick = onOpenMessenger,
+                            modifier = Modifier.testTag("header_messenger_button")
+                        ) {
+                            if (messengerUnreadCount > 0) {
+                                androidx.compose.material3.BadgedBox(
+                                    badge = {
+                                        androidx.compose.material3.Badge {
+                                            Text(if (messengerUnreadCount > 9) "9+" else "$messengerUnreadCount")
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = androidx.compose.material.icons.Icons.Default.Forum,
+                                        contentDescription = suiteUiStr(isHindi, "कैंपस मैसेंजर", "Campus Messenger"),
+                                        tint = AppTheme.colors.primaryAccent
+                                    )
+                                }
+                            } else {
+                                Icon(
+                                    imageVector = androidx.compose.material.icons.Icons.Default.Forum,
+                                    contentDescription = suiteUiStr(isHindi, "कैंपस मैसेंजर", "Campus Messenger"),
+                                    tint = AppTheme.colors.primaryAccent
+                                )
+                            }
+                        }
+                    }
+                }
+            } else null
         )
         if (uiState.markConflicts.isNotEmpty()) {
             ConflictNoticeBanner(

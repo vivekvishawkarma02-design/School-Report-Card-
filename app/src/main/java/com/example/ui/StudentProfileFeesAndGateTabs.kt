@@ -838,7 +838,7 @@ internal fun StudentProfileRecordsTab(
                         val pickupRelationLabel = resolvedPickup?.relation ?: gp.pickupRelation
                         ProfileKeyValueRow(
                             label = "${gp.passNumber} • ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(gp.dateIso, isHindi)} (${gp.leaveTime})",
-                            value = "${gp.reason} • Picked by $pickupNameLabel ($pickupRelationLabel)"
+                            value = "${gp.reason} • " + suiteUiFmt(isHindi, "ले जाने वाले: {0} ({1})", "Picked by {0} ({1})", pickupNameLabel, pickupRelationLabel)
                         )
                     }
                     if (gatePasses.size > 5) {

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -263,6 +264,7 @@ fun UniversalSchoolHeader(
     staticTitleTestTag: String = "home_school_title_static",
     subtitleTestTag: String = "home_today_date_label",
     languageToggleTestTag: String = "",
+    trailingActions: (@Composable RowScope.() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val colors = AppTheme.colors
@@ -491,31 +493,46 @@ fun UniversalSchoolHeader(
                         }
                     }
 
-                    // TOP-RIGHT corner: subtle compact Plan Badge (language toggle is exclusively in Settings)
-                    if (showPlanChip && !isVeryTight) {
-                        OwnerHeaderPlanChip(
-                            planStatus = planStatus,
-                            isHindi = isHindi,
-                            onClick = onOpenSubscriptionScreen,
-                            testTag = planChipTestTag
-                        )
+                    // TOP-RIGHT corner: subtle compact Plan Badge + optional corner quick actions
+                    if (!isVeryTight && (showPlanChip || trailingActions != null)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            if (showPlanChip) {
+                                OwnerHeaderPlanChip(
+                                    planStatus = planStatus,
+                                    isHindi = isHindi,
+                                    onClick = onOpenSubscriptionScreen,
+                                    testTag = planChipTestTag
+                                )
+                            }
+                            if (trailingActions != null) {
+                                trailingActions()
+                            }
+                        }
                     }
                 }
 
-                if (showPlanChip && isVeryTight) {
+                if (isVeryTight && (showPlanChip || trailingActions != null)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("universal_header_plan_chip_stacked_row"),
-                        horizontalArrangement = Arrangement.Start,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        OwnerHeaderPlanChip(
-                            planStatus = planStatus,
-                            isHindi = isHindi,
-                            onClick = onOpenSubscriptionScreen,
-                            testTag = planChipTestTag
-                        )
+                        if (showPlanChip) {
+                            OwnerHeaderPlanChip(
+                                planStatus = planStatus,
+                                isHindi = isHindi,
+                                onClick = onOpenSubscriptionScreen,
+                                testTag = planChipTestTag
+                            )
+                        }
+                        if (trailingActions != null) {
+                            trailingActions()
+                        }
                     }
                 }
 

@@ -94,6 +94,16 @@ object AppRoutes {
     const val ROUTE_PRIVACY_DATA_HUB = "privacy_data_hub"
     const val ROUTE_CURRICULUM = "curriculum_tracker"
     const val ROUTE_LIBRARY = "library_module"
+    const val ROUTE_MESSENGER = "suite_messenger"
+    const val ROUTE_AI_HELPER = "suite_ai_helper"
+    const val ROUTE_USER_PROFILE = "suite_user_profile"
+    const val ROUTE_INBOX_DESK = "suite_inbox_desk"
+    const val ROUTE_AI_PAPER_STUDIO = "suite_ai_paper_studio"
+    const val ROUTE_STUDY_ROUTE_TOOLS = "suite_study_route_tools"
+    const val ROUTE_UPI_QR_DESK = "suite_upi_qr_desk"
+    const val ROUTE_OWNER_SUITE_CONTROLS = "suite_owner_suite_controls"
+    const val ROUTE_LOCAL_ARCHIVE_3YR = "suite_local_archive_3yr"
+    const val ROUTE_ERP_TOOLS = "suite_erp_tools"
 }
 
 private enum class OnboardingSubScreen {

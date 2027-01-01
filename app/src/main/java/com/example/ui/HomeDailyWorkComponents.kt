@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccountBalance
@@ -163,7 +165,10 @@ fun HomeTopBarCard(
     activeSchoolLogoBase64: String = "",
     planStatus: OrgPlanStatusSnapshot? = null,
     isOwner: Boolean = false,
-    onOpenSubscriptionScreen: () -> Unit = {}
+    onOpenSubscriptionScreen: () -> Unit = {},
+    onOpenMessenger: (() -> Unit)? = null,
+    onOpenAiHelper: (() -> Unit)? = null,
+    messengerUnreadCount: Int = 0
 ) {
     val resolvedLogoBase64 = activeSchoolLogoBase64.ifBlank {
         switchableSchools.firstOrNull { it.id == activeSchoolId }?.logoBase64.orEmpty()
@@ -196,6 +201,50 @@ fun HomeTopBarCard(
         switcherTestTag = "home_school_switcher_trigger",
         staticTitleTestTag = "home_school_title_static",
         subtitleTestTag = "home_today_date_label",
+        trailingActions = if (onOpenAiHelper != null || onOpenMessenger != null) {
+            {
+                if (onOpenAiHelper != null) {
+                    androidx.compose.material3.IconButton(
+                        onClick = onOpenAiHelper,
+                        modifier = Modifier.testTag("home_header_ai_helper_button")
+                    ) {
+                        androidx.compose.material3.Icon(
+                            imageVector = androidx.compose.material.icons.Icons.Default.AutoAwesome,
+                            contentDescription = suiteUiStr(isHindi, "AI सहायक", "AI Helper"),
+                            tint = AppTheme.colors.primaryAccent
+                        )
+                    }
+                }
+                if (onOpenMessenger != null) {
+                    androidx.compose.material3.IconButton(
+                        onClick = onOpenMessenger,
+                        modifier = Modifier.testTag("home_header_messenger_button")
+                    ) {
+                        if (messengerUnreadCount > 0) {
+                            androidx.compose.material3.BadgedBox(
+                                badge = {
+                                    androidx.compose.material3.Badge {
+                                        androidx.compose.material3.Text(if (messengerUnreadCount > 9) "9+" else "$messengerUnreadCount")
+                                    }
+                                }
+                            ) {
+                                androidx.compose.material3.Icon(
+                                    imageVector = androidx.compose.material.icons.Icons.Default.Forum,
+                                    contentDescription = suiteUiStr(isHindi, "कैंपस मैसेंजर", "Campus Messenger"),
+                                    tint = AppTheme.colors.primaryAccent
+                                )
+                            }
+                        } else {
+                            androidx.compose.material3.Icon(
+                                imageVector = androidx.compose.material.icons.Icons.Default.Forum,
+                                contentDescription = suiteUiStr(isHindi, "कैंपस मैसेंजर", "Campus Messenger"),
+                                tint = AppTheme.colors.primaryAccent
+                            )
+                        }
+                    }
+                }
+            }
+        } else null,
         modifier = modifier
     )
 }
