@@ -133,7 +133,7 @@ fun OfficeInboxDeskScreen(
     LaunchedEffect(orgId, uiState.isOnline, syncNonce) {
         if (orgId.isNotBlank() && uiState.isOnline) {
             isSyncing = true
-            liveSyncRepo.fetchCommunityPosts(orgId, allowCrossSchool = false).onSuccess {
+            liveSyncRepo.fetchCommunityPosts(orgId, includeCrossSchoolForum = false).onSuccess {
                 posts = it
                 offlinePrefs.saveCommunityPosts(orgId, it)
             }
