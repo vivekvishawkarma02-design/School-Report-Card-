@@ -139,8 +139,9 @@ internal fun OwnerSubscriptionStatusCard(
     val stateBadge = buildString {
         append(planStatus.state.badgeLabel(isHindi))
         if (planStatus.state == SchoolPlanState.TRIAL_7D && planStatus.trialDaysRemaining > 0) {
+            append(' ')
             append(
-                suiteUiFmt(isHindi, " ({0} दिन शेष)", " ({0}d left)", planStatus.trialDaysRemaining)
+                suiteUiFmt(isHindi, " ({0} दिन शेष)", " ({0}d left)", planStatus.trialDaysRemaining).trimStart()
             )
         }
     }
@@ -161,32 +162,35 @@ internal fun OwnerSubscriptionStatusCard(
     val ringLabel = "${planStatus.activeChildCount} / $capLabel"
 
     val detailText = when {
-        planStatus.state == SchoolPlanState.TRIAL_7D -> p10Label(
-            isHindi,
-            if (dateLabel.isNotBlank()) {
-                "7-दिन का ट्रायल चालू है (वैधता: $dateLabel)। इसके बाद आरंभ (200 तक बच्चे) लागू होगा।"
-            } else {
-                "7-दिन का ट्रायल चालू है। इसके बाद आरंभ (200 तक बच्चे) लागू होगा।"
-            },
-            if (dateLabel.isNotBlank()) {
-                "Your 7-day trial is active (valid until $dateLabel). Starter (up to 200 children) applies afterwards."
-            } else {
+        planStatus.state == SchoolPlanState.TRIAL_7D -> if (dateLabel.isNotBlank()) {
+            p10Fmt(
+                isHindi,
+                "7-दिन का ट्रायल चालू है (वैधता: {0})। इसके बाद आरंभ (200 तक बच्चे) लागू होगा।",
+                "Your 7-day trial is active (valid until {0}). Starter (up to 200 children) applies afterwards.",
+                dateLabel
+            )
+        } else {
+            p10Label(
+                isHindi,
+                "7-दिन का ट्रायल चालू है। इसके बाद आरंभ (200 तक बच्चे) लागू होगा।",
                 "Your 7-day trial is active. Starter (up to 200 children) applies afterwards."
-            }
-        )
-        (subscription.status == OrgSubscriptionStatus.ACTIVE || planStatus.state == SchoolPlanState.ACTIVE_PAID) && dateLabel.isNotBlank() -> p10Label(
-            isHindi,
-            if (planStatus.autoRenewing || subscription.autoRenewing) {
-                "पूरा स्कूल विज्ञापन-रहित है • अगला नवीनीकरण: $dateLabel"
-            } else {
-                "पूरा स्कूल विज्ञापन-रहित है • समाप्ति तिथि: $dateLabel"
-            },
-            if (planStatus.autoRenewing || subscription.autoRenewing) {
-                "Ad-free for all members • Next renewal: $dateLabel"
-            } else {
-                "Ad-free for all members • Valid until: $dateLabel"
-            }
-        )
+            )
+        }
+        (subscription.status == OrgSubscriptionStatus.ACTIVE || planStatus.state == SchoolPlanState.ACTIVE_PAID) && dateLabel.isNotBlank() -> if (planStatus.autoRenewing || subscription.autoRenewing) {
+            p10Fmt(
+                isHindi,
+                "पूरा स्कूल विज्ञापन-रहित है • अगला नवीनीकरण: {0}",
+                "Ad-free for all members • Next renewal: {0}",
+                dateLabel
+            )
+        } else {
+            p10Fmt(
+                isHindi,
+                "पूरा स्कूल विज्ञापन-रहित है • समाप्ति तिथि: {0}",
+                "Ad-free for all members • Valid until: {0}",
+                dateLabel
+            )
+        }
         planStatus.state == SchoolPlanState.ACTIVE_PAID -> p10Label(
             isHindi,
             "आपका स्कूल पेड प्लान पर सक्रिय है और विज्ञापन-रहित है।",
