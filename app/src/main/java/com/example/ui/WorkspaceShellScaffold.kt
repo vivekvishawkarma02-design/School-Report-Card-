@@ -422,7 +422,7 @@ internal fun OrganisationWorkspace(
         GlassBackdropCanvas(modifier = Modifier.fillMaxSize()) {
             LoadingState(
                 itemCount = 4,
-                message = "Opening organisation…",
+                message = p10Label(uiState.phase10HindiLabels, "संगठन खुल रहा है…", "Opening organisation…"),
                 modifier = Modifier
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing)

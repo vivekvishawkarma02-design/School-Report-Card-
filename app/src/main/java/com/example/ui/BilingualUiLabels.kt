@@ -126,6 +126,18 @@ internal fun localizeCashBookCategory(category: String, isHindi: Boolean): Strin
         else -> category
     }
 
+internal fun localizeEnquirySource(source: String, isHindi: Boolean): String =
+    when (source.trim().lowercase()) {
+        "walk-in" -> p10Label(isHindi, "सीधे आए", "Walk-in")
+        "parent referral" -> p10Label(isHindi, "अभिभावक संदर्भ", "Parent Referral")
+        "phone call" -> p10Label(isHindi, "फ़ोन कॉल", "Phone Call")
+        "whatsapp" -> p10Label(isHindi, "व्हाट्सएप", "WhatsApp")
+        "banner / pamphlet" -> p10Label(isHindi, "बैनर / पर्चे", "Banner / Pamphlet")
+        "social media" -> p10Label(isHindi, "सोशल मीडिया", "Social Media")
+        "other" -> p10Label(isHindi, "अन्य", "Other")
+        else -> source
+    }
+
 internal fun localizeDefaultGroupName(name: String, isHindi: Boolean): String =
     when (name.trim().lowercase()) {
         "foundation track (8-10)" -> p10Label(isHindi, "फ़ाउंडेशन ट्रैक (8-10)", name)

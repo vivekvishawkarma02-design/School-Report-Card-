@@ -818,22 +818,14 @@ internal fun StudentProfileMarksTab(
             }
             if (uiState.canAccessMarksheetRegister) {
                 GlassButton(
-                    text = p10Label(
-                        isHindi,
-                        stringResource(R.string.marksheet_issue_action),
-                        stringResource(R.string.marksheet_issue_action_en)
-                    ),
+                    text = p10Res(R.string.marksheet_issue_action, R.string.marksheet_issue_action, R.string.marksheet_issue_action_en, isHindi),
                     onClick = { showIssueMarksheetDialog = true },
                     leadingIcon = Icons.Default.Verified,
                     variant = if (uiState.canView(AppModule.REPORTS)) GlassButtonVariant.Secondary else GlassButtonVariant.Primary,
                     modifier = Modifier.testTag("profile_issue_marksheet_btn")
                 )
                 GlassButton(
-                    text = p10Label(
-                        isHindi,
-                        stringResource(R.string.marksheet_register_title),
-                        stringResource(R.string.marksheet_register_title_en)
-                    ),
+                    text = p10Res(R.string.marksheet_register_title, R.string.marksheet_register_title, R.string.marksheet_register_title_en, isHindi),
                     onClick = onOpenMarksheetRegister,
                     leadingIcon = Icons.Default.Description,
                     variant = GlassButtonVariant.Secondary,
@@ -869,11 +861,7 @@ internal fun StudentProfileMarksTab(
                             tint = appColors.warningMoneyDue
                         )
                         Text(
-                            text = p10Label(
-                                isHindi,
-                                stringResource(R.string.marksheet_marks_changed_badge),
-                                stringResource(R.string.marksheet_marks_changed_badge_en)
-                            ),
+                            text = p10Res(R.string.marksheet_marks_changed_badge, R.string.marksheet_marks_changed_badge, R.string.marksheet_marks_changed_badge_en, isHindi),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = appColors.warningMoneyDue
@@ -1012,18 +1000,10 @@ internal fun StudentProfileMarksTab(
     if (showIssueMarksheetDialog && uiState.canAccessMarksheetRegister) {
         GlassDialog(
             onDismissRequest = { showIssueMarksheetDialog = false },
-            title = p10Label(
-                isHindi,
-                stringResource(R.string.marksheet_issue_confirm_title),
-                stringResource(R.string.marksheet_issue_confirm_title_en)
-            ),
+            title = p10Res(R.string.marksheet_issue_confirm_title, R.string.marksheet_issue_confirm_title, R.string.marksheet_issue_confirm_title_en, isHindi),
             subtitle = suiteUiFmt(isHindi, "{0} • कक्षा {1}-{2}", "{0} • Class {1}-{2}", student.name, student.className, student.section),
             icon = Icons.Default.Verified,
-            confirmLabel = p10Label(
-                isHindi,
-                stringResource(R.string.marksheet_issue_action),
-                stringResource(R.string.marksheet_issue_action_en)
-            ),
+            confirmLabel = p10Res(R.string.marksheet_issue_action, R.string.marksheet_issue_action, R.string.marksheet_issue_action_en, isHindi),
             onConfirm = {
                 showIssueMarksheetDialog = false
                 viewModel?.issueMarksheetForStudent(student, issueReportType)
@@ -1034,11 +1014,7 @@ internal fun StudentProfileMarksTab(
             dismissTestTag = "profile_issue_marksheet_cancel_btn"
         ) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    stringResource(R.string.marksheet_issue_confirm_body),
-                    stringResource(R.string.marksheet_issue_confirm_body_en)
-                ),
+                text = p10Res(R.string.marksheet_issue_confirm_body, R.string.marksheet_issue_confirm_body, R.string.marksheet_issue_confirm_body_en, isHindi),
                 style = MaterialTheme.typography.bodySmall,
                 color = appColors.textSecondary
             )

@@ -879,7 +879,7 @@ internal fun EnquiryAddEditDialog(
         ) {
             sources.forEach { src ->
                 GlassChip(
-                    label = src,
+                    label = localizeEnquirySource(src, isHindi),
                     selected = source == src,
                     onClick = { source = src }
                 )

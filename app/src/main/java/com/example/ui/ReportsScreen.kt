@@ -210,11 +210,7 @@ fun ReportsScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Verified,
-                                contentDescription = p10Label(
-                                    isHindi,
-                                    stringResource(R.string.marksheet_register_title),
-                                    stringResource(R.string.marksheet_register_title_en)
-                                ),
+                                contentDescription = p10Res(R.string.marksheet_register_title, R.string.marksheet_register_title, R.string.marksheet_register_title_en, isHindi),
                                 tint = colors.primaryAccent
                             )
                         }
@@ -252,10 +248,14 @@ fun ReportsScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = p10Label(
+                                    text = suiteUiFmt(
                                         isHindi,
-                                        "सत्र ${uiState.filter.session} • कक्षा ${activeClassName.ifBlank { "—" }}-${uiState.filter.section} (${students.size} छात्र)",
-                                        "Session ${uiState.filter.session} • Class ${activeClassName.ifBlank { "—" }}-${uiState.filter.section} (${students.size} students)"
+                                        "सत्र {0} • कक्षा {1}-{2} ({3} छात्र)",
+                                        "Session {0} • Class {1}-{2} ({3} students)",
+                                        uiState.filter.session,
+                                        activeClassName.ifBlank { "—" },
+                                        uiState.filter.section,
+                                        students.size
                                     ),
                                     style = DesignTokens.Type.scaledTextStyle(
                                         MaterialTheme.typography.bodySmall,
@@ -673,11 +673,7 @@ fun ReportsScreen(
                                             .testTag("reports_marksheet_drift_warning")
                                     ) {
                                         Text(
-                                            text = p10Label(
-                                                isHindi,
-                                                stringResource(R.string.marksheet_marks_changed_badge),
-                                                stringResource(R.string.marksheet_marks_changed_badge_en)
-                                            ),
+                                            text = p10Res(R.string.marksheet_marks_changed_badge, R.string.marksheet_marks_changed_badge, R.string.marksheet_marks_changed_badge_en, isHindi),
                                             style = DesignTokens.Type.scaledTextStyle(
                                                 MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                                                 isHindi = isHindi
@@ -693,11 +689,7 @@ fun ReportsScreen(
                                     verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.adjacentButtonGap)
                                 ) {
                                     PrimaryButton(
-                                        text = p10Label(
-                                            isHindi,
-                                            stringResource(R.string.marksheet_issue_action),
-                                            stringResource(R.string.marksheet_issue_action_en)
-                                        ),
+                                        text = p10Res(R.string.marksheet_issue_action, R.string.marksheet_issue_action, R.string.marksheet_issue_action_en, isHindi),
                                         onClick = { showIssueMarksheetConfirm = true },
                                         leadingIcon = Icons.Default.Verified,
                                         isHindi = isHindi,
@@ -705,11 +697,7 @@ fun ReportsScreen(
                                     )
                                     if (onOpenMarksheetRegister != null) {
                                         SecondaryButton(
-                                            text = p10Label(
-                                                isHindi,
-                                                stringResource(R.string.marksheet_register_title),
-                                                stringResource(R.string.marksheet_register_title_en)
-                                            ),
+                                            text = p10Res(R.string.marksheet_register_title, R.string.marksheet_register_title, R.string.marksheet_register_title_en, isHindi),
                                             onClick = {
                                                 val docKey = uiState.studentDocIdFor(selectedStudent.id).ifBlank { selectedStudent.id.toString() }
                                                 onOpenMarksheetRegister(docKey, "${selectedStudent.name} (${selectedStudent.className})")
@@ -1022,18 +1010,10 @@ fun ReportsScreen(
     if (showIssueMarksheetConfirm && selectedStudent != null && uiState.canAccessMarksheetRegister) {
         GlassDialog(
             onDismissRequest = { showIssueMarksheetConfirm = false },
-            title = p10Label(
-                isHindi,
-                stringResource(R.string.marksheet_issue_confirm_title),
-                stringResource(R.string.marksheet_issue_confirm_title_en)
-            ),
+            title = p10Res(R.string.marksheet_issue_confirm_title, R.string.marksheet_issue_confirm_title, R.string.marksheet_issue_confirm_title_en, isHindi),
             subtitle = "${selectedStudent.name} • ${selectedReportType.label} (${uiState.filter.session})",
             icon = Icons.Default.Verified,
-            confirmLabel = p10Label(
-                isHindi,
-                stringResource(R.string.marksheet_issue_action),
-                stringResource(R.string.marksheet_issue_action_en)
-            ),
+            confirmLabel = p10Res(R.string.marksheet_issue_action, R.string.marksheet_issue_action, R.string.marksheet_issue_action_en, isHindi),
             onConfirm = {
                 showIssueMarksheetConfirm = false
                 viewModel.issueMarksheetForStudent(selectedStudent, selectedReportType)
@@ -1044,11 +1024,7 @@ fun ReportsScreen(
             dismissTestTag = "reports_issue_marksheet_cancel_btn"
         ) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    stringResource(R.string.marksheet_issue_confirm_body),
-                    stringResource(R.string.marksheet_issue_confirm_body_en)
-                ),
+                text = p10Res(R.string.marksheet_issue_confirm_body, R.string.marksheet_issue_confirm_body, R.string.marksheet_issue_confirm_body_en, isHindi),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )

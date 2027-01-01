@@ -84,6 +84,7 @@ import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveTitleText
+import com.example.ui.designsystem.CollapsibleGlassSection
 import com.example.ui.designsystem.GlassBackdropCanvas
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassChip
@@ -341,11 +342,7 @@ fun MarksheetRegisterScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = p10Label(
-                    isHindi,
-                    stringResource(R.string.marksheet_register_title),
-                    stringResource(R.string.marksheet_register_title_en)
-                ),
+                title = p10Res(R.string.marksheet_register_title, R.string.marksheet_register_title, R.string.marksheet_register_title_en, isHindi),
                 subtitle = if (allSessions) p10Label(isHindi, "सभी सत्र", "All Sessions") else "${p10Label(isHindi, "सत्र", "Session")} $session",
                 onNavigationClick = onBack,
                 backTestTag = "marksheet_register_back_btn",
@@ -383,16 +380,8 @@ fun MarksheetRegisterScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     DesignEmptyState(
-                        title = p10Label(
-                            isHindi,
-                            stringResource(R.string.marksheet_register_owner_only_title),
-                            stringResource(R.string.marksheet_register_owner_only_title_en)
-                        ),
-                        message = p10Label(
-                            isHindi,
-                            stringResource(R.string.marksheet_register_owner_only_msg),
-                            stringResource(R.string.marksheet_register_owner_only_msg_en)
-                        ),
+                        title = p10Res(R.string.marksheet_register_owner_only_title, R.string.marksheet_register_owner_only_title, R.string.marksheet_register_owner_only_title_en, isHindi),
+                        message = p10Res(R.string.marksheet_register_owner_only_msg, R.string.marksheet_register_owner_only_msg, R.string.marksheet_register_owner_only_msg_en, isHindi),
                         icon = Icons.Default.Lock,
                         isHindi = isHindi
                     )
@@ -417,22 +406,10 @@ fun MarksheetRegisterScreen(
             ) {
                 item(key = "summary_strip") {
                     KeyNumberSummaryCard(
-                        title = p10Label(
-                            isHindi,
-                            stringResource(R.string.marksheet_register_title),
-                            stringResource(R.string.marksheet_register_title_en)
-                        ),
-                        subtitle = p10Label(
-                            isHindi,
-                            stringResource(R.string.marksheet_register_subtitle),
-                            stringResource(R.string.marksheet_register_subtitle_en)
-                        ),
+                        title = p10Res(R.string.marksheet_register_title, R.string.marksheet_register_title, R.string.marksheet_register_title_en, isHindi),
+                        subtitle = p10Res(R.string.marksheet_register_subtitle, R.string.marksheet_register_subtitle, R.string.marksheet_register_subtitle_en, isHindi),
                         keyValue = "${summary.issuedCount}",
-                        keyLabel = p10Label(
-                            isHindi,
-                            stringResource(R.string.marksheet_summary_active),
-                            stringResource(R.string.marksheet_summary_active_en)
-                        ),
+                        keyLabel = p10Res(R.string.marksheet_summary_active, R.string.marksheet_summary_active, R.string.marksheet_summary_active_en, isHindi),
                         leadingIcon = Icons.Default.Description,
                         badgeText = if (summary.driftedCount > 0) {
                             "${summary.driftedCount} " + p10Label(isHindi, "बदले", "changed")
@@ -512,108 +489,126 @@ fun MarksheetRegisterScreen(
                                 )
                             }
 
-                            // Session chips
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                                verticalArrangement = Arrangement.spacedBy(spacing.xs)
-                            ) {
-                                GlassChip(
-                                    label = suiteUiFmt(isHindi, "सत्र {0}", "Session {0}", session),
-                                    selected = !allSessions,
-                                    onClick = { allSessions = false },
-                                    modifier = Modifier.testTag("marksheet_filter_session_current")
-                                )
-                                GlassChip(
-                                    label = p10Label(isHindi, "सभी सत्र", "All Sessions"),
-                                    selected = allSessions,
-                                    onClick = { allSessions = true },
-                                    modifier = Modifier.testTag("marksheet_filter_session_all")
-                                )
-                                MarksheetRegisterStatusFilter.entries.forEach { statusF ->
-                                    GlassChip(
-                                        label = suiteUiStr(isHindi, statusF.labelHi, statusF.labelEn),
-                                        selected = selectedStatusFilter == statusF,
-                                        onClick = { selectedStatusFilter = statusF },
-                                        modifier = Modifier.testTag("marksheet_filter_status_${statusF.name.lowercase()}")
-                                    )
+                            val filterSubtitle = buildList {
+                                add(if (allSessions) p10Label(isHindi, "सभी सत्र", "All Sessions") else suiteUiFmt(isHindi, "सत्र {0}", "Session {0}", session))
+                                selectedClassFilter?.takeIf { it.isNotBlank() }?.let { add(it) }
+                                selectedExamScope?.takeIf { it.isNotBlank() }?.let { add(it) }
+                                if (selectedStatusFilter != MarksheetRegisterStatusFilter.ALL) {
+                                    add(suiteUiStr(isHindi, selectedStatusFilter.labelHi, selectedStatusFilter.labelEn))
                                 }
-                                GlassChip(
-                                    label = p10Label(isHindi, "अंक बदले", "Marks Changed"),
-                                    selected = driftedOnly,
-                                    isWarning = driftedOnly || summary.driftedCount > 0,
-                                    onClick = { driftedOnly = !driftedOnly },
-                                    modifier = Modifier.testTag("marksheet_filter_drifted_toggle")
-                                )
-                            }
+                                if (driftedOnly) add(p10Label(isHindi, "अंक बदले", "Marks Changed"))
+                            }.joinToString(" • ")
 
-                            // Exam Scope chips
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                                verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                            CollapsibleGlassSection(
+                                title = p10Label(isHindi, "फ़िल्टर", "Filters"),
+                                subtitle = filterSubtitle,
+                                initiallyExpanded = false
                             ) {
-                                GlassChip(
-                                    label = p10Label(isHindi, "सभी परीक्षाएँ", "All Exams"),
-                                    selected = selectedExamScope == null,
-                                    onClick = { selectedExamScope = null },
-                                    modifier = Modifier.testTag("marksheet_filter_exam_all")
-                                )
-                                ReportType.entries.forEach { rt ->
-                                    GlassChip(
-                                        label = when (rt) {
-                                            ReportType.UT1 -> "UT-1"
-                                            ReportType.UT2 -> "UT-2"
-                                            ReportType.HALF_YEARLY -> suiteUiStr(isHindi, "अर्धवार्षिक", "Half-Yearly")
-                                            ReportType.ANNUAL -> suiteUiStr(isHindi, "वार्षिक", "Annual")
-                                        },
-                                        selected = selectedExamScope == rt.name,
-                                        onClick = {
-                                            selectedExamScope = if (selectedExamScope == rt.name) null else rt.name
-                                        },
-                                        modifier = Modifier.testTag("marksheet_filter_exam_${rt.name.lowercase()}")
-                                    )
-                                }
-                            }
-
-                            // Class Filter chips
-                            if (availableClasses.isNotEmpty()) {
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                                    verticalArrangement = Arrangement.spacedBy(spacing.xs)
-                                ) {
-                                    GlassChip(
-                                        label = p10Label(isHindi, "सभी कक्षाएँ", "All Classes"),
-                                        selected = selectedClassFilter == null,
-                                        onClick = { selectedClassFilter = null },
-                                        modifier = Modifier.testTag("marksheet_filter_class_all")
-                                    )
-                                    val classesShown = if (showAllClassChips || availableClasses.size <= 8) {
-                                        availableClasses
-                                    } else {
-                                        availableClasses.take(6)
-                                    }
-                                    classesShown.forEach { cls ->
-                                        val safeTag = cls.replace(" ", "_").lowercase()
+                                Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
+                                    // Session & status chips
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                                        verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                                    ) {
                                         GlassChip(
-                                            label = cls,
-                                            selected = selectedClassFilter.equals(cls, ignoreCase = true),
-                                            onClick = {
-                                                selectedClassFilter =
-                                                    if (selectedClassFilter.equals(cls, ignoreCase = true)) null else cls
-                                            },
-                                            modifier = Modifier.testTag("marksheet_filter_class_$safeTag")
+                                            label = suiteUiFmt(isHindi, "सत्र {0}", "Session {0}", session),
+                                            selected = !allSessions,
+                                            onClick = { allSessions = false },
+                                            modifier = Modifier.testTag("marksheet_filter_session_current")
+                                        )
+                                        GlassChip(
+                                            label = p10Label(isHindi, "सभी सत्र", "All Sessions"),
+                                            selected = allSessions,
+                                            onClick = { allSessions = true },
+                                            modifier = Modifier.testTag("marksheet_filter_session_all")
+                                        )
+                                        MarksheetRegisterStatusFilter.entries.forEach { statusF ->
+                                            GlassChip(
+                                                label = suiteUiStr(isHindi, statusF.labelHi, statusF.labelEn),
+                                                selected = selectedStatusFilter == statusF,
+                                                onClick = { selectedStatusFilter = statusF },
+                                                modifier = Modifier.testTag("marksheet_filter_status_${statusF.name.lowercase()}")
+                                            )
+                                        }
+                                        GlassChip(
+                                            label = p10Label(isHindi, "अंक बदले", "Marks Changed"),
+                                            selected = driftedOnly,
+                                            isWarning = driftedOnly || summary.driftedCount > 0,
+                                            onClick = { driftedOnly = !driftedOnly },
+                                            modifier = Modifier.testTag("marksheet_filter_drifted_toggle")
                                         )
                                     }
-                                    if (availableClasses.size > 8) {
+
+                                    // Exam Scope chips
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                                        verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                                    ) {
                                         GlassChip(
-                                            label = if (showAllClassChips) {
-                                                p10Label(isHindi, "कम कक्षाएँ", "Less")
+                                            label = p10Label(isHindi, "सभी परीक्षाएँ", "All Exams"),
+                                            selected = selectedExamScope == null,
+                                            onClick = { selectedExamScope = null },
+                                            modifier = Modifier.testTag("marksheet_filter_exam_all")
+                                        )
+                                        ReportType.entries.forEach { rt ->
+                                            GlassChip(
+                                                label = when (rt) {
+                                                    ReportType.UT1 -> "UT-1"
+                                                    ReportType.UT2 -> "UT-2"
+                                                    ReportType.HALF_YEARLY -> suiteUiStr(isHindi, "अर्धवार्षिक", "Half-Yearly")
+                                                    ReportType.ANNUAL -> suiteUiStr(isHindi, "वार्षिक", "Annual")
+                                                },
+                                                selected = selectedExamScope == rt.name,
+                                                onClick = {
+                                                    selectedExamScope = if (selectedExamScope == rt.name) null else rt.name
+                                                },
+                                                modifier = Modifier.testTag("marksheet_filter_exam_${rt.name.lowercase()}")
+                                            )
+                                        }
+                                    }
+
+                                    // Class Filter chips
+                                    if (availableClasses.isNotEmpty()) {
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                                            verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                                        ) {
+                                            GlassChip(
+                                                label = p10Label(isHindi, "सभी कक्षाएँ", "All Classes"),
+                                                selected = selectedClassFilter == null,
+                                                onClick = { selectedClassFilter = null },
+                                                modifier = Modifier.testTag("marksheet_filter_class_all")
+                                            )
+                                            val classesShown = if (showAllClassChips || availableClasses.size <= 8) {
+                                                availableClasses
                                             } else {
-                                                suiteUiFmt(isHindi, "अन्य (+{0})", "+{0}", availableClasses.size - 6)
-                                            },
-                                            selected = showAllClassChips,
-                                            onClick = { showAllClassChips = !showAllClassChips },
-                                            modifier = Modifier.testTag("marksheet_filter_toggle_classes")
-                                        )
+                                                availableClasses.take(6)
+                                            }
+                                            classesShown.forEach { cls ->
+                                                val safeTag = cls.replace(" ", "_").lowercase()
+                                                GlassChip(
+                                                    label = cls,
+                                                    selected = selectedClassFilter.equals(cls, ignoreCase = true),
+                                                    onClick = {
+                                                        selectedClassFilter =
+                                                            if (selectedClassFilter.equals(cls, ignoreCase = true)) null else cls
+                                                    },
+                                                    modifier = Modifier.testTag("marksheet_filter_class_$safeTag")
+                                                )
+                                            }
+                                            if (availableClasses.size > 8) {
+                                                GlassChip(
+                                                    label = if (showAllClassChips) {
+                                                        p10Label(isHindi, "कम कक्षाएँ", "Less")
+                                                    } else {
+                                                        suiteUiFmt(isHindi, "अन्य (+{0})", "+{0}", availableClasses.size - 6)
+                                                    },
+                                                    selected = showAllClassChips,
+                                                    onClick = { showAllClassChips = !showAllClassChips },
+                                                    modifier = Modifier.testTag("marksheet_filter_toggle_classes")
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -664,16 +659,8 @@ fun MarksheetRegisterScreen(
                                 .testTag("marksheet_register_empty_state")
                         ) {
                             DesignEmptyState(
-                                title = p10Label(
-                                    isHindi,
-                                    stringResource(R.string.marksheet_empty_title),
-                                    stringResource(R.string.marksheet_empty_title_en)
-                                ),
-                                message = p10Label(
-                                    isHindi,
-                                    stringResource(R.string.marksheet_empty_msg),
-                                    stringResource(R.string.marksheet_empty_msg_en)
-                                ),
+                                title = p10Res(R.string.marksheet_empty_title, R.string.marksheet_empty_title, R.string.marksheet_empty_title_en, isHindi),
+                                message = p10Res(R.string.marksheet_empty_msg, R.string.marksheet_empty_msg, R.string.marksheet_empty_msg_en, isHindi),
                                 icon = Icons.Default.Description,
                                 isHindi = isHindi
                             )
@@ -716,11 +703,7 @@ fun MarksheetRegisterScreen(
                                 text = if (uiState.isLoadingMoreMarksheetRegisters) {
                                     p10Label(isHindi, "लोड हो रहा है…", "Loading…")
                                 } else {
-                                    p10Label(
-                                        isHindi,
-                                        stringResource(R.string.marksheet_load_more),
-                                        stringResource(R.string.marksheet_load_more_en)
-                                    )
+                                    p10Res(R.string.marksheet_load_more, R.string.marksheet_load_more, R.string.marksheet_load_more_en, isHindi)
                                 },
                                 enabled = !uiState.isLoadingMoreMarksheetRegisters,
                                 loading = uiState.isLoadingMoreMarksheetRegisters,
@@ -748,17 +731,9 @@ fun MarksheetRegisterScreen(
         GlassDialog(
             onDismissRequest = { cancelTarget = null },
             icon = Icons.Default.Cancel,
-            title = p10Label(
-                isHindi,
-                stringResource(R.string.marksheet_cancel_dialog_title),
-                stringResource(R.string.marksheet_cancel_dialog_title_en)
-            ),
+            title = p10Res(R.string.marksheet_cancel_dialog_title, R.string.marksheet_cancel_dialog_title, R.string.marksheet_cancel_dialog_title_en, isHindi),
             subtitle = "${target.serial} • ${target.studentName}",
-            confirmLabel = p10Label(
-                isHindi,
-                stringResource(R.string.marksheet_cancel_action),
-                stringResource(R.string.marksheet_cancel_action_en)
-            ),
+            confirmLabel = p10Res(R.string.marksheet_cancel_action, R.string.marksheet_cancel_action, R.string.marksheet_cancel_action_en, isHindi),
             isDestructiveConfirm = true,
             confirmTestTag = "marksheet_confirm_cancel_btn",
             onConfirm = {
@@ -779,11 +754,7 @@ fun MarksheetRegisterScreen(
             onDismiss = { cancelTarget = null }
         ) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    stringResource(R.string.marksheet_cancel_dialog_body),
-                    stringResource(R.string.marksheet_cancel_dialog_body_en)
-                ),
+                text = p10Res(R.string.marksheet_cancel_dialog_body, R.string.marksheet_cancel_dialog_body, R.string.marksheet_cancel_dialog_body_en, isHindi),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
@@ -793,11 +764,7 @@ fun MarksheetRegisterScreen(
                     cancelReasonInput = it
                     cancelValidationError = null
                 },
-                label = p10Label(
-                    isHindi,
-                    stringResource(R.string.marksheet_cancel_reason_label),
-                    stringResource(R.string.marksheet_cancel_reason_label_en)
-                ),
+                label = p10Res(R.string.marksheet_cancel_reason_label, R.string.marksheet_cancel_reason_label, R.string.marksheet_cancel_reason_label_en, isHindi),
                 singleLine = false,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -819,17 +786,9 @@ fun MarksheetRegisterScreen(
         GlassDialog(
             onDismissRequest = { reissueTarget = null },
             icon = Icons.Default.Refresh,
-            title = p10Label(
-                isHindi,
-                stringResource(R.string.marksheet_reissue_dialog_title),
-                stringResource(R.string.marksheet_reissue_dialog_title_en)
-            ),
+            title = p10Res(R.string.marksheet_reissue_dialog_title, R.string.marksheet_reissue_dialog_title, R.string.marksheet_reissue_dialog_title_en, isHindi),
             subtitle = p10Fmt(isHindi, "{0} → नया MS-{1}-… ({2})", "{0} → New MS-{1}-… ({2})", target.serial, target.session, target.studentName),
-            confirmLabel = p10Label(
-                isHindi,
-                stringResource(R.string.marksheet_reissue_action),
-                stringResource(R.string.marksheet_reissue_action_en)
-            ),
+            confirmLabel = p10Res(R.string.marksheet_reissue_action, R.string.marksheet_reissue_action, R.string.marksheet_reissue_action_en, isHindi),
             confirmTestTag = "marksheet_confirm_reissue_btn",
             onConfirm = {
                 reissueTarget = null
@@ -844,11 +803,7 @@ fun MarksheetRegisterScreen(
             onDismiss = { reissueTarget = null }
         ) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    stringResource(R.string.marksheet_reissue_dialog_body),
-                    stringResource(R.string.marksheet_reissue_dialog_body_en)
-                ),
+                text = p10Res(R.string.marksheet_reissue_dialog_body, R.string.marksheet_reissue_dialog_body, R.string.marksheet_reissue_dialog_body_en, isHindi),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
@@ -886,11 +841,7 @@ private fun MarksheetRegisterCard(
         add(
             AdaptiveActionItem(
                 id = "reprint_pdf",
-                label = p10Label(
-                    isHindi,
-                    stringResource(R.string.marksheet_reprint_action),
-                    stringResource(R.string.marksheet_reprint_action_en)
-                ),
+                label = p10Res(R.string.marksheet_reprint_action, R.string.marksheet_reprint_action, R.string.marksheet_reprint_action_en, isHindi),
                 icon = Icons.Default.PictureAsPdf,
                 variant = GlassButtonVariant.Secondary,
                 onClick = onReprintClick,
@@ -901,11 +852,7 @@ private fun MarksheetRegisterCard(
             add(
                 AdaptiveActionItem(
                     id = "cancel_marksheet",
-                    label = p10Label(
-                        isHindi,
-                        stringResource(R.string.marksheet_cancel_action),
-                        stringResource(R.string.marksheet_cancel_action_en)
-                    ),
+                    label = p10Res(R.string.marksheet_cancel_action, R.string.marksheet_cancel_action, R.string.marksheet_cancel_action_en, isHindi),
                     icon = Icons.Default.Cancel,
                     variant = GlassButtonVariant.Secondary,
                     isDestructive = true,
@@ -918,11 +865,7 @@ private fun MarksheetRegisterCard(
             add(
                 AdaptiveActionItem(
                     id = "reissue_marksheet",
-                    label = p10Label(
-                        isHindi,
-                        stringResource(R.string.marksheet_reissue_action),
-                        stringResource(R.string.marksheet_reissue_action_en)
-                    ),
+                    label = p10Res(R.string.marksheet_reissue_action, R.string.marksheet_reissue_action, R.string.marksheet_reissue_action_en, isHindi),
                     icon = Icons.Default.Refresh,
                     variant = GlassButtonVariant.Primary,
                     onClick = onReissueClick,
@@ -978,17 +921,9 @@ private fun MarksheetRegisterCard(
 
                 StatusChip(
                     label = if (record.isCancelled) {
-                        p10Label(
-                            isHindi,
-                            stringResource(R.string.marksheet_status_cancelled),
-                            stringResource(R.string.marksheet_status_cancelled_en)
-                        )
+                        p10Res(R.string.marksheet_status_cancelled, R.string.marksheet_status_cancelled, R.string.marksheet_status_cancelled_en, isHindi)
                     } else {
-                        p10Label(
-                            isHindi,
-                            stringResource(R.string.marksheet_status_issued),
-                            stringResource(R.string.marksheet_status_issued_en)
-                        )
+                        p10Res(R.string.marksheet_status_issued, R.string.marksheet_status_issued, R.string.marksheet_status_issued_en, isHindi)
                     },
                     tone = if (record.isCancelled) StatusTone.ERROR else StatusTone.SUCCESS,
                     isHindi = isHindi,
@@ -1019,11 +954,7 @@ private fun MarksheetRegisterCard(
                         val driftLabel = if (staleReason == MarksheetStaleReason.RULES_CHANGED || staleReason == MarksheetStaleReason.MARKS_AND_RULES_CHANGED) {
                             MarksheetStaleRuleEngine.outdatedBadgeText(staleReason, isHindi)
                         } else {
-                            p10Label(
-                                isHindi,
-                                stringResource(R.string.marksheet_marks_changed_badge),
-                                stringResource(R.string.marksheet_marks_changed_badge_en)
-                            )
+                            p10Res(R.string.marksheet_marks_changed_badge, R.string.marksheet_marks_changed_badge, R.string.marksheet_marks_changed_badge_en, isHindi)
                         }
                         Text(
                             text = driftLabel,
