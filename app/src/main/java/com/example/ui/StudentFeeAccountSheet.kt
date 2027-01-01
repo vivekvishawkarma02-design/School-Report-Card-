@@ -909,7 +909,7 @@ internal fun StudentReceiptsHistoryCard(
                         )
                         if (isCancelled) {
                             Text(
-                                text = "Cancelled by ${rcp.cancelledByName} • Reason: ${rcp.cancelReason}",
+                                text = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "{0} द्वारा रद्द • कारण: {1}", "Cancelled by {0} • Reason: {1}", rcp.cancelledByName, rcp.cancelReason),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.negativeAmount

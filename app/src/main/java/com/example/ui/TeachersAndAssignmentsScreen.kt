@@ -853,7 +853,7 @@ private fun TeacherDirectoryCard(
                 }
                 if (teacher.subjects.size > 8) {
                     Text(
-                        text = "+${teacher.subjects.size - 8} more",
+                        text = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "+{0} और", "+{0} more", teacher.subjects.size - 8),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp)
@@ -874,7 +874,7 @@ private fun TeacherDirectoryCard(
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = "$warningCount active assignment warning(s) — see Workload tab",
+                    text = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "{0} सक्रिय असाइनमेंट चेतावनी — कार्यभार टैब देखें", "{0} active assignment warning(s) — see Workload tab", warningCount),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.warningMoneyDue,
                     fontWeight = FontWeight.SemiBold

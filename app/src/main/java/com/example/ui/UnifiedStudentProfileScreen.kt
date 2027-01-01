@@ -904,7 +904,7 @@ private fun StudentProfileAlwaysVisibleHeader(
 
                 val resolvedClass = entityLookup.resolveClassForStudent(student)
                 Text(
-                    text = "Class ${resolvedClass.classSectionCompact} • Roll ${student.rollNo} • Adm ${student.admNo.ifBlank { "—" }}",
+                    text = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "कक्षा {0} • रोल {1} • प्रवेश {2}", "Class {0} • Roll {1} • Adm {2}", resolvedClass.classSectionCompact, student.rollNo, student.admNo.ifBlank { "—" }),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,

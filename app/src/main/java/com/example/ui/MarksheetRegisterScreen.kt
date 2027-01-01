@@ -824,7 +824,7 @@ fun MarksheetRegisterScreen(
                 stringResource(R.string.marksheet_reissue_dialog_title),
                 stringResource(R.string.marksheet_reissue_dialog_title_en)
             ),
-            subtitle = "${target.serial} → New MS-${target.session}-… (${target.studentName})",
+            subtitle = p10Fmt(isHindi, "{0} → नया MS-{1}-… ({2})", "{0} → New MS-{1}-… ({2})", target.serial, target.session, target.studentName),
             confirmLabel = p10Label(
                 isHindi,
                 stringResource(R.string.marksheet_reissue_action),

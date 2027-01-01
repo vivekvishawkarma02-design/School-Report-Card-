@@ -420,7 +420,7 @@ internal fun TransportStudentsTab(
                                     .clickable { onOpenStudentProfile(student) }
                             ) {
                                 AdaptiveTitleText(
-                                    text = "${student.name} (${student.className}-${student.section} • Adm ${student.admNo})",
+                                    text = p10Fmt(isHindi, "{0} ({1}-{2} • प्रवेश {3})", "{0} ({1}-{2} • Adm {3})", student.name, student.className, student.section, student.admNo),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = colors.textPrimary,
@@ -795,7 +795,7 @@ internal fun BulkAssignMoveDialog(
                 students.take(5).forEach { st ->
                     val resolved = TransportEngine.resolveDisplay(st, routes)
                     Text(
-                        text = "• ${st.name}: ${if (st.usesTransport) "${resolved.routeName} / ${resolved.stopName.ifBlank { "-" }}" else "Not on transport"}",
+                        text = "• ${st.name}: ${if (st.usesTransport) "${resolved.routeName} / ${resolved.stopName.ifBlank { "-" }}" else p10Label(isHindi, "ट्रांसपोर्ट बंद है", "Not on transport")}",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                         maxLines = 1,

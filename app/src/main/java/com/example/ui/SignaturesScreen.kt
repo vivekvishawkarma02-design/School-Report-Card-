@@ -414,7 +414,7 @@ fun SignaturesScreen(
 
                                     SignatureSlotCard(
                                         slot = SignatureSlot.CLASS_TEACHER,
-                                        title = "${teacher.name} (Class Teacher)",
+                                        title = suiteUiFmt(hi, "{0} (कक्षा शिक्षक)", "{0} (Class Teacher)", teacher.name),
                                         subtitle = assignedClasses.ifBlank { "ID: $tId" },
                                         activeVersion = activeTeacherVer,
                                         totalVersionsCount = schoolSignaturesForSelected.count {

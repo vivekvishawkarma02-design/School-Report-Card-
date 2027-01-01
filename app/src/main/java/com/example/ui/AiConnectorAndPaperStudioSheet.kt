@@ -216,7 +216,7 @@ fun AiConnectorAndPaperStudioSheet(
                             GlassTextField(
                                 value = apiKeyDraft,
                                 onValueChange = { apiKeyDraft = it },
-                                label = "${provider.displayName} API Key (${AiErpConnectorClient.maskKey(prefs.getApiKey(provider))})",
+                                label = suiteUiFmt(isHindi, "{0} API कुंजी ({1})", "{0} API Key ({1})", provider.displayName, AiErpConnectorClient.maskKey(prefs.getApiKey(provider))),
                                 visualTransformation = PasswordVisualTransformation(),
                                 singleLine = true
                             )

@@ -1011,7 +1011,7 @@ private fun BulkImportPreviewRowCard(
             )
         }
         Text(
-            text = "Adm: ${row.values.admNo.ifBlank { "Auto" }} • DOB: ${row.values.dob.ifBlank { "—" }} • Mobile: ${row.normalizedMobile.ifBlank { row.values.mobile.ifBlank { "—" } }}",
+            text = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "प्रवेश: {0} • जन्मतिथि: {1} • मोबाइल: {2}", "Adm: {0} • DOB: {1} • Mobile: {2}", row.values.admNo.ifBlank { p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "स्वतः", "Auto") }, row.values.dob.ifBlank { "—" }, row.normalizedMobile.ifBlank { row.values.mobile.ifBlank { "—" } }),
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary
         )

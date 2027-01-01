@@ -289,7 +289,13 @@ fun LocalArchive3YrSheet(
                         color = MaterialTheme.colorScheme.error
                     )
                     Text(
-                        text = "1. Exported: ${if (purgeGate.backupExported) "YES" else "NO"} · 2. SHA-256 Verified: ${if (purgeGate.checksumVerified) "YES" else "NO"}",
+                        text = suiteUiFmt(
+                            isHindi,
+                            "1. एक्सपोर्ट किया गया: {0} · 2. SHA-256 सत्यापित: {1}",
+                            "1. Exported: {0} · 2. SHA-256 Verified: {1}",
+                            if (purgeGate.backupExported) suiteUiStr(isHindi, "हाँ", "YES") else suiteUiStr(isHindi, "नहीं", "NO"),
+                            if (purgeGate.checksumVerified) suiteUiStr(isHindi, "हाँ", "YES") else suiteUiStr(isHindi, "नहीं", "NO")
+                        ),
                         style = MaterialTheme.typography.labelMedium
                     )
                     GlassTextField(
