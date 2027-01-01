@@ -599,14 +599,14 @@ private fun StaffMonthlySalaryCard(
                 )
             }
             GlassButton(
-                text = "A4 Slip",
+                text = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "A4 पर्ची", "A4 Slip"),
                 onClick = onPrintA4,
                 leadingIcon = Icons.Filled.PictureAsPdf,
                 variant = GlassButtonVariant.Secondary,
                 modifier = Modifier.testTag("salary_slip_a4_${record.staffId}")
             )
             GlassButton(
-                text = "A5 Slip",
+                text = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "A5 पर्ची", "A5 Slip"),
                 onClick = onPrintA5,
                 leadingIcon = Icons.Filled.PictureAsPdf,
                 variant = GlassButtonVariant.Secondary,

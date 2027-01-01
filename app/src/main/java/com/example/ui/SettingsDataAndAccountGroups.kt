@@ -1035,15 +1035,15 @@ internal fun SettingsDataBackupAccountGroupContent(
                     )
                     Text(
                         text = if (uiState.sampleStudentCount > 0)
-                            "${uiState.sampleStudentCount} sample student(s) (Nursery, 2nd, 6th) are loaded for quick report card preview."
+                            suiteUiFmt(isHindi, "त्वरित रिपोर्ट कार्ड पूर्वावलोकन के लिए {0} सैंपल छात्र (Nursery, 2nd, 6th) लोड हैं।", "{0} sample student(s) (Nursery, 2nd, 6th) are loaded for quick report card preview.", uiState.sampleStudentCount)
                         else
-                            "No sample students currently loaded.",
+                            suiteUiStr(isHindi, "अभी कोई सैंपल छात्र लोड नहीं है।", "No sample students currently loaded."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (uiState.sampleStudentCount > 0) {
                         GlassButton(
-                            text = "Clear Sample Data",
+                            text = suiteUiStr(isHindi, "सैंपल डेटा साफ़ करें", "Clear Sample Data"),
                             onClick = { confirmClearSample = true },
                             variant = GlassButtonVariant.Secondary,
                             isDestructive = true,

@@ -533,7 +533,7 @@ internal fun DailySubstitutionsView(
                                 maxLines = 1
                             )
                             Text(
-                                text = "Tap to pick date",
+                                text = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "तारीख चुनने के लिए टैप करें", "Tap to pick date"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.textSecondary
                             )
@@ -584,20 +584,21 @@ internal fun DailySubstitutionsView(
                     horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                     verticalArrangement = Arrangement.spacedBy(spacing.xs)
                 ) {
+                    val btnHi = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
                     GlassButton(
-                        text = "Today",
+                        text = p10Label(btnHi, "आज", "Today"),
                         onClick = { onDateChange(LeaveSubDateUtils.todayIsoDate()) },
                         variant = GlassButtonVariant.Secondary
                     )
                     GlassButton(
-                        text = "Slip PDF",
+                        text = p10Label(btnHi, "पर्ची PDF", "Slip PDF"),
                         onClick = onPrintSlip,
                         leadingIcon = Icons.Filled.Print,
                         variant = GlassButtonVariant.Primary,
                         modifier = Modifier.testTag("p6_print_slip_btn")
                     )
                     GlassButton(
-                        text = "Share",
+                        text = p10Label(btnHi, "साझा करें", "Share"),
                         onClick = onShareText,
                         leadingIcon = Icons.Filled.Share,
                         variant = GlassButtonVariant.Secondary,
@@ -837,7 +838,7 @@ private fun SubstitutionNeedCard(
                                 )
                             }
                             GlassButton(
-                                text = "Assign",
+                                text = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "नियुक्त करें", "Assign"),
                                 onClick = { onQuickAssign(cand) },
                                 variant = GlassButtonVariant.Primary,
                                 modifier = Modifier.testTag("p6_quick_assign_${item.slotId}_$idx")
@@ -847,11 +848,12 @@ private fun SubstitutionNeedCard(
                 }
             }
 
+            val cardHi = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
             GlassButton(
                 text = if (item.needsSubstitute) {
-                    "Choose from all teachers (${item.recommendedCandidates.size} free, ${item.manualOverrideCandidates.size} override)"
+                    p10Fmt(cardHi, "सभी शिक्षकों में से चुनें ({0} रिक्त, {1} ओवरराइड)", "Choose from all teachers ({0} free, {1} override)", item.recommendedCandidates.size, item.manualOverrideCandidates.size)
                 } else {
-                    "Change substitute"
+                    p10Label(cardHi, "प्रतिस्थापन बदलें", "Change substitute")
                 },
                 onClick = onOpenManualPicker,
                 leadingIcon = Icons.Filled.SwapHoriz,
@@ -931,7 +933,7 @@ internal fun SubstitutePickerDialog(
             if (item.manualOverrideCandidates.isNotEmpty()) {
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = colors.solidBorder.copy(alpha = 0.5f))
                 Text(
-                    text = "Manual Override (Busy / Over Limit / Off-Day / Absent)",
+                    text = p10Label(isHindi, "मैनुअल ओवरराइड (व्यस्त / सीमा से अधिक / अवकाश / अनुपस्थित)", "Manual Override (Busy / Over Limit / Off-Day / Absent)"),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = colors.negativeAmount
@@ -957,7 +959,7 @@ internal fun SubstitutePickerDialog(
                                     Text(cand.teacher.name, fontWeight = FontWeight.Bold, color = colors.textPrimary)
                                     Surface(shape = RoundedCornerShape(radii.xs), color = colors.negativeAmountContainer) {
                                         Text(
-                                            text = "OVERRIDE",
+                                            text = p10Label(isHindi, "ओवरराइड", "OVERRIDE"),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = colors.negativeAmount,

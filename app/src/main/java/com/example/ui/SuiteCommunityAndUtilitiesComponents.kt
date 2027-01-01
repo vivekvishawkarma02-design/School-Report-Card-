@@ -786,7 +786,11 @@ private fun SuiteCommunityAndAiModal(
                     } else {
                         StatusMessageBox(
                             tone = StatusMessageTone.WARNING,
-                            message = "Posting in community channels is currently restricted by the School Owner."
+                            message = suiteUiStr(
+                                isHindi,
+                                "सामुदायिक चैनलों में पोस्ट करना वर्तमान में स्कूल मालिक द्वारा प्रतिबंधित है।",
+                                "Posting in community channels is currently restricted by the School Owner."
+                            )
                         )
                     }
                 }

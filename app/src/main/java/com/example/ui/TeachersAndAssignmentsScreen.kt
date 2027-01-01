@@ -330,7 +330,7 @@ private fun TeachersDirectoryTab(
                     ) {
                         Icon(Icons.Default.Sync, contentDescription = null, tint = colors.primaryAccent)
                         AdaptiveTitleText(
-                            text = "Approved Teacher Profiles Ready (${unsyncedTeacherMembers.size})",
+                            text = p10Fmt(uiState.phase10HindiLabels, "स्वीकृत शिक्षक प्रोफ़ाइल तैयार ({0})", "Approved Teacher Profiles Ready ({0})", unsyncedTeacherMembers.size),
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.primaryAccent,
                             fontWeight = FontWeight.Bold,
@@ -338,7 +338,7 @@ private fun TeachersDirectoryTab(
                         )
                     }
                     Text(
-                        text = "These approved members completed their teacher profile. Add them to the teachers directory in one tap.",
+                        text = p10Label(uiState.phase10HindiLabels, "इन स्वीकृत सदस्यों ने अपनी शिक्षक प्रोफ़ाइल पूरी कर ली है। एक टैप में इन्हें शिक्षक निर्देशिका में जोड़ें।", "These approved members completed their teacher profile. Add them to the teachers directory in one tap."),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
@@ -355,7 +355,7 @@ private fun TeachersDirectoryTab(
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.textPrimary
                                 )
-                                val subText = member.requestedSubjects.joinToString(", ").ifBlank { "No subjects listed" }
+                                val subText = member.requestedSubjects.joinToString(", ").ifBlank { p10Label(uiState.phase10HindiLabels, "कोई विषय सूचीबद्ध नहीं", "No subjects listed") }
                                 Text(
                                     text = subText,
                                     style = MaterialTheme.typography.labelSmall,
@@ -365,7 +365,7 @@ private fun TeachersDirectoryTab(
                                 )
                             }
                             GlassButton(
-                                text = "Import",
+                                text = p10Label(uiState.phase10HindiLabels, "आयात करें", "Import"),
                                 onClick = { viewModel.syncTeacherMemberToDirectory(member) },
                                 leadingIcon = Icons.Default.Add,
                                 modifier = Modifier.testTag("sync_teacher_member_${member.uid}")
@@ -808,17 +808,27 @@ private fun TeacherDirectoryCard(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
+                val tHi = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
                 Text(
-                    text = "pds/wk",
+                    text = p10Label(tHi, "पीरियड/सप्ताह", "pds/wk"),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary
                 )
             }
         }
 
+        val tHi2 = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
         Text(
-            text = "Schools: ${schoolNames.joinToString(", ").ifBlank { "None assigned" }}  •  Max ${teacher.maxPeriodsPerDay}/day, ${teacher.maxConsecutivePeriods} consecutive" +
-                if (teacher.weeklyOffDays.isNotEmpty()) "  •  Off: ${teacher.weeklyOffDays.joinToString(",") { it.shortLabel }}" else "",
+            text = p10Fmt(
+                tHi2,
+                "स्कूल: {0}  •  अधिकतम {1}/दिन, {2} लगातार",
+                "Schools: {0}  •  Max {1}/day, {2} consecutive",
+                schoolNames.joinToString(", ").ifBlank { p10Label(tHi2, "कोई नहीं", "None assigned") },
+                teacher.maxPeriodsPerDay,
+                teacher.maxConsecutivePeriods
+            ) + if (teacher.weeklyOffDays.isNotEmpty()) {
+                p10Fmt(tHi2, "  •  अवकाश: {0}", "  •  Off: {0}", teacher.weeklyOffDays.joinToString(",") { it.shortLabel })
+            } else "",
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary
         )

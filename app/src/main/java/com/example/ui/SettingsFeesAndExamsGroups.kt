@@ -289,13 +289,14 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
+                val cfgHi = uiState.phase10HindiLabels
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Show photo and admission no on Annual card",
+                        text = p10Label(cfgHi, "वार्षिक कार्ड पर फ़ोटो व प्रवेश क्र. दिखाएँ", "Show photo and admission no on Annual card"),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
-                        text = "Off by default to match the school's printed Annual card layout",
+                        text = p10Label(cfgHi, "स्कूल के मुद्रित वार्षिक कार्ड लेआउट के अनुरूप डिफ़ॉल्ट रूप से बंद", "Off by default to match the school's printed Annual card layout"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -305,7 +306,7 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
                     onCheckedChange = { checked ->
                         viewModel?.updateSettings(
                             settings.copy(showPhotoAndAdmOnAnnual = checked),
-                            if (checked) "Photo & Adm No. enabled on Annual card" else "Photo & Adm No. hidden on Annual card"
+                            if (checked) p10Label(cfgHi, "वार्षिक कार्ड पर फ़ोटो व प्रवेश क्र. चालू", "Photo & Adm No. enabled on Annual card") else p10Label(cfgHi, "वार्षिक कार्ड पर फ़ोटो व प्रवेश क्र. छिपाए गए", "Photo & Adm No. hidden on Annual card")
                         )
                     },
                     enabled = canEditSettings,
@@ -318,13 +319,14 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
+                val cfgHi = uiState.phase10HindiLabels
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Show Class Rank on Annual Card",
+                        text = p10Label(cfgHi, "वार्षिक कार्ड पर कक्षा रैंक दिखाएँ", "Show Class Rank on Annual Card"),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
-                        text = "Ranked by overall total within school, session, class & section",
+                        text = p10Label(cfgHi, "स्कूल, सत्र, कक्षा व सेक्शन के कुल अंकों के आधार पर रैंक", "Ranked by overall total within school, session, class & section"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -348,15 +350,16 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
             .testTag("settings_report_links_card"),
         intensity = GlassIntensity.Subtle
     ) {
+        val cfgHi = uiState.phase10HindiLabels
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = "Report Card Links & Open Exams (${activeSchool.name})",
+                text = p10Fmt(cfgHi, "रिपोर्ट कार्ड लिंक व खुली परीक्षाएँ ({0})", "Report Card Links & Open Exams ({0})", activeSchool.name),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "Per-school optional switches (both OFF by default so existing report card layouts stay untouched) and which exams teachers can enter marks for.",
+                text = p10Label(cfgHi, "प्रत्येक स्कूल के वैकल्पिक स्विच (डिफ़ॉल्ट रूप से बंद) और वे परीक्षाएँ जिनमें शिक्षक अंक दर्ज कर सकते हैं।", "Per-school optional switches (both OFF by default so existing report card layouts stay untouched) and which exams teachers can enter marks for."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -368,11 +371,11 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Print Class Teacher's name on reports",
+                        text = p10Label(cfgHi, "रिपोर्ट पर कक्षा शिक्षक का नाम प्रिंट करें", "Print Class Teacher's name on reports"),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
-                        text = "Shows assigned Class Teacher name under \"CLASS TEACHER'S SIGN\" on UT, Half-Yearly & Annual PDFs",
+                        text = p10Label(cfgHi, "UT, अर्धवार्षिक व वार्षिक PDF पर कक्षा शिक्षक के हस्ताक्षर के नीचे नाम दिखता है", "Shows assigned Class Teacher name under \"CLASS TEACHER'S SIGN\" on UT, Half-Yearly & Annual PDFs"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -401,11 +404,11 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "\"Report cards ready\" check before batch export",
+                        text = p10Label(cfgHi, "बैच एक्सपोर्ट से पहले \"रिपोर्ट कार्ड तैयार\" जाँच", "\"Report cards ready\" check before batch export"),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
-                        text = "Warns with a student list if marks, attendance, co-scholastic grades, or remarks are missing",
+                        text = p10Label(cfgHi, "यदि अंक, उपस्थिति, सह-शैक्षिक ग्रेड या टिप्पणी छूटी हो तो छात्र सूची सहित चेतावनी देता है", "Warns with a student list if marks, attendance, co-scholastic grades, or remarks are missing"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -428,12 +431,12 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             Text(
-                text = "Exams Open for Teacher Marks Entry",
+                text = p10Label(cfgHi, "शिक्षक अंक प्रविष्टि के लिए खुली परीक्षाएँ", "Exams Open for Teacher Marks Entry"),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "Teachers can only edit marks for exams toggled ON below (Owner keeps full access).",
+                text = p10Label(cfgHi, "शिक्षक केवल नीचे चालू परीक्षाओं में अंक संपादित कर सकते हैं (मालिक के पास पूर्ण पहुँच रहती है)।", "Teachers can only edit marks for exams toggled ON below (Owner keeps full access)."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -445,7 +448,7 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
                 ExamType.entries.forEach { exam ->
                     val isOpen = openExams.any { it.equals(exam.name, ignoreCase = true) }
                     GlassChip(
-                        label = if (isOpen) "${exam.label} • Open" else "${exam.label} • Closed",
+                        label = if (isOpen) p10Fmt(cfgHi, "{0} • खुला", "{0} • Open", exam.label) else p10Fmt(cfgHi, "{0} • बंद", "{0} • Closed", exam.label),
                         selected = isOpen,
                         enabled = canEditSettings,
                         onClick = {
@@ -477,15 +480,16 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
             .testTag("settings_student_attendance_card"),
         intensity = GlassIntensity.Subtle
     ) {
+        val cfgHi = uiState.phase10HindiLabels
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = "Student Attendance Settings (${activeSchool.name})",
+                text = p10Fmt(cfgHi, "छात्र उपस्थिति सेटिंग्स ({0})", "Student Attendance Settings ({0})", activeSchool.name),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "Controls how daily student attendance links to report cards and how many past days a Class Teacher may edit.",
+                text = p10Label(cfgHi, "दैनिक उपस्थिति रिपोर्ट कार्ड से कैसे जुड़ेगी और कक्षा शिक्षक कितने पिछले दिन संपादित कर सकते हैं।", "Controls how daily student attendance links to report cards and how many past days a Class Teacher may edit."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -497,11 +501,11 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Fill report card attendance automatically from daily attendance",
+                        text = p10Label(cfgHi, "दैनिक उपस्थिति से रिपोर्ट कार्ड उपस्थिति स्वतः भरें", "Fill report card attendance automatically from daily attendance"),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
-                        text = "OFF by default so existing report cards stay untouched. When ON, manually typed values remain protected with a Manual badge.",
+                        text = p10Label(cfgHi, "डिफ़ॉल्ट रूप से बंद ताकि मौजूदा रिपोर्ट कार्ड न बदलें। चालू होने पर मैनुअल मान 'मैनुअल' बैज के साथ सुरक्षित रहते हैं।", "OFF by default so existing report cards stay untouched. When ON, manually typed values remain protected with a Manual badge."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -532,8 +536,8 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
                         value = daysBackText,
                         onValueChange = { daysBackText = it.filter(Char::isDigit).take(3) },
                         enabled = canEditSettings,
-                        label = "Class teacher edit limit (days back)",
-                        supportingText = "Default 7 days (0–365). Owner always has unlimited access.",
+                        label = p10Label(cfgHi, "कक्षा शिक्षक संपादन सीमा (पिछले दिन)", "Class teacher edit limit (days back)"),
+                        supportingText = p10Label(cfgHi, "डिफ़ॉल्ट 7 दिन (0–365)। मालिक के पास हमेशा असीमित पहुँच है।", "Default 7 days (0–365). Owner always has unlimited access."),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = mod.testTag("input_class_teacher_days_back")
@@ -541,7 +545,7 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
                 }
                 val saveBtn: @Composable (Modifier) -> Unit = { mod ->
                     GlassButton(
-                        text = "Save",
+                        text = p10Label(cfgHi, "सहेजें", "Save"),
                         onClick = {
                             val days = (daysBackText.toIntOrNull() ?: 7).coerceIn(0, 365)
                             daysBackText = days.toString()
