@@ -303,6 +303,9 @@ class ShellNavigationN1RobolectricTest {
         composeRule.onNodeWithTag("nav_manage").assertIsDisplayed()
         composeRule.onNodeWithTag("top_school_switcher").assertIsDisplayed()
 
+        composeRule.onNodeWithTag("section_list_manage").performScrollToNode(
+            androidx.compose.ui.test.hasTestTag("section_card_backup_export")
+        )
         composeRule.onNodeWithTag("section_card_backup_export").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("test_backup_subscreen").assertIsDisplayed()
