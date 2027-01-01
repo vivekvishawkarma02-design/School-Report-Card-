@@ -780,7 +780,7 @@ fun CurriculumTeacherContent(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 AdaptiveTitleText(
-                                    text = "Class ${row.plan.className} • ${row.plan.subjectName}",
+                                    text = suiteUiFmt(isHindi, "कक्षा {0} • {1}", "Class {0} • {1}", row.plan.className, row.plan.subjectName),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = colors.textPrimary
                                 )
@@ -1095,7 +1095,7 @@ fun CurriculumDashboardContent(
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = "Class ${row.plan.className} • ${row.plan.subjectName}",
+                                                text = suiteUiFmt(isHindi, "कक्षा {0} • {1}", "Class {0} • {1}", row.plan.className, row.plan.subjectName),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = colors.textPrimary

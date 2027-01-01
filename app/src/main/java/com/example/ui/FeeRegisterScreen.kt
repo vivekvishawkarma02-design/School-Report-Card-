@@ -1070,9 +1070,10 @@ private fun FeeRegisterFooterTotalsBar(
                 val upiAmt = summary.totalByMode[PaymentMode.UPI] ?: 0
                 val chequeAmt = summary.totalByMode[PaymentMode.CHEQUE] ?: 0
                 val otherAmt = summary.totalByMode[PaymentMode.OTHER] ?: 0
+                val fHi = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
                 Text(
-                    text = "Cash ${formatIndianRupees(cashAmt)} • UPI ${formatIndianRupees(upiAmt)} • Chq ${formatIndianRupees(chequeAmt)}" +
-                        if (otherAmt > 0) " • Oth ${formatIndianRupees(otherAmt)}" else "",
+                    text = p10Fmt(fHi, "नकद {0} • UPI {1} • चेक {2}", "Cash {0} • UPI {1} • Chq {2}", formatIndianRupees(cashAmt), formatIndianRupees(upiAmt), formatIndianRupees(chequeAmt)) +
+                        if (otherAmt > 0) p10Fmt(fHi, " • अन्य {0}", " • Oth {0}", formatIndianRupees(otherAmt)) else "",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                     modifier = Modifier.testTag("fee_register_footer_mode_breakdown")

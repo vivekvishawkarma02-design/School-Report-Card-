@@ -686,7 +686,7 @@ private fun EnquiryCard(
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 AdaptiveTitleText(
-                    text = "${enquiry.childName} • Class ${enquiry.classWanted.ifBlank { "—" }}",
+                    text = p10Fmt(isHindi, "{0} • कक्षा {1}", "{0} • Class {1}", enquiry.childName, enquiry.classWanted.ifBlank { "—" }),
                     style = MaterialTheme.typography.titleSmall
                 )
                 Text(

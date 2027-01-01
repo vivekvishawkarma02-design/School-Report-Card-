@@ -369,7 +369,7 @@ private fun TeacherPeriodRow(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Class ${period.className}-${period.section} • ${period.subjectName}",
+                    text = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "कक्षा {0}-{1} • {2}", "Class {0}-{1} • {2}", period.className, period.section, period.subjectName),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary,

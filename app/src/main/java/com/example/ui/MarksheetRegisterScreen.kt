@@ -1038,7 +1038,7 @@ private fun MarksheetRegisterCard(
             }
 
             AdaptiveTitleText(
-                text = "${record.studentName} • Class ${record.className}-${record.section} • Roll ${record.rollNo}",
+                text = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "{0} • कक्षा {1}-{2} • रोल {3}", "{0} • Class {1}-{2} • Roll {3}", record.studentName, record.className, record.section, record.rollNo),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold
             )

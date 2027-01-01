@@ -151,8 +151,8 @@ fun DuplicateStudentWarningDialog(
                                 color = colors.textPrimary
                             )
                             Text(
-                                text = "${st.className}-${st.section} • Roll ${st.rollNo}" +
-                                    if (st.admNo.isNotBlank()) " • Adm ${st.admNo}" else "",
+                                text = suiteUiFmt(isHindi, "{0}-{1} • रोल {2}", "{0}-{1} • Roll {2}", st.className, st.section, st.rollNo) +
+                                    if (st.admNo.isNotBlank()) suiteUiFmt(isHindi, " • प्रवेश {0}", " • Adm {0}", st.admNo) else "",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )
@@ -168,7 +168,7 @@ fun DuplicateStudentWarningDialog(
                     if (st.fatherName.isNotBlank() || st.dob.isNotBlank() || st.mobile.isNotBlank()) {
                         val dobPretty = if (st.dob.isNotBlank()) AppDateFormatter.formatDisplayDate(st.dob) else "—"
                         Text(
-                            text = "Father: ${st.fatherName.ifBlank { "—" }} • DOB: $dobPretty • Mob: ${st.mobile.ifBlank { "—" }}",
+                            text = suiteUiFmt(isHindi, "पिता: {0} • जन्मतिथि: {1} • मो.: {2}", "Father: {0} • DOB: {1} • Mob: {2}", st.fatherName.ifBlank { "—" }, dobPretty, st.mobile.ifBlank { "—" }),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textSecondary
                         )

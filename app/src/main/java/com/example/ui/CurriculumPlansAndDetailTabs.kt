@@ -190,7 +190,7 @@ internal fun CurriculumManagePlansContent(
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Class ${plan.className} • ${plan.subjectName}",
+                                    text = suiteUiFmt(isHindi, "कक्षा {0} • {1}", "Class {0} • {1}", plan.className, plan.subjectName),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = colors.textPrimary
@@ -548,7 +548,7 @@ internal fun CurriculumProgressRowCard(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Class ${row.plan.className} • ${row.plan.subjectName}",
+                        text = suiteUiFmt(isHindi, "कक्षा {0} • {1}", "Class {0} • {1}", row.plan.className, row.plan.subjectName),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary
