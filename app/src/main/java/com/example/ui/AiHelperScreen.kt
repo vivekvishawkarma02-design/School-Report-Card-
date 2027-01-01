@@ -99,15 +99,59 @@ fun AiHelperScreen(
         if (clean.isBlank()) return
         val now = System.currentTimeMillis()
         val userMsg = AiChatMessage(id = UUID.randomUUID().toString().take(8), isUser = true, text = clean, timestampMs = now)
-        val replyText = LocalSchoolAiAssistant.answerQuery(
-            query = clean,
-            environment = env,
-            schoolName = schoolName,
-            studentCount = studentCount,
-            classCount = schoolClasses.size,
-            receiptCount = uiState.feeReceipts.size,
-            pendingDuesRupees = homeKpi.totalDuesRs
-        )
+        val q = clean.lowercase(java.util.Locale.ROOT)
+        val replyText = when {
+            listOf("fee", "due", "upi", "pay", "फ़ीस", "बकाया", "ফি", "বকেয়া", "शुल्क", "ફી", "கட்டணம்", "ఫీజు", "ಶುಲ್ಕ", "ഫീസ്", "ਫ਼ੀਸ", "ଫିସ୍", "মাচুল", "فیس").any { q.contains(it) } ->
+                suiteUiFmt(
+                    isHindi,
+                    "{0} में {1} रसीदें दर्ज हैं और लगभग ₹{2} शुल्क बकाया है। ऑनलाइन पे व UPI QR में सेटअप करें।",
+                    "{0} has {1} recorded receipts and approx. ₹{2} total pending dues. Configure UPI ID & fee slip templates in Online Pay & UPI QR.",
+                    schoolName,
+                    uiState.feeReceipts.size,
+                    homeKpi.totalDuesRs
+                )
+            listOf("coaching", "batch", "कोचिंग", "बैच", "কোচিং", "ব্যাচ", "કોચિંગ", "பயிற்சி", "కోచింగ్", "ಕೋಚಿಂಗ್", "കോച്ചിംഗ്", "ਕੋਚਿੰਗ", "କୋଚିଂ", "کوچنگ").any { q.contains(it) } ->
+                suiteUiFmt(
+                    isHindi,
+                    "सक्रिय मोड: {0}, {1} कक्षाएँ/बैच ({2} छात्र)। होम या संगठन सेटअप से कभी भी बदलें।",
+                    "Active mode: {0} across {1} groups ({2} students). Switch anytime from Home or Organisation Setup.",
+                    suiteUiStr(isHindi, env.labelHi, env.labelEn),
+                    schoolClasses.size,
+                    studentCount
+                )
+            listOf("video", "call", "live", "meet", "वीडियो", "कॉल", "लाइव", "ভিডিও", "কল", "লাইভ", "व्हिडिओ", "વિડિયો", "வீடியோ", "వీడియో", "ವೀಡಿಯೋ", "വീഡിയോ", "ਵੀਡੀਓ", "ଭିଡିଓ", "ভিডিঅ", "ویڈیو").any { q.contains(it) } ->
+                suiteUiStr(
+                    isHindi,
+                    "ऑडियो, वीडियो या लाइव क्लास रूम बनाने के लिए कैंपस मैसेंजर -> कॉल व लाइव टैब खोलें और लिंक शेयर करें।",
+                    "Open Campus Messenger -> Calls & Live tab to create audio, video, or live class rooms and share invite links."
+                )
+            listOf("student", "class", "छात्र", "कक्षा", "ছাত্র", "শ্রেণি", "विद्यार्थी", "વિદ્યાર્થી", "மாணவர்", "విద్యార్థి", "ವಿದ್ಯಾರ್ಥಿ", "വിദ്യാർത്ഥി", "ਵਿਦਿਆਰਥੀ", "ଛାତ୍ର", "ছাত্ৰ", "طلبہ").any { q.contains(it) } ->
+                suiteUiFmt(
+                    isHindi,
+                    "{0} में कुल सक्रिय छात्र: {1} ({2} कक्षाएँ/बैच)।",
+                    "Total active learners in {0}: {1} across {2} classes/batches.",
+                    schoolName,
+                    studentCount,
+                    schoolClasses.size
+                )
+            listOf("offline", "quiz", "chess", "game", "ऑफ़लाइन", "क्विज़", "অফলাইন", "কুইজ", "ऑफलाइन", "ઓફલાઇન", "ஆஃப்லைன்", "ఆఫ్‌లైన్", "ಆಫ್‌ಲೈನ್", "ഓഫ്‌ലൈൻ", "ਆਫ਼ਲਾਈਨ", "ଅଫଲାଇନ୍", "آف لائن").any { q.contains(it) } ->
+                suiteUiStr(
+                    isHindi,
+                    "ऑफ़लाइन मोड में कैश डेटा सुरक्षित रहता है। फ़्लैशकार्ड, क्विज़, पोल व बस चेकलिस्ट के लिए स्टडी व रूट टूल्स खोलें।",
+                    "Offline mode keeps cached data available safely. Open Study & Route Tools for flashcards, quizzes, polls, and bus checklists."
+                )
+            else ->
+                suiteUiFmt(
+                    isHindi,
+                    "{0} सारांश: {1} छात्र, {2} कक्षाएँ/बैच, {3} रसीदें, ₹{4} बकाया शुल्क। फ़ीस, बैच, लाइव क्लास या ऑफ़लाइन टूल्स पूछें!",
+                    "Summary for {0}: {1} students, {2} classes/batches, {3} receipts, ₹{4} pending dues. Ask about fees, batches, live classes, or offline tools!",
+                    schoolName,
+                    studentCount,
+                    schoolClasses.size,
+                    uiState.feeReceipts.size,
+                    homeKpi.totalDuesRs
+                )
+        }
         val aiMsg = AiChatMessage(id = UUID.randomUUID().toString().take(8), isUser = false, text = replyText, timestampMs = now + 1)
         val updated = (messages + userMsg + aiMsg).takeLast(50)
         messages = updated
