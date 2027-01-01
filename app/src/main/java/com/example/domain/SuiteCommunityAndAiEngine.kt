@@ -195,10 +195,10 @@ enum class SuiteStudyResourceKind(
     }
 }
 
-enum class SuiteTargetAudience(val wireValue: String, val labelEn: String) {
-    ALL("ALL", "All Apps"),
-    PARENT("PARENT", "Parent App"),
-    TRANSPORT("TRANSPORT", "Transport App");
+enum class SuiteTargetAudience(val wireValue: String, val labelEn: String, val labelHi: String) {
+    ALL("ALL", "All Apps", "सभी ऐप्स"),
+    PARENT("PARENT", "Parent App", "अभिभावक ऐप"),
+    TRANSPORT("TRANSPORT", "Transport App", "परिवहन ऐप");
 
     companion object {
         fun fromWire(raw: String?): SuiteTargetAudience =

@@ -41,6 +41,7 @@ import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
+import com.example.domain.i18n.suiteUiFmt
 import com.example.domain.i18n.suiteUiStr
 
 @OptIn(ExperimentalLayoutApi::class)
