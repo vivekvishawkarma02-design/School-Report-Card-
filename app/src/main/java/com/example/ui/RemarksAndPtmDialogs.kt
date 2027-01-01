@@ -205,10 +205,11 @@ internal fun RemarkCategoriesConfigDialog(
         }
     ) {
         Text(
-            text = p10Label(
+            text = p10Fmt(
                 hi,
-                "डिफ़ॉल्ट श्रेणियाँ: ${DefaultRemarkCategory.defaultCategoryNames.joinToString(", ")}",
-                "Default categories: ${DefaultRemarkCategory.defaultCategoryNames.joinToString(", ")}"
+                "डिफ़ॉल्ट श्रेणियाँ: {0}",
+                "Default categories: {0}",
+                DefaultRemarkCategory.defaultCategoryNames.joinToString(", ")
             ),
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary

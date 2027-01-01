@@ -299,7 +299,7 @@ fun ResultAnalysisScreen(
                 title = if (env == InstitutionEnvironment.SCHOOL) {
                     p10Label(hi, "रिज़ल्ट विश्लेषण", "Result Analysis")
                 } else {
-                    p10Fmt(hi, "{0} टेस्ट विश्लेषण", "Test Series Analysis", p10Label(hi, env.labelHi, env.labelEn))
+                    p10Fmt(hi, "{0} टेस्ट विश्लेषण", "{0} Test Analysis", p10Label(hi, env.labelHi, env.labelEn))
                 },
                 subtitle = "$selectedSession • ${p10Label(hi, selectedExam.labelHi, selectedExam.labelEn)}",
                 onNavigationClick = onBack,
@@ -498,10 +498,11 @@ fun ResultAnalysisScreen(
                                     "No classes or subjects are assigned to you yet, so no results are shown."
                                 )
                             } else {
-                                p10Label(
+                                p10Fmt(
                                     hi,
-                                    "टीचर दायरा: केवल आपकी असाइन कक्षाओं व विषयों (${scopedData.allowedClasses.joinToString(", ")}) का विश्लेषण दिख रहा है।",
-                                    "Teacher scope: Showing analysis only for your assigned classes and subjects (${scopedData.allowedClasses.joinToString(", ")})."
+                                    "टीचर दायरा: केवल आपकी असाइन कक्षाओं व विषयों ({0}) का विश्लेषण दिख रहा है।",
+                                    "Teacher scope: Showing analysis only for your assigned classes and subjects ({0}).",
+                                    scopedData.allowedClasses.joinToString(", ")
                                 )
                             }
                             StatusMessageBox(
