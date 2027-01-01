@@ -361,7 +361,16 @@ fun ExamsScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "${resolvedStu.className}-${resolvedStu.section} (Roll ${resolvedStu.rollNo}) • Current: ${alloc.roomName} Seat #${alloc.seatNumber}",
+                    text = p10Fmt(
+                        com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
+                        "{0}-{1} (रोल {2}) • वर्तमान: {3} सीट #{4}",
+                        "{0}-{1} (Roll {2}) • Current: {3} Seat #{4}",
+                        resolvedStu.className,
+                        resolvedStu.section,
+                        resolvedStu.rollNo,
+                        alloc.roomName,
+                        alloc.seatNumber
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )
@@ -567,7 +576,7 @@ internal fun ExamScheduleTab(
                                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                             ) {
                                 Text(
-                                    text = "${entry.subjectName} • Class ${entry.className}",
+                                    text = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "{0} • कक्षा {1}", "{0} • Class {1}", entry.subjectName, entry.className),
                                     style = DesignTokens.Type.scaledTextStyle(
                                         MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                         isHindi = isHindi
@@ -836,7 +845,7 @@ internal fun ExamRoomsAndSeatingTab(
                                     verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                                 ) {
                                     Text(
-                                        text = "Seat #${alloc.seatNumber} • ${resolvedStu.displayNameWithStatus}",
+                                        text = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "सीट #{0} • {1}", "Seat #{0} • {1}", alloc.seatNumber, resolvedStu.displayNameWithStatus),
                                         style = DesignTokens.Type.scaledTextStyle(
                                             MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                             isHindi = isHindi
@@ -844,7 +853,15 @@ internal fun ExamRoomsAndSeatingTab(
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "Class ${resolvedStu.className}-${resolvedStu.section} • Roll ${resolvedStu.rollNo} • Adm ${resolvedStu.admNo}",
+                                        text = p10Fmt(
+                                            com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
+                                            "कक्षा {0}-{1} • रोल {2} • प्रवेश {3}",
+                                            "Class {0}-{1} • Roll {2} • Adm {3}",
+                                            resolvedStu.className,
+                                            resolvedStu.section,
+                                            resolvedStu.rollNo,
+                                            resolvedStu.admNo
+                                        ),
                                         style = DesignTokens.Type.scaledTextStyle(
                                             MaterialTheme.typography.bodySmall,
                                             isHindi = isHindi

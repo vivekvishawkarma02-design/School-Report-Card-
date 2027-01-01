@@ -418,14 +418,14 @@ internal fun TeacherLeaveEditorDialog(
         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
             if (isSelfRequest) {
                 Text(
-                    text = "Teacher: $selectedTeacherName (will be submitted as Pending for approval)",
+                    text = p10Fmt(isHindi, "शिक्षक: {0} (स्वीकृति हेतु लंबित रूप में भेजा जाएगा)", "Teacher: {0} (will be submitted as Pending for approval)", selectedTeacherName),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary
                 )
             } else if (existing != null) {
                 Text(
-                    text = "Teacher: ${selectedTeacherName.ifBlank { existing.teacherName }}",
+                    text = p10Fmt(isHindi, "शिक्षक: {0}", "Teacher: {0}", selectedTeacherName.ifBlank { existing.teacherName }),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary
@@ -594,20 +594,20 @@ internal fun WorkloadWithSubsView(
                                 color = colors.textPrimary
                             )
                             Text(
-                                text = "Regular: ${item.regularWeeklyPeriods}/wk • Subs this week: +${item.substitutionsThisWeek}",
+                                text = p10Fmt(isHindi, "नियमित: {0}/सप्ताह • इस सप्ताह प्रति.: +{1}", "Regular: {0}/wk • Subs this week: +{1}", item.regularWeeklyPeriods, item.substitutionsThisWeek),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = "${item.totalWeeklyLoadWithSubs} / ${item.weeklyLimit} wk",
+                                text = p10Fmt(isHindi, "{0} / {1} सप्ताह", "{0} / {1} wk", item.totalWeeklyLoadWithSubs, item.weeklyLimit),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = if (over) colors.negativeAmount else colors.primaryAccent
                             )
                             Text(
-                                text = "${item.substitutionsThisMonth} sub(s) in $monthKey",
+                                text = p10Fmt(isHindi, "{0} प्रति. ({1})", "{0} sub(s) in {1}", item.substitutionsThisMonth, monthKey),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.textSecondary
                             )

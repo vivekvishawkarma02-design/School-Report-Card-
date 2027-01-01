@@ -178,22 +178,23 @@ fun MarksCsvImportController(
             confirmTestTag = "confirm_marks_csv_import_button",
             dismissTestTag = "cancel_marks_csv_import_button"
         ) {
+            val csvHi = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
             StatusMessageBox(
                 tone = if (hasValid) StatusMessageTone.SUCCESS else StatusMessageTone.DANGER,
                 title = if (hasValid) {
-                    "Ready to import ${preview.validMarks.size} mark(s)"
+                    p10Fmt(csvHi, "{0} अंक आयात करने के लिए तैयार", "Ready to import {0} mark(s)", preview.validMarks.size)
                 } else {
-                    "No valid marks found in this CSV"
+                    p10Label(csvHi, "इस CSV में कोई वैध अंक नहीं मिला", "No valid marks found in this CSV")
                 }
             ) { palette ->
                 Text(
-                    text = "Matched Students: ${preview.matchedStudentCount}  •  Rows Checked: ${preview.processedRowCount}",
+                    text = p10Fmt(csvHi, "मिलान हुए छात्र: {0}  •  जाँची गई पंक्तियाँ: {1}", "Matched Students: {0}  •  Rows Checked: {1}", preview.matchedStudentCount, preview.processedRowCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.contentColor
                 )
                 if (preview.skippedEmptyCells > 0) {
                     Text(
-                        text = "${preview.skippedEmptyCells} blank cell(s) ignored (existing marks preserved).",
+                        text = p10Fmt(csvHi, "{0} रिक्त सेल अनदेखे किए गए (मौजूदा अंक सुरक्षित)।", "{0} blank cell(s) ignored (existing marks preserved).", preview.skippedEmptyCells),
                         style = MaterialTheme.typography.labelSmall,
                         color = palette.contentColor
                     )
@@ -203,7 +204,7 @@ fun MarksCsvImportController(
             if (hasIssues) {
                 StatusMessageBox(
                     tone = StatusMessageTone.WARNING,
-                    title = "${preview.issues.size} Warning(s) — skipped automatically",
+                    title = p10Fmt(csvHi, "{0} चेतावनी — स्वतः छोड़ी गईं", "{0} Warning(s) — skipped automatically", preview.issues.size),
                     cornerRadius = 10.dp,
                     contentPadding = 10.dp
                 ) { warningPalette ->
@@ -216,7 +217,7 @@ fun MarksCsvImportController(
                     }
                     if (preview.issues.size > 8) {
                         Text(
-                            text = "… and ${preview.issues.size - 8} more warning(s).",
+                            text = p10Fmt(csvHi, "… और {0} अतिरिक्त चेतावनियाँ।", "… and {0} more warning(s).", preview.issues.size - 8),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = warningPalette.titleColor

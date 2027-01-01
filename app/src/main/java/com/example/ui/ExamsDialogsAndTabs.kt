@@ -385,7 +385,7 @@ internal fun ExamAdmitCardsTab(
                     ) {
                         classesAvailable.forEach { cls ->
                             GlassChip(
-                                label = "Class $cls",
+                                label = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "कक्षा {0}", "Class {0}", cls),
                                 selected = selectedClass == cls,
                                 onClick = { selectedClass = cls }
                             )
@@ -434,7 +434,7 @@ internal fun ExamAdmitCardsTab(
                                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                             ) {
                                 Text(
-                                    text = "${el.student.name} (Roll ${el.student.rollNo} • ${resolvedClass.classSectionLabel})",
+                                    text = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "{0} (रोल {1} • {2})", "{0} (Roll {1} • {2})", el.student.name, el.student.rollNo, resolvedClass.classSectionLabel),
                                     style = DesignTokens.Type.scaledTextStyle(
                                         MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                         isHindi = isHindi
@@ -594,7 +594,7 @@ internal fun AddExamPaperDialog(
             ) {
                 classNames.forEach { cls ->
                     GlassChip(
-                        label = "Class $cls",
+                        label = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "कक्षा {0}", "Class {0}", cls),
                         selected = selectedClass == cls,
                         onClick = { selectedClass = cls }
                     )
@@ -839,7 +839,7 @@ internal fun AllocateSeatingDialog(
                 classNames.forEach { cls ->
                     val isSel = cls in selected
                     GlassChip(
-                        label = "Class $cls",
+                        label = p10Fmt(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "कक्षा {0}", "Class {0}", cls),
                         selected = isSel,
                         onClick = {
                             if (isSel) selected.remove(cls) else selected.add(cls)
