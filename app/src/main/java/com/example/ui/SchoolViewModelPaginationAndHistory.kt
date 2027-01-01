@@ -103,7 +103,7 @@ fun SchoolViewModel.loadMoreAuditLogs() {
             }
             .onFailure { err ->
                 _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreAuditLogs = false)
-                emitMessage(friendlyFirestoreErrorMessage(err, "Unable to load older audit logs."))
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "पुराने ऑडिट लॉग लोड नहीं हो सके।", "Unable to load older audit logs.")))
             }
     }
 }
@@ -127,7 +127,7 @@ fun SchoolViewModel.loadMoreFeeAuditLogs() {
             }
             .onFailure { err ->
                 _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreFeeAuditLogs = false)
-                emitMessage(friendlyFirestoreErrorMessage(err, "Unable to load older fee audit logs."))
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "पुराने शुल्क ऑडिट लॉग लोड नहीं हो सके।", "Unable to load older fee audit logs.")))
             }
     }
 }
@@ -151,7 +151,7 @@ fun SchoolViewModel.loadMoreFeeMessageSentLogs() {
             }
             .onFailure { err ->
                 _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreFeeMessageSentLogs = false)
-                emitMessage(friendlyFirestoreErrorMessage(err, "Unable to load older sent fee messages."))
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "पुराने भेजे गए शुल्क संदेश लोड नहीं हो सके।", "Unable to load older sent fee messages.")))
             }
     }
 }
@@ -182,7 +182,7 @@ fun SchoolViewModel.loadMoreMarkEditLogs(schoolDocId: String = uiState.value.act
             }
             .onFailure { err ->
                 _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreMarkEditLogs = false)
-                emitMessage(friendlyFirestoreErrorMessage(err, "Unable to load older mark edit logs."))
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "पुराने अंक संपादन लॉग लोड नहीं हो सके।", "Unable to load older mark edit logs.")))
             }
     }
 }
@@ -206,7 +206,7 @@ fun SchoolViewModel.loadMoreStudentAttendanceEditLogs() {
             }
             .onFailure { err ->
                 _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreStudentAttendanceEditLogs = false)
-                emitMessage(friendlyFirestoreErrorMessage(err, "Unable to load older attendance edit logs."))
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "पुराने उपस्थिति संपादन लॉग लोड नहीं हो सके।", "Unable to load older attendance edit logs.")))
             }
     }
 }
@@ -284,7 +284,7 @@ fun SchoolViewModel.loadMoreCashBookAuditLogs() {
             }
             .onFailure { err ->
                 _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreCashBookAuditLogs = false)
-                feedbackController.showError(friendlyFirestoreErrorMessage(err, "Unable to load older Cash Book audit logs."))
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "पुराने रोकड़ बही ऑडिट लॉग लोड नहीं हो सके।", "Unable to load older Cash Book audit logs.")))
             }
     }
 }
@@ -328,7 +328,7 @@ fun SchoolViewModel.loadMoreStockTransfers() {
             }
             .onFailure { err ->
                 _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreStockTransfers = false)
-                feedbackController.showError(friendlyFirestoreErrorMessage(err, "Unable to load older stock transfers."))
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "पुराने स्टॉक ट्रांसफ़र लोड नहीं हो सके।", "Unable to load older stock transfers.")))
             }
     }
 }
@@ -372,7 +372,7 @@ fun SchoolViewModel.loadMoreBulkImportLogs() {
             }
             .onFailure { err ->
                 _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreBulkImportLogs = false)
-                feedbackController.showError(friendlyFirestoreErrorMessage(err, "Unable to load older import logs."))
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "पुराने आयात लॉग लोड नहीं हो सके।", "Unable to load older import logs.")))
             }
     }
 }
@@ -416,7 +416,7 @@ fun SchoolViewModel.loadMoreBackupExportLogs() {
             }
             .onFailure { err ->
                 _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreBackupExportLogs = false)
-                feedbackController.showError(friendlyFirestoreErrorMessage(err, "Unable to load older backup logs."))
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "पुराने बैकअप लॉग लोड नहीं हो सके।", "Unable to load older backup logs.")))
             }
     }
 }
@@ -460,7 +460,7 @@ fun SchoolViewModel.loadMoreClassDiaryHistory() {
             }
             .onFailure { err ->
                 _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreClassDiaryHistory = false)
-                feedbackController.showError(friendlyFirestoreErrorMessage(err, "Unable to load older diary history."))
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "पुराना डायरी इतिहास लोड नहीं हो सका।", "Unable to load older diary history.")))
             }
     }
 }

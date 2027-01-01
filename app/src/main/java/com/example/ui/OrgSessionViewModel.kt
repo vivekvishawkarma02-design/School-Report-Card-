@@ -214,7 +214,7 @@ class OrgSessionViewModel(
                             it.copy(
                                 isLoadingAccount = false,
                                 errorMessage = if (it.isOnline) {
-                                    friendlyFirestoreErrorMessage(cause, "Could not load account.")
+                                    friendlyFirestoreErrorMessage(cause, p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "खाता लोड नहीं हो सका।", "Could not load account."))
                                 } else null
                             )
                         }
@@ -279,7 +279,7 @@ class OrgSessionViewModel(
                     it.copy(
                         isLoadingAccount = false,
                         isSyncingMemberships = false,
-                        errorMessage = if (it.isOnline) friendlyFirestoreErrorMessage(err, "Unable to sync organisations.") else null
+                        errorMessage = if (it.isOnline) friendlyFirestoreErrorMessage(err, p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "संगठन सिंक नहीं हो सके।", "Unable to sync organisations.")) else null
                     )
                 }
             }
@@ -307,7 +307,7 @@ class OrgSessionViewModel(
                 )
             }.onFailure { err ->
                 _state.update { it.copy(isSyncingMemberships = false) }
-                if (!silent) _snackbar.tryEmit(friendlyFirestoreErrorMessage(err, "Refresh failed"))
+                if (!silent) _snackbar.tryEmit(friendlyFirestoreErrorMessage(err, p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "ताज़ा करना विफल", "Refresh failed")))
             }
         }
     }
@@ -401,7 +401,7 @@ class OrgSessionViewModel(
                 _state.update {
                     it.copy(
                         codeCheckState = OrgCodeCheckState.Error(
-                            friendlyFirestoreErrorMessage(err, "Could not verify code availability.")
+                            friendlyFirestoreErrorMessage(err, p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "कोड की उपलब्धता सत्यापित नहीं हो सकी।", "Could not verify code availability."))
                         )
                     )
                 }
@@ -436,7 +436,7 @@ class OrgSessionViewModel(
                     _state.update {
                         it.copy(
                             codeCheckState = OrgCodeCheckState.Error(
-                                friendlyFirestoreErrorMessage(result.cause, "Could not verify code availability.")
+                                friendlyFirestoreErrorMessage(result.cause, p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "कोड की उपलब्धता सत्यापित नहीं हो सकी।", "Could not verify code availability."))
                             )
                         )
                     }
@@ -545,7 +545,7 @@ class OrgSessionViewModel(
                         "सर्वर नियमों ने नया संगठन बनाने का अनुरोध अस्वीकार कर दिया। कृपया ऐप अपडेट जाँचें या सहायता से संपर्क करें।",
                         "Server rules rejected creating the organisation. Please check for an app update or contact support."
                     )
-                    else -> friendlyFirestoreErrorMessage(lastError ?: IllegalStateException(exhaustedMsg), "Could not create organisation.")
+                    else -> friendlyFirestoreErrorMessage(lastError ?: IllegalStateException(exhaustedMsg), p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "संगठन बनाया नहीं जा सका।", "Could not create organisation."))
                 }
                 _state.update {
                     it.copy(
@@ -586,7 +586,7 @@ class OrgSessionViewModel(
                 _state.update {
                     it.copy(
                         joinLookupState = JoinOrgLookupState.Error(
-                            friendlyFirestoreErrorMessage(err, "Could not look up organisation code.")
+                            friendlyFirestoreErrorMessage(err, p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "संगठन कोड खोजा नहीं जा सका।", "Could not look up organisation code."))
                         )
                     )
                 }
@@ -628,7 +628,7 @@ class OrgSessionViewModel(
                 _state.update {
                     it.copy(
                         isSubmitting = false,
-                        errorMessage = friendlyFirestoreErrorMessage(err, "Could not send join request.")
+                        errorMessage = friendlyFirestoreErrorMessage(err, p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "जॉइन अनुरोध भेजा नहीं जा सका।", "Could not send join request."))
                     )
                 }
             }
@@ -646,7 +646,7 @@ class OrgSessionViewModel(
                 _state.update {
                     it.copy(
                         isSubmitting = false,
-                        errorMessage = friendlyFirestoreErrorMessage(err, "Could not cancel request.")
+                        errorMessage = friendlyFirestoreErrorMessage(err, p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "अनुरोध रद्द नहीं हो सका।", "Could not cancel request."))
                     )
                 }
             }
@@ -672,7 +672,7 @@ class OrgSessionViewModel(
                 _state.update {
                     it.copy(
                         isSubmitting = false,
-                        errorMessage = friendlyFirestoreErrorMessage(err, "Could not redeem invite code.")
+                        errorMessage = friendlyFirestoreErrorMessage(err, p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "आमंत्रण कोड लागू नहीं हो सका।", "Could not redeem invite code."))
                     )
                 }
             }
@@ -714,7 +714,7 @@ class OrgSessionViewModel(
                 _state.update { it.copy(isSubmitting = false, selectedOrgId = null) }
                 onResult(true, null)
             }.onFailure { err ->
-                val msg = friendlyFirestoreErrorMessage(err, "Could not delete account.")
+                val msg = friendlyFirestoreErrorMessage(err, p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "खाता हटाया नहीं जा सका।", "Could not delete account."))
                 _state.update {
                     it.copy(
                         isSubmitting = false,

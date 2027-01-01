@@ -47,7 +47,7 @@ fun SchoolViewModel.loadStudentInfoIfNeeded(
                 }
                 .onFailure { err ->
                     feedbackController.showError(
-                        friendlyFirestoreErrorMessage(err, "Unable to load extended student info.")
+                        friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "विस्तारित छात्र जानकारी लोड नहीं हो सकी।", "Unable to load extended student info."))
                     )
                 }
         } finally {
@@ -175,7 +175,7 @@ fun SchoolViewModel.ensureAllStudentInfoLoadedForSchool(
                 )
                 val page = res.getOrElse { err ->
                     feedbackController.showError(
-                        friendlyFirestoreErrorMessage(err, "Unable to load school UDISE+ details.")
+                        friendlyFirestoreErrorMessage(err, p10Label(uiState.value.phase10HindiLabels, "स्कूल UDISE+ विवरण लोड नहीं हो सका।", "Unable to load school UDISE+ details."))
                     )
                     onCompleted(false)
                     return@launch
