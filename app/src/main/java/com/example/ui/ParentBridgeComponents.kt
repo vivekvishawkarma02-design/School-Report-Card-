@@ -398,11 +398,13 @@ fun StudentProfileParentAppCardContent(
             if (lastError != null) {
                 StatusMessageBox(
                     tone = StatusMessageTone.DANGER,
-                    title = if (isHindi) {
-                        "${lastError.operation.titleHi} विफल (${lastError.firestoreCodeName})"
-                    } else {
-                        "${lastError.operation.titleEn} failed (${lastError.firestoreCodeName})"
-                    },
+                    title = suiteUiFmt(
+                        isHindi,
+                        "{0} विफल ({1})",
+                        "{0} failed ({1})",
+                        suiteUiStr(isHindi, lastError.operation.titleHi, lastError.operation.titleEn),
+                        lastError.firestoreCodeName
+                    ),
                     message = lastError.message(isHindi),
                     icon = Icons.Default.ErrorOutline,
                     modifier = Modifier.testTag("parent_app_error_box")

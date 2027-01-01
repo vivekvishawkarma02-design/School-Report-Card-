@@ -54,6 +54,8 @@ object SuiteUiCatalogRegistry {
         SuiteTeachersLeavingIdPrivacyTranslations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
         SuiteSalaryCoScholDeskSettingsTranslations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
         SuiteStockPromoLibSignTranslations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
+        SuiteRound39Translations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
+        SuiteRobo13AndTabsTranslations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
         ensureLoaded(code)
         val pairKey = "$english|||$hindi"
         enHiToOther[code]?.get(pairKey)?.let { if (it.isNotBlank()) return it }

@@ -118,8 +118,14 @@ fun SettingsFeeCardTemplateCard(
             ) {
                 FeeSlipAccentPreset.entries.forEach { accent ->
                     val selected = draft.accentPreset == accent
+                    val accentLabel = when (accent) {
+                        FeeSlipAccentPreset.ROYAL_BLUE -> suiteUiStr(isHindi, "रॉयल नीला", accent.labelEn)
+                        FeeSlipAccentPreset.EMERALD_TEAL -> suiteUiStr(isHindi, "पन्ना हरा", accent.labelEn)
+                        FeeSlipAccentPreset.MAROON_CLASSIC -> suiteUiStr(isHindi, "क्लासिक मरून", accent.labelEn)
+                        FeeSlipAccentPreset.SLATE_DARK -> suiteUiStr(isHindi, "स्लेट चारकोल", accent.labelEn)
+                    }
                     GlassChip(
-                        label = accent.labelEn,
+                        label = accentLabel,
                         selected = selected,
                         enabled = canEdit,
                         leadingIcon = if (selected) Icons.Default.Check else null,

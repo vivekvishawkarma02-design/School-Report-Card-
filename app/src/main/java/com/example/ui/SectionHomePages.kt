@@ -213,12 +213,17 @@ fun SectionHomePage(
                                     pair.forEachIndexed { colIdx, routeInfo ->
                                         val canEdit = routeInfo.canEditResolver(uiState)
                                         val title = suiteUiStr(isHindi, routeInfo.titleHi, routeInfo.titleEn)
-                                        val description = when {
-                                            isHindi && canEdit -> routeInfo.editDescriptionHi.ifBlank { routeInfo.viewOnlyDescriptionHi }
-                                            isHindi -> routeInfo.viewOnlyDescriptionHi.ifBlank { routeInfo.editDescriptionHi }
-                                            canEdit -> routeInfo.editDescriptionEn.ifBlank { routeInfo.viewOnlyDescriptionEn }
-                                            else -> routeInfo.viewOnlyDescriptionEn.ifBlank { routeInfo.editDescriptionEn }
+                                        val descHi = if (canEdit) {
+                                            routeInfo.editDescriptionHi.ifBlank { routeInfo.viewOnlyDescriptionHi }
+                                        } else {
+                                            routeInfo.viewOnlyDescriptionHi.ifBlank { routeInfo.editDescriptionHi }
                                         }
+                                        val descEn = if (canEdit) {
+                                            routeInfo.editDescriptionEn.ifBlank { routeInfo.viewOnlyDescriptionEn }
+                                        } else {
+                                            routeInfo.viewOnlyDescriptionEn.ifBlank { routeInfo.editDescriptionEn }
+                                        }
+                                        val description = suiteUiStr(isHindi, descHi, descEn)
                                         val badge = routeInfo.statusBadge(uiState, isHindi)
                                         GlassListItem(
                                             headline = title,
@@ -255,12 +260,17 @@ fun SectionHomePage(
                             ) { localIdx, routeInfo ->
                                 val canEdit = routeInfo.canEditResolver(uiState)
                                 val title = suiteUiStr(isHindi, routeInfo.titleHi, routeInfo.titleEn)
-                                val description = when {
-                                    isHindi && canEdit -> routeInfo.editDescriptionHi.ifBlank { routeInfo.viewOnlyDescriptionHi }
-                                    isHindi -> routeInfo.viewOnlyDescriptionHi.ifBlank { routeInfo.editDescriptionHi }
-                                    canEdit -> routeInfo.editDescriptionEn.ifBlank { routeInfo.viewOnlyDescriptionEn }
-                                    else -> routeInfo.viewOnlyDescriptionEn.ifBlank { routeInfo.editDescriptionEn }
+                                val descHi = if (canEdit) {
+                                    routeInfo.editDescriptionHi.ifBlank { routeInfo.viewOnlyDescriptionHi }
+                                } else {
+                                    routeInfo.viewOnlyDescriptionHi.ifBlank { routeInfo.editDescriptionHi }
                                 }
+                                val descEn = if (canEdit) {
+                                    routeInfo.editDescriptionEn.ifBlank { routeInfo.viewOnlyDescriptionEn }
+                                } else {
+                                    routeInfo.viewOnlyDescriptionEn.ifBlank { routeInfo.editDescriptionEn }
+                                }
+                                val description = suiteUiStr(isHindi, descHi, descEn)
                                 val badge = routeInfo.statusBadge(uiState, isHindi)
 
                                 GlassListItem(

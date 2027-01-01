@@ -773,11 +773,14 @@ fun HomeCompactSetupProgressCard(
                     .padding(vertical = 2.dp)
             ) {
                 Text(
-                    text = if (isHindi) {
-                        "सेटअप ${guide.completedCount}/${guide.totalCount} • अगला: ${nextStep.titleHi}"
-                    } else {
-                        "Setup ${guide.completedCount}/${guide.totalCount} • Next: ${nextStep.titleEn}"
-                    },
+                    text = suiteUiFmt(
+                        isHindi,
+                        "सेटअप {0}/{1} • अगला: {2}",
+                        "Setup {0}/{1} • Next: {2}",
+                        guide.completedCount,
+                        guide.totalCount,
+                        suiteUiStr(isHindi, nextStep.titleHi, nextStep.titleEn)
+                    ),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary,

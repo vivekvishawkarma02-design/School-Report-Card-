@@ -491,20 +491,22 @@ internal fun LiveBusAndViewersSection(
                         modifier = Modifier.testTag("live_bus_status_badge")
                     )
                     DriverMetaBadge(
-                        text = p10Label(
+                        text = suiteUiFmt(
                             isHindi,
-                            "ट्रिप स्थिति: ${statusCode.labelHi}",
-                            "Trip state: ${statusCode.labelEn}"
+                            "ट्रिप स्थिति: {0}",
+                            "Trip state: {0}",
+                            suiteUiStr(isHindi, statusCode.labelHi, statusCode.labelEn)
                         ),
                         highlight = statusCode == BusLiveStatusCode.DELAYED || statusCode == BusLiveStatusCode.BREAKDOWN,
                         modifier = Modifier.testTag("live_bus_status_code_badge")
                     )
                     if (noteCode != null) {
                         DriverMetaBadge(
-                            text = p10Label(
+                            text = suiteUiFmt(
                                 isHindi,
-                                "कारण: ${noteCode.labelHi}",
-                                "Note: ${noteCode.labelEn}"
+                                "कारण: {0}",
+                                "Note: {0}",
+                                suiteUiStr(isHindi, noteCode.labelHi, noteCode.labelEn)
                             ),
                             highlight = true,
                             modifier = Modifier.testTag("live_bus_status_note_badge")

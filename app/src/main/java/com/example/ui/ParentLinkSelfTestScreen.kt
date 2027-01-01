@@ -561,10 +561,12 @@ fun ParentLinkSelfTestScreen(
                         } else if (failedStep != null) {
                             StatusMessageBox(
                                 tone = StatusMessageTone.DANGER,
-                                title = p10Label(
+                                title = suiteUiFmt(
                                     isHindi,
-                                    "विफल चरण: ${failedStep.step.titleHi} (${failedStep.errorCode.ifBlank { "ERROR" }})",
-                                    "Failing step: ${failedStep.step.titleEn} (${failedStep.errorCode.ifBlank { "ERROR" }})"
+                                    "विफल चरण: {0} ({1})",
+                                    "Failing step: {0} ({1})",
+                                    com.example.domain.i18n.suiteUiStr(isHindi, failedStep.step.titleHi, failedStep.step.titleEn),
+                                    failedStep.errorCode.ifBlank { "ERROR" }
                                 ),
                                 message = "${failedStep.firestoreOp} ${failedStep.maskedPath}\n${failedStep.hint(isHindi)}",
                                 icon = Icons.Default.ErrorOutline,
