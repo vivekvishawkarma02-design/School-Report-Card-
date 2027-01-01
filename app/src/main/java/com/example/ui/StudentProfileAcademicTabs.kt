@@ -322,7 +322,14 @@ internal fun StudentProfileOverviewTab(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Class ${sibClass.classSectionCompact} • Roll ${sib.rollNo} • Adm ${sib.admNo.ifBlank { "—" }}",
+                                text = suiteUiFmt(
+                                    isHindi,
+                                    "कक्षा {0} • रोल {1} • प्रवेश {2}",
+                                    "Class {0} • Roll {1} • Adm {2}",
+                                    sibClass.classSectionCompact,
+                                    sib.rollNo,
+                                    sib.admNo.ifBlank { "—" }
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -887,19 +894,19 @@ internal fun StudentProfileMarksTab(
             )
             Spacer(modifier = Modifier.height(8.dp))
             ProfileKeyValueRow(
-                label = "UT-1 (Max ${ut1Report.totalMax})",
+                label = suiteUiFmt(isHindi, "UT-1 (अधिकतम {0})", "UT-1 (Max {0})", ut1Report.totalMax),
                 value = "${ReportCalculations.formatNumber(ut1Report.totalObtained)} / ${ut1Report.totalMax} (${ReportCalculations.formatPercent(ut1Report.percentage)}% • ${ut1Report.grade})"
             )
             ProfileKeyValueRow(
-                label = "Term-I / Half-Yearly (Max ${performance.term1Max})",
+                label = suiteUiFmt(isHindi, "टर्म-I / अर्धवार्षिक (अधिकतम {0})", "Term-I / Half-Yearly (Max {0})", performance.term1Max),
                 value = "${ReportCalculations.formatNumber(performance.term1Total)} / ${performance.term1Max} (${ReportCalculations.formatPercent(performance.term1Percentage)}% • ${performance.term1Grade} • ${performance.term1Result.label})"
             )
             ProfileKeyValueRow(
-                label = "UT-2 (Max ${ut2Report.totalMax})",
+                label = suiteUiFmt(isHindi, "UT-2 (अधिकतम {0})", "UT-2 (Max {0})", ut2Report.totalMax),
                 value = "${ReportCalculations.formatNumber(ut2Report.totalObtained)} / ${ut2Report.totalMax} (${ReportCalculations.formatPercent(ut2Report.percentage)}% • ${ut2Report.grade})"
             )
             ProfileKeyValueRow(
-                label = "Term-II / Annual (Max ${performance.term2Max})",
+                label = suiteUiFmt(isHindi, "टर्म-II / वार्षिक (अधिकतम {0})", "Term-II / Annual (Max {0})", performance.term2Max),
                 value = "${ReportCalculations.formatNumber(performance.term2Total)} / ${performance.term2Max} (${ReportCalculations.formatPercent(performance.term2Percentage)}% • ${performance.term2Grade} • ${performance.term2Result.label})"
             )
             ProfileKeyValueRow(
@@ -942,7 +949,17 @@ internal fun StudentProfileMarksTab(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Term-I: ${ReportCalculations.formatNumber(subj.t1Total)}/${subj.t1Max} (${subj.t1Grade}) • Term-II: ${ReportCalculations.formatNumber(subj.t2Total)}/${subj.t2Max} (${subj.t2Grade})",
+                                text = suiteUiFmt(
+                                    isHindi,
+                                    "टर्म-I: {0}/{1} ({2}) • टर्म-II: {3}/{4} ({5})",
+                                    "Term-I: {0}/{1} ({2}) • Term-II: {3}/{4} ({5})",
+                                    ReportCalculations.formatNumber(subj.t1Total),
+                                    subj.t1Max,
+                                    subj.t1Grade,
+                                    ReportCalculations.formatNumber(subj.t2Total),
+                                    subj.t2Max,
+                                    subj.t2Grade
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1000,7 +1017,7 @@ internal fun StudentProfileMarksTab(
                 stringResource(R.string.marksheet_issue_confirm_title),
                 stringResource(R.string.marksheet_issue_confirm_title_en)
             ),
-            subtitle = "${student.name} • Class ${student.className}-${student.section}",
+            subtitle = suiteUiFmt(isHindi, "{0} • कक्षा {1}-{2}", "{0} • Class {1}-{2}", student.name, student.className, student.section),
             icon = Icons.Default.Verified,
             confirmLabel = p10Label(
                 isHindi,

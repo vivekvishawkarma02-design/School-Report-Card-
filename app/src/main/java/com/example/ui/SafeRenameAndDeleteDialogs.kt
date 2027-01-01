@@ -439,7 +439,7 @@ fun PropagationOfferAndRunDialog(
                     .testTag("n5_propagation_progress_bar")
             )
             Text(
-                text = "${propagationState.doneOps} / ${propagationState.totalOps} write op(s) • Batch limit 400",
+                text = p10Fmt(isHindi, "{0} / {1} लेखन कार्य • बैच सीमा 400", "{0} / {1} write op(s) • Batch limit 400", propagationState.doneOps, propagationState.totalOps),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textPrimary
@@ -472,7 +472,7 @@ fun PropagationOfferAndRunDialog(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "$err\nAlready committed batches are saved. Safe to resume/retry.",
+                            text = p10Fmt(isHindi, "{0}\nपहले से सहेजे गए बैच सुरक्षित हैं। फिर से शुरू/प्रयास करना सुरक्षित है।", "{0}\nAlready committed batches are saved. Safe to resume/retry.", err),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
@@ -521,7 +521,7 @@ fun PropagationOfferAndRunDialog(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "All screens and reports already treat '${alias.oldName}' and '${alias.newName}' as the same name via this alias.",
+                        text = p10Fmt(isHindi, "इस उपनाम से सभी स्क्रीन व रिपोर्ट पहले से '{0}' और '{1}' को एक ही नाम मानती हैं।", "All screens and reports already treat '{0}' and '{1}' as the same name via this alias.", alias.oldName, alias.newName),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
@@ -530,9 +530,17 @@ fun PropagationOfferAndRunDialog(
 
             Text(
                 text = if (plan.totalDocsToUpdate > 0) {
-                    "Optional: ${plan.totalDocsToUpdate} document(s) in current session (${plan.session}) still use '${alias.oldName}'. You can preview and update them to '${plan.newName}' now, or leave history untouched."
+                    p10Fmt(
+                        isHindi,
+                        "वैकल्पिक: वर्तमान सत्र ({0}) में {1} दस्तावेज़ अभी भी '{2}' का उपयोग करते हैं। आप पूर्वावलोकन कर उन्हें '{3}' में बदल सकते हैं, या इतिहास अपरिवर्तित छोड़ सकते हैं।",
+                        "Optional: {1} document(s) in current session ({0}) still use '{2}'. You can preview and update them to '{3}' now, or leave history untouched.",
+                        plan.session,
+                        plan.totalDocsToUpdate,
+                        alias.oldName,
+                        plan.newName
+                    )
                 } else {
-                    "All current session (${plan.session}) records already use '${plan.newName}'."
+                    p10Fmt(isHindi, "वर्तमान सत्र ({0}) के सभी रिकॉर्ड पहले से '{1}' का उपयोग करते हैं।", "All current session ({0}) records already use '{1}'.", plan.session, plan.newName)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textPrimary
@@ -578,7 +586,7 @@ fun PropagationOfferAndRunDialog(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "Preview: Session ${plan.session} ('${plan.oldName}' → '${plan.newName}')",
+                        text = p10Fmt(isHindi, "पूर्वावलोकन: सत्र {0} ('{1}' → '{2}')", "Preview: Session {0} ('{1}' → '{2}')", plan.session, plan.oldName, plan.newName),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = colors.primaryAccent
@@ -586,7 +594,7 @@ fun PropagationOfferAndRunDialog(
                     HorizontalDivider(color = colors.solidBorder)
                     if (nonZeroCollections.isEmpty()) {
                         Text(
-                            text = "0 documents need changes — current session already matches '${plan.newName}'.",
+                            text = p10Fmt(isHindi, "0 दस्तावेज़ों में बदलाव आवश्यक — वर्तमान सत्र पहले से '{0}' से मेल खाता है।", "0 documents need changes — current session already matches '{0}'.", plan.newName),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textPrimary
                         )
@@ -606,7 +614,7 @@ fun PropagationOfferAndRunDialog(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "${row.docCount} doc(s) (${row.writeOpsCount} ops)",
+                                    text = p10Fmt(isHindi, "{0} दस्तावेज़ ({1} कार्य)", "{0} doc(s) ({1} ops)", row.docCount, row.writeOpsCount),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = colors.textPrimary
@@ -619,13 +627,13 @@ fun PropagationOfferAndRunDialog(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Total ($estimatedBatches batch(es) ≤ 400 ops)",
+                                text = p10Fmt(isHindi, "कुल ({0} बैच ≤ 400 कार्य)", "Total ({0} batch(es) ≤ 400 ops)", estimatedBatches),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.textPrimary
                             )
                             Text(
-                                text = "${plan.totalDocsToUpdate} doc(s)",
+                                text = p10Fmt(isHindi, "{0} दस्तावेज़", "{0} doc(s)", plan.totalDocsToUpdate),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.primaryAccent

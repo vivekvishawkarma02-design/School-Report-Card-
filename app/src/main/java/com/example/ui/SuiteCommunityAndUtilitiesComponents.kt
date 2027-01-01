@@ -1146,7 +1146,11 @@ private fun SuiteCommunityAndAiModal(
 
                 5 -> {
                     Text(
-                        text = "Publish interactive Flashcards, Quizzes, Polls (Parent App) or Pre-Trip Checklists (Transport App):",
+                        text = suiteUiStr(
+                            isHindi,
+                            "फ़्लैशकार्ड, क्विज़, पोल (Parent ऐप) या प्री-ट्रिप चेकलिस्ट (Transport ऐप) प्रकाशित करें:",
+                            "Publish interactive Flashcards, Quizzes, Polls (Parent App) or Pre-Trip Checklists (Transport App):"
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.textSecondary
                     )

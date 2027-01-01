@@ -607,13 +607,14 @@ internal fun DailySubstitutionsView(
                 }
 
                 // Summary status pills
+                val subHi = uiState.phase10HindiLabels
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
                     Surface(
                         shape = RoundedCornerShape(radii.sm),
                         color = if (needsSubCount > 0) colors.negativeAmountContainer else colors.positiveAmountContainer
                     ) {
                         Text(
-                            text = "Needs Sub: $needsSubCount",
+                            text = p10Fmt(subHi, "प्रति. आवश्यक: {0}", "Needs Sub: {0}", needsSubCount),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = if (needsSubCount > 0) colors.negativeAmount else colors.positiveAmount,
@@ -625,7 +626,7 @@ internal fun DailySubstitutionsView(
                         color = colors.positiveAmountContainer
                     ) {
                         Text(
-                            text = "Assigned: $assignedCount",
+                            text = p10Fmt(subHi, "नियुक्त: {0}", "Assigned: {0}", assignedCount),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = colors.positiveAmount,
@@ -696,8 +697,9 @@ private fun SubstitutionNeedCard(
             horizontalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
             Column(modifier = Modifier.weight(1f)) {
+                val nHi = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
                 AdaptiveTitleText(
-                    text = "${item.slotLabel} ($timeRange) • Class ${item.className}-${item.section}",
+                    text = p10Fmt(nHi, "{0} ({1}) • कक्षा {2}-{3}", "{0} ({1}) • Class {2}-{3}", item.slotLabel, timeRange, item.className, item.section),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary,
@@ -709,7 +711,7 @@ private fun SubstitutionNeedCard(
                     color = colors.textSecondary
                 )
                 Text(
-                    text = "Absent: ${item.absentTeacherName} (${item.leaveReason.label})",
+                    text = p10Fmt(nHi, "अनुपस्थित: {0} ({1})", "Absent: {0} ({1})", item.absentTeacherName, item.leaveReason.label),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.negativeAmount
                 )
@@ -722,11 +724,12 @@ private fun SubstitutionNeedCard(
                     else -> colors.positiveAmountContainer
                 }
             ) {
+                val badgeHi = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
                 Text(
                     text = when {
-                        item.needsSubstitute -> "Needs Sub"
-                        item.existingSubstitution?.overrideUsed == true -> "Override"
-                        else -> "Covered"
+                        item.needsSubstitute -> p10Label(badgeHi, "प्रति. आवश्यक", "Needs Sub")
+                        item.existingSubstitution?.overrideUsed == true -> p10Label(badgeHi, "ओवरराइड", "Override")
+                        else -> p10Label(badgeHi, "नियुक्त", "Covered")
                     },
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
@@ -774,15 +777,16 @@ private fun SubstitutionNeedCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
+                        val sHi = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi"
                         Text(
-                            text = "Substitute: ${item.existingSubstitution.substituteTeacherName}",
+                            text = p10Fmt(sHi, "प्रतिस्थापक: {0}", "Substitute: {0}", item.existingSubstitution.substituteTeacherName),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
                             color = if (item.existingSubstitution.overrideUsed) colors.onWarningContainer else colors.onSuccessContainer
                         )
                         if (item.existingSubstitution.overrideUsed) {
                             Text(
-                                text = "OVERRIDE: ${item.existingSubstitution.overrideReason.ifBlank { "Manual assignment" }}",
+                                text = p10Fmt(sHi, "ओवरराइड: {0}", "OVERRIDE: {0}", item.existingSubstitution.overrideReason.ifBlank { p10Label(sHi, "मैनुअल नियुक्ति", "Manual assignment") }),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.onWarningContainer,
                                 fontWeight = FontWeight.SemiBold
@@ -806,7 +810,7 @@ private fun SubstitutionNeedCard(
         if (canEdit) {
             if (item.recommendedCandidates.isNotEmpty() && item.needsSubstitute) {
                 Text(
-                    text = "Top suggested substitutes (1-tap assign):",
+                    text = p10Label(com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi", "शीर्ष सुझाए गए प्रतिस्थापक (1-टैप नियुक्ति):", "Top suggested substitutes (1-tap assign):"),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.primaryAccent
