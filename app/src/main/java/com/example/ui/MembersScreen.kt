@@ -560,8 +560,8 @@ fun MembersScreen(
                                     canRevoke = isAdmin,
                                     onCopy = {
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                        val text = "Org Code: $inviteOrgDisplay | Invite Code: ${inv.code}"
-                                        cm?.setPrimaryClip(ClipData.newPlainText("School Invite", text))
+                                        val text = suiteUiFmt(isHindi, "संगठन कोड: {0} | आमंत्रण कोड: {1}", "Org Code: {0} | Invite Code: {1}", inviteOrgDisplay, inv.code)
+                                        cm?.setPrimaryClip(ClipData.newPlainText(suiteUiStr(isHindi, "स्कूल आमंत्रण", "School Invite"), text))
                                         feedbackHost?.showSuccess(
                                             suiteUiStr(isHindi, "आमंत्रण कोड कॉपी हो गया।", "Invite code copied.")
                                         )
@@ -908,7 +908,7 @@ internal fun MemberCard(
                 )
             } else {
                 Text(
-                    text = "Schools: $schoolsLabel • ${com.example.domain.OrgMemberRoleDisplay.summarizePermissions(member.parsedPermissions)}",
+                    text = suiteUiFmt(isHindi, "स्कूल: {0} • {1}", "Schools: {0} • {1}", schoolsLabel, com.example.domain.OrgMemberRoleDisplay.summarizePermissions(member.parsedPermissions)),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )
@@ -924,7 +924,7 @@ internal fun MemberCard(
 
             if (member.orgRole == OrgRole.TEACHER && (member.requestedSubjects.isNotEmpty() || member.requestedClasses.isNotEmpty())) {
                 Text(
-                    text = "Requested: ${member.requestedClasses.joinToString(", ")} • ${member.requestedSubjects.joinToString(", ")}",
+                    text = suiteUiFmt(isHindi, "अनुरोधित: {0} • {1}", "Requested: {0} • {1}", member.requestedClasses.joinToString(", "), member.requestedSubjects.joinToString(", ")),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary
                 )

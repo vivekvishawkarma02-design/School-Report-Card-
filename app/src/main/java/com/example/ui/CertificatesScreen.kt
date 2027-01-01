@@ -454,7 +454,7 @@ fun CertificatesScreen(
                                         nameStyle = MaterialTheme.typography.titleMedium
                                     )
                                     Text(
-                                        text = "Adm: ${stu.admNo} • Class ${stu.className}-${stu.section} • Roll ${stu.rollNo}",
+                                        text = p10Fmt(isHindi, "प्रवेश: {0} • कक्षा {1}-{2} • रोल {3}", "Adm: {0} • Class {1}-{2} • Roll {3}", stu.admNo, stu.className, stu.section, stu.rollNo),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.primaryAccent
                                     )
@@ -524,7 +524,7 @@ fun CertificatesScreen(
                                                 nameStyle = MaterialTheme.typography.titleSmall
                                             )
                                             Text(
-                                                text = "Adm ${stu.admNo} • ${stu.className}-${stu.section} • ${stu.fatherName.ifBlank { "—" }}",
+                                                text = p10Fmt(isHindi, "प्रवेश {0} • {1}-{2} • {3}", "Adm {0} • {1}-{2} • {3}", stu.admNo, stu.className, stu.section, stu.fatherName.ifBlank { "—" }),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = colors.textSecondary
                                             )

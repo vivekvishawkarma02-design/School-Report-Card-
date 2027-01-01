@@ -749,7 +749,13 @@ private fun SuiteCommunityAndAiModal(
                         GlassTextField(
                             value = newMessageText,
                             onValueChange = { newMessageText = it.take(700) },
-                            label = "Post to ${selectedChannel.titleEn} ($selectedGroupTag)",
+                            label = suiteUiFmt(
+                                isHindi,
+                                "{0} ({1}) में पोस्ट करें",
+                                "Post to {0} ({1})",
+                                suiteUiStr(isHindi, selectedChannel.titleHi, selectedChannel.titleEn),
+                                selectedGroupTag
+                            ),
                             singleLine = false,
                             maxLines = 2
                         )
@@ -1408,13 +1414,13 @@ private fun SuiteCommunityAndAiModal(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         GlassChip(
-                            label = "All (${studyResources.size})",
+                            label = suiteUiFmt(isHindi, "सभी ({0})", "All ({0})", studyResources.size),
                             selected = toolAudienceFilter == null,
                             onClick = { toolAudienceFilter = null }
                         )
                         SuiteTargetAudience.entries.forEach { aud ->
                             GlassChip(
-                                label = aud.labelEn,
+                                label = suiteUiStr(isHindi, aud.labelHi, aud.labelEn),
                                 selected = toolAudienceFilter == aud,
                                 onClick = { toolAudienceFilter = aud }
                             )

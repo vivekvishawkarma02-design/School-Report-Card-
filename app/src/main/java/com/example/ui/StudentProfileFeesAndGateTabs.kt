@@ -249,14 +249,14 @@ internal fun StudentProfileFeesViewOnlyTab(
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = "Scheduled ${formatIndianRupees(cell.scheduledAmount)} • Paid ${formatIndianRupees(cell.paidAmount)}" +
-                                    if (cell.concessionAllocated > 0) " • Conc ${formatIndianRupees(cell.concessionAllocated)}" else "",
+                                text = suiteUiFmt(isHindi, "नियत {0} • जमा {1}", "Scheduled {0} • Paid {1}", formatIndianRupees(cell.scheduledAmount), formatIndianRupees(cell.paidAmount)) +
+                                    if (cell.concessionAllocated > 0) suiteUiFmt(isHindi, " • छूट {0}", " • Conc {0}", formatIndianRupees(cell.concessionAllocated)) else "",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Text(
-                            text = if (cell.remainingDue > 0) "Due ${formatIndianRupees(cell.remainingDue)}" else cell.state.label,
+                            text = if (cell.remainingDue > 0) suiteUiFmt(isHindi, "बकाया {0}", "Due {0}", formatIndianRupees(cell.remainingDue)) else cell.state.label,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = if (cell.remainingDue > 0) appColors.warningMoneyDue else appColors.positiveAmount
@@ -778,18 +778,18 @@ internal fun StudentProfileRecordsTab(
                     visibleRemarks.forEach { rem ->
                         ProfileKeyValueRow(
                             label = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(rem.dateIso, isHindi)} • ${rem.category}",
-                            value = rem.note + if (rem.isCancelled) " (Cancelled)" else ""
+                            value = rem.note + if (rem.isCancelled) suiteUiStr(isHindi, " (रद्द)", " (Cancelled)") else ""
                         )
                     }
                     ptmMeetings.take(3).forEach { (meeting, entry) ->
                         ProfileKeyValueRow(
-                            label = "PTM ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(meeting.dateIso, isHindi)} (${entry.status.labelEn})",
+                            label = suiteUiFmt(isHindi, "PTM {0} ({1})", "PTM {0} ({1})", com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(meeting.dateIso, isHindi), suiteUiStr(isHindi, entry.status.labelHi, entry.status.labelEn)),
                             value = entry.discussionNote.ifBlank { entry.suggestionReason.ifBlank { meeting.title } }
                         )
                     }
                     if (remarks.size > 5) {
                         GlassButton(
-                            text = if (showAllRemarks) "Show less" else "See all (${remarks.size})",
+                            text = if (showAllRemarks) suiteUiStr(isHindi, "कम दिखाएँ", "Show less") else suiteUiFmt(isHindi, "सभी देखें ({0})", "See all ({0})", remarks.size),
                             onClick = { showAllRemarks = !showAllRemarks },
                             variant = GlassButtonVariant.Text
                         )
@@ -889,15 +889,15 @@ internal fun StudentProfileRecordsTab(
                             else -> alloc.roomName
                         }
                         ProfileKeyValueRow(
-                            label = "$examTitle Seating",
-                            value = "Room: $roomLabel • Seat #${alloc.seatNumber}"
+                            label = suiteUiFmt(isHindi, "{0} बैठक व्यवस्था", "{0} Seating", examTitle),
+                            value = suiteUiFmt(isHindi, "कमरा: {0} • सीट #{1}", "Room: {0} • Seat #{1}", roomLabel, alloc.seatNumber)
                         )
                     }
                     examSchedulesForClass.take(4).forEach { sch ->
                         val paperCount = sch.entries.count { it.className.equals(student.className, ignoreCase = true) }
                         ProfileKeyValueRow(
-                            label = "${sch.title} (${sch.examType.englishLabel})",
-                            value = "$paperCount subject dates scheduled"
+                            label = "${sch.title} (${suiteUiStr(isHindi, sch.examType.hindiLabel, sch.examType.englishLabel)})",
+                            value = suiteUiFmt(isHindi, "{0} विषय तिथियाँ निर्धारित", "{0} subject dates scheduled", paperCount)
                         )
                     }
                 }
@@ -1017,14 +1017,14 @@ internal fun StudentProfileRecordsTab(
                     val visibleHistory = if (showAllHistory) sessionHistory else sessionHistory.take(5)
                     visibleHistory.forEach { entry ->
                         ProfileKeyValueRow(
-                            label = "${entry.session} • Class ${entry.className}${if (entry.section.isNotBlank()) "-${entry.section}" else ""}",
+                            label = suiteUiFmt(isHindi, "{0} • कक्षा {1}", "{0} • Class {1}", entry.session, "${entry.className}${if (entry.section.isNotBlank()) "-${entry.section}" else ""}"),
                             value = entry.statusLabel +
-                                if (entry.carriedForwardDueRs > 0) " • Carried Due ${formatIndianRupees(entry.carriedForwardDueRs)}" else ""
+                                if (entry.carriedForwardDueRs > 0) suiteUiFmt(isHindi, " • पिछला बकाया {0}", " • Carried Due {0}", formatIndianRupees(entry.carriedForwardDueRs)) else ""
                         )
                     }
                     if (sessionHistory.size > 5) {
                         GlassButton(
-                            text = if (showAllHistory) "Show less" else "See all (${sessionHistory.size})",
+                            text = if (showAllHistory) suiteUiStr(isHindi, "कम दिखाएँ", "Show less") else suiteUiFmt(isHindi, "सभी देखें ({0})", "See all ({0})", sessionHistory.size),
                             onClick = { showAllHistory = !showAllHistory },
                             variant = GlassButtonVariant.Text
                         )

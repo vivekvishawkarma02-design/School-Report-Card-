@@ -239,7 +239,7 @@ fun SchoolUpiPaymentDialog(
                     )
                 }
                 Text(
-                    text = "UPI ID: ${savedCfg.normalizedVpa}",
+                    text = p10Fmt(isHindi, "UPI आईडी: {0}", "UPI ID: {0}", savedCfg.normalizedVpa),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.primaryAccent
@@ -468,7 +468,7 @@ fun StudentQuickDeskDialog(
                                 isHindi = isHindi
                             )
                             Text(
-                                text = "${match.studentName} (${match.classSection}) • Adm ${match.admNo}",
+                                text = p10Fmt(isHindi, "{0} ({1}) • प्रवेश {2}", "{0} ({1}) • Adm {2}", match.studentName, match.classSection, match.admNo),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.textPrimary
@@ -479,7 +479,7 @@ fun StudentQuickDeskDialog(
                                 color = colors.textSecondary
                             )
                             Text(
-                                text = "Code: ${match.verifyCode}",
+                                text = p10Fmt(isHindi, "कोड: {0}", "Code: {0}", match.verifyCode),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.primaryAccent
@@ -565,7 +565,7 @@ fun StudentQuickDeskDialog(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Adm: ${st.admNo.ifBlank { "-" }} • Roll: ${st.rollNo} • Session: $session",
+                                text = p10Fmt(isHindi, "प्रवेश: {0} • रोल: {1} • सत्र: {2}", "Adm: {0} • Roll: {1} • Session: {2}", st.admNo.ifBlank { "-" }, st.rollNo, session),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.textSecondary
                             )

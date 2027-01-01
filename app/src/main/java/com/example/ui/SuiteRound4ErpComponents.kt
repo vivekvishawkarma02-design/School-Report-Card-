@@ -662,14 +662,14 @@ internal fun SuiteErpCommandStudioTab(
                 ) {
                     listOf(10, 15, 20).forEach { mins ->
                         GlassChip(
-                            label = "${mins}m slot",
+                            label = suiteUiFmt(isHindi, "{0} मि. स्लॉट", "{0}m slot", mins),
                             selected = ptmSlotMinutes == mins,
                             onClick = { ptmSlotMinutes = mins },
                         )
                     }
                     listOf(4, 6, 8).forEach { cnt ->
                         GlassChip(
-                            label = "$cnt slots",
+                            label = suiteUiFmt(isHindi, "{0} स्लॉट", "{0} slots", cnt),
                             selected = ptmSlotsCount == cnt,
                             onClick = { ptmSlotsCount = cnt },
                         )

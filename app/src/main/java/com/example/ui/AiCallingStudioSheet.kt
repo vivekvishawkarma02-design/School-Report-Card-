@@ -193,7 +193,14 @@ fun AiCallingStudioSheet(
             )
             StatusMessageBox(
                 tone = if (estimate.isSustainableUnderPlan) StatusMessageTone.INFO else StatusMessageTone.DANGER,
-                title = "${estimate.monthlyCalls} calls/mo · ${estimate.monthlyMinutes} min/mo · Est. vendor: ₹${estimate.estimatedVendorCostInr}",
+                title = suiteUiFmt(
+                    isHindi,
+                    "{0} कॉल/माह · {1} मि./माह · अनुमानित वेंडर: ₹{2}",
+                    "{0} calls/mo · {1} min/mo · Est. vendor: ₹{2}",
+                    estimate.monthlyCalls,
+                    estimate.monthlyMinutes,
+                    estimate.estimatedVendorCostInr
+                ),
                 message = suiteUiStr(isHindi, estimate.warningHi, estimate.warningEn),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -203,7 +210,12 @@ fun AiCallingStudioSheet(
             GlassTextField(
                 value = apiKeyDraft,
                 onValueChange = { apiKeyDraft = it },
-                label = "BYOP Voice API Key (${AiErpConnectorClient.maskKey(prefs.getCallingApiKey())})",
+                label = suiteUiFmt(
+                    isHindi,
+                    "BYOP वॉइस API कुंजी ({0})",
+                    "BYOP Voice API Key ({0})",
+                    AiErpConnectorClient.maskKey(prefs.getCallingApiKey())
+                ),
                 visualTransformation = PasswordVisualTransformation(),
                 singleLine = true
             )

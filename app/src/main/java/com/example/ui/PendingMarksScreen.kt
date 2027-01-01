@@ -433,7 +433,7 @@ internal fun PendingMarksItemCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Class ${item.className}-${item.section} • ${item.subjectName}",
+                    text = p10Fmt(isHindi, "कक्षा {0}-{1} • {2}", "Class {0}-{1} • {2}", item.className, item.section, item.subjectName),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -442,7 +442,7 @@ internal fun PendingMarksItemCard(
                 )
                 Text(
                     text = buildString {
-                        append("Teacher: ${item.responsibleTeacherName}")
+                        append(p10Fmt(isHindi, "शिक्षक: {0}", "Teacher: {0}", item.responsibleTeacherName))
                         if (showSchoolName) append(" • ${item.schoolName}")
                     },
                     style = MaterialTheme.typography.bodySmall,
@@ -465,13 +465,13 @@ internal fun PendingMarksItemCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "${item.enteredStudents} of ${item.totalStudents} students entered",
+                text = p10Fmt(isHindi, "{0} में से {1} छात्रों के अंक दर्ज", "{1} of {0} students entered", item.totalStudents, item.enteredStudents),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.primaryAccent
             )
             Text(
-                text = "${item.missingStudents} pending",
+                text = p10Fmt(isHindi, "{0} लंबित", "{0} pending", item.missingStudents),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = colors.warningMoneyDue

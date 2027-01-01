@@ -225,7 +225,15 @@ fun GradingStructureSettingsDialog(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(rule.subjectName, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
                                 Text(
-                                    text = "TH ${rule.theoryMaxMarks} + PR ${rule.practicalMaxMarks} (min ${rule.minTheoryPassPercent}% / ${rule.minPracticalPassPercent}%)",
+                                    text = suiteUiFmt(
+                                        com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value == "hi",
+                                        "सैद्धांतिक {0} + प्रैक्टिकल {1} (न्यूनतम {2}% / {3}%)",
+                                        "TH {0} + PR {1} (min {2}% / {3}%)",
+                                        rule.theoryMaxMarks,
+                                        rule.practicalMaxMarks,
+                                        rule.minTheoryPassPercent,
+                                        rule.minPracticalPassPercent
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
