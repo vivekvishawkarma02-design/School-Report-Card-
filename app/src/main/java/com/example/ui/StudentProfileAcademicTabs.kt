@@ -898,7 +898,7 @@ internal fun StudentProfileMarksTab(
                 value = "${ReportCalculations.formatNumber(ut1Report.totalObtained)} / ${ut1Report.totalMax} (${ReportCalculations.formatPercent(ut1Report.percentage)}% • ${ut1Report.grade})"
             )
             ProfileKeyValueRow(
-                label = suiteUiFmt(isHindi, "टर्म-I / अर्धवार्षिक (अधिकतम {0})", "Term-I / Half-Yearly (Max {0})", performance.term1Max),
+                label = suiteUiFmt(isHindi, "टर्म-1 · अर्धवार्षिक (अधिकतम {0})", "Term-I / Half-Yearly (Max {0})", performance.term1Max),
                 value = "${ReportCalculations.formatNumber(performance.term1Total)} / ${performance.term1Max} (${ReportCalculations.formatPercent(performance.term1Percentage)}% • ${performance.term1Grade} • ${performance.term1Result.label})"
             )
             ProfileKeyValueRow(
@@ -906,7 +906,7 @@ internal fun StudentProfileMarksTab(
                 value = "${ReportCalculations.formatNumber(ut2Report.totalObtained)} / ${ut2Report.totalMax} (${ReportCalculations.formatPercent(ut2Report.percentage)}% • ${ut2Report.grade})"
             )
             ProfileKeyValueRow(
-                label = suiteUiFmt(isHindi, "टर्म-II / वार्षिक (अधिकतम {0})", "Term-II / Annual (Max {0})", performance.term2Max),
+                label = suiteUiFmt(isHindi, "टर्म-2 · वार्षिक (अधिकतम {0})", "Term-II / Annual (Max {0})", performance.term2Max),
                 value = "${ReportCalculations.formatNumber(performance.term2Total)} / ${performance.term2Max} (${ReportCalculations.formatPercent(performance.term2Percentage)}% • ${performance.term2Grade} • ${performance.term2Result.label})"
             )
             ProfileKeyValueRow(
