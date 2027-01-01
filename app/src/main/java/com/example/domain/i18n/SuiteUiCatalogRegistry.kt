@@ -39,6 +39,7 @@ object SuiteUiCatalogRegistry {
         SuiteModulesTranslations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
         SuiteModulesTranslationsPart2.lookup(code, english)?.let { if (it.isNotBlank()) return it }
         SuiteRobo10Translations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
+        SuiteNavigationHubTranslations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
         ensureLoaded(code)
         val pairKey = "$english|||$hindi"
         enHiToOther[code]?.get(pairKey)?.let { if (it.isNotBlank()) return it }
