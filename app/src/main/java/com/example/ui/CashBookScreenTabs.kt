@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -418,67 +419,80 @@ internal fun CashBookTodayTab(
         if (canEdit) {
             val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
             val inEdgeToEdge = com.example.ui.designsystem.LocalInEdgeToEdgeShell.current
-            Row(
+            Surface(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                tonalElevation = 3.dp,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .then(
-                        if (floatingClearance == 0.dp && inEdgeToEdge) {
-                            Modifier.navigationBarsPadding()
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .imePadding()
-                    .padding(
-                        start = spacing.md,
-                        end = spacing.md,
-                        top = spacing.xs,
-                        bottom = if (floatingClearance > 0.dp) floatingClearance + spacing.xs else spacing.sm
-                    )
-                    .heightIn(max = 72.dp)
-                    .testTag("cashbook_compact_bottom_bar"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
-                GlassSurface(
-                    shape = RoundedCornerShape(DesignTokens.Radius.chip),
-                    intensity = GlassIntensity.Regular,
-                    modifier = Modifier.testTag("cashbook_bottom_balance_chip")
-                ) {
-                    Text(
-                        text = formatIndianRupees(daySummary.closingBalance),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = if (daySummary.closingBalance < 0) {
-                            colors.negativeAmount
-                        } else {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        },
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                     )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (floatingClearance == 0.dp && inEdgeToEdge) {
+                                    Modifier.navigationBarsPadding()
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .imePadding()
+                            .padding(
+                                start = spacing.md,
+                                end = spacing.md,
+                                top = spacing.xs,
+                                bottom = if (floatingClearance > 0.dp) floatingClearance + spacing.xs else spacing.sm
+                            )
+                            .heightIn(max = 72.dp)
+                            .testTag("cashbook_compact_bottom_bar"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+                    ) {
+                        GlassSurface(
+                            shape = RoundedCornerShape(DesignTokens.Radius.chip),
+                            intensity = GlassIntensity.Regular,
+                            modifier = Modifier.testTag("cashbook_bottom_balance_chip")
+                        ) {
+                            Text(
+                                text = formatIndianRupees(daySummary.closingBalance),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = if (daySummary.closingBalance < 0) {
+                                    colors.negativeAmount
+                                } else {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                },
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs)
+                            )
+                        }
+                        GlassButton(
+                            text = p10Label(isHindi, "खर्च जोड़ें", "Add Expense"),
+                            onClick = onAddExpense,
+                            variant = GlassButtonVariant.Primary,
+                            leadingIcon = Icons.Default.Add,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("cashbook_add_expense_button")
+                        )
+                        GlassButton(
+                            text = p10Label(isHindi, "अन्य आय", "Other Income"),
+                            onClick = onAddOtherIncome,
+                            variant = GlassButtonVariant.Secondary,
+                            leadingIcon = Icons.Default.CurrencyRupee,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("cashbook_add_income_button")
+                        )
+                    }
                 }
-                GlassButton(
-                    text = p10Label(isHindi, "खर्च जोड़ें", "Add Expense"),
-                    onClick = onAddExpense,
-                    variant = GlassButtonVariant.Primary,
-                    leadingIcon = Icons.Default.Add,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("cashbook_add_expense_button")
-                )
-                GlassButton(
-                    text = p10Label(isHindi, "अन्य आय", "Other Income"),
-                    onClick = onAddOtherIncome,
-                    variant = GlassButtonVariant.Secondary,
-                    leadingIcon = Icons.Default.CurrencyRupee,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("cashbook_add_income_button")
-                )
             }
         }
     }

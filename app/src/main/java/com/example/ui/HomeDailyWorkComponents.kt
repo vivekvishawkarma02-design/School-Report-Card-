@@ -927,11 +927,10 @@ private fun HomeShortcutTile(
     val colors = AppTheme.colors
     val arch = AppTheme.architecture
     val palette = AppTheme.palette
-    val label = when {
-        isHindi && compactLabel -> shortcut.shortTitleHi
-        isHindi -> shortcut.titleHi
-        compactLabel -> shortcut.shortTitleEn
-        else -> shortcut.titleEn
+    val label = if (compactLabel) {
+        suiteUiStr(isHindi, shortcut.shortTitleHi, shortcut.shortTitleEn)
+    } else {
+        suiteUiStr(isHindi, shortcut.titleHi, shortcut.titleEn)
     }
     val tileShape = shapeForArchitecture(arch, arch.cornerButtonDp)
     val badgeShape = shapeForArchitecture(arch, arch.cornerSmallDp)

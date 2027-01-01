@@ -452,29 +452,25 @@ internal fun CashBookAuditRow(
         else -> log.action
     }
     val displaySummary = remember(log.summary, isHindi) {
-        if (!isHindi) {
-            log.summary
+        val match = Regex("""^Day (\d{4}-\d{2}-\d{2}): Expected (-?₹?-?\d+), Counted (-?₹?-?\d+), Diff (-?₹?-?\d+)$""")
+            .matchEntire(log.summary.trim())
+        if (match != null) {
+            val (d, exp, cnt, diff) = match.destructured
+            p10Fmt(
+                isHindi,
+                "दिन {0}: अपेक्षित {1}, गिना {2}, अंतर {3}",
+                "Day {0}: Expected {1}, Counted {2}, Diff {3}",
+                formatIstDateDdMmmYyyy(d),
+                exp,
+                cnt,
+                diff
+            )
         } else {
-            val match = Regex("""^Day (\d{4}-\d{2}-\d{2}): Expected (-?₹?-?\d+), Counted (-?₹?-?\d+), Diff (-?₹?-?\d+)$""")
-                .matchEntire(log.summary.trim())
-            if (match != null) {
-                val (d, exp, cnt, diff) = match.destructured
-                p10Fmt(
-                    true,
-                    "दिन {0}: अपेक्षित {1}, गिना {2}, अंतर {3}",
-                    log.summary,
-                    formatIstDateDdMmmYyyy(d),
-                    exp,
-                    cnt,
-                    diff
-                )
-            } else {
-                log.summary
-            }
+            log.summary
         }
     }
-    val displayReason = if (isHindi && log.reason.equals("Day closing recorded", ignoreCase = true)) {
-        p10Label(true, "दैनिक बंद दर्ज किया गया", log.reason)
+    val displayReason = if (log.reason.equals("Day closing recorded", ignoreCase = true)) {
+        p10Label(isHindi, "दैनिक बंद दर्ज किया गया", "Day closing recorded")
     } else {
         log.reason
     }
