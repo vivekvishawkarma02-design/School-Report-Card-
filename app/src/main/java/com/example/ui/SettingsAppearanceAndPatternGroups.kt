@@ -87,6 +87,7 @@ import java.util.TimeZone
 import com.example.domain.i18n.suiteUiStr
 import com.example.domain.i18n.suiteUiFmt
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SettingsAppearanceLanguageGroupContent(
     uiState: SchoolUiState,
@@ -359,9 +360,3 @@ internal fun SuiteUiPatternSelectorCard(
         }
     }
 }
-
-// =============================================================================
-// GROUP 8: DATA, BACKUP & ACCOUNT
-// =============================================================================
-
-@OptIn(ExperimentalLayoutApi::class)

@@ -101,6 +101,7 @@ import kotlin.math.roundToInt
 import com.example.domain.i18n.suiteUiStr
 import com.example.domain.i18n.suiteUiFmt
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StudentReceiptsHistoryCard(
     currentStudent: StudentEntity,

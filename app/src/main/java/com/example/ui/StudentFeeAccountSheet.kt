@@ -775,5 +775,3 @@ internal fun MonthlyFeeGridCard(
         }
     }
 }
-
-@OptIn(ExperimentalLayoutApi::class)
