@@ -114,6 +114,7 @@ internal fun MessengerConversationThreadView(
     messages: List<SuiteCommunityPost>,
     allConversations: List<MessengerConversation>,
     pinnedIds: Set<String>,
+    syncedPostIds: Set<String>,
     reactionsByPostId: Map<String, Map<String, Int>>,
     canPost: Boolean,
     canModerate: Boolean,
@@ -286,6 +287,17 @@ internal fun MessengerConversationThreadView(
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.textSecondary
                                     )
+                                    if (isMine) {
+                                        val reactionTotal = msgReactions.values.sum()
+                                        MessageReceiptTicks(
+                                            receipt = resolveMessageReceipt(
+                                                isSyncedToCloud = post.id in syncedPostIds,
+                                                likesCount = post.likesCount,
+                                                reactionCount = reactionTotal
+                                            ),
+                                            isHindi = isHindi
+                                        )
+                                    }
                                     GlassChip(
                                         label = "${post.likesCount}",
                                         selected = false,

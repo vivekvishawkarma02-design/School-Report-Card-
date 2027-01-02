@@ -149,6 +149,17 @@ fun MessengerScreen(
     var customConvs by remember(orgId) { mutableStateOf(offlinePrefs.loadCustomConversations(orgId)) }
     var pinnedIds by remember(orgId) { mutableStateOf(offlinePrefs.loadPinnedPostIds(orgId)) }
     var postReactions by remember(orgId) { mutableStateOf(offlinePrefs.loadPostReactions(orgId)) }
+    var syncedPostIds by remember(orgId) { mutableStateOf(emptySet<String>()) }
+    var stories by remember(orgId) {
+        mutableStateOf(
+            filterActiveCampusStories(
+                decodeCampusStoriesJson(offlinePrefs.loadCampusStoriesJson(orgId)),
+                System.currentTimeMillis()
+            )
+        )
+    }
+    var showAddStoryDialog by remember { mutableStateOf(false) }
+    var activeStory by remember { mutableStateOf<CampusStatusStory?>(null) }
 
     var isSyncing by remember { mutableStateOf(false) }
     var cloudSynced by remember { mutableStateOf(false) }
@@ -169,6 +180,11 @@ fun MessengerScreen(
     var startMicMuted by remember { mutableStateOf(false) }
     var startVideoMuted by remember { mutableStateOf(false) }
     var waitingLobbyOn by remember { mutableStateOf(true) }
+    var audioOnlyLowData by remember { mutableStateOf(false) }
+    var disableAppPrompt by remember { mutableStateOf(true) }
+    var meetingPasscode by remember { mutableStateOf("") }
+    var meetingScheduleNote by remember { mutableStateOf("") }
+    var meetingDurationMinutes by remember { mutableIntStateOf(45) }
 
     LaunchedEffect(orgId, userId) {
         offlinePrefs.saveMessengerLastSeenMs(userId, orgId, System.currentTimeMillis())
@@ -188,6 +204,7 @@ fun MessengerScreen(
             liveSyncRepo.fetchCommunityPosts(orgId, policy.allowCrossSchoolNetwork).onSuccess { remote ->
                 posts = remote
                 offlinePrefs.saveCommunityPosts(orgId, remote)
+                syncedPostIds = syncedPostIds + remote.map { it.id }
                 okAny = true
             }.onFailure { if (firstErr == null) firstErr = it.message }
             liveSyncRepo.fetchVideoRooms(orgId).onSuccess { remote ->
@@ -298,16 +315,17 @@ fun MessengerScreen(
             mode = mode,
             rawTopic = topicRaw.ifBlank { mode.labelEn }
         )
-        val configFlags = buildList {
-            if (mode == SuiteCallMode.AUDIO_CALL || startVideoMuted) add("config.startWithVideoMuted=true")
-            if (startMicMuted) add("config.startWithAudioMuted=true")
-            if (!waitingLobbyOn) add("config.prejoinPageEnabled=false")
-        }
-        val launchUrl = if (configFlags.isNotEmpty() && !baseUrl.contains("#")) {
-            "$baseUrl#${configFlags.joinToString("&")}"
-        } else {
-            VideoCallRoomPlanner.resolveLaunchUri(baseUrl, typedTopic)
-        }
+        val launchUrl = buildConferenceLaunchUrl(
+            baseUrl = baseUrl,
+            options = ConferenceLaunchOptions(
+                displayName = actorName,
+                startMicMuted = startMicMuted,
+                startVideoMuted = mode == SuiteCallMode.AUDIO_CALL || startVideoMuted,
+                waitingLobbyOn = waitingLobbyOn,
+                audioOnlyLowData = mode == SuiteCallMode.AUDIO_CALL || audioOnlyLowData,
+                disableAppPrompt = disableAppPrompt
+            )
+        )
         val localRoom = SuiteVideoRoomRecord(
             id = roomCode,
             topic = typedTopic,
@@ -347,6 +365,7 @@ fun MessengerScreen(
             messages = postsFor(currentThread),
             allConversations = allConversations,
             pinnedIds = pinnedIds,
+            syncedPostIds = syncedPostIds,
             reactionsByPostId = postReactions,
             canPost = uiState.isOwner || uiState.isAdmin || (!currentThread.adminOnlyPost && policy.allowTeachersCommunityPost),
             canModerate = uiState.isOwner || uiState.isAdmin,
@@ -379,7 +398,10 @@ fun MessengerScreen(
                 posts = updated
                 offlinePrefs.saveCommunityPosts(orgId, updated)
                 scope.launch {
-                    liveSyncRepo.publishCommunityPost(orgId, schoolName, added).onSuccess { cloudSynced = true }
+                    liveSyncRepo.publishCommunityPost(orgId, schoolName, added).onSuccess {
+                        cloudSynced = true
+                        syncedPostIds = syncedPostIds + added.id
+                    }
                 }
             },
             onLikePost = { post ->
@@ -411,7 +433,10 @@ fun MessengerScreen(
                 posts = updated
                 offlinePrefs.saveCommunityPosts(orgId, updated)
                 scope.launch {
-                    liveSyncRepo.publishCommunityPost(orgId, schoolName, forwarded).onSuccess { cloudSynced = true }
+                    liveSyncRepo.publishCommunityPost(orgId, schoolName, forwarded).onSuccess {
+                        cloudSynced = true
+                        syncedPostIds = syncedPostIds + forwarded.id
+                    }
                 }
                 feedback.showSuccess(suiteUiFmt(isHindi, "{0} पर फ़ॉरवर्ड हुआ।", "Forwarded to {0}.", target.title))
             },
@@ -603,6 +628,21 @@ fun MessengerScreen(
 
                 when (mainTab) {
                     0 -> {
+                        CampusStoriesStrip(
+                            stories = stories,
+                            actorName = actorName,
+                            actorPhotoBitmap = actorPhotoBitmap,
+                            isHindi = isHindi,
+                            onAddStoryClick = { showAddStoryDialog = true },
+                            onStoryClick = { clicked ->
+                                val bumped = stories.map {
+                                    if (it.id == clicked.id) it.copy(viewsCount = it.viewsCount + 1) else it
+                                }
+                                stories = bumped
+                                offlinePrefs.saveCampusStoriesJson(orgId, encodeCampusStoriesJson(bumped))
+                                activeStory = bumped.firstOrNull { it.id == clicked.id } ?: clicked
+                            }
+                        )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -808,6 +848,37 @@ fun MessengerScreen(
                                             Text(suiteUiStr(isHindi, "प्री-जॉइन लॉबी जाँच दिखाएँ", "Show pre-join waiting check"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                                             Switch(checked = waitingLobbyOn, onCheckedChange = { waitingLobbyOn = it })
                                         }
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                            Text(suiteUiStr(isHindi, "कम डेटा ऑडियो-ओनली मोड", "Low-data audio-only mode"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                            Switch(checked = audioOnlyLowData, onCheckedChange = { audioOnlyLowData = it })
+                                        }
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                            Text(suiteUiStr(isHindi, "सीधे ब्राउज़र में खोलें", "Open directly in browser (skip app prompt)"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                            Switch(checked = disableAppPrompt, onCheckedChange = { disableAppPrompt = it })
+                                        }
+                                        GlassTextField(
+                                            value = meetingPasscode,
+                                            onValueChange = { meetingPasscode = it.take(20) },
+                                            label = suiteUiStr(isHindi, "वैकल्पिक पासकोड (आमंत्रण में जुड़ेगा)", "Optional passcode (included in invite)"),
+                                            singleLine = true,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        GlassTextField(
+                                            value = meetingScheduleNote,
+                                            onValueChange = { meetingScheduleNote = it.take(40) },
+                                            label = suiteUiStr(isHindi, "तारीख व समय (वैकल्पिक)", "Schedule date & time (optional)"),
+                                            singleLine = true,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            MEETING_DURATION_CHOICES.forEach { mins ->
+                                                GlassChip(
+                                                    label = suiteUiFmt(isHindi, "{0} मिनट", "{0} min", mins),
+                                                    selected = meetingDurationMinutes == mins,
+                                                    onClick = { meetingDurationMinutes = mins }
+                                                )
+                                            }
+                                        }
                                         GlassButton(
                                             text = suiteUiFmt(isHindi, "{0} शुरू करें", "Start {0}", suiteUiStr(isHindi, callMode.labelHi, callMode.labelEn)),
                                             leadingIcon = if (callMode == SuiteCallMode.AUDIO_CALL) Icons.Default.Call else Icons.Default.VideoCall,
@@ -816,6 +887,29 @@ fun MessengerScreen(
                                         )
                                     }
                                 }
+                            }
+                            item {
+                                JoinMeetingByCodeCard(
+                                    isHindi = isHindi,
+                                    onJoinCode = { rawCode ->
+                                        val resolved = buildRoomUrlFromCode(rawCode)
+                                        if (resolved != null) {
+                                            val launchUrl = buildConferenceLaunchUrl(
+                                                baseUrl = resolved.second,
+                                                options = ConferenceLaunchOptions(
+                                                    displayName = actorName,
+                                                    startMicMuted = startMicMuted,
+                                                    startVideoMuted = startVideoMuted,
+                                                    waitingLobbyOn = waitingLobbyOn,
+                                                    audioOnlyLowData = audioOnlyLowData,
+                                                    disableAppPrompt = disableAppPrompt
+                                                )
+                                            )
+                                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(launchUrl))) }
+                                                .onFailure { feedback.showError(suiteUiStr(isHindi, "ब्राउज़र उपलब्ध नहीं है।", "No browser available.")) }
+                                        }
+                                    }
+                                )
                             }
                             if (videoRooms.isEmpty()) {
                                 item {
@@ -846,37 +940,55 @@ fun MessengerScreen(
                                                 color = colors.textSecondary
                                             )
                                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                val inviteText = buildFormattedMeetingInvite(
+                                                    topic = room.topic,
+                                                    roomCode = room.roomCode,
+                                                    joinUrl = room.joinUrl,
+                                                    hostName = room.createdByName,
+                                                    passcode = meetingPasscode,
+                                                    scheduleNote = meetingScheduleNote,
+                                                    durationMinutes = meetingDurationMinutes,
+                                                    isHindi = isHindi
+                                                )
                                                 if (room.active) {
                                                     GlassChip(
                                                         label = suiteUiStr(isHindi, "जुड़ें", "Join"),
                                                         selected = true,
                                                         onClick = {
-                                                            val uri = VideoCallRoomPlanner.resolveLaunchUri(room.joinUrl, room.topic)
+                                                            val uri = buildConferenceLaunchUrl(
+                                                                baseUrl = room.joinUrl,
+                                                                options = ConferenceLaunchOptions(
+                                                                    displayName = actorName,
+                                                                    startMicMuted = startMicMuted,
+                                                                    startVideoMuted = startVideoMuted,
+                                                                    waitingLobbyOn = waitingLobbyOn,
+                                                                    audioOnlyLowData = audioOnlyLowData,
+                                                                    disableAppPrompt = disableAppPrompt
+                                                                )
+                                                            )
                                                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri))) }
                                                                 .onFailure { feedback.showError(suiteUiStr(isHindi, "ब्राउज़र उपलब्ध नहीं है।", "No browser available.")) }
                                                         }
                                                     )
                                                 }
-                                                GlassChip(
-                                                    label = suiteUiStr(isHindi, "लिंक कॉपी", "Copy Link"),
-                                                    selected = false,
-                                                    leadingIcon = Icons.Default.ContentCopy,
-                                                    onClick = {
+                                                MeetingInviteActionChips(
+                                                    isHindi = isHindi,
+                                                    onCopyInvite = {
                                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                                        cm?.setPrimaryClip(ClipData.newPlainText("Class Link", room.joinUrl))
+                                                        cm?.setPrimaryClip(ClipData.newPlainText("Class Invite", inviteText))
                                                         feedback.showSuccess(suiteUiStr(isHindi, "इनवाइट लिंक कॉपी हुआ।", "Invite link copied."))
-                                                    }
-                                                )
-                                                GlassChip(
-                                                    label = suiteUiStr(isHindi, "शेयर", "Share"),
-                                                    selected = false,
-                                                    leadingIcon = Icons.Default.Share,
-                                                    onClick = {
+                                                    },
+                                                    onShareInvite = {
                                                         val share = Intent(Intent.ACTION_SEND).apply {
                                                             type = "text/plain"
-                                                            putExtra(Intent.EXTRA_TEXT, "${room.topic}\nCode: ${room.roomCode}\n${room.joinUrl}")
+                                                            putExtra(Intent.EXTRA_TEXT, inviteText)
                                                         }
                                                         runCatching { context.startActivity(Intent.createChooser(share, null)) }
+                                                    },
+                                                    onAddToCalendar = {
+                                                        if (!launchMeetingCalendarEvent(context, room.topic, inviteText, meetingDurationMinutes)) {
+                                                            feedback.showError(suiteUiStr(isHindi, "कैलेंडर ऐप नहीं मिला।", "No calendar app found."))
+                                                        }
                                                     }
                                                 )
                                                 if (room.active && (uiState.isOwner || uiState.isAdmin)) {
@@ -1020,6 +1132,45 @@ fun MessengerScreen(
                 feedback.showSuccess(
                     suiteUiFmt(isHindi, "{0} '{1}' बनाया गया!", "{0} '{1}' created!", suiteUiStr(isHindi, kind.labelHi, kind.labelEn), cleanTitle)
                 )
+            }
+        )
+    }
+
+    if (showAddStoryDialog) {
+        AddCampusStoryDialog(
+            isHindi = isHindi,
+            onDismiss = { showAddStoryDialog = false },
+            onPublish = { caption ->
+                val rawPhoto = savedProfile.photoBase64.ifBlank { uiState.currentMember?.teacherPhotoBase64.orEmpty() }
+                val created = CampusStatusStory(
+                    id = UUID.randomUUID().toString().take(8),
+                    authorUid = userId,
+                    authorName = actorName,
+                    authorPhotoBase64 = rawPhoto,
+                    caption = caption,
+                    createdAtMs = System.currentTimeMillis(),
+                    viewsCount = 0
+                )
+                val next = filterActiveCampusStories(listOf(created) + stories, System.currentTimeMillis())
+                stories = next
+                offlinePrefs.saveCampusStoriesJson(orgId, encodeCampusStoriesJson(next))
+                showAddStoryDialog = false
+                feedback.showSuccess(suiteUiStr(isHindi, "कैंपस स्टेटस पोस्ट किया गया।", "Campus status posted."))
+            }
+        )
+    }
+
+    activeStory?.let { story ->
+        ViewCampusStoryDialog(
+            story = story,
+            canDelete = story.authorUid == userId || uiState.isOwner || uiState.isAdmin,
+            isHindi = isHindi,
+            onDismiss = { activeStory = null },
+            onDelete = {
+                val next = stories.filterNot { it.id == story.id }
+                stories = next
+                offlinePrefs.saveCampusStoriesJson(orgId, encodeCampusStoriesJson(next))
+                activeStory = null
             }
         )
     }

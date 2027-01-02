@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material3.Icon
@@ -110,6 +112,77 @@ internal fun parseQuotedMessage(raw: String): ParsedQuotedMessage {
         forwarded = forwarded,
         body = working.ifBlank { raw }
     )
+}
+
+internal enum class MessageReceiptState {
+    PENDING_LOCAL,
+    DELIVERED_CLOUD,
+    ACKNOWLEDGED
+}
+
+internal data class MessageReceiptInfo(
+    val state: MessageReceiptState,
+    val seenCount: Int
+)
+
+/**
+ * Resolves honest single-tick / double-tick / acknowledged delivery state
+ * from verified cloud-sync presence and member reactions/likes.
+ */
+internal fun resolveMessageReceipt(
+    isSyncedToCloud: Boolean,
+    likesCount: Int,
+    reactionCount: Int
+): MessageReceiptInfo {
+    val engagement = (likesCount.coerceAtLeast(0) + reactionCount.coerceAtLeast(0))
+    return when {
+        engagement > 0 -> MessageReceiptInfo(MessageReceiptState.ACKNOWLEDGED, engagement)
+        isSyncedToCloud -> MessageReceiptInfo(MessageReceiptState.DELIVERED_CLOUD, 0)
+        else -> MessageReceiptInfo(MessageReceiptState.PENDING_LOCAL, 0)
+    }
+}
+
+@Composable
+internal fun MessageReceiptTicks(
+    receipt: MessageReceiptInfo,
+    isHindi: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val colors = AppTheme.colors
+    val tint = if (receipt.state == MessageReceiptState.ACKNOWLEDGED) {
+        colors.primaryAccent
+    } else {
+        colors.textSecondary
+    }
+    val icon = if (receipt.state == MessageReceiptState.PENDING_LOCAL) {
+        Icons.Default.Check
+    } else {
+        Icons.Default.DoneAll
+    }
+    val description = when (receipt.state) {
+        MessageReceiptState.PENDING_LOCAL -> suiteUiStr(isHindi, "स्थानीय रूप से सहेजा", "Saved locally")
+        MessageReceiptState.DELIVERED_CLOUD -> suiteUiStr(isHindi, "पहुँच गया", "Delivered")
+        MessageReceiptState.ACKNOWLEDGED -> com.example.domain.i18n.suiteUiFmt(isHindi, "{0} लोगों ने देखा", "Seen by {0}", receipt.seenCount)
+    }
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = tint,
+            modifier = Modifier.size(14.dp)
+        )
+        if (receipt.seenCount > 0) {
+            Text(
+                text = receipt.seenCount.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = tint
+            )
+        }
+    }
 }
 
 internal fun formatForwardedMessageBody(raw: String): String {

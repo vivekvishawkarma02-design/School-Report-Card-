@@ -1354,6 +1354,13 @@ class OfflinePrefsStore(context: Context) {
         prefs.edit().putString(keyPostReactions(orgId), root.toString()).apply()
     }
 
+    fun loadCampusStoriesJson(orgId: String): String? =
+        prefs.getString("suite_campus_stories_${orgId.ifBlank { "default" }}", null)
+
+    fun saveCampusStoriesJson(orgId: String, json: String) {
+        prefs.edit().putString("suite_campus_stories_${orgId.ifBlank { "default" }}", json).apply()
+    }
+
     fun loadUserProfile(uid: String, orgId: String): com.example.domain.SuiteUserProfile {
         val raw = prefs.getString(keyUserProfile(uid, orgId), null)
             ?: return com.example.domain.SuiteUserProfile(uid = uid)
