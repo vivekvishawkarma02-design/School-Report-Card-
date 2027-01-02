@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.example.domain.MessengerCatalogRules
 import com.example.domain.i18n.suiteUiFmt
 import com.example.domain.i18n.suiteUiStr
+import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AppTheme
@@ -60,8 +63,11 @@ internal data class CampusStatusStory(
     val authorPhotoBase64: String = "",
     val caption: String,
     val createdAtMs: Long,
-    val viewsCount: Int = 0
+    val viewsCount: Int = 0,
+    val bgTone: String = "accent"
 )
+
+internal val CAMPUS_STORY_TONES: List<String> = listOf("accent", "blue", "green", "amber")
 
 internal fun filterActiveCampusStories(
     stories: List<CampusStatusStory>,
@@ -82,6 +88,7 @@ internal fun encodeCampusStoriesJson(stories: List<CampusStatusStory>): String {
                 put("caption", s.caption.take(240))
                 put("createdAtMs", s.createdAtMs)
                 put("viewsCount", s.viewsCount.coerceAtLeast(0))
+                put("bgTone", s.bgTone.ifBlank { "accent" })
             }
         )
     }
@@ -105,7 +112,8 @@ internal fun decodeCampusStoriesJson(raw: String?): List<CampusStatusStory> {
                         authorPhotoBase64 = o.optString("authorPhotoBase64", ""),
                         caption = caption,
                         createdAtMs = o.optLong("createdAtMs", 0L),
-                        viewsCount = o.optInt("viewsCount", 0)
+                        viewsCount = o.optInt("viewsCount", 0),
+                        bgTone = o.optString("bgTone", "accent").ifBlank { "accent" }
                     )
                 )
             }
@@ -247,29 +255,53 @@ internal fun CampusStoriesStrip(
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 internal fun AddCampusStoryDialog(
     isHindi: Boolean,
     onDismiss: () -> Unit,
-    onPublish: (String) -> Unit
+    onPublish: (String, String) -> Unit
 ) {
     var caption by remember { mutableStateOf("") }
+    var selectedTone by remember { mutableStateOf("accent") }
     GlassDialog(
         onDismissRequest = onDismiss,
         title = suiteUiStr(isHindi, "नया कैंपस स्टेटस (24 घंटे)", "New Campus Status (24h)"),
         confirmLabel = suiteUiStr(isHindi, "पोस्ट करें", "Post"),
         confirmEnabled = caption.trim().length >= 2,
-        onConfirm = { onPublish(caption.trim()) },
+        onConfirm = { onPublish(caption.trim(), selectedTone) },
         dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss
     ) {
-        GlassTextField(
-            value = caption,
-            onValueChange = { caption = it.take(240) },
-            label = suiteUiStr(isHindi, "आज का अपडेट या सूचना लिखें…", "Share today's update or notice…"),
-            singleLine = false,
-            maxLines = 4,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            GlassTextField(
+                value = caption,
+                onValueChange = { caption = it.take(240) },
+                label = suiteUiStr(isHindi, "आज का अपडेट या सूचना लिखें…", "Share today's update or notice…"),
+                singleLine = false,
+                maxLines = 4,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                text = suiteUiStr(isHindi, "स्टेटस शैली", "Story style"),
+                style = MaterialTheme.typography.labelMedium,
+                color = AppTheme.colors.textSecondary
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                CAMPUS_STORY_TONES.forEach { tone ->
+                    val label = when (tone) {
+                        "blue" -> suiteUiStr(isHindi, "नीला", "Blue")
+                        "green" -> suiteUiStr(isHindi, "हरा", "Green")
+                        "amber" -> suiteUiStr(isHindi, "अंबर", "Amber")
+                        else -> suiteUiStr(isHindi, "थीम", "Theme")
+                    }
+                    GlassChip(label = label, selected = selectedTone == tone, onClick = { selectedTone = tone })
+                }
+            }
+        }
     }
 }
 
@@ -291,8 +323,14 @@ internal fun ViewCampusStoryDialog(
         onDismiss = if (canDelete) onDelete else onDismiss
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val toneColor = when (story.bgTone) {
+                "blue" -> MaterialTheme.colorScheme.secondary
+                "green" -> colors.positiveAmount
+                "amber" -> MaterialTheme.colorScheme.tertiary
+                else -> colors.primaryAccent
+            }
             Surface(
-                color = colors.primaryAccent.copy(alpha = 0.14f),
+                color = toneColor.copy(alpha = 0.16f),
                 shape = RoundedCornerShape(AppTheme.radii.md),
                 modifier = Modifier.fillMaxWidth()
             ) {

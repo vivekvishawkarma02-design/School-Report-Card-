@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -129,6 +130,8 @@ internal fun MessengerConversationThreadView(
     onTogglePin: (SuiteCommunityPost) -> Unit,
     onDeletePost: (SuiteCommunityPost) -> Unit,
     onDeleteConversation: (() -> Unit)?,
+    onRetrySync: ((SuiteCommunityPost) -> Unit)? = null,
+    onOpenAiHelper: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -160,6 +163,11 @@ internal fun MessengerConversationThreadView(
                 onNavigationClick = onBack,
                 navigationContentDescription = suiteUiStr(isHindi, "वापस", "Back"),
                 actions = {
+                    if (onOpenAiHelper != null) {
+                        IconButton(onClick = onOpenAiHelper) {
+                            Icon(Icons.Default.AutoAwesome, contentDescription = suiteUiStr(isHindi, "AI से पूछें", "Ask AI"))
+                        }
+                    }
                     IconButton(onClick = { onStartCall(SuiteCallMode.AUDIO_CALL) }) {
                         Icon(Icons.Default.Call, contentDescription = suiteUiStr(isHindi, "ऑडियो कॉल", "Audio Call"))
                     }
@@ -289,14 +297,23 @@ internal fun MessengerConversationThreadView(
                                     )
                                     if (isMine) {
                                         val reactionTotal = msgReactions.values.sum()
+                                        val receipt = resolveMessageReceipt(
+                                            isSyncedToCloud = post.id in syncedPostIds,
+                                            likesCount = post.likesCount,
+                                            reactionCount = reactionTotal
+                                        )
                                         MessageReceiptTicks(
-                                            receipt = resolveMessageReceipt(
-                                                isSyncedToCloud = post.id in syncedPostIds,
-                                                likesCount = post.likesCount,
-                                                reactionCount = reactionTotal
-                                            ),
+                                            receipt = receipt,
                                             isHindi = isHindi
                                         )
+                                        if (receipt.state == MessageReceiptState.PENDING_LOCAL && onRetrySync != null) {
+                                            GlassChip(
+                                                label = suiteUiStr(isHindi, "पुनः सिंक करें", "Retry sync"),
+                                                selected = false,
+                                                leadingIcon = Icons.Default.Sync,
+                                                onClick = { onRetrySync(post) }
+                                            )
+                                        }
                                     }
                                     GlassChip(
                                         label = "${post.likesCount}",

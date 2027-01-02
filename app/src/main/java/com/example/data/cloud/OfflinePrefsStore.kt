@@ -1361,6 +1361,15 @@ class OfflinePrefsStore(context: Context) {
         prefs.edit().putString("suite_campus_stories_${orgId.ifBlank { "default" }}", json).apply()
     }
 
+    fun loadSyncedPostIds(orgId: String): Set<String> {
+        val raw = prefs.getString("suite_synced_post_ids_${orgId.ifBlank { "default" }}", null) ?: return emptySet()
+        return raw.split(",").map { it.trim() }.filter { it.isNotBlank() }.toSet()
+    }
+
+    fun saveSyncedPostIds(orgId: String, ids: Set<String>) {
+        prefs.edit().putString("suite_synced_post_ids_${orgId.ifBlank { "default" }}", ids.take(300).joinToString(",")).apply()
+    }
+
     fun loadUserProfile(uid: String, orgId: String): com.example.domain.SuiteUserProfile {
         val raw = prefs.getString(keyUserProfile(uid, orgId), null)
             ?: return com.example.domain.SuiteUserProfile(uid = uid)

@@ -149,7 +149,7 @@ fun MessengerScreen(
     var customConvs by remember(orgId) { mutableStateOf(offlinePrefs.loadCustomConversations(orgId)) }
     var pinnedIds by remember(orgId) { mutableStateOf(offlinePrefs.loadPinnedPostIds(orgId)) }
     var postReactions by remember(orgId) { mutableStateOf(offlinePrefs.loadPostReactions(orgId)) }
-    var syncedPostIds by remember(orgId) { mutableStateOf(emptySet<String>()) }
+    var syncedPostIds by remember(orgId) { mutableStateOf(offlinePrefs.loadSyncedPostIds(orgId)) }
     var stories by remember(orgId) {
         mutableStateOf(
             filterActiveCampusStories(
@@ -204,7 +204,9 @@ fun MessengerScreen(
             liveSyncRepo.fetchCommunityPosts(orgId, policy.allowCrossSchoolNetwork).onSuccess { remote ->
                 posts = remote
                 offlinePrefs.saveCommunityPosts(orgId, remote)
-                syncedPostIds = syncedPostIds + remote.map { it.id }
+                val nextSynced = syncedPostIds + remote.map { it.id }
+                syncedPostIds = nextSynced
+                offlinePrefs.saveSyncedPostIds(orgId, nextSynced)
                 okAny = true
             }.onFailure { if (firstErr == null) firstErr = it.message }
             liveSyncRepo.fetchVideoRooms(orgId).onSuccess { remote ->
@@ -400,7 +402,9 @@ fun MessengerScreen(
                 scope.launch {
                     liveSyncRepo.publishCommunityPost(orgId, schoolName, added).onSuccess {
                         cloudSynced = true
-                        syncedPostIds = syncedPostIds + added.id
+                        val nextSynced = syncedPostIds + added.id
+                        syncedPostIds = nextSynced
+                        offlinePrefs.saveSyncedPostIds(orgId, nextSynced)
                     }
                 }
             },
@@ -435,7 +439,9 @@ fun MessengerScreen(
                 scope.launch {
                     liveSyncRepo.publishCommunityPost(orgId, schoolName, forwarded).onSuccess {
                         cloudSynced = true
-                        syncedPostIds = syncedPostIds + forwarded.id
+                        val nextSynced = syncedPostIds + forwarded.id
+                        syncedPostIds = nextSynced
+                        offlinePrefs.saveSyncedPostIds(orgId, nextSynced)
                     }
                 }
                 feedback.showSuccess(suiteUiFmt(isHindi, "{0} पर फ़ॉरवर्ड हुआ।", "Forwarded to {0}.", target.title))
@@ -460,6 +466,20 @@ fun MessengerScreen(
                     feedback.showSuccess(suiteUiStr(isHindi, "ग्रुप/चैनल हटा दिया गया।", "Group or channel removed."))
                 }
             } else null,
+            onRetrySync = { pending ->
+                feedback.showInfo(suiteUiStr(isHindi, "संदेश सिंक हो रहा है…", "Syncing message…"))
+                scope.launch {
+                    liveSyncRepo.publishCommunityPost(orgId, schoolName, pending).onSuccess {
+                        cloudSynced = true
+                        val nextSynced = syncedPostIds + pending.id
+                        syncedPostIds = nextSynced
+                        offlinePrefs.saveSyncedPostIds(orgId, nextSynced)
+                    }.onFailure {
+                        feedback.showInfo(suiteUiStr(isHindi, "अभी भी ऑफ़लाइन — इस डिवाइस पर सुरक्षित है।", "Still offline — saved on this device."))
+                    }
+                }
+            },
+            onOpenAiHelper = onOpenAiHelper,
             modifier = modifier
         )
         return
@@ -690,6 +710,58 @@ fun MessengerScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             contentPadding = PaddingValues(bottom = rememberScrollBottomPadding() + 64.dp)
                         ) {
+                            if (chatFilter == 0 && q.isBlank()) {
+                                item(key = "pinned_ai_assistant_chat") {
+                                    GlassCard(
+                                        intensity = GlassIntensity.Subtle,
+                                        onClick = onOpenAiHelper,
+                                        modifier = Modifier.fillMaxWidth().testTag("messenger_pinned_ai_chat")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(46.dp)
+                                                    .clip(CircleShape)
+                                                    .background(colors.primaryAccent.copy(alpha = 0.22f)),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.AutoAwesome,
+                                                    contentDescription = suiteUiStr(isHindi, "AI सहायक", "AI Helper"),
+                                                    tint = colors.primaryAccent
+                                                )
+                                            }
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                            ) {
+                                                Text(
+                                                    text = suiteUiStr(isHindi, "स्कूल रिपोर्ट कार्ड AI", "School Report Card AI"),
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Text(
+                                                    text = suiteUiStr(isHindi, "पिन किया गया · उपस्थिति, शुल्क, कक्षा या संदेशों पर पूछें", "Pinned · Ask about attendance, fees, classes or messages"),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = colors.textSecondary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            StatusChip(
+                                                label = suiteUiStr(isHindi, "AI", "AI"),
+                                                tone = StatusTone.INFO
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                             items(filteredConvs, key = { it.id }) { conv ->
                                 val convMsgs = postsFor(conv)
                                 val latest = convMsgs.firstOrNull()
@@ -1140,7 +1212,7 @@ fun MessengerScreen(
         AddCampusStoryDialog(
             isHindi = isHindi,
             onDismiss = { showAddStoryDialog = false },
-            onPublish = { caption ->
+            onPublish = { caption, tone ->
                 val rawPhoto = savedProfile.photoBase64.ifBlank { uiState.currentMember?.teacherPhotoBase64.orEmpty() }
                 val created = CampusStatusStory(
                     id = UUID.randomUUID().toString().take(8),
@@ -1149,7 +1221,8 @@ fun MessengerScreen(
                     authorPhotoBase64 = rawPhoto,
                     caption = caption,
                     createdAtMs = System.currentTimeMillis(),
-                    viewsCount = 0
+                    viewsCount = 0,
+                    bgTone = tone
                 )
                 val next = filterActiveCampusStories(listOf(created) + stories, System.currentTimeMillis())
                 stories = next
