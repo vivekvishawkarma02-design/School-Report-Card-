@@ -426,6 +426,7 @@ internal fun OrganisationWorkspace(
                 modifier = Modifier
                     .fillMaxSize()
                     .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             )
         }
         return

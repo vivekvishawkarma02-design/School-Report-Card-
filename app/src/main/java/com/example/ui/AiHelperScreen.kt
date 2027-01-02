@@ -193,7 +193,7 @@ fun AiHelperScreen(
         Column(modifier = Modifier.fillMaxSize().imePadding()) {
             GlassTopBar(
                 title = suiteUiStr(isHindi, "AI सहायक", "AI Helper"),
-                subtitle = suiteUiStr(isHindi, "ऑन-डिवाइस स्कूल सहायता", "On-device school assistant"),
+                subtitle = suiteUiStr(isHindi, "School Report Card · ऑन-डिवाइस स्कूल सहायता", "School Report Card · On-device school assistant"),
                 onNavigationClick = onBack,
                 navigationContentDescription = suiteUiStr(isHindi, "वापस", "Back"),
                 actions = {

@@ -95,6 +95,11 @@ internal object SuiteMessengerRound68Translations {
             "mr" to "[बॅकअप व्हॅन] पाठवली", "gu" to "[બેકઅપ વાન] મોકલી", "bn" to "[ব্যাকআপ ভ্যান] পাঠানো হয়েছে", "ta" to "[மாற்று வாகனம்] அனுப்பப்பட்டது",
             "te" to "[బ్యాకప్ వ్యాన్] పంపబడింది", "kn" to "[ಬ್ಯಾಕಪ್ ವ್ಯಾನ್] ಕಳುಹಿಸಲಾಗಿದೆ", "ml" to "[ബാക്കപ്പ് വാൻ] അയച്ചു", "pa" to "[ਬੈਕਅੱਪ ਵੈਨ] ਭੇਜੀ",
             "or" to "[ବ୍ୟାକଅପ୍ ଭ୍ୟାନ୍] ପଠାଗଲା", "as" to "[বেকআপ ভেন] পঠিওৱা হ'ল", "ur" to "[بیک اپ وین] بھیج دی گئی"
+        ),
+        "School Report Card · On-device school assistant" to mapOf(
+            "mr" to "School Report Card · ऑफलाइन शाळा सहाय्यक", "gu" to "School Report Card · ઓફલાઇન શાળા સહાયક", "bn" to "School Report Card · অফলাইন স্কুল সহায়ক", "ta" to "School Report Card · ஆஃப்லைன் பள்ளி உதவியாளர்",
+            "te" to "School Report Card · ఆఫ్‌లైన్ పాఠశాల సహాయకుడు", "kn" to "School Report Card · ಆಫ್‌ಲೈನ್ ಶಾಲಾ ಸಹಾಯಕ", "ml" to "School Report Card · ഓഫ്‌ലൈൻ സ്കൂൾ സഹായി", "pa" to "School Report Card · ਆਫ਼ਲਾਈਨ ਸਕੂਲ ਸਹਾਇਕ",
+            "or" to "School Report Card · ଅଫଲାଇନ୍ ସ୍କୁଲ୍ ସହାୟକ", "as" to "School Report Card · অফলাইন স্কুল সহায়ক", "ur" to "School Report Card · آف لائن اسکول اسسٹنٹ"
         )
     )
 
