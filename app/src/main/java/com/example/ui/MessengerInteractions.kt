@@ -132,7 +132,7 @@ internal fun MessengerEmojiPackPicker(
     val activePack = MESSENGER_EMOJI_PACKS.getOrElse(selectedPackIndex) { MESSENGER_EMOJI_PACKS.first() }
 
     Surface(
-        color = colors.glassSurfaceStrong,
+        color = colors.solidSubtleSurface,
         shape = RoundedCornerShape(AppTheme.radii.md),
         modifier = modifier.fillMaxWidth()
     ) {

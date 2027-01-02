@@ -248,7 +248,7 @@ internal fun MessengerConversationThreadView(
                                 )
                                 if (parsed.forwarded) {
                                     StatusChip(
-                                        text = suiteUiStr(isHindi, "फ़ॉरवर्ड किया गया", "Forwarded"),
+                                        label = suiteUiStr(isHindi, "फ़ॉरवर्ड किया गया", "Forwarded"),
                                         tone = StatusTone.INFO
                                     )
                                 }
@@ -529,19 +529,6 @@ internal fun CreateConversationDialog(
                 }
             }
         }
-    }
-
-    forwardTargetPost?.let { post ->
-        ForwardMessageDialog(
-            isHindi = isHindi,
-            destinations = forwardDestinations,
-            messagePreview = parseQuotedMessage(post.message).body,
-            onDismiss = { forwardTargetPost = null },
-            onSelect = { target ->
-                onForwardMessage(post, target)
-                forwardTargetPost = null
-            }
-        )
     }
 }
 
