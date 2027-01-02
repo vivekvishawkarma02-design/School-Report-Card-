@@ -462,7 +462,7 @@ private fun OrganisationPickerCard(
                         color = MaterialTheme.colorScheme.secondaryContainer
                     ) {
                         Text(
-                            text = role.label,
+                            text = role.localizedLabel(isHindi),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,

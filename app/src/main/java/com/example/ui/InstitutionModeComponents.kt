@@ -215,7 +215,7 @@ fun InstitutionModeAndBatchCard(
                                             "{0} {1} · {2} छात्र",
                                             "{0} {1} · {2} enrolled",
                                             summary.unitNames.size,
-                                            suiteUiStr(isHindi, terms.unitPluralHi, terms.unitPluralEn.lowercase()),
+                                            suiteUiStr(isHindi, terms.unitPluralHi, terms.unitPluralEn),
                                             summary.studentCount
                                         ),
                                         style = MaterialTheme.typography.labelSmall,
