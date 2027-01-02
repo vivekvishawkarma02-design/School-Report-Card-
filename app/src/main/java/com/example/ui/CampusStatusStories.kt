@@ -254,7 +254,6 @@ internal fun CampusStoriesStrip(
     }
 }
 
-@Composable
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AddCampusStoryDialog(
