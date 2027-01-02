@@ -631,13 +631,6 @@ fun MessengerScreen(
                         modifier = Modifier.testTag("messenger_tab_profile")
                     )
                     GlassChip(
-                        label = suiteUiStr(isHindi, "AI सहायक", "AI Helper"),
-                        selected = false,
-                        leadingIcon = Icons.Default.AutoAwesome,
-                        onClick = onOpenAiHelper,
-                        modifier = Modifier.testTag("messenger_chip_ai_helper")
-                    )
-                    GlassChip(
                         label = suiteUiStr(isHindi, "ऑफ़िस इनबॉक्स", "Inbox Desk"),
                         selected = false,
                         leadingIcon = Icons.Default.Forum,
@@ -683,7 +676,7 @@ fun MessengerScreen(
                                 onClick = { chatFilter = 2 }
                             )
                             GlassChip(
-                                label = suiteUiStr(isHindi, "+ नया ग्रुप/चैनल", "+ New Group/Channel"),
+                                label = suiteUiStr(isHindi, "नया ग्रुप/चैनल", "New Group/Channel"),
                                 selected = false,
                                 leadingIcon = Icons.Default.Add,
                                 onClick = { showCreateDialog = true }

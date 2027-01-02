@@ -236,7 +236,12 @@ fun ChooseTransportPlanScreen(
                                 subtitle = suiteUiFmt(isHindi, "अनुमानित {0}/माह (GST सहित)", "Estimate {0}/month (GST incl.)", formatIndianRupees(pricing.safeBusPriceRs.toLong())),
                                 count = busSlots,
                                 onDecrement = { if (busSlots > 0) busSlots-- },
-                                onIncrement = { if (busSlots < TransportPlanConstants.MAX_PAID_SLOTS) busSlots++ },
+                                onIncrement = {
+                                    if (busSlots < TransportPlanConstants.MAX_PAID_SLOTS) {
+                                        busSlots++
+                                        inlineError = null
+                                    }
+                                },
                                 minusTag = "choose_plan_bus_minus",
                                 countTag = "choose_plan_bus_count",
                                 plusTag = "choose_plan_bus_plus",
@@ -250,7 +255,12 @@ fun ChooseTransportPlanScreen(
                                 subtitle = suiteUiFmt(isHindi, "अनुमानित {0}/माह (GST सहित)", "Estimate {0}/month (GST incl.)", formatIndianRupees(pricing.safeVanPriceRs.toLong())),
                                 count = vanSlots,
                                 onDecrement = { if (vanSlots > 0) vanSlots-- },
-                                onIncrement = { if (vanSlots < TransportPlanConstants.MAX_PAID_SLOTS) vanSlots++ },
+                                onIncrement = {
+                                    if (vanSlots < TransportPlanConstants.MAX_PAID_SLOTS) {
+                                        vanSlots++
+                                        inlineError = null
+                                    }
+                                },
                                 minusTag = "choose_plan_van_minus",
                                 countTag = "choose_plan_van_count",
                                 plusTag = "choose_plan_van_plus",

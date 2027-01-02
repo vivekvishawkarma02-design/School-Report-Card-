@@ -218,7 +218,7 @@ internal fun TransportDuesTab(
                 KeyNumberSummaryCard(
                     title = suiteUiFmt(isHindi, "{0} बकाया सारांश", "{0} Transport Dues", duesSummary.monthCode),
                     keyValue = formatIndianRupees(duesSummary.totalDueRs),
-                    badgeText = "${duesSummary.totalStudentsDue} due",
+                    badgeText = suiteUiFmt(isHindi, "{0} बकाया", "{0} due", duesSummary.totalStudentsDue),
                     leadingIcon = Icons.Default.Payments,
                     isWarning = duesSummary.totalDueRs > 0,
                     keyValueTestTag = "transport_dues_total_value",
