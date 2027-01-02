@@ -149,6 +149,7 @@ fun MessengerScreen(
     var customConvs by remember(orgId) { mutableStateOf(offlinePrefs.loadCustomConversations(orgId)) }
     var pinnedIds by remember(orgId) { mutableStateOf(offlinePrefs.loadPinnedPostIds(orgId)) }
     var postReactions by remember(orgId) { mutableStateOf(offlinePrefs.loadPostReactions(orgId)) }
+    var pollVotes by remember(orgId) { mutableStateOf(offlinePrefs.loadPollVotes(orgId)) }
     var syncedPostIds by remember(orgId) { mutableStateOf(offlinePrefs.loadSyncedPostIds(orgId)) }
     var stories by remember(orgId) {
         mutableStateOf(
@@ -480,6 +481,12 @@ fun MessengerScreen(
                 }
             },
             onOpenAiHelper = onOpenAiHelper,
+            pollVotesByPostId = pollVotes,
+            onVotePoll = { post, idx ->
+                val next = pollVotes.toMutableMap().apply { put(post.id, idx) }
+                pollVotes = next
+                offlinePrefs.savePollVotes(orgId, next)
+            },
             modifier = modifier
         )
         return

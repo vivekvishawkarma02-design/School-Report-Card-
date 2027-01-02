@@ -1370,6 +1370,29 @@ class OfflinePrefsStore(context: Context) {
         prefs.edit().putString("suite_synced_post_ids_${orgId.ifBlank { "default" }}", ids.take(300).joinToString(",")).apply()
     }
 
+    fun loadPollVotes(orgId: String): Map<String, Int> {
+        val raw = prefs.getString("suite_poll_votes_${orgId.ifBlank { "default" }}", null) ?: return emptyMap()
+        return runCatching {
+            val obj = JSONObject(raw)
+            buildMap {
+                val keys = obj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val v = obj.optInt(k, -1)
+                    if (k.isNotBlank() && v >= 0) put(k, v)
+                }
+            }
+        }.getOrDefault(emptyMap())
+    }
+
+    fun savePollVotes(orgId: String, votes: Map<String, Int>) {
+        val obj = JSONObject()
+        votes.entries.take(200).forEach { (postId, idx) ->
+            if (postId.isNotBlank() && idx >= 0) obj.put(postId, idx)
+        }
+        prefs.edit().putString("suite_poll_votes_${orgId.ifBlank { "default" }}", obj.toString()).apply()
+    }
+
     fun loadUserProfile(uid: String, orgId: String): com.example.domain.SuiteUserProfile {
         val raw = prefs.getString(keyUserProfile(uid, orgId), null)
             ?: return com.example.domain.SuiteUserProfile(uid = uid)

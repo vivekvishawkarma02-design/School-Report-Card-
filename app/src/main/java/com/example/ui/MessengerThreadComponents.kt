@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Poll
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
@@ -132,6 +133,8 @@ internal fun MessengerConversationThreadView(
     onDeleteConversation: (() -> Unit)?,
     onRetrySync: ((SuiteCommunityPost) -> Unit)? = null,
     onOpenAiHelper: (() -> Unit)? = null,
+    pollVotesByPostId: Map<String, Int> = emptyMap(),
+    onVotePoll: (SuiteCommunityPost, Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -143,15 +146,24 @@ internal fun MessengerConversationThreadView(
     var replyQuote by remember { mutableStateOf<String?>(null) }
     var forwardTargetPost by remember { mutableStateOf<SuiteCommunityPost?>(null) }
     var reactingPostId by remember { mutableStateOf<String?>(null) }
+    var showPollDialog by remember { mutableStateOf(false) }
+    var threadSearchOpen by remember { mutableStateOf(false) }
+    var threadSearchQuery by remember { mutableStateOf("") }
+    var windowHours by remember { mutableIntStateOf(0) } // 0=All, 24=24h, 168=7d
 
     val forwardDestinations = remember(allConversations, conversation.id) {
         allConversations.filterNot { it.id == conversation.id }
     }
 
     val pinnedMsgs = remember(messages, pinnedIds) { messages.filter { it.id in pinnedIds } }
-    val filteredMsgs = remember(messages, selectedHashtag) {
-        messages.filter {
-            selectedHashtag.isBlank() || it.message.contains(selectedHashtag, ignoreCase = true)
+    val filteredMsgs = remember(messages, selectedHashtag, threadSearchQuery, windowHours) {
+        val now = System.currentTimeMillis()
+        val inWindow = filterMessagesByWindow(messages.map { it.createdAtMs }, windowHours, now).toSet()
+        val q = threadSearchQuery.trim()
+        messages.filterIndexed { idx, msg ->
+            idx in inWindow &&
+                (selectedHashtag.isBlank() || msg.message.contains(selectedHashtag, ignoreCase = true)) &&
+                (q.isBlank() || msg.message.contains(q, ignoreCase = true) || msg.authorName.contains(q, ignoreCase = true))
         }
     }
 
@@ -163,6 +175,12 @@ internal fun MessengerConversationThreadView(
                 onNavigationClick = onBack,
                 navigationContentDescription = suiteUiStr(isHindi, "वापस", "Back"),
                 actions = {
+                    IconButton(onClick = { threadSearchOpen = !threadSearchOpen; if (!threadSearchOpen) threadSearchQuery = "" }) {
+                        Icon(
+                            if (threadSearchOpen) Icons.Default.Close else Icons.Default.Search,
+                            contentDescription = suiteUiStr(isHindi, "चैट में खोजें…", "Search in chat…")
+                        )
+                    }
                     if (onOpenAiHelper != null) {
                         IconButton(onClick = onOpenAiHelper) {
                             Icon(Icons.Default.AutoAwesome, contentDescription = suiteUiStr(isHindi, "AI से पूछें", "Ask AI"))
@@ -210,13 +228,25 @@ internal fun MessengerConversationThreadView(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                VideoCallRoomPlanner.socialHashtags.take(5).forEach { hash ->
+                GlassChip(label = suiteUiStr(isHindi, "सभी", "All"), selected = windowHours == 0, onClick = { windowHours = 0 })
+                GlassChip(label = suiteUiStr(isHindi, "24 घंटे", "24h"), selected = windowHours == 24, onClick = { windowHours = 24 })
+                GlassChip(label = suiteUiStr(isHindi, "7 दिन", "7d"), selected = windowHours == 168, onClick = { windowHours = 168 })
+                VideoCallRoomPlanner.socialHashtags.take(3).forEach { hash ->
                     GlassChip(
                         label = hash,
                         selected = selectedHashtag == hash,
                         onClick = { selectedHashtag = if (selectedHashtag == hash) "" else hash }
                     )
                 }
+            }
+            if (threadSearchOpen) {
+                GlassTextField(
+                    value = threadSearchQuery,
+                    onValueChange = { threadSearchQuery = it.take(40) },
+                    label = suiteUiStr(isHindi, "चैट में खोजें…", "Search in chat…"),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+                )
             }
 
             LazyColumn(
@@ -264,7 +294,17 @@ internal fun MessengerConversationThreadView(
                                 parsed.quoteHeader?.let { q ->
                                     MessengerQuotedBanner(quoteHeader = q)
                                 }
-                                Text(text = parsed.body, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+                                val poll = remember(parsed.body) { parseChatPollMessage(parsed.body) }
+                                if (poll != null) {
+                                    ChatPollCard(
+                                        poll = poll,
+                                        selectedOptionIdx = pollVotesByPostId[post.id],
+                                        isHindi = isHindi,
+                                        onVote = { idx -> onVotePoll(post, idx) }
+                                    )
+                                } else {
+                                    Text(text = parsed.body, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+                                }
                                 MessengerReactionBar(
                                     reactions = msgReactions,
                                     onToggleReaction = { emoji -> onToggleReaction(post, emoji) }
@@ -437,6 +477,12 @@ internal fun MessengerConversationThreadView(
                                 selected = showEmojiBar,
                                 onClick = { showEmojiBar = !showEmojiBar }
                             )
+                            GlassChip(
+                                label = suiteUiStr(isHindi, "पोल", "Poll"),
+                                selected = false,
+                                leadingIcon = Icons.Default.Poll,
+                                onClick = { showPollDialog = true }
+                            )
                             GlassTextField(
                                 value = draft,
                                 onValueChange = { draft = it.take(700) },
@@ -486,6 +532,17 @@ internal fun MessengerConversationThreadView(
             onSelect = { target ->
                 onForwardMessage(post, target)
                 forwardTargetPost = null
+            }
+        )
+    }
+
+    if (showPollDialog) {
+        CreateChatPollDialog(
+            isHindi = isHindi,
+            onDismiss = { showPollDialog = false },
+            onCreate = { pollMsg ->
+                onSendMessage(pollMsg)
+                showPollDialog = false
             }
         )
     }
