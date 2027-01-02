@@ -496,10 +496,11 @@ internal fun StudentDpdpConsentsFormSection(
             StatusMessageBox(
                 tone = StatusMessageTone.INFO,
                 title = suiteUiFmt(isHindi, "प्रवेश दस्तावेज़ चेकलिस्ट ({0})", "Admission Document Checklist ({0})", admissionRequiredDocs.size),
-                message = p10Label(
+                message = suiteUiFmt(
                     isHindi,
-                    "आवश्यक दस्तावेज़: ${admissionRequiredDocs.joinToString(", ")} — प्रवेश के बाद छात्र प्रोफ़ाइल के 'दस्तावेज़' टैब में स्थिति चिह्नित करें।",
-                    "Required documents: ${admissionRequiredDocs.joinToString(", ")} — mark received status under Student Profile → Documents after saving."
+                    "आवश्यक दस्तावेज़: {0} — प्रवेश के बाद छात्र प्रोफ़ाइल के 'दस्तावेज़' टैब में स्थिति चिह्नित करें।",
+                    "Required documents: {0} — mark received status under Student Profile → Documents after saving.",
+                    admissionRequiredDocs.joinToString(", ")
                 ),
                 modifier = Modifier
                     .padding(top = DesignTokens.Spacing.xs)

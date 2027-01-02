@@ -647,12 +647,13 @@ fun MessengerScreen(
                                                     overflow = TextOverflow.Ellipsis,
                                                     modifier = Modifier.weight(1f).padding(end = 6.dp)
                                                 )
-                                                Text(
-                                                    text = latest?.let { formatShortTime(it.createdAtMs) }
-                                                        ?: suiteUiStr(isHindi, conv.kind.labelHi, conv.kind.labelEn),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = colors.textSecondary
-                                                )
+                                                if (latest != null) {
+                                                    Text(
+                                                        text = formatShortTime(latest.createdAtMs),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = colors.textSecondary
+                                                    )
+                                                }
                                             }
                                             Text(
                                                 text = latest?.let { "${it.authorName}: ${it.message}" } ?: conv.description,

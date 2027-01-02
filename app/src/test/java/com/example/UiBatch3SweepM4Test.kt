@@ -86,6 +86,7 @@ class UiBatch3SweepM4Test {
         val uiDir = locateUiDir()
         val allowedSettingsFiles = setOf(
             "SettingsScreen.kt",
+            "SettingsAppearanceAndPatternGroups.kt",
             "SettingsDataAndAccountGroups.kt",
             "CertificatesCashBookEnquiryViewModelExtensions.kt"
         )

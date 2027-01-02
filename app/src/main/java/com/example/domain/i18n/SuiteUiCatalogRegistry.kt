@@ -61,6 +61,10 @@ object SuiteUiCatalogRegistry {
         SuiteTemplatesRound43Translations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
         SuiteTemplatesRound44Translations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
         SuiteTemplatesRound45Translations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
+        SuiteTemplatesRound46Translations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
+        SuiteTemplatesRound47Translations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
+        SuiteTemplatesRound48Translations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
+        SuiteVmRound49Translations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
         ensureLoaded(code)
         val pairKey = "$english|||$hindi"
         enHiToOther[code]?.get(pairKey)?.let { if (it.isNotBlank()) return it }

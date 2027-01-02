@@ -200,6 +200,7 @@ class UiFoundationM1Test {
 
         val allowedSettingsFiles = setOf(
             "SettingsScreen.kt",
+            "SettingsAppearanceAndPatternGroups.kt",
             "SettingsDataAndAccountGroups.kt",
             "CertificatesCashBookEnquiryViewModelExtensions.kt"
         )
