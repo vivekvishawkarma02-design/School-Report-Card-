@@ -6,21 +6,15 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,22 +26,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.data.AiConnectorPrefsStore
-import com.example.data.AiErpConnectorClient
 import com.example.domain.AiCallingAndSubscriptionEngine
 import com.example.domain.AiCallingProvider
 import com.example.domain.AiFeeDueQueueItem
 import com.example.domain.FeedbackEffectSpec
 import com.example.domain.FeedbackEffectsCatalog
-import com.example.ui.designsystem.GlassButton
-import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
-import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSheet
-import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
@@ -61,6 +49,7 @@ import com.example.domain.i18n.suiteUiFmt
 fun AiCallingStudioSheet(
     schoolName: String,
     isHindi: Boolean,
+    canCall: Boolean = false,
     dueQueue: List<AiFeeDueQueueItem> = emptyList(),
     onTriggerEffect: (FeedbackEffectSpec) -> Unit = {},
     onDismiss: () -> Unit
@@ -81,16 +70,9 @@ fun AiCallingStudioSheet(
     var extraSlabs by remember { mutableIntStateOf(prefs.getCallingExtraSlabs()) }
     var provider by remember { mutableStateOf(AiCallingProvider.fromWire(prefs.getCallingProviderWire())) }
     var avgMinutesText by remember { mutableStateOf("1.5") }
-    var apiKeyDraft by remember { mutableStateOf(prefs.getCallingApiKey()) }
-    var dltConsentChecked by remember { mutableStateOf(false) }
     var usedToday by remember { mutableIntStateOf(prefs.getCallsUsedToday(todayIso)) }
-    var sampleStudent by remember { mutableStateOf("") }
-    var sampleDueInr by remember { mutableStateOf("") }
-    var dueDateText by remember { mutableStateOf("") }
-    var notice by remember { mutableStateOf("") }
-
     val quote = AiCallingAndSubscriptionEngine.computeSubscriptionQuote(extraSlabs)
-    val avgMin = avgMinutesText.toDoubleOrNull()?.coerceIn(0.5, 15.0) ?: 1.5
+    val avgMin = avgMinutesText.toDoubleOrNull()?.takeIf { it.isFinite() }?.coerceIn(1.0, 2.0) ?: 1.5
     val estimate = AiCallingAndSubscriptionEngine.estimateMonthlyCost(
         provider = provider,
         dailyCalls = quote.maxDailyCalls,
@@ -98,13 +80,6 @@ fun AiCallingStudioSheet(
         extraSlabs = extraSlabs
     )
     val remaining = AiCallingAndSubscriptionEngine.remainingDailyQuota(usedToday, extraSlabs)
-    val scriptPreview = AiCallingAndSubscriptionEngine.buildFeeReminderScript(
-        schoolName = schoolName.ifBlank { "My School" },
-        studentName = sampleStudent.ifBlank { "Student" },
-        dueAmountInr = sampleDueInr.toIntOrNull() ?: 0,
-        dueDateLabel = dueDateText.ifBlank { "due date" },
-        isHindi = isHindi
-    )
 
     GlassSheet(
         onDismissRequest = onDismiss,
@@ -205,91 +180,13 @@ fun AiCallingStudioSheet(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            HorizontalDivider()
-
-            GlassTextField(
-                value = apiKeyDraft,
-                onValueChange = { apiKeyDraft = it },
-                label = suiteUiFmt(
-                    isHindi,
-                    "BYOP वॉइस API कुंजी ({0})",
-                    "BYOP Voice API Key ({0})",
-                    AiErpConnectorClient.maskKey(prefs.getCallingApiKey())
-                ),
-                visualTransformation = PasswordVisualTransformation(),
-                singleLine = true
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Checkbox(checked = dltConsentChecked, onCheckedChange = { dltConsentChecked = it })
-                Text(
-                    text = suiteUiStr(isHindi, "मैं पुष्टि करता हूँ कि अभिभावक सहमति व TRAI DLT नियम पूरे हैं।", "I confirm parent opt-in consent & TRAI DLT compliance before dialing."),
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-            if (dueQueue.isNotEmpty()) {
-                Text(
-                    text = suiteUiFmt(isHindi, "असली बकाया फ़ीस छात्र ({0})", "Real Fee-Due Queue ({0})", dueQueue.size),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    dueQueue.take(8).forEach { item ->
-                        GlassChip(
-                            label = "${item.studentName} · ₹${item.balanceDueInr}",
-                            selected = sampleStudent == item.studentName && sampleDueInr == item.balanceDueInr.toString(),
-                            onClick = {
-                                sampleStudent = item.studentName
-                                sampleDueInr = item.balanceDueInr.toString()
-                                dueDateText = item.receiptDateIso
-                            }
-                        )
-                    }
+            if (com.example.BuildConfig.FEE_CALL_BRIDGE && canCall) {
+                HorizontalDivider()
+                FeeCallPanel(schoolName, isHindi, dueQueue, provider, (avgMin * 60).toInt(), remaining) {
+                    prefs.incrementCallsToday(todayIso)
+                    usedToday = prefs.getCallsUsedToday(todayIso)
+                    onTriggerEffect(FeedbackEffectsCatalog.find("AI_CALLING", "SENT"))
                 }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                GlassTextField(value = sampleStudent, onValueChange = { sampleStudent = it }, label = suiteUiStr(isHindi, "छात्र नाम", "Student"), modifier = Modifier.weight(1f))
-                GlassTextField(value = sampleDueInr, onValueChange = { sampleDueInr = it.filter(Char::isDigit).take(6) }, label = "₹ Due", modifier = Modifier.weight(0.6f))
-            }
-            GlassSurface(
-                intensity = GlassIntensity.Subtle,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(text = scriptPreview, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(10.dp))
-            }
-            if (notice.isNotBlank()) {
-                Text(text = notice, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                GlassButton(
-                    text = suiteUiStr(isHindi, "प्रदाता सहेजें", "Save Provider"),
-                    variant = GlassButtonVariant.Secondary,
-                    onClick = {
-                        prefs.setCallingApiKey(apiKeyDraft)
-                        prefs.setCallingProviderWire(provider.wireValue)
-                        prefs.setCallingExtraSlabs(extraSlabs)
-                        notice = "Provider & slab saved locally."
-                        onTriggerEffect(FeedbackEffectsCatalog.find("AI_CALLING", "SAVED"))
-                    }
-                )
-                GlassButton(
-                    text = suiteUiStr(isHindi, "टेस्ट कॉल क्यू करें", "Queue Reminder Call"),
-                    leadingIcon = Icons.Default.Call,
-                    enabled = dltConsentChecked && remaining > 0,
-                    onClick = {
-                        prefs.incrementCallsToday(todayIso)
-                        usedToday = prefs.getCallsUsedToday(todayIso)
-                        notice = if (prefs.getCallingApiKey().isBlank()) {
-                            suiteUiStr(isHindi, "सिमुलेशन दर्ज (असली कॉल के लिए BYOP API key जोड़ें)।", "Dry-run queued (add BYOP key for live carrier calls).")
-                        } else {
-                            suiteUiStr(isHindi, "रिमाइंडर कॉल कोटा में दर्ज हुई।", "Reminder call logged against today's quota.")
-                        }
-                        onTriggerEffect(FeedbackEffectsCatalog.find("AI_CALLING", "SENT"))
-                    }
-                )
             }
         }
     }

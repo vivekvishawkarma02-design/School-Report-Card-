@@ -403,6 +403,9 @@ internal fun StudentRemarksMainTab(
                     }
                 }
 
+                androidx.compose.runtime.key(selectedStudentId) {
+                    com.example.voice.VoiceInput(hi) { remarkNote = com.example.voice.appendDictation(remarkNote, it) }
+                }
                 GlassTextField(
                     value = remarkNote,
                     onValueChange = { remarkNote = it },

@@ -113,6 +113,8 @@ fun SchoolSubscriptionScreen(
     transportPlan: TransportPlanDocument? = null,
     transportPlanPricing: TransportPlanPricingConfig = TransportPlanPricingConfig(),
     onOpenChooseTransportPlan: (() -> Unit)? = null,
+    feeCallScope: List<String> = emptyList(),
+    feeCallQueue: (@Composable () -> List<com.example.domain.AiFeeDueQueueItem>)? = null,
     onOpenTermsOfService: (() -> Unit)? = null
 ) {
     BackHandler(onBack = onBack)
@@ -127,13 +129,15 @@ fun SchoolSubscriptionScreen(
         )
     }
     var pendingConfirmEvaluation by remember { mutableStateOf<PlanSwitchEvaluation?>(null) }
-    var showAiCallingAddonSheet by remember { mutableStateOf(false) }
+    var showAiCallingAddonSheet by remember(feeCallScope) { mutableStateOf(false) }
 
     val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
 
     if (showAiCallingAddonSheet) {
         AiCallingStudioSheet(
-            schoolName = activeSchoolName.ifBlank { orgName.ifBlank { "My School" } },
+            schoolName = activeSchoolName.ifBlank { orgName },
+            canCall = feeCallQueue != null,
+            dueQueue = feeCallQueue?.invoke().orEmpty(),
             isHindi = isHindi,
             onDismiss = { showAiCallingAddonSheet = false }
         )

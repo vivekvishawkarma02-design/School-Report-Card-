@@ -17,7 +17,8 @@ data class AiFeeDueQueueItem(
     val classLabel: String,
     val balanceDueInr: Int,
     val receiptNumber: String,
-    val receiptDateIso: String
+    val receiptDateIso: String,
+    val guardianMobile: String = ""
 )
 
 object RealDataErpAdapters {
@@ -148,10 +149,11 @@ object RealDataErpAdapters {
         feeReceipts: List<FeeReceiptRecord>,
         limit: Int = 25
     ): List<AiFeeDueQueueItem> = feeReceipts
-        .filter { it.status == FeeReceiptStatus.ISSUED && it.balanceDueOnReceipt > 0 }
+        .filter { it.status == FeeReceiptStatus.ISSUED }
         .groupBy { it.studentId.ifBlank { "${it.studentName}|${it.className}" } }
         .mapNotNull { (_, group) ->
             val latest = group.maxByOrNull { it.issuedAtMs } ?: return@mapNotNull null
+            if (latest.balanceDueOnReceipt <= 0) return@mapNotNull null
             AiFeeDueQueueItem(
                 studentId = latest.studentId,
                 studentName = latest.studentName,

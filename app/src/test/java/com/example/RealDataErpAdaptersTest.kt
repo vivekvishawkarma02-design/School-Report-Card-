@@ -93,6 +93,7 @@ class RealDataErpAdaptersTest {
         )
         val queue = RealDataErpAdapters.buildAiFeeDueQueue(
             listOf(
+                rcpt("older", "s1", 250, FeeReceiptStatus.ISSUED, 50L),
                 rcpt("1", "s1", 0, FeeReceiptStatus.ISSUED, 100L),
                 rcpt("2", "s2", 1200, FeeReceiptStatus.CANCELLED, 200L),
                 rcpt("3", "s3", 800, FeeReceiptStatus.ISSUED, 300L)

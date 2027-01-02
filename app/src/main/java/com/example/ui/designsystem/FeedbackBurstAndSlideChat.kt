@@ -150,10 +150,12 @@ fun SlideChatDrawerOverlay(
     onDismiss: () -> Unit,
     content: @Composable () -> Unit
 ) {
+    val reduce = com.example.ui.theme.LocalMotionConfig.current.reduceMotion
+    androidx.activity.compose.BackHandler(enabled = visible, onBack = onDismiss)
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(180)),
-        exit = fadeOut(tween(180))
+        enter = fadeIn(tween(if (reduce) 0 else 180)),
+        exit = fadeOut(tween(if (reduce) 0 else 180))
     ) {
         Box(
             modifier = Modifier
@@ -166,8 +168,8 @@ fun SlideChatDrawerOverlay(
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
         AnimatedVisibility(
             visible = visible,
-            enter = slideInHorizontally(tween(240)) { fullWidth -> fullWidth },
-            exit = slideOutHorizontally(tween(200)) { fullWidth -> fullWidth }
+            enter = slideInHorizontally(tween(if (reduce) 0 else 240)) { fullWidth -> fullWidth },
+            exit = slideOutHorizontally(tween(if (reduce) 0 else 200)) { fullWidth -> fullWidth }
         ) {
             GlassSurface(
                 shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
@@ -186,6 +188,7 @@ fun SlideChatDrawerOverlay(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(
+                            modifier = Modifier.weight(1f),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -204,7 +207,7 @@ fun SlideChatDrawerOverlay(
                         }
                     }
                     Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
-                        content()
+                        if (visible) content()
                     }
                 }
             }

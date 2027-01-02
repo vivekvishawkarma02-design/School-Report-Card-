@@ -1,5 +1,13 @@
 package com.example.ui
 
+import com.example.BuildConfig
+import com.example.voice.StaffPromptRouter
+import com.example.voice.StaffIntent
+import com.example.voice.VoiceChatPanel
+import com.example.voice.VoiceDrawerButton
+import com.example.voice.VoiceText
+import com.example.voice.voiceCode
+import com.example.ui.designsystem.SlideChatDrawerOverlay
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -94,20 +102,32 @@ fun AiHelperScreen(
     }
     var prompt by remember { mutableStateOf("") }
 
+    var drawer by remember(userId, orgId, uiState.activeSchool.id) { mutableStateOf(false) }
+
     fun submitPrompt(raw: String) {
         val clean = raw.trim()
         if (clean.isBlank()) return
         val now = System.currentTimeMillis()
         val userMsg = AiChatMessage(id = UUID.randomUUID().toString().take(8), isUser = true, text = clean, timestampMs = now)
         val q = clean.lowercase(java.util.Locale.ROOT)
+        val route = StaffPromptRouter.classify(clean)
+        val intent = if (BuildConfig.OFFLINE_ASSISTANT || route == StaffIntent.FEES) route else StaffIntent.EXISTING
+        val noAccess = suiteUiStr(isHindi, "अनुमति नहीं", "No Access")
         val replyText = when {
-            listOf("fee", "due", "upi", "pay", "फ़ीस", "बकाया", "ফি", "বকেয়া", "शुल्क", "ફી", "கட்டணம்", "ఫీజు", "ಶುಲ್ಕ", "ഫീസ്", "ਫ਼ੀਸ", "ଫିସ୍", "মাচুল", "فیس").any { q.contains(it) } ->
+            intent == StaffIntent.ATTENDANCE -> when {
+                !homeKpi.canViewAttendance -> noAccess
+                homeKpi.attendancePercent == null -> suiteUiStr(isHindi, "उपस्थिति", "Attendance") + " · —"
+                else -> suiteUiFmt(isHindi, "उपस्थिति: {0}%", "Attendance: {0}%", homeKpi.attendancePercent)
+            }
+            intent == StaffIntent.WORKFLOW -> StaffPromptRouter.workflow(voiceCode(isHindi))
+            intent == StaffIntent.FEES && !homeKpi.canViewFees -> noAccess
+            intent == StaffIntent.FEES ->
                 suiteUiFmt(
                     isHindi,
                     "{0} में {1} रसीदें दर्ज हैं और लगभग ₹{2} शुल्क बकाया है। ऑनलाइन पे व UPI QR में सेटअप करें।",
                     "{0} has {1} recorded receipts and approx. ₹{2} total pending dues. Configure UPI ID & fee slip templates in Online Pay & UPI QR.",
                     schoolName,
-                    uiState.feeReceipts.size,
+                    uiState.feeReceipts.count { it.schoolId == uiState.activeSchoolDocId && it.session == uiState.filter.session },
                     homeKpi.totalDuesRs
                 )
             listOf("coaching", "batch", "कोचिंग", "बैच", "কোচিং", "ব্যাচ", "કોચિંગ", "பயிற்சி", "కోచింగ్", "ಕೋಚಿಂಗ್", "കോച്ചിംഗ്", "ਕੋਚਿੰਗ", "କୋଚିଂ", "کوچنگ").any { q.contains(it) } ->
@@ -140,6 +160,7 @@ fun AiHelperScreen(
                     "ऑफ़लाइन मोड में कैश डेटा सुरक्षित रहता है। फ़्लैशकार्ड, क्विज़, पोल व बस चेकलिस्ट के लिए स्टडी व रूट टूल्स खोलें।",
                     "Offline mode keeps cached data available safely. Open Study & Route Tools for flashcards, quizzes, polls, and bus checklists."
                 )
+            !homeKpi.canViewFees -> if (BuildConfig.OFFLINE_ASSISTANT) StaffPromptRouter.workflow(voiceCode(isHindi)) else noAccess
             else ->
                 suiteUiFmt(
                     isHindi,
@@ -148,7 +169,7 @@ fun AiHelperScreen(
                     schoolName,
                     studentCount,
                     schoolClasses.size,
-                    uiState.feeReceipts.size,
+                    uiState.feeReceipts.count { it.schoolId == uiState.activeSchoolDocId && it.session == uiState.filter.session },
                     homeKpi.totalDuesRs
                 )
         }
@@ -354,6 +375,7 @@ fun AiHelperScreen(
                             maxLines = 3,
                             modifier = Modifier.weight(1f)
                         )
+                        VoiceDrawerButton(isHindi) { drawer = true }
                         IconButton(
                             onClick = { submitPrompt(prompt) },
                             modifier = Modifier.testTag("ai_helper_send_btn")
@@ -371,6 +393,14 @@ fun AiHelperScreen(
                         color = colors.textSecondary
                     )
                 }
+            }
+        }
+        if (BuildConfig.OFFLINE_ASSISTANT) {
+            SlideChatDrawerOverlay(drawer, VoiceText.drawer(voiceCode(isHindi)), isHindi, { drawer = false }) {
+                VoiceChatPanel(
+                    hi = isHindi, draft = prompt, onDraft = { prompt = it },
+                    response = messages.lastOrNull { !it.isUser }?.text.orEmpty(), send = { submitPrompt(prompt) }
+                )
             }
         }
     }

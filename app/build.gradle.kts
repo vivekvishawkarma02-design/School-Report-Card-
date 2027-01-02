@@ -17,7 +17,15 @@ android {
   val appVersionCode = findProperty("APP_VERSION_CODE")?.toString()?.trim()?.toIntOrNull() ?: 1
   val appVersionName = findProperty("APP_VERSION_NAME")?.toString()?.trim()?.takeIf { it.isNotEmpty() } ?: "1.0.0"
 
+  val tinyAsrNative = project.findProperty("tinyAsrNative")?.toString() == "true"
+  if (tinyAsrNative) {
+    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
+  }
+
   defaultConfig {
+    if (tinyAsrNative) ndk { abiFilters += "arm64-v8a" }
+    buildConfigField("boolean", "OFFLINE_ASSISTANT", (project.findProperty("offlineAssistant")?.toString() != "false").toString())
+    buildConfigField("boolean", "FEE_CALL_BRIDGE", (project.findProperty("feeCallBridge")?.toString() != "false").toString())
     applicationId = "com.vivek.schoolreportcard"
     minSdk = 24
     targetSdk = 36

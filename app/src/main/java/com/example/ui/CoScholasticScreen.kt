@@ -540,6 +540,9 @@ fun CoScholasticScreen(
                                     )
                                 }
 
+                                if (canEditCoScholastic) androidx.compose.runtime.key(student?.id, selectedTerm) {
+                                    com.example.voice.VoiceInput(isHindi) { remarks = com.example.voice.appendDictation(remarks, it) }
+                                }
                                 GlassTextField(
                                     value = remarks,
                                     onValueChange = { remarks = it },

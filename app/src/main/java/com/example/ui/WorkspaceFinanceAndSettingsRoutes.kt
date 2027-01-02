@@ -174,7 +174,28 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
         }
         val transportPlan by viewModel.transportPlan.collectAsStateWithLifecycle()
         val transportPlanPricing by viewModel.transportPlanPricing.collectAsStateWithLifecycle()
+        val schoolDoc = uiState.activeSchoolDocId
+        val feeSession = uiState.filter.session
+        val allowCalls = com.example.BuildConfig.FEE_CALL_BRIDGE &&
+            schoolDoc.isNotBlank() && feeSession.isNotBlank() &&
+            com.example.domain.FeeAccessEvaluator.canEditFees(uiState.accessProfile, schoolDoc)
         SchoolSubscriptionScreen(
+            feeCallScope = listOf(uiState.activeOrgId, schoolDoc, feeSession, uiState.currentMember?.uid.orEmpty()),
+            feeCallQueue = if (!allowCalls) null else {
+                {
+                    RequireModuleDemand(viewModel, ModuleKey.FEES_DETAIL)
+                    androidx.compose.runtime.remember(uiState.feeReceipts, uiState.allStudents, schoolDoc, feeSession) {
+                        val contacts = uiState.allStudents.asSequence()
+                            .filter { it.schoolId == uiState.activeSchool.id && it.session == feeSession }
+                            .associate { uiState.resolveStudentDocKey(it) to it.mobile }
+                        com.example.domain.RealDataErpAdapters.buildAiFeeDueQueue(
+                            uiState.feeReceipts.filter { it.schoolId == schoolDoc && it.session == feeSession }
+                        ).map { item ->
+                            item.copy(guardianMobile = contacts[item.studentId].orEmpty())
+                        }
+                    }
+                }
+            },
             orgName = com.example.ui.designsystem.SchoolIdentityLabels.organisationDisplayName(
                 uiState.activeOrg,
                 uiState.phase10HindiLabels

@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.18)
+project(tinyasr_jni LANGUAGES CXX)
+if(NOT ANDROID_ABI STREQUAL "arm64-v8a")
+    message(FATAL_ERROR "TinyASR is configured for arm64-v8a only")
+endif()
+add_library(tinyasr_jni SHARED tinyasr_jni.cpp)
+target_compile_features(tinyasr_jni PRIVATE cxx_std_17)
+target_link_options(tinyasr_jni PRIVATE "-Wl,-z,max-page-size=16384")

@@ -314,6 +314,7 @@ fun AiConnectorAndPaperStudioContent(
                         label = suiteUiStr(isHindi, "सिलेबस / अध्याय जोड़ें", "Syllabus / Chapters"),
                         singleLine = false
                     )
+                    com.example.voice.VoiceInput(isHindi) { roughNotesText = com.example.voice.appendDictation(roughNotesText, it).take(3000) }
                     GlassTextField(
                         value = roughNotesText,
                         onValueChange = { roughNotesText = it.take(3000) },
@@ -399,6 +400,7 @@ fun AiConnectorAndPaperStudioContent(
                             )
                         }
                     }
+                    com.example.voice.VoiceInput(isHindi) { paperOutput = com.example.voice.appendDictation(paperOutput, it) }
                     GlassTextField(
                         value = paperOutput,
                         onValueChange = { paperOutput = it },
