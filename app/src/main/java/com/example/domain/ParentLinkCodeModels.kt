@@ -300,7 +300,7 @@ enum class ChildSummaryTrigger(
     GUARDIAN_LINK("Guardian link / unlink", "अभिभावक लिंक / अनलिंक"),
     MANUAL_SYNC("Manual sync", "मैन्युअल सिंक");
 
-    fun label(isHindi: Boolean): String = if (isHindi) labelHi else labelEn
+    fun label(isHindi: Boolean): String = com.example.domain.i18n.suiteUiStr(isHindi, labelHi, labelEn)
 }
 
 /**

@@ -77,6 +77,7 @@ object SuiteUiCatalogRegistry {
         SuiteVmRound59Translations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
         SuiteRound60Translations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
         SuiteRound61Translations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
+        SuiteDomainEnumsRound62Translations.lookup(code, english)?.let { if (it.isNotBlank()) return it }
         ensureLoaded(code)
         val pairKey = "$english|||$hindi"
         enHiToOther[code]?.get(pairKey)?.let { if (it.isNotBlank()) return it }

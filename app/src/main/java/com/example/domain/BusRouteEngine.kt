@@ -84,7 +84,7 @@ enum class BusRouteTrigger(
     ROUTE_DELETED("Bus removed", "बस हटाई गई"),
     MANUAL_SYNC("Manual sync", "मैन्युअल सिंक");
 
-    fun label(isHindi: Boolean): String = if (isHindi) labelHi else labelEn
+    fun label(isHindi: Boolean): String = com.example.domain.i18n.suiteUiStr(isHindi, labelHi, labelEn)
 }
 
 data class BusRouteStopItem(

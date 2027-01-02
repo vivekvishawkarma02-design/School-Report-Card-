@@ -145,9 +145,9 @@ enum class RolePresetOption(
     val isTransportOnly: Boolean
         get() = underlyingRole.isTransportOnly
 
-    fun localizedLabel(isHindi: Boolean): String = if (isHindi) labelHi else label
+    fun localizedLabel(isHindi: Boolean): String = com.example.domain.i18n.suiteUiStr(isHindi, labelHi, label)
 
-    fun localizedSubtitle(isHindi: Boolean): String = if (isHindi) subtitleHi else subtitle
+    fun localizedSubtitle(isHindi: Boolean): String = com.example.domain.i18n.suiteUiStr(isHindi, subtitleHi, subtitle)
 
     fun defaultPermissions(): MemberPermissions = when (this) {
         TEACHER -> MemberPermissions.presetFor(OrgRole.TEACHER)

@@ -23,9 +23,9 @@ enum class OrgRole(
     val isTransportOnly: Boolean
         get() = this == DRIVER || this == HELPER
 
-    fun localizedLabel(isHindi: Boolean): String = if (isHindi) labelHi else label
+    fun localizedLabel(isHindi: Boolean): String = com.example.domain.i18n.suiteUiStr(isHindi, labelHi, label)
 
-    fun localizedShortLabel(isHindi: Boolean): String = if (isHindi) shortLabelHi else shortLabel
+    fun localizedShortLabel(isHindi: Boolean): String = com.example.domain.i18n.suiteUiStr(isHindi, shortLabelHi, shortLabel)
 
     companion object {
         /**

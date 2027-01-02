@@ -17,7 +17,7 @@ enum class TransportTripType(
     PICKUP_ONLY("PICKUP_ONLY", "Pickup only", "केवल पिकअप"),
     DROP_ONLY("DROP_ONLY", "Drop only", "केवल ड्रॉप");
 
-    fun label(isHindi: Boolean): String = if (isHindi) labelHi else labelEn
+    fun label(isHindi: Boolean): String = com.example.domain.i18n.suiteUiStr(isHindi, labelHi, labelEn)
 
     companion object {
         fun fromRaw(raw: String?): TransportTripType =
@@ -33,7 +33,7 @@ enum class VehicleOwnershipType(
     OWN("OWN", "School Own", "स्कूल का वाहन"),
     RENTED("RENTED", "Rented / Contractor", "किराए का वाहन");
 
-    fun label(isHindi: Boolean): String = if (isHindi) labelHi else labelEn
+    fun label(isHindi: Boolean): String = com.example.domain.i18n.suiteUiStr(isHindi, labelHi, labelEn)
 
     companion object {
         fun fromRaw(raw: String?): VehicleOwnershipType =
@@ -53,7 +53,7 @@ enum class VehicleDocumentType(
     ROAD_TAX("ROAD_TAX", "Road Tax", "रोड टैक्स (Road Tax)"),
     OTHER("OTHER", "Other Document", "अन्य दस्तावेज़");
 
-    fun label(isHindi: Boolean): String = if (isHindi) labelHi else labelEn
+    fun label(isHindi: Boolean): String = com.example.domain.i18n.suiteUiStr(isHindi, labelHi, labelEn)
 
     companion object {
         fun fromRaw(raw: String?): VehicleDocumentType =
@@ -70,7 +70,7 @@ enum class VehicleDocExpiryStatus(
     EXPIRING_SOON("EXPIRING_SOON", "Expiring (≤30d)", "जल्द समाप्त"),
     EXPIRED("EXPIRED", "Expired", "समाप्त");
 
-    fun label(isHindi: Boolean): String = if (isHindi) labelHi else labelEn
+    fun label(isHindi: Boolean): String = com.example.domain.i18n.suiteUiStr(isHindi, labelHi, labelEn)
 }
 
 data class TransportStop(
@@ -416,7 +416,7 @@ enum class TransportStudentAttentionFlag(val labelEn: String, val labelHi: Strin
     STOP_NEEDS_UPDATE("Stop needs update", "स्टॉप अपडेट करें"),
     OVER_CAPACITY("Route over capacity", "सीट क्षमता से अधिक");
 
-    fun label(isHindi: Boolean): String = if (isHindi) labelHi else labelEn
+    fun label(isHindi: Boolean): String = com.example.domain.i18n.suiteUiStr(isHindi, labelHi, labelEn)
 }
 
 data class TransportResolvedDisplay(

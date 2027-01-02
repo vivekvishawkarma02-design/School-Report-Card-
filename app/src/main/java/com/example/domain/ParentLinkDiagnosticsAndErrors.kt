@@ -142,7 +142,7 @@ enum class ParentLinkBootstrapStep(
         labelHi = "चरण 2/2: लिंक कोड बनाया जा रहा है…"
     );
 
-    fun label(isHindi: Boolean): String = if (isHindi) labelHi else labelEn
+    fun label(isHindi: Boolean): String = com.example.domain.i18n.suiteUiStr(isHindi, labelHi, labelEn)
 }
 
 /**
@@ -732,7 +732,7 @@ enum class ParentLinkSelfTestStepId(
         operation = ParentLinkOperation.COLLECTION_GROUP_VERIFY
     );
 
-    fun title(isHindi: Boolean): String = if (isHindi) titleHi else titleEn
+    fun title(isHindi: Boolean): String = com.example.domain.i18n.suiteUiStr(isHindi, titleHi, titleEn)
 }
 
 enum class ParentLinkSelfTestStatus {
