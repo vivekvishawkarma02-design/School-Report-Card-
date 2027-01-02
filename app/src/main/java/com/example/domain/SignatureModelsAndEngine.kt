@@ -776,7 +776,13 @@ object SignatureEngine {
 
             val defaultLabel = when {
                 slot == SignatureSlot.CLASS_TEACHER && classTeacherName.isNotBlank() ->
-                    if (isHindi) "${slot.labelHi} ($classTeacherName)" else "Class Teacher ($classTeacherName)"
+                    com.example.domain.i18n.suiteUiFmt(
+                        isHindi,
+                        "{0} ({1})",
+                        "{0} ({1})",
+                        if (isHindi) slot.labelHi else slot.defaultPrintLabelEn,
+                        classTeacherName
+                    )
                 isHindi -> slot.labelHi
                 else -> slot.defaultPrintLabelEn
             }

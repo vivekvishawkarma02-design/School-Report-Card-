@@ -688,11 +688,14 @@ object PrivacyNoticeTemplateRenderer {
 
         return buildString {
             appendLine("<!DOCTYPE html>")
-            appendLine("<html lang=\"${if (isHindi) "hi" else "en"}\">")
+            val htmlLang = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value.let {
+                if (it != com.example.domain.RegionalLanguageRegistry.DEFAULT_CODE) it else if (isHindi) "hi" else "en"
+            }
+            appendLine("<html lang=\"$htmlLang\">")
             appendLine("<head>")
             appendLine("  <meta charset=\"UTF-8\" />")
             appendLine("  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />")
-            appendLine("  <title>${if (isHindi) "गोपनीयता सूचना" else "Privacy Notice"} — $controller</title>")
+            appendLine("  <title>${suiteUiStr(isHindi, "गोपनीयता सूचना", "Privacy Notice")} — $controller</title>")
             appendLine("  <style>")
             appendLine("    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1f2937; max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; line-height: 1.6; }")
             appendLine("    h1 { color: #0f4c81; margin-bottom: 4px; }")
@@ -707,19 +710,19 @@ object PrivacyNoticeTemplateRenderer {
             appendLine("  </style>")
             appendLine("</head>")
             appendLine("<body>")
-            appendLine("  <h1>${if (isHindi) "गोपनीयता सूचना" else "Privacy Notice"} — $controller</h1>")
-            appendLine("  <div class=\"meta\">${if (isHindi) "संस्करण" else "Version"} $version &bull; ${if (isHindi) "प्रभावी तिथि" else "Effective Date"}: $effective &bull; ${if (isHindi) "भाषाएँ" else "Languages"}: ${escapeHtml(profile.languages.joinToString(", "))}</div>")
-            appendLine("  <div class=\"disclaimer\"><strong>${if (isHindi) "प्रकाशित करने से पहले समीक्षा करें:" else "Review before publishing:"}</strong> ${escapeHtml(PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_EN)}<br/>${escapeHtml(PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_HI)}</div>")
+            appendLine("  <h1>${suiteUiStr(isHindi, "गोपनीयता सूचना", "Privacy Notice")} — $controller</h1>")
+            appendLine("  <div class=\"meta\">${suiteUiStr(isHindi, "संस्करण", "Version")} $version &bull; ${suiteUiStr(isHindi, "प्रभावी तिथि", "Effective Date")}: $effective &bull; ${suiteUiStr(isHindi, "भाषाएँ", "Languages")}: ${escapeHtml(profile.languages.joinToString(", "))}</div>")
+            appendLine("  <div class=\"disclaimer\"><strong>${suiteUiStr(isHindi, "प्रकाशित करने से पहले समीक्षा करें:", "Review before publishing:")}</strong> ${escapeHtml(PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_EN)}<br/>${escapeHtml(PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_HI)}</div>")
             sections.drop(1).forEach { sec ->
                 val title = escapeHtml(suiteUiStr(isHindi, sec.titleHi, sec.titleEn))
-                val badge = if (sec.isEditableBySchool) "<span class=\"editable-tag\">${if (isHindi) "स्कूल द्वारा संपादनीय" else "School-editable"}</span>" else ""
+                val badge = if (sec.isEditableBySchool) "<span class=\"editable-tag\">${suiteUiStr(isHindi, "स्कूल द्वारा संपादनीय", "School-editable")}</span>" else ""
                 appendLine("  <h2>$title$badge</h2>")
                 if (sec.titleEn.startsWith("2.")) {
                     appendLine("  <table>")
-                    appendLine("    <thead><tr><th>${if (isHindi) "डेटा श्रेणी" else "Data Category"}</th><th>${if (isHindi) "उद्देश्य (स्कूल संपादनीय)" else "Purpose (School-Editable)"}</th><th>${if (isHindi) "कौन देख सकता है" else "Who Can See"}</th><th>${if (isHindi) "संग्रहण अवधि" else "Retention"}</th><th>${if (isHindi) "अभिभावक ऐप के साथ साझा" else "Shared with Parent App"}</th></tr></thead>")
+                    appendLine("    <thead><tr><th>${suiteUiStr(isHindi, "डेटा श्रेणी", "Data Category")}</th><th>${suiteUiStr(isHindi, "उद्देश्य (स्कूल संपादनीय)", "Purpose (School-Editable)")}</th><th>${suiteUiStr(isHindi, "कौन देख सकता है", "Who Can See")}</th><th>${suiteUiStr(isHindi, "संग्रहण अवधि", "Retention")}</th><th>${suiteUiStr(isHindi, "अभिभावक ऐप के साथ साझा", "Shared with Parent App")}</th></tr></thead>")
                     appendLine("    <tbody>")
                     rows.forEach { r ->
-                        val sharedText = if (r.sharedWithParentApp) "${if (isHindi) "हाँ" else "Yes"} (${r.parentAppAllowedFields.joinToString(", ")})" else if (isHindi) "नहीं" else "No"
+                        val sharedText = if (r.sharedWithParentApp) "${suiteUiStr(isHindi, "हाँ", "Yes")} (${r.parentAppAllowedFields.joinToString(", ")})" else suiteUiStr(isHindi, "नहीं", "No")
                         appendLine(
                             "      <tr>" +
                                 "<td>${escapeHtml(suiteUiStr(isHindi, r.labelHi, r.labelEn))}</td>" +

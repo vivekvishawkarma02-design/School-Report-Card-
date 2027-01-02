@@ -208,10 +208,10 @@ object OrgMemberRoleDisplay {
         val editCount = AppModule.entries.count { permissions.levelFor(it) == AccessLevel.EDIT }
         val viewCount = AppModule.entries.count { permissions.levelFor(it) == AccessLevel.VIEW }
         return when {
-            editCount == 0 && viewCount == 0 -> if (isHindi) "कोई मॉड्यूल अनुमति नहीं" else "No module access"
-            editCount > 0 && viewCount > 0 -> if (isHindi) "$editCount संपादन • $viewCount देखना" else "$editCount Edit • $viewCount View"
-            editCount > 0 -> if (isHindi) "$editCount संपादन" else "$editCount Edit"
-            else -> if (isHindi) "$viewCount केवल देखना" else "$viewCount View only"
+            editCount == 0 && viewCount == 0 -> com.example.domain.i18n.suiteUiStr(isHindi, "कोई मॉड्यूल अनुमति नहीं", "No module access")
+            editCount > 0 && viewCount > 0 -> com.example.domain.i18n.suiteUiFmt(isHindi, "{0} संपादन • {1} देखना", "{0} Edit • {1} View", editCount, viewCount)
+            editCount > 0 -> com.example.domain.i18n.suiteUiFmt(isHindi, "{0} संपादन", "{0} Edit", editCount)
+            else -> com.example.domain.i18n.suiteUiFmt(isHindi, "{0} केवल देखना", "{0} View only", viewCount)
         }
     }
 
@@ -219,11 +219,11 @@ object OrgMemberRoleDisplay {
         val edits = section.modules.count { permissions.levelFor(it) == AccessLevel.EDIT }
         val views = section.modules.count { permissions.levelFor(it) == AccessLevel.VIEW }
         return when {
-            edits == 0 && views == 0 -> if (isHindi) "कोई नहीं" else "None"
-            edits == section.modules.size -> if (isHindi) "सभी संपादन" else "All Edit"
-            edits > 0 && views > 0 -> if (isHindi) "$edits संपादन, $views देखना" else "$edits Edit, $views View"
-            edits > 0 -> if (isHindi) "$edits संपादन" else "$edits Edit"
-            else -> if (isHindi) "$views देखना" else "$views View"
+            edits == 0 && views == 0 -> com.example.domain.i18n.suiteUiStr(isHindi, "कोई नहीं", "None")
+            edits == section.modules.size -> com.example.domain.i18n.suiteUiStr(isHindi, "सभी संपादन", "All Edit")
+            edits > 0 && views > 0 -> com.example.domain.i18n.suiteUiFmt(isHindi, "{0} संपादन, {1} देखना", "{0} Edit, {1} View", edits, views)
+            edits > 0 -> com.example.domain.i18n.suiteUiFmt(isHindi, "{0} संपादन", "{0} Edit", edits)
+            else -> com.example.domain.i18n.suiteUiFmt(isHindi, "{0} देखना", "{0} View", views)
         }
     }
 }

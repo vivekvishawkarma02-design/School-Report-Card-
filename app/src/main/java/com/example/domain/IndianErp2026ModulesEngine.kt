@@ -159,18 +159,18 @@ object IndianErp2026ModulesEngine {
             </style></head>
             <body>
               <div class="card">
-                <h1>${esc(input.schoolName.ifBlank { if (isHindi) "विद्यालय" else "School" })} — ${if (isHindi) "NEP 2020 समग्र प्रगति कार्ड" else "NEP 2020 Holistic Progress Card"}</h1>
+                <h1>${esc(input.schoolName.ifBlank { com.example.domain.i18n.suiteUiStr(isHindi, "विद्यालय", "School") })} — ${com.example.domain.i18n.suiteUiStr(isHindi, "NEP 2020 समग्र प्रगति कार्ड", "NEP 2020 Holistic Progress Card")}</h1>
                 <div class="sub">${esc(input.sessionLabel)} · ${esc(input.studentName)} · ${esc(input.classOrBatch)}</div>
                 <table>
-                  <tr><th>${if (isHindi) "क्षेत्र (PARAKH 360°)" else "Domain (PARAKH 360°)"}</th><th>${if (isHindi) "अंक / 100" else "Score / 100"}</th></tr>
-                  <tr><td>${if (isHindi) "संज्ञानात्मक एवं शैक्षणिक दक्षता" else "Cognitive & Academic Mastery"}</td><td>${input.cognitiveScore.coerceIn(0, 100)}</td></tr>
-                  <tr><td>${if (isHindi) "सामाजिक-भावनात्मक एवं मूल्य" else "Socio-Emotional & Values"}</td><td>${input.socioEmotionalScore.coerceIn(0, 100)}</td></tr>
-                  <tr><td>${if (isHindi) "सह-पाठ्यचर्या, कला एवं खेल" else "Co-Curricular, Art & Sports"}</td><td>${input.coCurricularScore.coerceIn(0, 100)}</td></tr>
-                  <tr><th>${if (isHindi) "समग्र सूचकांक" else "Overall Holistic Index"}</th><th>$avg / 100 · ${esc(band)}</th></tr>
+                  <tr><th>${com.example.domain.i18n.suiteUiStr(isHindi, "क्षेत्र (PARAKH 360°)", "Domain (PARAKH 360°)")}</th><th>${com.example.domain.i18n.suiteUiStr(isHindi, "अंक / 100", "Score / 100")}</th></tr>
+                  <tr><td>${com.example.domain.i18n.suiteUiStr(isHindi, "संज्ञानात्मक एवं शैक्षणिक दक्षता", "Cognitive & Academic Mastery")}</td><td>${input.cognitiveScore.coerceIn(0, 100)}</td></tr>
+                  <tr><td>${com.example.domain.i18n.suiteUiStr(isHindi, "सामाजिक-भावनात्मक एवं मूल्य", "Socio-Emotional & Values")}</td><td>${input.socioEmotionalScore.coerceIn(0, 100)}</td></tr>
+                  <tr><td>${com.example.domain.i18n.suiteUiStr(isHindi, "सह-पाठ्यचर्या, कला एवं खेल", "Co-Curricular, Art & Sports")}</td><td>${input.coCurricularScore.coerceIn(0, 100)}</td></tr>
+                  <tr><th>${com.example.domain.i18n.suiteUiStr(isHindi, "समग्र सूचकांक", "Overall Holistic Index")}</th><th>$avg / 100 · ${esc(band)}</th></tr>
                 </table>
-                <p><b>${if (isHindi) "छात्र स्व-आकलन:" else "Student Self-Reflection:"}</b> ${esc(input.selfReflection.ifBlank { "—" })}</p>
-                <p><b>${if (isHindi) "सहपाठी प्रशंसा:" else "Peer Appreciation:"}</b> ${esc(input.peerAppreciation.ifBlank { "—" })}</p>
-                <p><b>${if (isHindi) "शिक्षक टिप्पणी:" else "Teacher Remark:"}</b> ${esc(input.teacherRemark.ifBlank { "—" })}</p>
+                <p><b>${com.example.domain.i18n.suiteUiStr(isHindi, "छात्र स्व-आकलन:", "Student Self-Reflection:")}</b> ${esc(input.selfReflection.ifBlank { "—" })}</p>
+                <p><b>${com.example.domain.i18n.suiteUiStr(isHindi, "सहपाठी प्रशंसा:", "Peer Appreciation:")}</b> ${esc(input.peerAppreciation.ifBlank { "—" })}</p>
+                <p><b>${com.example.domain.i18n.suiteUiStr(isHindi, "शिक्षक टिप्पणी:", "Teacher Remark:")}</b> ${esc(input.teacherRemark.ifBlank { "—" })}</p>
               </div>
             </body></html>
         """.trimIndent()

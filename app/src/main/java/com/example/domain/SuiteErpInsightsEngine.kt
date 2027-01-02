@@ -176,12 +176,13 @@ object SuiteErpInsightsEngine {
         val safeCount = slotsCount.coerceIn(1, 24)
         val cleanVenue = venueOrBatch.trim().ifBlank { suiteUiStr(isHindi, "मुख्य परिसर", "Main Campus") }
         val lines = mutableListOf<String>()
-        lines += if (isHindi) {
-            "अभिभावक-शिक्षक बैठक (PTM) समय-सारिणी — ${schoolName.ifBlank { "कैंपस" }}"
-        } else {
-            "PTM Slot Schedule — ${schoolName.ifBlank { "Campus" }}"
-        }
-        lines += "${if (isHindi) "तिथि" else "Date"}: ${dateIso.trim().ifBlank { "TBD" }} | ${if (isHindi) "स्थान/बैच" else "Venue/Batch"}: $cleanVenue"
+        lines += com.example.domain.i18n.suiteUiFmt(
+            isHindi,
+            "अभिभावक-शिक्षक बैठक (PTM) समय-सारिणी — {0}",
+            "PTM Slot Schedule — {0}",
+            schoolName.ifBlank { "Campus" }
+        )
+        lines += "${suiteUiStr(isHindi, "तिथि", "Date")}: ${dateIso.trim().ifBlank { "TBD" }} | ${suiteUiStr(isHindi, "स्थान/बैच", "Venue/Batch")}: $cleanVenue"
         val baseTotalMinutes = startHour24.coerceIn(6, 20) * 60 + startMinute.coerceIn(0, 59)
         for (i in 0 until safeCount) {
             val fromM = baseTotalMinutes + i * safeSlot
@@ -267,11 +268,19 @@ object SuiteErpInsightsEngine {
         snapshot: QuickTestSeriesSnapshot,
         isHindi: Boolean
     ): String = buildString {
-        appendLine("${schoolName.ifBlank { "Campus" }} — ${if (isHindi) "परीक्षा / बैच विश्लेषण" else "$environmentLabel Test Snapshot"}")
-        appendLine("${if (isHindi) "मूल्यांकित छात्र" else "Students Scored"}: ${snapshot.totalStudentsScored}")
+        appendLine(
+            com.example.domain.i18n.suiteUiFmt(
+                isHindi,
+                "{0} — {1} परीक्षा / बैच विश्लेषण",
+                "{0} — {1} Test Snapshot",
+                schoolName.ifBlank { "Campus" },
+                environmentLabel
+            )
+        )
+        appendLine("${suiteUiStr(isHindi, "मूल्यांकित छात्र", "Students Scored")}: ${snapshot.totalStudentsScored}")
         snapshot.weakestSubject?.let { weak ->
             appendLine(
-                "${if (isHindi) "फोकस विषय" else "Needs Focus Subject"}: ${weak.subjectName} (${String.format(Locale.US, "%.1f", weak.averageRawScore)} avg)"
+                "${suiteUiStr(isHindi, "फोकस विषय", "Needs Focus Subject")}: ${weak.subjectName} (${String.format(Locale.US, "%.1f", weak.averageRawScore)} avg)"
             )
         }
         if (snapshot.toppers.isNotEmpty()) {

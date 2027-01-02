@@ -455,16 +455,16 @@ object ClassBroadsheetEngine {
         val classSecLabel = "${broadsheet.className}-${broadsheet.section}"
 
         sb.appendLine(
-            "${safeCsvCell(if (isHindi) "विद्यालय" else "School")},${safeCsvCell(schoolName.ifBlank { "School" })}"
+            "${safeCsvCell(suiteUiStr(isHindi, "विद्यालय", "School"))},${safeCsvCell(schoolName.ifBlank { "School" })}"
         )
         sb.appendLine(
-            "${safeCsvCell(if (isHindi) "परीक्षा" else "Exam")},${safeCsvCell(examLabel)}"
+            "${safeCsvCell(suiteUiStr(isHindi, "परीक्षा", "Exam"))},${safeCsvCell(examLabel)}"
         )
         sb.appendLine(
-            "${safeCsvCell(if (isHindi) "कक्षा-सेक्शन" else "Class-Section")},${safeCsvCell(classSecLabel)}"
+            "${safeCsvCell(suiteUiStr(isHindi, "कक्षा-सेक्शन", "Class-Section"))},${safeCsvCell(classSecLabel)}"
         )
         sb.appendLine(
-            "${safeCsvCell(if (isHindi) "सत्र" else "Session")},${safeCsvCell(session)}"
+            "${safeCsvCell(suiteUiStr(isHindi, "सत्र", "Session"))},${safeCsvCell(session)}"
         )
         sb.appendLine()
 
