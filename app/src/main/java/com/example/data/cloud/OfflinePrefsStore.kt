@@ -1318,6 +1318,42 @@ class OfflinePrefsStore(context: Context) {
         prefs.edit().putString(keyPinnedPostIds(orgId), ids.take(50).joinToString(",")).apply()
     }
 
+    fun loadPostReactions(orgId: String): Map<String, Map<String, Int>> {
+        val raw = prefs.getString(keyPostReactions(orgId), null) ?: return emptyMap()
+        return try {
+            val root = JSONObject(raw)
+            val result = LinkedHashMap<String, Map<String, Int>>()
+            val keys = root.keys()
+            while (keys.hasNext()) {
+                val postId = keys.next()
+                val inner = root.optJSONObject(postId) ?: continue
+                val counts = LinkedHashMap<String, Int>()
+                val emojis = inner.keys()
+                while (emojis.hasNext()) {
+                    val emoji = emojis.next()
+                    val count = inner.optInt(emoji, 0)
+                    if (emoji.isNotBlank() && count > 0) counts[emoji] = count
+                }
+                if (counts.isNotEmpty()) result[postId] = counts
+            }
+            result
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    fun savePostReactions(orgId: String, reactions: Map<String, Map<String, Int>>) {
+        val root = JSONObject()
+        reactions.entries.take(120).forEach { (postId, counts) ->
+            val inner = JSONObject()
+            counts.entries.filter { it.value > 0 }.take(6).forEach { (emoji, count) ->
+                inner.put(emoji, count)
+            }
+            if (inner.length() > 0) root.put(postId, inner)
+        }
+        prefs.edit().putString(keyPostReactions(orgId), root.toString()).apply()
+    }
+
     fun loadUserProfile(uid: String, orgId: String): com.example.domain.SuiteUserProfile {
         val raw = prefs.getString(keyUserProfile(uid, orgId), null)
             ?: return com.example.domain.SuiteUserProfile(uid = uid)
@@ -1811,6 +1847,8 @@ class OfflinePrefsStore(context: Context) {
         "suite_custom_convs_${orgId.ifBlank { "default" }}"
     private fun keyPinnedPostIds(orgId: String) =
         "suite_pinned_posts_${orgId.ifBlank { "default" }}"
+    private fun keyPostReactions(orgId: String) =
+        "suite_post_reactions_${orgId.ifBlank { "default" }}"
     private fun keyUserProfile(uid: String, orgId: String) =
         "suite_user_profile_${uid.ifBlank { "local" }}_${orgId.ifBlank { "default" }}"
     private fun keyAiChatHistory(uid: String, orgId: String) =

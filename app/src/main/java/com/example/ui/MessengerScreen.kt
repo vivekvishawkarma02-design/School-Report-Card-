@@ -106,8 +106,6 @@ import com.example.util.ImageUtils
 import java.util.UUID
 import kotlinx.coroutines.launch
 
-internal val QUICK_EMOJIS = listOf("👍", "❤️", "👏", "🙏", "😂", "✅", "📚", "❓")
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MessengerScreen(
@@ -148,6 +146,7 @@ fun MessengerScreen(
     var videoRooms by remember(orgId) { mutableStateOf(offlinePrefs.loadVideoRooms(orgId)) }
     var customConvs by remember(orgId) { mutableStateOf(offlinePrefs.loadCustomConversations(orgId)) }
     var pinnedIds by remember(orgId) { mutableStateOf(offlinePrefs.loadPinnedPostIds(orgId)) }
+    var postReactions by remember(orgId) { mutableStateOf(offlinePrefs.loadPostReactions(orgId)) }
 
     var isSyncing by remember { mutableStateOf(false) }
     var cloudSynced by remember { mutableStateOf(false) }
@@ -161,7 +160,7 @@ fun MessengerScreen(
     var activeConv by remember { mutableStateOf<MessengerConversation?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
 
-    // Pre-join call controls (Zoom-style meeting preferences)
+    // Pre-join call controls (mic, camera, and lobby preferences)
     var callMode by remember { mutableStateOf(SuiteCallMode.LIVE_CLASS) }
     var callTopic by remember { mutableStateOf("") }
     var callTargetRole by remember { mutableStateOf("ALL") }
@@ -291,7 +290,7 @@ fun MessengerScreen(
             }
         }.sortedByDescending { it.createdAtMs }
 
-    fun launchZoomLikeRoom(mode: SuiteCallMode, topicRaw: String, targetRole: String) {
+    fun launchCallRoom(mode: SuiteCallMode, topicRaw: String, targetRole: String) {
         val (typedTopic, roomCode, baseUrl) = VideoCallRoomPlanner.buildTypedRoom(
             orgCode = uiState.activeOrg?.code ?: "CAMPUS",
             mode = mode,
@@ -344,14 +343,16 @@ fun MessengerScreen(
         MessengerConversationThreadView(
             conversation = currentThread,
             messages = postsFor(currentThread),
+            allConversations = allConversations,
             pinnedIds = pinnedIds,
+            reactionsByPostId = postReactions,
             canPost = uiState.isOwner || uiState.isAdmin || (!currentThread.adminOnlyPost && policy.allowTeachersCommunityPost),
             canModerate = uiState.isOwner || uiState.isAdmin,
             isHindi = isHindi,
             actorName = actorName,
             onBack = { activeConv = null },
             onStartCall = { mode ->
-                launchZoomLikeRoom(
+                launchCallRoom(
                     mode = mode,
                     topicRaw = "${currentThread.title} ${mode.labelEn}",
                     targetRole = when (currentThread.channel) {
@@ -384,6 +385,33 @@ fun MessengerScreen(
                 posts = updated
                 offlinePrefs.saveCommunityPosts(orgId, updated)
                 scope.launch { liveSyncRepo.likeCommunityPost(orgId, post.id, post.isCrossSchool) }
+            },
+            onToggleReaction = { post, emoji ->
+                val currentCounts = postReactions[post.id]?.toMutableMap() ?: mutableMapOf()
+                val nextVal = (currentCounts[emoji] ?: 0) + 1
+                currentCounts[emoji] = nextVal
+                val nextMap = postReactions.toMutableMap().apply { put(post.id, currentCounts) }
+                postReactions = nextMap
+                offlinePrefs.savePostReactions(orgId, nextMap)
+            },
+            onForwardMessage = { post, target ->
+                val forwarded = SuiteCommunityPost(
+                    id = UUID.randomUUID().toString().take(8),
+                    channel = target.channel,
+                    groupTag = target.groupTag,
+                    authorName = actorName,
+                    authorRole = if (uiState.isOwner) "Owner" else if (uiState.isAdmin) "Admin" else "Staff",
+                    message = formatForwardedMessageBody(post.message).take(780),
+                    isCrossSchool = target.channel == SuiteCommunityChannel.CROSS_SCHOOL_NETWORK,
+                    createdAtMs = System.currentTimeMillis()
+                )
+                val updated = listOf(forwarded) + posts
+                posts = updated
+                offlinePrefs.saveCommunityPosts(orgId, updated)
+                scope.launch {
+                    liveSyncRepo.publishCommunityPost(orgId, schoolName, forwarded).onSuccess { cloudSynced = true }
+                }
+                feedback.showSuccess(suiteUiFmt(isHindi, "{0} पर फ़ॉरवर्ड हुआ।", "Forwarded to {0}.", target.title))
             },
             onTogglePin = { post ->
                 val next = if (post.id in pinnedIds) pinnedIds - post.id else pinnedIds + post.id
@@ -757,7 +785,7 @@ fun MessengerScreen(
                                         GlassButton(
                                             text = suiteUiFmt(isHindi, "{0} शुरू करें", "Start {0}", suiteUiStr(isHindi, callMode.labelHi, callMode.labelEn)),
                                             leadingIcon = if (callMode == SuiteCallMode.AUDIO_CALL) Icons.Default.Call else Icons.Default.VideoCall,
-                                            onClick = { launchZoomLikeRoom(callMode, callTopic, callTargetRole) },
+                                            onClick = { launchCallRoom(callMode, callTopic, callTargetRole) },
                                             modifier = Modifier.fillMaxWidth()
                                         )
                                     }

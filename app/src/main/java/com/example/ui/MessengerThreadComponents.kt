@@ -112,7 +112,9 @@ import kotlinx.coroutines.launch
 internal fun MessengerConversationThreadView(
     conversation: MessengerConversation,
     messages: List<SuiteCommunityPost>,
+    allConversations: List<MessengerConversation>,
     pinnedIds: Set<String>,
+    reactionsByPostId: Map<String, Map<String, Int>>,
     canPost: Boolean,
     canModerate: Boolean,
     isHindi: Boolean,
@@ -121,16 +123,26 @@ internal fun MessengerConversationThreadView(
     onStartCall: (SuiteCallMode) -> Unit,
     onSendMessage: (String) -> Unit,
     onLikePost: (SuiteCommunityPost) -> Unit,
+    onToggleReaction: (SuiteCommunityPost, String) -> Unit,
+    onForwardMessage: (SuiteCommunityPost, MessengerConversation) -> Unit,
     onTogglePin: (SuiteCommunityPost) -> Unit,
     onDeletePost: (SuiteCommunityPost) -> Unit,
     onDeleteConversation: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val feedback = LocalFeedbackController.current
     val colors = AppTheme.colors
     var draft by remember { mutableStateOf("") }
     var showEmojiBar by remember { mutableStateOf(false) }
     var selectedHashtag by remember { mutableStateOf("") }
     var replyQuote by remember { mutableStateOf<String?>(null) }
+    var forwardTargetPost by remember { mutableStateOf<SuiteCommunityPost?>(null) }
+    var reactingPostId by remember { mutableStateOf<String?>(null) }
+
+    val forwardDestinations = remember(allConversations, conversation.id) {
+        allConversations.filterNot { it.id == conversation.id }
+    }
 
     val pinnedMsgs = remember(messages, pinnedIds) { messages.filter { it.id in pinnedIds } }
     val filteredMsgs = remember(messages, selectedHashtag) {
@@ -207,6 +219,9 @@ internal fun MessengerConversationThreadView(
                 items(filteredMsgs, key = { it.id }) { post ->
                     val isMine = post.authorName.equals(actorName, ignoreCase = true)
                     val isPinned = post.id in pinnedIds
+                    val parsed = remember(post.message) { parseQuotedMessage(post.message) }
+                    val msgReactions = reactionsByPostId[post.id].orEmpty()
+                    val showReactPicker = reactingPostId == post.id
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = if (isMine) Alignment.End else Alignment.Start
@@ -219,11 +234,11 @@ internal fun MessengerConversationThreadView(
                                 bottomStart = if (isMine) 14.dp else 4.dp,
                                 bottomEnd = if (isMine) 4.dp else 14.dp
                             ),
-                            modifier = Modifier.widthIn(max = 290.dp)
+                            modifier = Modifier.widthIn(max = 304.dp)
                         ) {
                             Column(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Text(
                                     text = "${post.authorName} · ${post.authorRole}",
@@ -231,10 +246,40 @@ internal fun MessengerConversationThreadView(
                                     fontWeight = FontWeight.Bold,
                                     color = colors.primaryAccent
                                 )
-                                Text(text = post.message, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
-                                Row(
+                                if (parsed.forwarded) {
+                                    StatusChip(
+                                        text = suiteUiStr(isHindi, "फ़ॉरवर्ड किया गया", "Forwarded"),
+                                        tone = StatusTone.INFO
+                                    )
+                                }
+                                parsed.quoteHeader?.let { q ->
+                                    MessengerQuotedBanner(quoteHeader = q)
+                                }
+                                Text(text = parsed.body, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+                                MessengerReactionBar(
+                                    reactions = msgReactions,
+                                    onToggleReaction = { emoji -> onToggleReaction(post, emoji) }
+                                )
+                                if (showReactPicker) {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        MESSAGE_REACTION_CHOICES.forEach { emoji ->
+                                            GlassChip(
+                                                label = emoji,
+                                                selected = false,
+                                                onClick = {
+                                                    onToggleReaction(post, emoji)
+                                                    reactingPostId = null
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                                FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Text(
                                         text = formatShortTime(post.createdAtMs),
@@ -248,10 +293,35 @@ internal fun MessengerConversationThreadView(
                                         onClick = { onLikePost(post) }
                                     )
                                     GlassChip(
+                                        label = "😊+",
+                                        selected = showReactPicker,
+                                        onClick = { reactingPostId = if (showReactPicker) null else post.id }
+                                    )
+                                    GlassChip(
                                         label = suiteUiStr(isHindi, "जवाब", "Reply"),
                                         selected = false,
-                                        onClick = { replyQuote = "@${post.authorName}: ${post.message.take(40)}" }
+                                        onClick = { replyQuote = "@${post.authorName}: ${parsed.body.take(40)}" }
                                     )
+                                    GlassChip(
+                                        label = suiteUiStr(isHindi, "फ़ॉरवर्ड", "Forward"),
+                                        selected = false,
+                                        leadingIcon = Icons.Default.Share,
+                                        onClick = { forwardTargetPost = post }
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                            cm?.setPrimaryClip(ClipData.newPlainText("Message", parsed.body))
+                                            feedback.showSuccess(suiteUiStr(isHindi, "संदेश कॉपी हुआ।", "Message copied."))
+                                        }
+                                    ) {
+                                        Icon(
+                                            Icons.Default.ContentCopy,
+                                            contentDescription = suiteUiStr(isHindi, "संदेश कॉपी करें", "Copy message"),
+                                            tint = colors.textSecondary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
                                     if (canModerate) {
                                         IconButton(onClick = { onTogglePin(post) }) {
                                             Icon(
@@ -303,21 +373,24 @@ internal fun MessengerConversationThreadView(
                             }
                         }
                         if (showEmojiBar) {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                QUICK_EMOJIS.forEach { emoji ->
-                                    GlassChip(
-                                        label = emoji,
-                                        selected = false,
-                                        onClick = { draft = (draft + emoji).take(700) }
-                                    )
-                                }
-                            }
+                            MessengerEmojiPackPicker(
+                                isHindi = isHindi,
+                                onPickEmoji = { emoji -> draft = (draft + emoji).take(700) }
+                            )
                         }
                         if (conversation.channel == SuiteCommunityChannel.PARENT_DESK || conversation.channel == SuiteCommunityChannel.TRANSPORT_DISPATCH) {
                             val quickReplies = if (conversation.channel == SuiteCommunityChannel.PARENT_DESK) {
-                                listOf("[Noted] Received", "[Approved] Done", "[Fee Desk] Ledger checked")
+                                listOf(
+                                    suiteUiStr(isHindi, "[नोट] प्राप्त हुआ", "[Noted] Received"),
+                                    suiteUiStr(isHindi, "[स्वीकृत] पूर्ण", "[Approved] Done"),
+                                    suiteUiStr(isHindi, "[शुल्क डेस्क] खाता देखा गया", "[Fee Desk] Ledger checked")
+                                )
                             } else {
-                                listOf("[Noted] Received", "[Parents Notified] Sent", "[Backup Dispatched] Van sent")
+                                listOf(
+                                    suiteUiStr(isHindi, "[नोट] प्राप्त हुआ", "[Noted] Received"),
+                                    suiteUiStr(isHindi, "[अभिभावकों को सूचित] भेजा गया", "[Parents Notified] Sent"),
+                                    suiteUiStr(isHindi, "[बैकअप वैन] भेजी गई", "[Backup Dispatched] Van sent")
+                                )
                             }
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 quickReplies.forEach { r ->
@@ -373,6 +446,19 @@ internal fun MessengerConversationThreadView(
                 )
             }
         }
+    }
+
+    forwardTargetPost?.let { post ->
+        ForwardMessageDialog(
+            isHindi = isHindi,
+            destinations = forwardDestinations,
+            messagePreview = parseQuotedMessage(post.message).body,
+            onDismiss = { forwardTargetPost = null },
+            onSelect = { target ->
+                onForwardMessage(post, target)
+                forwardTargetPost = null
+            }
+        )
     }
 }
 
@@ -443,6 +529,19 @@ internal fun CreateConversationDialog(
                 }
             }
         }
+    }
+
+    forwardTargetPost?.let { post ->
+        ForwardMessageDialog(
+            isHindi = isHindi,
+            destinations = forwardDestinations,
+            messagePreview = parseQuotedMessage(post.message).body,
+            onDismiss = { forwardTargetPost = null },
+            onSelect = { target ->
+                onForwardMessage(post, target)
+                forwardTargetPost = null
+            }
+        )
     }
 }
 

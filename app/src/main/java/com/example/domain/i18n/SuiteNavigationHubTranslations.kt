@@ -141,7 +141,7 @@ internal object SuiteNavigationHubTranslations {
         ),
         "Preview and export UT, Half-Yearly & Annual PDFs" to mapOf(
             "mr" to "UT, सहामाही आणि वार्षिक PDF पहा व निर्यात करा", "gu" to "UT, અર્ધવાર્ષિક અને વાર્ષિક PDF નિકાસ", "bn" to "UT, অর্ধবার্ষিক ও বার্ষিক PDF প্রিভিউ ও এক্সপোর্ট", "ta" to "UT, அரையாண்டு & ஆண்டு PDF", "te" to "UT, అర్ధవార్షిక & వార్షిక PDFలు",
-            "kn" to "UT, ಅರ್ಧವಾರ್ಷಿಕ & ವಾರ್ಷಿಕ PDF", "ml" to "UT, അർദ്ധവാർഷിക & വാർഷിക PDF", "pa" to "UT, ਛਿਮਾਹੀ ਤੇ ਸਾਲਾਨਾ PDF", "or" to "UT, ଅର୍ଦ୍ଧବାର্ষিক ଓ ବାର୍ଷିକ PDF", "as" to "UT, অৰ্ধবাৰ্ষিক ও বাৰ্ষিক PDF", "ur" to "UT، ششماہی اور سالانہ PDFs دیکھیں"
+            "kn" to "UT, ಅರ್ಧವಾರ್ಷಿಕ & ವಾರ್ಷಿಕ PDF", "ml" to "UT, അർദ്ധവാർഷിക & വാർഷിക PDF", "pa" to "UT, ਛਿਮਾਹੀ ਤੇ ਸਾਲਾਨਾ PDF", "or" to "UT, ଅର୍ଦ୍ଧବାର୍ଷିକ ଓ ବାର୍ଷିକ PDF", "as" to "UT, অৰ্ধবাৰ্ষিক ও বাৰ্ষিক PDF", "ur" to "UT، ششماہی اور سالانہ PDFs دیکھیں"
         ),
         "UT slips, Half-Yearly, Annual & class ZIP" to mapOf(
             "mr" to "UT स्लिप, सहामाही, वार्षिक व वर्ग ZIP", "gu" to "UT સ્લિપ, અર્ધવાર્ષિક, વાર્ષિક અને ZIP", "bn" to "UT স্লিপ, অর্ধবার্ষিক, বার্ষিক ও ক্লাস ZIP", "ta" to "UT சீட்டு, அரையாண்டு, ஆண்டு & ZIP", "te" to "UT స్లిప్‌లు, వార్షిక & క్లాస్ ZIP",
