@@ -71,7 +71,7 @@ internal fun FeeCallPanel(
     var hindi by remember { mutableStateOf(isHindi || code == "hi") }
     var cloud by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var notice by remember { mutableStateOf("") }
+    var notice by remember(student, amount, date, phone, provider, hindi) { mutableStateOf("") }
 
     if (queue.isNotEmpty()) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -79,6 +79,7 @@ internal fun FeeCallPanel(
                 GlassChip(
                     label = item.studentName + " · " + item.classLabel + " · ₹" + item.balanceDueInr,
                     selected = student == item.studentName && phone == item.guardianMobile,
+                    enabled = !busy,
                     onClick = {
                         student = item.studentName
                         amount = item.balanceDueInr.toString()
@@ -92,13 +93,19 @@ internal fun FeeCallPanel(
     }
     GlassTextField(student, { student = it.take(80); phone = ""; amount = ""; date = ""; notice = "" }, suiteUiStr(isHindi, "छात्र नाम", "Student"))
     GlassTextField(amount, { amount = it.filter(Char::isDigit).take(8) }, CallWords.due(code) + " · ₹")
-    GlassTextField(date, { date = it.take(10) }, CallWords.date(code) + " · YYYY-MM-DD")
+    com.example.ui.design.AppDatePickerField(
+        isoDateValue = date, onIsoDateSelected = { date = it },
+        label = CallWords.date(code), isHindi = isHindi, required = true,
+        modifier = Modifier.fillMaxWidth(), fieldTestTag = "fee_call_due_date"
+    )
     GlassTextField(phone, { phone = it.take(24) }, CallWords.phone(code))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         GlassChip(label = "हिंदी", selected = hindi, onClick = { hindi = true })
         GlassChip(label = "English", selected = !hindi, onClick = { hindi = false })
     }
-    val draft = FeeReminder(school.trim(), student.trim(), amount.toIntOrNull() ?: 0, date, phone, hindi)
+    val draft = remember(school, student, amount, date, phone, hindi) {
+        FeeReminder(school.trim(), student.trim(), amount.toIntOrNull() ?: 0, date, phone, hindi)
+    }
     var guardian by remember(draft, provider) { mutableStateOf(false) }
     GlassCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -631,7 +631,11 @@ fun ClassDiaryScreen(
                                             .testTag("diary_classwork_input")
                                     )
 
-                                    com.example.voice.VoiceInput(hi) { homeworkText = com.example.voice.appendDictation(homeworkText, it) }
+                                    androidx.compose.runtime.key(activeSchool.id, selectedClass, selectedSection, selectedDateIso, selectedSubject) {
+                                        com.example.voice.VoiceInput(hi) {
+                                            homeworkText = com.example.voice.appendDictation(homeworkText, it)
+                                        }
+                                    }
                                     GlassTextField(
                                         value = homeworkText,
                                         onValueChange = { homeworkText = it },
