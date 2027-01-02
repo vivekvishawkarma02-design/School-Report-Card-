@@ -657,6 +657,9 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
             },
             onOpenInboxDesk = {
                 navState.navigateSectionChild(AppRoutes.ROUTE_INBOX_DESK, uiState)
+            },
+            onOpenAiHelper = {
+                navState.navigateSectionChild(AppRoutes.ROUTE_AI_HELPER, uiState)
             }
         )
     }

@@ -133,7 +133,7 @@ fun UserProfileScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = suiteUiStr(isHindi, "मेरी प्रोफ़ाइल", "My Profile"),
-                subtitle = suiteUiStr(isHindi, "फ़ोटो, नाम, फ़ोन और पता संभालें", "Photo, name, phone & address"),
+                subtitle = suiteUiStr(isHindi, "School Report Card · फ़ोटो, नाम, फ़ोन और पता", "School Report Card · Photo, name, phone & address"),
                 onNavigationClick = onBack,
                 navigationContentDescription = suiteUiStr(isHindi, "वापस", "Back")
             )

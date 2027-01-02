@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Forum
@@ -34,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.domain.MessengerConversation
 import com.example.domain.MessengerConversationKind
 import com.example.domain.i18n.suiteUiStr
@@ -165,7 +162,7 @@ internal fun MessengerEmojiPackPicker(
                             .background(colors.solidSurface)
                             .clickable { onPickEmoji(glyph) }
                     ) {
-                        Text(text = glyph, fontSize = 18.sp)
+                        Text(text = glyph, style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
@@ -192,7 +189,7 @@ internal fun MessengerQuotedBanner(
             modifier = Modifier
                 .width(3.dp)
                 .heightIn(min = 20.dp)
-                .clip(RoundedCornerShape(2.dp))
+                .clip(RoundedCornerShape(AppTheme.radii.xs))
                 .background(colors.primaryAccent)
         )
         Text(
@@ -261,11 +258,11 @@ internal fun ForwardMessageDialog(
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.textSecondary
                 )
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    items(destinations, key = { it.id }) { target ->
+                    destinations.take(15).forEach { target ->
                         Surface(
                             color = colors.solidSurface,
                             shape = RoundedCornerShape(AppTheme.radii.sm),

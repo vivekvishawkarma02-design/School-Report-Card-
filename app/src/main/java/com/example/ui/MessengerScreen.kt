@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -113,6 +114,7 @@ fun MessengerScreen(
     onBack: () -> Unit,
     onOpenUserProfile: () -> Unit,
     onOpenInboxDesk: () -> Unit = {},
+    onOpenAiHelper: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -454,6 +456,16 @@ fun MessengerScreen(
                     navigationContentDescription = suiteUiStr(isHindi, "वापस", "Back"),
                     actions = {
                         IconButton(
+                            onClick = onOpenAiHelper,
+                            modifier = Modifier.testTag("messenger_open_ai_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = suiteUiStr(isHindi, "AI सहायक", "AI Helper"),
+                                tint = colors.primaryAccent
+                            )
+                        }
+                        IconButton(
                             onClick = { searchOpen = !searchOpen },
                             modifier = Modifier.testTag("messenger_search_btn")
                         ) {
@@ -572,6 +584,20 @@ fun MessengerScreen(
                         leadingIcon = Icons.Default.Person,
                         onClick = { mainTab = 2 },
                         modifier = Modifier.testTag("messenger_tab_profile")
+                    )
+                    GlassChip(
+                        label = suiteUiStr(isHindi, "AI सहायक", "AI Helper"),
+                        selected = false,
+                        leadingIcon = Icons.Default.AutoAwesome,
+                        onClick = onOpenAiHelper,
+                        modifier = Modifier.testTag("messenger_chip_ai_helper")
+                    )
+                    GlassChip(
+                        label = suiteUiStr(isHindi, "ऑफ़िस इनबॉक्स", "Inbox Desk"),
+                        selected = false,
+                        leadingIcon = Icons.Default.Forum,
+                        onClick = onOpenInboxDesk,
+                        modifier = Modifier.testTag("messenger_chip_inbox_desk")
                     )
                 }
 

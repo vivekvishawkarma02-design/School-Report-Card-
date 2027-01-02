@@ -18,11 +18,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.ui.feedback.AppFeedbackHost
@@ -764,6 +768,35 @@ internal fun OrganisationWorkspace(
                                             } else {
                                                 bannerOccupyingSpace = false
                                                 bannerCreativeHeightDp = 0.dp
+                                            }
+
+                                            val barTopClearance = com.example.ui.designsystem.LocalFloatingBottomBarTopFromBottom.current
+                                            if (!isSubScreen && !imeVisible && currentRoute != AppRoutes.ROUTE_MESSENGER &&
+                                                AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_MESSENGER, uiState)
+                                            ) {
+                                                SmallFloatingActionButton(
+                                                    onClick = {
+                                                        navState.navigateSectionChild(AppRoutes.ROUTE_MESSENGER, uiState)
+                                                    },
+                                                    containerColor = com.example.ui.theme.AppTheme.colors.primaryAccent,
+                                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                                    modifier = Modifier
+                                                        .align(Alignment.BottomEnd)
+                                                        .padding(
+                                                            end = 16.dp,
+                                                            bottom = barTopClearance + activeAdClearance + 12.dp
+                                                        )
+                                                        .testTag("floating_messenger_quick_btn")
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Forum,
+                                                        contentDescription = com.example.domain.i18n.suiteUiStr(
+                                                            uiState.phase10HindiLabels,
+                                                            "कैंपस मैसेंजर",
+                                                            "Campus Messenger"
+                                                        )
+                                                    )
+                                                }
                                             }
                                         }
                                     }

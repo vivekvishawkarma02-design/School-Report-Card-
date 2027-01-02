@@ -100,6 +100,11 @@ internal object SuiteMessengerRound68Translations {
             "mr" to "School Report Card · ऑफलाइन शाळा सहाय्यक", "gu" to "School Report Card · ઓફલાઇન શાળા સહાયક", "bn" to "School Report Card · অফলাইন স্কুল সহায়ক", "ta" to "School Report Card · ஆஃப்லைன் பள்ளி உதவியாளர்",
             "te" to "School Report Card · ఆఫ్‌లైన్ పాఠశాల సహాయకుడు", "kn" to "School Report Card · ಆಫ್‌ಲೈನ್ ಶಾಲಾ ಸಹಾಯಕ", "ml" to "School Report Card · ഓഫ്‌ലൈൻ സ്കൂൾ സഹായി", "pa" to "School Report Card · ਆਫ਼ਲਾਈਨ ਸਕੂਲ ਸਹਾਇਕ",
             "or" to "School Report Card · ଅଫଲାଇନ୍ ସ୍କୁଲ୍ ସହାୟକ", "as" to "School Report Card · অফলাইন স্কুল সহায়ক", "ur" to "School Report Card · آف لائن اسکول اسسٹنٹ"
+        ),
+        "School Report Card · Photo, name, phone & address" to mapOf(
+            "mr" to "School Report Card · फोटो, नाव, फोन आणि पत्ता", "gu" to "School Report Card · ફોટો, નામ, ફોન અને સરનામું", "bn" to "School Report Card · ছবি, নাম, ফোন ও ঠিকানা", "ta" to "School Report Card · புகைப்படம், பெயர், எண் & முகவரி",
+            "te" to "School Report Card · ఫోటో, పేరు, ఫోన్ & చిరునామా", "kn" to "School Report Card · ಫೋಟೋ, ಹೆಸರು, ಫೋನ್ & ವಿಳಾಸ", "ml" to "School Report Card · ഫോട്ടോ, പേര്, ഫോൺ & വിലാസം", "pa" to "School Report Card · ਫ਼ੋਟੋ, ਨਾਮ, ਫ਼ੋਨ ਤੇ ਪਤਾ",
+            "or" to "School Report Card · ଫଟୋ, ନାମ, ଫୋନ୍ ଓ ଠିକଣା", "as" to "School Report Card · ফটো, নাম, ফোন ও ঠিকনা", "ur" to "School Report Card · تصویر، نام، فون اور پتہ"
         )
     )
 
