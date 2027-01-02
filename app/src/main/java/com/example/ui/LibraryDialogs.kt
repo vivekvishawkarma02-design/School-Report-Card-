@@ -793,7 +793,7 @@ fun LibrarySettingsDialog(
                     FeeRoundingMode.entries.forEach { rm ->
                         GlassChip(
                             selected = roundingMode == rm,
-                            label = rm.labelEn,
+                            label = suiteUiStr(isHindi, rm.labelHi, rm.labelEn),
                             onClick = { roundingMode = rm }
                         )
                     }
