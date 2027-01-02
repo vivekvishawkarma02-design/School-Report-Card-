@@ -74,6 +74,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import com.example.domain.i18n.suiteUiFmt
+import com.example.domain.i18n.suiteUiStr
 
 private enum class VehiclesTabSection(val labelEn: String, val labelHi: String) {
     ALL("All", "सभी"),
@@ -81,7 +82,7 @@ private enum class VehiclesTabSection(val labelEn: String, val labelHi: String) 
     EXPENSES("Expenses", "खर्च"),
     SUMMARY("Monthly P&L", "मासिक लाभ/हानि");
 
-    fun label(isHindi: Boolean): String = if (isHindi) labelHi else labelEn
+    fun label(isHindi: Boolean): String = suiteUiStr(isHindi, labelHi, labelEn)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -324,7 +325,7 @@ internal fun TransportVehiclesTab(
                             Spacer(modifier = Modifier.width(spacing.sm))
                             Surface(color = bgCol, shape = RoundedCornerShape(radii.pill)) {
                                 Text(
-                                    text = if (daysLeft < 0) "${status.label(isHindi)} (${-daysLeft}d ago)"
+                                    text = if (daysLeft < 0) "${status.label(isHindi)} (${suiteUiFmt(isHindi, "{0} दिन पहले", "{0}d ago", -daysLeft)})"
                                     else "${status.label(isHindi)} (${daysLeft}d)",
                                     color = txtCol,
                                     style = MaterialTheme.typography.labelSmall,
@@ -459,10 +460,18 @@ internal fun TransportVehiclesTab(
                         }
                         if (exp.note.isNotBlank()) Text(exp.note, style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
                         if (exp.approvedByAdminName.isNotBlank()) {
-                            Text("Owner Approved: ${exp.approvedByAdminName}", style = MaterialTheme.typography.labelSmall, color = colors.positiveAmount)
+                            Text(
+                                suiteUiFmt(isHindi, "मालिक द्वारा स्वीकृत: {0}", "Owner Approved: {0}", exp.approvedByAdminName),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.positiveAmount
+                            )
                         }
                         if (exp.isCancelled) {
-                            Text("Cancel Reason: ${exp.cancelReason}", style = MaterialTheme.typography.labelSmall, color = colors.negativeAmount)
+                            Text(
+                                suiteUiFmt(isHindi, "रद्द करने का कारण: {0}", "Cancel Reason: {0}", exp.cancelReason),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.negativeAmount
+                            )
                         }
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(spacing.xs),
@@ -471,7 +480,7 @@ internal fun TransportVehiclesTab(
                             if (exp.billPhotoBase64.isNotBlank()) {
                                 GlassButton(
                                     text = p10Label(isHindi, "बिल फोटो", "Bill Photo"),
-                                    onClick = { onPreviewPhotoBase64("Bill Photo (${exp.dateIso})", exp.billPhotoBase64) },
+                                    onClick = { onPreviewPhotoBase64(suiteUiFmt(isHindi, "बिल फोटो ({0})", "Bill Photo ({0})", exp.dateIso), exp.billPhotoBase64) },
                                     variant = GlassButtonVariant.Secondary,
                                     leadingIcon = Icons.Default.Image
                                 )
