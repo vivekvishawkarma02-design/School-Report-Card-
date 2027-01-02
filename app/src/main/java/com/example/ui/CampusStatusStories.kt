@@ -1,6 +1,10 @@
 package com.example.ui
 
 import android.graphics.Bitmap
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,6 +17,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,12 +38,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,6 +59,9 @@ import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AppTheme
 import com.example.util.ImageUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -64,7 +75,8 @@ internal data class CampusStatusStory(
     val caption: String,
     val createdAtMs: Long,
     val viewsCount: Int = 0,
-    val bgTone: String = "accent"
+    val bgTone: String = "accent",
+    val mediaPhotoBase64: String = ""
 )
 
 internal val CAMPUS_STORY_TONES: List<String> = listOf("accent", "blue", "green", "amber")
@@ -73,7 +85,7 @@ internal fun filterActiveCampusStories(
     stories: List<CampusStatusStory>,
     nowMs: Long
 ): List<CampusStatusStory> = stories
-    .filter { it.caption.isNotBlank() && it.createdAtMs > 0L && (nowMs - it.createdAtMs) in 0L..STORY_TTL_MS }
+    .filter { (it.caption.isNotBlank() || it.mediaPhotoBase64.isNotBlank()) && it.createdAtMs > 0L && (nowMs - it.createdAtMs) in 0L..STORY_TTL_MS }
     .sortedByDescending { it.createdAtMs }
 
 internal fun encodeCampusStoriesJson(stories: List<CampusStatusStory>): String {
@@ -89,6 +101,7 @@ internal fun encodeCampusStoriesJson(stories: List<CampusStatusStory>): String {
                 put("createdAtMs", s.createdAtMs)
                 put("viewsCount", s.viewsCount.coerceAtLeast(0))
                 put("bgTone", s.bgTone.ifBlank { "accent" })
+                put("mediaPhotoBase64", s.mediaPhotoBase64)
             }
         )
     }
@@ -103,7 +116,8 @@ internal fun decodeCampusStoriesJson(raw: String?): List<CampusStatusStory> {
             for (i in 0 until arr.length()) {
                 val o = arr.optJSONObject(i) ?: continue
                 val caption = o.optString("caption").trim()
-                if (caption.isBlank()) continue
+                val mediaPhoto = o.optString("mediaPhotoBase64", "")
+                if (caption.isBlank() && mediaPhoto.isBlank()) continue
                 add(
                     CampusStatusStory(
                         id = o.optString("id"),
@@ -113,7 +127,8 @@ internal fun decodeCampusStoriesJson(raw: String?): List<CampusStatusStory> {
                         caption = caption,
                         createdAtMs = o.optLong("createdAtMs", 0L),
                         viewsCount = o.optInt("viewsCount", 0),
-                        bgTone = o.optString("bgTone", "accent").ifBlank { "accent" }
+                        bgTone = o.optString("bgTone", "accent").ifBlank { "accent" },
+                        mediaPhotoBase64 = mediaPhoto
                     )
                 )
             }
@@ -259,20 +274,70 @@ internal fun CampusStoriesStrip(
 internal fun AddCampusStoryDialog(
     isHindi: Boolean,
     onDismiss: () -> Unit,
-    onPublish: (String, String) -> Unit
+    onPublish: (String, String, String) -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var caption by remember { mutableStateOf("") }
     var selectedTone by remember { mutableStateOf("accent") }
+    var mediaPhotoBase64 by remember { mutableStateOf("") }
+    val previewBitmap = remember(mediaPhotoBase64) {
+        if (mediaPhotoBase64.isNotBlank()) ImageUtils.decodeBase64ToBitmap(mediaPhotoBase64, maxDimPx = 320) else null
+    }
+    val photoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val encoded = withContext(Dispatchers.IO) {
+                    ImageUtils.encodeProfilePhotoUriToBase64(context, uri)
+                }
+                if (!encoded.isNullOrBlank()) mediaPhotoBase64 = encoded
+            }
+        }
+    }
     GlassDialog(
         onDismissRequest = onDismiss,
         title = suiteUiStr(isHindi, "नया कैंपस स्टेटस (24 घंटे)", "New Campus Status (24h)"),
         confirmLabel = suiteUiStr(isHindi, "पोस्ट करें", "Post"),
-        confirmEnabled = caption.trim().length >= 2,
-        onConfirm = { onPublish(caption.trim(), selectedTone) },
+        confirmEnabled = caption.trim().length >= 2 || mediaPhotoBase64.isNotBlank(),
+        onConfirm = { onPublish(caption.trim(), selectedTone, mediaPhotoBase64) },
         dismissLabel = suiteUiStr(isHindi, "रद्द करें", "Cancel"),
         onDismiss = onDismiss
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (previewBitmap != null) {
+                Image(
+                    bitmap = previewBitmap.asImageBitmap(),
+                    contentDescription = suiteUiStr(isHindi, "स्टेटस फ़ोटो", "Status photo"),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 160.dp)
+                        .clip(RoundedCornerShape(AppTheme.radii.md))
+                )
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                GlassChip(
+                    label = suiteUiStr(isHindi, "फ़ोटो जोड़ें", "Add Photo"),
+                    selected = false,
+                    leadingIcon = Icons.Default.PhotoCamera,
+                    onClick = {
+                        photoLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                )
+                if (mediaPhotoBase64.isNotBlank()) {
+                    GlassChip(
+                        label = suiteUiStr(isHindi, "फ़ोटो हटाएँ", "Remove Photo"),
+                        selected = false,
+                        leadingIcon = Icons.Default.DeleteOutline,
+                        onClick = { mediaPhotoBase64 = "" }
+                    )
+                }
+            }
             GlassTextField(
                 value = caption,
                 onValueChange = { caption = it.take(240) },
@@ -322,23 +387,39 @@ internal fun ViewCampusStoryDialog(
         onDismiss = if (canDelete) onDelete else onDismiss
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            val toneColor = when (story.bgTone) {
-                "blue" -> MaterialTheme.colorScheme.secondary
-                "green" -> colors.positiveAmount
-                "amber" -> MaterialTheme.colorScheme.tertiary
-                else -> colors.primaryAccent
+            val mediaBitmap = remember(story.mediaPhotoBase64) {
+                if (story.mediaPhotoBase64.isNotBlank()) ImageUtils.decodeBase64ToBitmap(story.mediaPhotoBase64, maxDimPx = 480) else null
             }
-            Surface(
-                color = toneColor.copy(alpha = 0.16f),
-                shape = RoundedCornerShape(AppTheme.radii.md),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = story.caption,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.textPrimary,
-                    modifier = Modifier.padding(14.dp)
+            if (mediaBitmap != null) {
+                Image(
+                    bitmap = mediaBitmap.asImageBitmap(),
+                    contentDescription = suiteUiStr(isHindi, "स्टेटस फ़ोटो", "Status photo"),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 240.dp)
+                        .clip(RoundedCornerShape(AppTheme.radii.md))
                 )
+            }
+            if (story.caption.isNotBlank()) {
+                val toneColor = when (story.bgTone) {
+                    "blue" -> MaterialTheme.colorScheme.secondary
+                    "green" -> colors.positiveAmount
+                    "amber" -> MaterialTheme.colorScheme.tertiary
+                    else -> colors.primaryAccent
+                }
+                Surface(
+                    color = toneColor.copy(alpha = 0.16f),
+                    shape = RoundedCornerShape(AppTheme.radii.md),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = story.caption,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.textPrimary,
+                        modifier = Modifier.padding(14.dp)
+                    )
+                }
             }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),

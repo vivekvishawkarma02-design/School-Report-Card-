@@ -1212,7 +1212,7 @@ fun MessengerScreen(
         AddCampusStoryDialog(
             isHindi = isHindi,
             onDismiss = { showAddStoryDialog = false },
-            onPublish = { caption, tone ->
+            onPublish = { caption, tone, mediaPhoto ->
                 val rawPhoto = savedProfile.photoBase64.ifBlank { uiState.currentMember?.teacherPhotoBase64.orEmpty() }
                 val created = CampusStatusStory(
                     id = UUID.randomUUID().toString().take(8),
@@ -1222,7 +1222,8 @@ fun MessengerScreen(
                     caption = caption,
                     createdAtMs = System.currentTimeMillis(),
                     viewsCount = 0,
-                    bgTone = tone
+                    bgTone = tone,
+                    mediaPhotoBase64 = mediaPhoto
                 )
                 val next = filterActiveCampusStories(listOf(created) + stories, System.currentTimeMillis())
                 stories = next
