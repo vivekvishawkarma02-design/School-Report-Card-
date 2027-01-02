@@ -5,36 +5,60 @@ import java.io.InputStream
 import java.net.URL
 import java.security.DigestInputStream
 import java.security.MessageDigest
+import java.util.zip.GZIPInputStream
 import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 internal val voiceLanguages = "en hi mr gu bn ta te kn ml pa or as ur".split(" ")
 
-internal data class ModelPack(val url: String, val sha256: String) {
+internal data class ModelPack(
+    val url: String,
+    val sha256: String,
+    val bytes: Long = 0,
+    val packedHash: String? = null
+) {
     init {
-        require(sha256.matches(Regex("[a-fA-F0-9]{64}")))
+        val digest = Regex("[a-fA-F0-9]{64}")
+        require(digest.matches(sha256))
+        if (packedHash != null) require(digest.matches(packedHash) && bytes in 1L..MAX_BYTES)
         val location = URL(url)
         require(location.protocol == "https" && location.host.isNotBlank() && location.userInfo == null)
     }
 }
 
-// Call on Dispatchers.IO. Only a checksum from the app's trusted catalog is accepted.
+private const val MAX_BYTES = 64L * 1024 * 1024
+private val packLock = Mutex()
+private const val VAD = "_vad"
+
+internal fun safeModelUrl(url: URL): Boolean {
+    val host = url.host.lowercase()
+    return url.protocol == "https" && url.userInfo == null && url.port in listOf(-1, 443) &&
+        (host == "huggingface.co" || host.endsWith(".huggingface.co") || host.endsWith(".hf.co"))
+}
+
+// All disk and network work is called from IO. One dictionary per language group, one VAD per app.
 internal class LocalAsrModelManager(filesDir: File) {
     private val root = File(filesDir, "asr_models")
-
     private fun file(code: String): File {
-        require(code in voiceLanguages)
-        return File(File(root, code), "model.bin")
+        require(code in voiceLanguages || code == VAD)
+        val folder = if (code == VAD) VAD else TelegramSpeech.group(code).directory
+        return File(File(root, folder), "model.bin")
     }
 
     fun storageBytes(code: String): Long = file(code).length()
+    fun detectorBytes(): Long = file(VAD).length()
+    private fun File.removeModelFile(): Boolean = !exists() || (isFile && delete())
 
-    private fun File.removeModelFile(): Boolean = isFile && delete()
-
-    fun removePack(code: String): Boolean {
-        val pack = file(code)
-        return !pack.exists() || pack.removeModelFile()
+    suspend fun removePack(code: String): Boolean = packLock.withLock {
+        require(code in voiceLanguages)
+        val ok = file(code).removeModelFile()
+        if (TelegramSpeech.groups.none { file(it.directory).exists() }) {
+            return@withLock file(VAD).removeModelFile() && ok
+        }
+        ok
     }
 
     suspend fun verified(code: String, pack: ModelPack): File? {
@@ -44,36 +68,97 @@ internal class LocalAsrModelManager(filesDir: File) {
         return model.takeIf { hash.equals(pack.sha256, ignoreCase = true) }
     }
 
-    suspend fun download(code: String, pack: ModelPack) {
-        val connection = URL(pack.url).openConnection() as HttpsURLConnection
+    suspend fun detector(): File? = verified(VAD, TelegramSpeech.vad)
+
+    suspend fun download(code: String, progress: (Long, Long) -> Unit) = packLock.withLock {
+        val pack = TelegramSpeech.group(code).speech
+        val vad = TelegramSpeech.vad
+        val needed = buildList {
+            if (detector() == null) add(VAD to vad)
+            if (verified(code, pack) == null) add(code to pack)
+        }
+        val total = needed.sumOf { it.second.bytes }
+        var completed = 0L
         try {
-            connection.connectTimeout = 10000
-            connection.readTimeout = 15000
-            connection.instanceFollowRedirects = false
-            connection.useCaches = false
-            check(connection.responseCode == 200 && connection.contentLengthLong <= MAX_BYTES)
-            connection.inputStream.use { install(code, pack, it) }
+            for ((name, part) in needed) {
+                fetch(name, part) { received -> progress(completed + received, total) }
+                completed += part.bytes
+            }
         } finally {
-            connection.disconnect()
+            if (TelegramSpeech.groups.none { file(it.directory).exists() }) file(VAD).removeModelFile()
         }
     }
 
-    suspend fun install(code: String, pack: ModelPack, source: InputStream) {
+    private suspend fun fetch(code: String, pack: ModelPack, progress: (Long) -> Unit) {
+        var url = URL(pack.url)
+        repeat(5) {
+            currentCoroutineContext().ensureActive()
+            require(safeModelUrl(url))
+            val client = url.openConnection() as HttpsURLConnection
+            try {
+                client.connectTimeout = 12000
+                client.readTimeout = 30000
+                client.instanceFollowRedirects = false
+                client.useCaches = false
+                client.setRequestProperty("Accept-Encoding", "identity")
+                when (client.responseCode) {
+                    301, 302, 303, 307, 308 -> url = URL(url, requireNotNull(client.getHeaderField("Location")))
+                    200 -> {
+                        val size = client.contentLengthLong
+                        check(size < 0 || size == pack.bytes)
+                        client.inputStream.use { install(code, pack, it, progress) }
+                        return
+                    }
+                    else -> error("Model unavailable")
+                }
+            } finally {
+                client.disconnect()
+            }
+        }
+        error("Too many redirects")
+    }
+
+    suspend fun install(code: String, pack: ModelPack, source: InputStream, progress: (Long) -> Unit = {}) {
         val target = file(code)
         val folder = requireNotNull(target.parentFile)
         check(folder.isDirectory || folder.mkdirs() || folder.isDirectory)
         val part = File.createTempFile("pack", ".part", folder)
         try {
-            val hash = part.outputStream().use { out ->
-                transfer(source) { bytes, count -> out.write(bytes, 0, count) }
+            val packed = MessageDigest.getInstance("SHA-256")
+            var received = 0L
+            val input = if (pack.packedHash == null) source else {
+                val limited = object : DigestInputStream(source, packed) {
+                    override fun read(b: ByteArray, off: Int, len: Int): Int {
+                        val n = super.read(b, off, len)
+                        if (n > 0) countBytes(n)
+                        return n
+                    }
+                    override fun read(): Int = super.read().also { if (it >= 0) countBytes(1) }
+                    private fun countBytes(n: Int) {
+                        received += n
+                        check(received <= pack.bytes)
+                        if (received % 262144 < n || received == pack.bytes) progress(received)
+                    }
+                }
+                GZIPInputStream(limited, 32768)
+            }
+            val hash = input.use { raw ->
+                part.outputStream().use { out ->
+                    transfer(raw) { bytes, count -> out.write(bytes, 0, count) }
+                }
             }
             currentCoroutineContext().ensureActive()
-            check(hash.equals(pack.sha256, ignoreCase = true)) { "Model checksum mismatch" }
+            if (pack.packedHash != null) {
+                check(received == pack.bytes && packed.hex().equals(pack.packedHash, true))
+            }
+            check(hash.equals(pack.sha256, true)) { "Model checksum mismatch" }
             check(part.renameTo(target))
         } finally {
             part.removeModelFile()
         }
     }
+
+    private fun MessageDigest.hex() = digest().joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
 
     private suspend fun transfer(source: InputStream, consume: (ByteArray, Int) -> Unit): String {
         val digest = MessageDigest.getInstance("SHA-256")
@@ -89,10 +174,6 @@ internal class LocalAsrModelManager(filesDir: File) {
             consume(buffer, count)
         }
         check(bytes > 0)
-        return digest.digest().joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
-    }
-
-    private companion object {
-        const val MAX_BYTES = 64L * 1024 * 1024
+        return digest.hex()
     }
 }

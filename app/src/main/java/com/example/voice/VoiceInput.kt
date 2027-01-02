@@ -1,7 +1,6 @@
 package com.example.voice
 
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,7 +32,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.BuildConfig
-import java.util.Properties
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -41,18 +39,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-private suspend fun loadPack(context: Context, code: String): ModelPack? = withContext(Dispatchers.IO) {
-    try {
-        val properties = Properties()
-        context.assets.open("asr_catalog.properties").use { properties.load(it) }
-        val url = properties.getProperty(code + ".url") ?: return@withContext null
-        val digest = properties.getProperty(code + ".sha256") ?: return@withContext null
-        ModelPack(url, digest)
-    } catch (_: Exception) {
-        null
-    }
-}
 
 internal fun appendDictation(previous: String, spoken: String): String =
     listOf(previous.trimEnd(), spoken.trim()).filter(String::isNotEmpty).joinToString(" ")
@@ -113,7 +99,7 @@ private fun DictationSession(code: String, onInsert: (String) -> Unit) {
             try {
                 val models = LocalAsrModelManager(context.filesDir)
                 val active = OfflineAsrSession(
-                    TinyAsrEngine(models, code, loadPack(context, code)),
+                    TinyAsrEngine(models, code),
                     PlatformAsrEngine(context, code)
                 )
                 session = active
@@ -185,48 +171,77 @@ internal fun VoicePackControls(isHindi: Boolean) {
     val context = LocalContext.current.applicationContext
     val code = voiceCode(isHindi)
     val manager = remember(context) { LocalAsrModelManager(context.filesDir) }
-    val scope = rememberCoroutineScope()
     key(code) {
-        var pack by remember { mutableStateOf<ModelPack?>(null) }
+        val scope = rememberCoroutineScope()
+        val group = remember(code) { TelegramSpeech.group(code) }
+        var available by remember { mutableStateOf(false) }
         var bytes by remember { mutableStateOf(0L) }
+        var shared by remember { mutableStateOf(0L) }
         var busy by remember { mutableStateOf(false) }
         var failed by remember { mutableStateOf(false) }
-        LaunchedEffect(code) {
-            pack = loadPack(context, code)
-            bytes = withContext(Dispatchers.IO) { manager.storageBytes(code) }
+        var confirm by remember { mutableStateOf(false) }
+        var percent by remember { mutableStateOf(0) }
+        fun size(n: Long) = android.text.format.Formatter.formatFileSize(context, n)
+        suspend fun refresh() {
+            val sizes = withContext(Dispatchers.IO) { manager.storageBytes(code) to manager.detectorBytes() }
+            bytes = sizes.first
+            shared = sizes.second
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(VoiceText.offline(code) + " · " + code + " · " +
-                android.text.format.Formatter.formatFileSize(context, bytes),
-                modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-            if (pack != null || bytes > 0L) {
-                TextButton(enabled = !busy, onClick = {
-                    busy = true
-                    failed = false
-                    scope.launch {
-                        try {
-                            bytes = withContext(Dispatchers.IO) {
-                                if (bytes > 0) check(manager.removePack(code))
-                                else manager.download(code, requireNotNull(pack))
-                                manager.storageBytes(code)
+        LaunchedEffect(code) {
+            refresh()
+            available = withContext(Dispatchers.IO) { tinyAsrAvailable() }
+        }
+        if (available || bytes > 0L) {
+            Column(Modifier.fillMaxWidth()) {
+                Text(VoiceText.offline(code) + " · TinyASR", style = MaterialTheme.typography.titleSmall)
+                Text(group.codes.joinToString(" / ") { it.uppercase(java.util.Locale.ROOT) },
+                    style = MaterialTheme.typography.bodySmall)
+                if (bytes > 0L) Text(size(bytes) + " + VAD " + size(shared), style = MaterialTheme.typography.bodySmall)
+                val pending = group.speech.bytes + if (shared == 0L) TelegramSpeech.vad.bytes else 0L
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        modifier = Modifier.testTag("speech_pack_action"),
+                        enabled = !busy,
+                        onClick = {
+                            if (bytes > 0L && !confirm) {
+                                confirm = true
+                            } else {
+                                val remove = confirm
+                                confirm = false
+                                busy = true
+                                failed = false
+                                percent = 0
+                                scope.launch {
+                                    try {
+                                        withContext(Dispatchers.IO) {
+                                            if (remove) check(manager.removePack(code))
+                                            else manager.download(code) { n, total ->
+                                                percent = (n * 100 / total).toInt().coerceIn(0, 100)
+                                            }
+                                        }
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        failed = true
+                                    } finally {
+                                        refresh()
+                                        busy = false
+                                    }
+                                }
                             }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            failed = true
-                        } finally {
-                            busy = false
                         }
+                    ) {
+                        Text(when {
+                            busy -> "$percent%"
+                            confirm -> VoiceText.removePack(code) + "?"
+                            bytes > 0L -> VoiceText.removePack(code)
+                            else -> VoiceText.download(code) + " · " + size(pending)
+                        })
                     }
-                }) {
-                    Text(when {
-                        busy -> "…"
-                        bytes > 0L -> VoiceText.removePack(code)
-                        else -> VoiceText.download(code)
-                    })
+                    if (confirm) TextButton(onClick = { confirm = false }) { Text(VoiceText.cancel(code)) }
                 }
+                if (failed) Text(VoiceText.failed(code))
             }
         }
-        if (failed) Text(VoiceText.failed(code))
     }
 }

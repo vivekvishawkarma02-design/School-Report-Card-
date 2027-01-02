@@ -21,29 +21,54 @@ import kotlinx.coroutines.withContext
 
 @Keep
 internal object TinyAsrNative {
-    external fun supports(model: String): Boolean
-    external fun transcribe(model: String, samples: ShortArray): String?
+    external fun version(): Int
+    external fun transcribe(model: String, vad: String, lang: String, context: String, samples: ShortArray): ByteArray?
+}
+
+internal fun tinyAsrAvailable(): Boolean = try {
+    if (Build.SUPPORTED_ABIS.firstOrNull() != "arm64-v8a") false
+    else {
+        System.loadLibrary("tinyasr_jni")
+        TinyAsrNative.version() >= 11
+    }
+} catch (_: LinkageError) {
+    false
+} catch (_: SecurityException) {
+    false
+}
+
+internal fun decodeTinyWords(bytes: ByteArray?): String {
+    if (bytes == null) return ""
+    return buildString {
+        bytes.toString(Charsets.UTF_8).lineSequence().filter { it.isNotBlank() }.forEach { line ->
+            val words = org.json.JSONArray(line)
+            for (i in 0 until words.length()) {
+                val word = words.getJSONObject(i)
+                if (isNotEmpty() && !word.optBoolean("join", false)) append(' ')
+                append(word.getString("text"))
+            }
+        }
+    }.trim()
 }
 
 internal class TinyAsrEngine(
     private val models: LocalAsrModelManager,
-    private val language: String,
-    private val pack: ModelPack?
+    private val language: String
 ) : OnDeviceAsrEngine {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val finish = CompletableDeferred<Unit>()
     private val started = CompletableDeferred<Boolean>()
     private var audio: Deferred<ShortArray>? = null
-    private var verifiedFile: File? = null
-    override val isModelReady get() = verifiedFile != null
+    private var files: Pair<File, File>? = null
+    override val isModelReady get() = files != null
 
     override suspend fun initializeModel(): Boolean {
-        val candidate = pack ?: return false
-        verifiedFile = withContext(Dispatchers.IO) {
-            if ("arm64-v8a" !in Build.SUPPORTED_ABIS) return@withContext null
-            val file = models.verified(language, candidate) ?: return@withContext null
-            System.loadLibrary("tinyasr_jni")
-            file.takeIf { TinyAsrNative.supports(it.absolutePath) }
+        files = withContext(Dispatchers.IO) {
+            if (!tinyAsrAvailable()) return@withContext null
+            val pack = TelegramSpeech.group(language).speech
+            val model = models.verified(language, pack) ?: return@withContext null
+            val vad = models.detector() ?: return@withContext null
+            model to vad
         }
         return isModelReady
     }
@@ -89,10 +114,15 @@ internal class TinyAsrEngine(
 
     override suspend fun stopAndTranscribe(): String {
         finish.complete(Unit)
-        val file = verifiedFile ?: return ""
+        val (file, vad) = files ?: return ""
         val pcm = audio?.await() ?: return ""
         return withContext(Dispatchers.Default) {
-            if (pcm.isEmpty()) "" else TinyAsrNative.transcribe(file.absolutePath, pcm).orEmpty()
+            if (pcm.isEmpty()) "" else decodeTinyWords(
+                TinyAsrNative.transcribe(
+                    file.absolutePath, vad.absolutePath,
+                    TelegramSpeech.language(language), TelegramSpeech.hints(language), pcm
+                )
+            )
         }
     }
 
@@ -100,7 +130,7 @@ internal class TinyAsrEngine(
         finish.complete(Unit)
         scope.cancel()
         audio = null
-        verifiedFile = null
+        files = null
     }
 
     private companion object { const val RATE = 16000 }

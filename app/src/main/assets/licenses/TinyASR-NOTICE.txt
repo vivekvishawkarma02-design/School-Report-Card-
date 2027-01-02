@@ -1,0 +1,6 @@
+TinyASR by Telegram Messenger and contributors, Apache License 2.0
+https://github.com/dkaraush/tinyasr/tree/8fe38ebb62eb4a3e20956a19eebe41331d333bcf
+Runtime sources and headers are vendored without model files. A punctuation test uses an equivalent escaped byte. A trailing blank line in lid/gemm.rs was removed. Android JNI, pack management and vocabulary are added by this app.
+Language packs obtained separately from https://huggingface.co/TelegramMessenger/TinyASR/tree/cff162d1ec1a8cd3bd18ad1ac893c5718f9a4f98
+Silero VAD by Silero Team (MIT), https://github.com/snakers4/silero-vad
+Training corpus attribution: https://huggingface.co/datasets/espnet/yodas3 (CC BY 3.0).

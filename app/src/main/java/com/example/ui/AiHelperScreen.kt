@@ -225,6 +225,9 @@ fun AiHelperScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(vertical = 12.dp)
             ) {
+                if (BuildConfig.OFFLINE_ASSISTANT) {
+                    item(key = "homework_preview") { com.example.voice.HomeworkPreviewCard(isHindi) }
+                }
                 if (messages.isEmpty()) {
                     item {
                         GlassCard(modifier = Modifier.fillMaxWidth()) {

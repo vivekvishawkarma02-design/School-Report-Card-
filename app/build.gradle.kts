@@ -17,13 +17,24 @@ android {
   val appVersionCode = findProperty("APP_VERSION_CODE")?.toString()?.trim()?.toIntOrNull() ?: 1
   val appVersionName = findProperty("APP_VERSION_NAME")?.toString()?.trim()?.takeIf { it.isNotEmpty() } ?: "1.0.0"
 
-  val tinyAsrNative = project.findProperty("tinyAsrNative")?.toString() == "true"
+  // Release and debug CI build the ARM64 decoder. Desktop builds can opt in explicitly.
+  val tinyAsrNative = (project.findProperty("tinyAsrNative")?.toString()?.toBoolean()
+      ?: (System.getenv("GITHUB_ACTIONS") == "true")) &&
+      project.findProperty("offlineAssistant")?.toString() != "false"
   if (tinyAsrNative) {
-    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
+    val output = project.layout.buildDirectory.dir("tinyasr/jniLibs")
+    sourceSets.getByName("main").jniLibs.srcDir(output)
+    val buildTinyAsr = project.tasks.register<Exec>("buildTinyAsr") {
+      inputs.dir(project.file("src/main/cpp"))
+      inputs.file(project.rootProject.file("scripts/build-tinyasr.sh"))
+      outputs.dir(output)
+      commandLine("bash", project.rootProject.file("scripts/build-tinyasr.sh").absolutePath)
+    }
+    project.tasks.matching { it.name == "preBuild" || (it.name.startsWith("merge") && it.name.endsWith("JniLibFolders")) }
+        .configureEach { dependsOn(buildTinyAsr) }
   }
 
   defaultConfig {
-    if (tinyAsrNative) ndk { abiFilters += "arm64-v8a" }
     buildConfigField("boolean", "OFFLINE_ASSISTANT", (project.findProperty("offlineAssistant")?.toString() != "false").toString())
     buildConfigField("boolean", "FEE_CALL_BRIDGE", (project.findProperty("feeCallBridge")?.toString() != "false").toString())
     applicationId = "com.vivek.schoolreportcard"

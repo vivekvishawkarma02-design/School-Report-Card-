@@ -32,7 +32,7 @@ class OfflineVoiceTest {
         assertEquals(0L, models.storageBytes("hi"))
     }
 
-    @Test fun rejectsUnknownLanguageAndInvalidPack() {
+    @Test fun rejectsUnknownLanguageAndInvalidPack() = runBlocking {
         val models = LocalAsrModelManager(temp.root)
         assertTrue(runCatching { models.removePack("../hi") }.isFailure)
         assertTrue(runCatching { pack.copy(sha256 = "bad") }.isFailure)

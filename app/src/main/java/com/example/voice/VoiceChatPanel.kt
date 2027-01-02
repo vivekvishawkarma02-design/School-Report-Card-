@@ -57,5 +57,6 @@ internal fun VoiceChatPanel(
         }
         if (response.isNotBlank()) Text(response, style = MaterialTheme.typography.bodyMedium)
         VoicePackControls(hi)
+        HomeworkPreviewCard(hi)
     }
 }
