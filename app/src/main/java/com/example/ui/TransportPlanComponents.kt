@@ -323,10 +323,12 @@ fun TransportPlanSummaryCard(
                 val dateLabel = formatIstDateLabel(evaluation.validUntilMs)
                 val validityText = when (evaluation.state) {
                     TransportPlanLifecycleState.ACTIVE -> suiteUiFmt(isHindi, "मान्य तिथि: {0} ({1} दिन शेष)", "Valid until: {0} ({1} days left)", dateLabel, evaluation.daysLeft)
-                    TransportPlanLifecycleState.IN_GRACE -> p10Label(
+                    TransportPlanLifecycleState.IN_GRACE -> suiteUiFmt(
                         isHindi,
-                        "तिथि समाप्त ($dateLabel) — ग्रेस अवधि ${formatIstDateTimeLabel(evaluation.graceUntilMs, isHindi = true)} तक सक्रिय",
-                        "Validity ended ($dateLabel) — grace active until ${formatIstDateTimeLabel(evaluation.graceUntilMs, isHindi = false)}"
+                        "तिथि समाप्त ({0}) — ग्रेस अवधि {1} तक सक्रिय",
+                        "Validity ended ({0}) — grace active until {1}",
+                        dateLabel,
+                        formatIstDateTimeLabel(evaluation.graceUntilMs, isHindi = isHindi)
                     )
                     TransportPlanLifecycleState.EXPIRED -> suiteUiFmt(isHindi, "प्लान {0} को समाप्त हुआ — वाहन फ़्री मोड में चल रहे हैं", "Plan expired on {0} — vehicles are running in Free mode", dateLabel)
                     TransportPlanLifecycleState.NO_PLAN -> ""

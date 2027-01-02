@@ -485,10 +485,12 @@ internal fun ExamScheduleTab(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = p10Label(
+                                text = suiteUiFmt(
                                     isHindi,
-                                    "सत्र सीमा: ${AppDateFormatter.formatDisplayDate(minDate, true)} से ${AppDateFormatter.formatDisplayDate(maxDate, true)}",
-                                    "Session range: ${AppDateFormatter.formatDisplayDate(minDate, false)} to ${AppDateFormatter.formatDisplayDate(maxDate, false)}"
+                                    "सत्र सीमा: {0} से {1}",
+                                    "Session range: {0} to {1}",
+                                    AppDateFormatter.formatDisplayDate(minDate, isHindi),
+                                    AppDateFormatter.formatDisplayDate(maxDate, isHindi)
                                 ),
                                 style = DesignTokens.Type.scaledTextStyle(
                                     MaterialTheme.typography.bodySmall,

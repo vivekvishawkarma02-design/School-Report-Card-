@@ -447,10 +447,11 @@ internal fun StudentAttendanceRowCard(
                         modifier = pillMod
                             .heightIn(min = DesignTokens.Spacing.minTouchTarget)
                             .semantics {
-                                contentDescription = p10Label(
+                                contentDescription = suiteUiFmt(
                                     isHindi,
-                                    "स्थिति बदलें: ${statusLabelBilingual(entry.status, true)}",
-                                    "Cycle or edit status: ${entry.status.label}"
+                                    "स्थिति बदलें: {0}",
+                                    "Cycle or edit status: {0}",
+                                    if (isHindi) statusLabelBilingual(entry.status, true) else entry.status.label
                                 )
                             }
                             .clickable(enabled = canEdit, role = Role.Button) {

@@ -137,10 +137,11 @@ fun SalaryScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = p10Label(isHindi, "स्टाफ वेतन", "Staff Salary"),
-                subtitle = p10Label(
+                subtitle = suiteUiFmt(
                     isHindi,
-                    "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool, true)} • गोपनीय पहुँच",
-                    "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool, false)} • Sensitive Access"
+                    "{0} • गोपनीय पहुँच",
+                    "{0} • Sensitive Access",
+                    com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool, isHindi)
                 ),
                 onNavigationClick = onBack,
                 navigationContentDescription = p10Label(isHindi, "वापस जाएँ", "Back"),

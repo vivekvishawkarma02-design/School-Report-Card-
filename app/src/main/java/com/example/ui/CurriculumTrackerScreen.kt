@@ -338,10 +338,11 @@ fun CurriculumTrackerScreen(
                     StatusMessageBox(
                         tone = StatusMessageTone.INFO,
                         title = suiteUiFmt(hi, "अध्याय अपडेट हुआ: {0}", "Updated: {0}", undoSnap.chapterTitle),
-                        message = p10Label(
+                        message = suiteUiFmt(
                             hi,
-                            "स्थिति: ${undoSnap.updatedChapter.status.labelHi}",
-                            "Status: ${undoSnap.updatedChapter.status.labelEn}"
+                            "स्थिति: {0}",
+                            "Status: {0}",
+                            if (hi) undoSnap.updatedChapter.status.labelHi else undoSnap.updatedChapter.status.labelEn
                         ),
                         modifier = Modifier.testTag("curriculum_undo_banner")
                     ) {
