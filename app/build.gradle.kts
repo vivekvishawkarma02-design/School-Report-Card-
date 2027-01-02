@@ -22,7 +22,7 @@ android {
       ?: (System.getenv("GITHUB_ACTIONS") == "true")) &&
       project.findProperty("offlineAssistant")?.toString() != "false"
   if (tinyAsrNative) {
-    val output = project.layout.buildDirectory.dir("tinyasr/jniLibs")
+    val output = project.layout.buildDirectory.dir("tinyasr/jniLibs").get().asFile
     sourceSets.getByName("main").jniLibs.srcDir(output)
     val buildTinyAsr = project.tasks.register<Exec>("buildTinyAsr") {
       inputs.dir(project.file("src/main/cpp"))
