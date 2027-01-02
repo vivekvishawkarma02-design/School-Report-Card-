@@ -2,7 +2,7 @@ package com.example.domain.i18n
 
 /**
  * 11-regional-language translations (`mr, gu, bn, ta, te, kn, ml, pa, or, as, ur`)
- * completing the final keys (181–254) of non-VM `ui/*.kt` (`Stock`, `Student`, `Support`,
+ * completing the final keys (181–254) of non-VM UI (`Stock`, `Student`, `Support`,
  * `Teacher`, `Timetable`, `Transport`, `UpiQr`, `Workload`, `AppStates`, `AdaptiveLayout`,
  * `GlassOverlays`, `LogoLoading`, `UniversalSchoolHeader`).
  */

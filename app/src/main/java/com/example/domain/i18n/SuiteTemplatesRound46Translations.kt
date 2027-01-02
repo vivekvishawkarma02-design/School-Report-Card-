@@ -2,7 +2,7 @@ package com.example.domain.i18n
 
 /**
  * 11-regional-language translations (`mr, gu, bn, ta, te, kn, ml, pa, or, as, ur`)
- * completing keys 1–90 of the final non-VM `ui/*.kt` sweep (Attendance, Backup, Bulk Import,
+ * completing keys 1–90 of the final non-VM UI sweep (Attendance, Backup, Bulk Import,
  * Cash Book, Certificates, Transport Plan, Class Diary, Curriculum, Diary/Birthday, Driver Link,
  * Duplicate Warning, Exams, Fee Collect/Handover/Policy, Gate & Visitor).
  */

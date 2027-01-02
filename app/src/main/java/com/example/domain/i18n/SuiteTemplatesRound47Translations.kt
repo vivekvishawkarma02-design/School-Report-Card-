@@ -3,7 +3,7 @@ package com.example.domain.i18n
 /**
  * 11-regional-language translations (`mr, gu, bn, ta, te, kn, ml, pa, or, as, ur`)
  * completing Robo #14 Marathi catches (`Diary`, `Channel`, `Desk`, `Broadcast`) and
- * keys 91–180 of the final non-VM `ui/*.kt` sweep.
+ * keys 91–180 of the final non-VM UI sweep.
  */
 internal object SuiteTemplatesRound47Translations {
 
@@ -14,7 +14,7 @@ internal object SuiteTemplatesRound47Translations {
         "Desk" to mapOf("mr" to "डेस्क", "gu" to "ડેસ્ક", "bn" to "ডেস্ক", "ta" to "மேசை", "te" to "డెస్క్", "kn" to "ಡೆಸ್ಕ್", "ml" to "ഡെസ്ക്", "pa" to "ਡੈਸਕ", "or" to "ଡେସ୍କ", "as" to "ডেস্ক", "ur" to "ڈیسک"),
         "Broadcast" to mapOf("mr" to "प्रसारण", "gu" to "પ્રસારણ", "bn" to "সম্প্রচার", "ta" to "ஒலிபரப்பு", "te" to "ప్రసారం", "kn" to "ಪ್ರಸಾರ", "ml" to "പ്രക്ഷേപണം", "pa" to "ਪ੍ਰਸਾਰਣ", "or" to "ପ୍ରସାରଣ", "as" to "প্ৰচাৰ", "ur" to "نشریات"),
 
-        // === Remaining non-VM ui/*.kt keys 91–180 ===
+        // === Remaining non-VM UI keys 91–180 ===
         "Visitors on Date" to mapOf("mr" to "तारखेवरील अभ्यागत", "gu" to "તારીખે મુલાકાતી", "bn" to "তারিখে দর্শনার্থী", "ta" to "பார்வையாளர்கள்", "te" to "సందర్శకులు", "kn" to "ಸಂದರ್ಶಕರು", "ml" to "സന്ദർശകർ", "pa" to "ਮਹਿਮਾਨ", "or" to "ପରିଦର୍ଶକ", "as" to "দৰ্শনাৰ্থী", "ur" to "اس تاریخ کے ملاقاتی"),
         "Signed Out" to mapOf("mr" to "बाहेर पडले", "gu" to "બહાર ગયા", "bn" to "বেরিয়েছেন", "ta" to "வெளியேறினார்", "te" to "బయటకు వెళ్ళారు", "kn" to "ಹೊರಗೆ ಹೋದರು", "ml" to "പുറത്തിറങ്ങി", "pa" to "ਬਾਹਰ ਗਏ", "or" to "ବାହାରିଛନ୍ତି", "as" to "বাহিৰলৈ গ'ল", "ur" to "باہر چلے گئے"),
         "Support Guide" to mapOf("mr" to "मदत मार्गदर्शक", "gu" to "સહાય માર્ગદર્શિકા", "bn" to "সহায়তা গাইড", "ta" to "உதவி வழிகாட்டி", "te" to "సహాయ గైడ్", "kn" to "ಸಹಾಯ ಮಾರ್ಗದರ್ಶಿ", "ml" to "സഹായ ഗൈഡ്", "pa" to "ਸਹਾਇਤਾ ਗਾਈਡ", "or" to "ସହାୟତା ଗାଇଡ୍", "as" to "সহায় গাইড", "ur" to "سپورٹ گائیڈ"),
